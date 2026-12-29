@@ -1,0 +1,18 @@
+# The self-hosted relay. Put an HTTPS proxy that passes WebSockets in front of port 7070.
+services:
+  relay:
+    build:
+      context: ..
+      target: relay
+    restart: unless-stopped
+    environment:
+      # Optional: without it, the first start prints a new owner token in the log.
+      MAEVIS_RELAY_OWNER_TOKEN: ${MAEVIS_RELAY_OWNER_TOKEN:-}
+    expose:
+      - "7070"
+    volumes:
+      # Machines and devices are enrolled in here. Deleting it starts over.
+      - relay:/data
+
+volumes:
+  relay:

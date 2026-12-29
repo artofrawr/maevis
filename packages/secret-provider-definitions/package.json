@@ -1,0 +1,12 @@
+{
+  "name": "@maevis/secret-provider-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@maevis/secret-provider-core": "workspace:*",
+    "@maevis/secret-provider-onepassword": "workspace:*"
+  }
+}

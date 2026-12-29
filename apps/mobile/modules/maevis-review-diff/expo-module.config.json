@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MaevisReviewDiffModule"],
+    "podspecPath": "MaevisReviewDiffNative.podspec"
+  },
+  "android": {
+    "modules": ["expo.modules.maevisreviewdiff.MaevisReviewDiffModule"]
+  }
+}

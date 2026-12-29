@@ -1,0 +1,148 @@
+import { AuthOrchestrationOperateScope, AuthTerminalOperateScope } from "@maevis/contracts/auth";
+import type { ScopedThreadRef } from "@maevis/contracts/environment";
+import { scopeThreadRef } from "@maevis/client-runtime/environment";
+import { getTerminalLabel } from "@maevis/shared/terminalLabelsCopy";
+import { useClosedViewStore } from "../closedViewStore";
+import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";
+import { useMessages } from "gt-react";
+
+import { useOwnerWindow } from "~/lib/ownerWindow";
+import { confirmTerminalClose } from "../lib/terminalCloseConfirm";
+import { focusPanelTerminalAfterClose } from "../lib/terminalFocus";
+import {
+  selectThreadRightPanelState,
+  useRightPanelStore,
+  type RightPanelSurface,
+} from "../rightPanelStore";
+import { readThreadShell, waitForThreadShellRemoval } from "../state/entities";
+import { readEnvironmentScope } from "../state/session";
+import { threadEnvironment } from "../state/threads";
+import { useAtomCommand } from "../state/use-atom-command";
+import { useTerminalUiStateStore } from "../terminalUiStateStore";
+import { useStableCallback } from "./useStableCallback";
+
+/**
+ * Closing releases terminal sessions, and deletes a side chat that never ran.
+ * Terminal tabs require confirmation.
+ */
+export function useRightPanelSurfaceClose(input: {
+  readonly threadRef: ScopedThreadRef | null;
+  readonly terminalLabelsById: ReadonlyMap<string, string>;
+}) {
+  const m = useMessages();
+  const { threadRef, terminalLabelsById } = input;
+  const view = useOwnerWindow();
+  const deleteThread = useAtomCommand(threadEnvironment.delete, "side chat delete");
+  const terminalActions = useThreadTerminalActions(threadRef);
+  const storeCloseTerminal = useTerminalUiStateStore((state) => state.closeTerminal);
+  const surfaces = useRightPanelStore(
+    (state) => selectThreadRightPanelState(state.byThreadKey, threadRef).surfaces,
+  );
+
+  const releaseSurfaceResources = (ref: ScopedThreadRef, surface: RightPanelSurface) => {
+    if (
+      surface.kind === "terminal" &&
+      readEnvironmentScope(ref.environmentId, AuthTerminalOperateScope)
+    ) {
+      for (const terminalId of surface.terminalIds) {
+        storeCloseTerminal(ref, terminalId);
+        terminalActions.closeTerminalSession(terminalId, ref);
+      }
+    }
+    if (
+      surface.kind === "thread" &&
+      // Only a side chat the shell still lists is thrown away with its tab; a subagent belongs to
+      // its parent's work, and an unlisted side chat is already deleted.
+      readThreadShell(scopeThreadRef(ref.environmentId, surface.threadId))?.lineage.sideChat ===
+        true &&
+      readEnvironmentScope(ref.environmentId, AuthOrchestrationOperateScope)
+    ) {
+      const sideChatRef = scopeThreadRef(ref.environmentId, surface.threadId);
+      // The server keeps a side chat with a run or message. Reopen cannot tell one it deleted from
+      // an idle subagent the shell leaves out, so forget the tab once the server has removed it.
+      void deleteThread({
+        environmentId: ref.environmentId,
+        input: { threadId: surface.threadId, onlyIfUnused: true },
+      }).then(async (result) => {
+        if (result._tag !== "Success" || !(await waitForThreadShellRemoval(sideChatRef))) return;
+        useClosedViewStore.getState().forget({ kind: "panel-tab", threadRef: ref, surface });
+      });
+    }
+  };
+  const finishClose = (toClose: readonly RightPanelSurface[]) => {
+    if (!threadRef) return;
+    const store = useRightPanelStore.getState();
+    const { activeSurfaceId, surfaces } = selectThreadRightPanelState(store.byThreadKey, threadRef);
+    const openIds = new Set(surfaces.map((surface) => surface.id));
+    const closingSurfaces = toClose.filter((surface) => openIds.has(surface.id));
+    if (closingSurfaces.length === 0) return;
+    // Close the tabs before releasing sessions, which can prune the tabs during reconciliation.
+    store.closeSurfaces(
+      threadRef,
+      closingSurfaces.map((surface) => surface.id),
+    );
+    // The active tab's session closes last so reopening restores it first.
+    const releaseOrder = closingSurfaces.toSorted(
+      (left, right) => Number(left.id === activeSurfaceId) - Number(right.id === activeSurfaceId),
+    );
+    for (const surface of releaseOrder) {
+      releaseSurfaceResources(threadRef, surface);
+    }
+    focusPanelTerminalAfterClose(threadRef, activeSurfaceId);
+  };
+  const labelFor = (terminalId: string) =>
+    terminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId, m);
+  const closeSurfaces = (toClose: readonly RightPanelSurface[]) => {
+    if (!threadRef) return;
+    const labels = readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
+      ? toClose.flatMap((surface) =>
+          surface.kind === "terminal" ? surface.terminalIds.map(labelFor) : [],
+        )
+      : [];
+    const [first, ...rest] = labels;
+    if (first === undefined) {
+      finishClose(toClose);
+      return;
+    }
+    void confirmTerminalClose([first, ...rest], view).then((confirmed) => {
+      if (confirmed) finishClose(toClose);
+    });
+  };
+
+  const closeSurface = useStableCallback((surface: RightPanelSurface) => {
+    if (!threadRef) return;
+    if (
+      surface.kind !== "terminal" ||
+      !readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)
+    ) {
+      finishClose([surface]);
+      return;
+    }
+    const otherLabels = surface.terminalIds
+      .filter((terminalId) => terminalId !== surface.activeTerminalId)
+      .map(labelFor);
+    void confirmTerminalClose([labelFor(surface.activeTerminalId), ...otherLabels], view).then(
+      (confirmed) => {
+        if (confirmed) finishClose([surface]);
+      },
+    );
+  });
+  const closeOtherSurfaces = useStableCallback((surface: RightPanelSurface) =>
+    closeSurfaces(surfaces.filter((entry) => entry.id !== surface.id)),
+  );
+  const closeSurfacesToRight = useStableCallback((surface: RightPanelSurface) => {
+    const surfaceIndex = surfaces.findIndex((entry) => entry.id === surface.id);
+    if (surfaceIndex < 0) return;
+    closeSurfaces(surfaces.slice(surfaceIndex + 1));
+  });
+  const closeAllSurfaces = useStableCallback(() => closeSurfaces(surfaces));
+  const closeSelectedSurfaces = useStableCallback(closeSurfaces);
+
+  return {
+    closeSurface,
+    closeSelectedSurfaces,
+    closeOtherSurfaces,
+    closeSurfacesToRight,
+    closeAllSurfaces,
+  };
+}

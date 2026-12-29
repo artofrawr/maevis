@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MaevisComposerEditorModule"]
+  },
+  "android": {
+    "modules": ["expo.modules.maeviscomposereditor.MaevisComposerEditorModule"]
+  }
+}

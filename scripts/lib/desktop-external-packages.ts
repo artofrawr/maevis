@@ -1,0 +1,20 @@
+/** Keep bundler externals aligned with the staged production dependency list. */
+const DESKTOP_RUNTIME_EXTERNAL_PREFIXES = [
+  "@crowecawcaw/xa11y",
+  "ffi-rs",
+  "koffi",
+  "@koromix/",
+  "@yuuang/",
+] as const;
+
+export function isDesktopRuntimeExternalDependency(id: string): boolean {
+  return DESKTOP_RUNTIME_EXTERNAL_PREFIXES.some((prefix) => id.startsWith(prefix));
+}
+
+export function selectDesktopRuntimeExternalDependencies(
+  dependencies: Readonly<Record<string, string>>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(dependencies).filter(([name]) => isDesktopRuntimeExternalDependency(name)),
+  );
+}

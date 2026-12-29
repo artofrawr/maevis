@@ -1,0 +1,100 @@
+// The MCP result of a failed tool call keeps the failure's message and drops its code. So the
+// code travels beside the result: the handler leaves it in the call's cell, and the
+// latest one per thread and tool stays in memory for a feedback report to name.
+import type { ThreadId } from "@maevis/contracts/baseSchemas";
+import { OrchestratorMcpFailure } from "@maevis/contracts/orchestratorMcp";
+import * as Context from "effect/Context";
+import * as Layer from "effect/Layer";
+import * as Schema from "effect/Schema";
+
+/** One tool call's declared failure code, written by its handler. */
+export const ToolCallFailure = Context.Reference<{ code?: string } | undefined>(
+  "maevis/mcp/ToolCallFailure",
+  { defaultValue: () => undefined },
+);
+
+const isOrchestratorFailure = Schema.is(OrchestratorMcpFailure);
+
+/**
+ * Where an error whose tag covers several causes declares a finer closed code. The getter must
+ * pick from a fixed list in the source, never build the code from a value.
+ */
+export const FailureCode: unique symbol = Symbol.for("maevis/mcp/FailureCode");
+
+/**
+ * A declared failure's closed code: the code the error declares under `FailureCode`, else the
+ * orchestrator's `code`, else its tag. Any other field can hold a value, so none is read.
+ */
+export const declaredFailureCode = (error: unknown) => {
+  if (typeof error === "object" && error !== null && FailureCode in error) {
+    const code = error[FailureCode];
+    if (typeof code === "string") return code;
+  }
+  if (isOrchestratorFailure(error)) return error.code;
+  const tag = typeof error === "object" && error !== null && "_tag" in error ? error._tag : null;
+  return typeof tag === "string" ? tag : undefined;
+};
+
+const ERROR_CODE_SHAPE = /^[A-Za-z][A-Za-z0-9_]{0,63}$/;
+
+const asFields = (value: unknown): Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null ? (value as Readonly<Record<string, unknown>>) : {};
+
+/**
+ * The stable code of a failed tool call, undefined for one that worked. `declared` is the code its
+ * handler failed with: the result of a declared failure carries only the message.
+ */
+export function toolFailureCode(
+  result:
+    | { readonly isError?: boolean | undefined; readonly structuredContent?: unknown }
+    | undefined,
+  declared?: string,
+): string | undefined {
+  // Codes and tags are identifiers; anything else may be a message or a value, which stays in
+  // local traces.
+  const closed = (code: string | undefined, fallback: string) =>
+    code !== undefined && ERROR_CODE_SHAPE.test(code) ? code : fallback;
+  if (result === undefined) return closed(declared, "exception");
+  const content = asFields(result.structuredContent);
+  const tag = asFields(content.error)._tag;
+  // Results built by hand carry a closed `code` or an error tag in their structured content; the
+  // MCP layer does not always set isError for them. The handler's own code is the more exact.
+  const code =
+    (typeof content.code === "string" ? content.code : undefined) ??
+    declared ??
+    (typeof tag === "string" ? tag : undefined);
+  return result.isError === true || (content._tag !== undefined && code !== undefined)
+    ? closed(code, "unknown")
+    : undefined;
+}
+
+/** How long after a tool failed a feedback report about that tool is taken to mean that failure. */
+export const TOOL_FAILURE_REPORT_WINDOW_MS = 10 * 60_000;
+const MAX_THREADS = 256;
+
+const makeToolFailures = () => {
+  // Insertion order is recency, so the first key is the thread that failed longest ago.
+  const byThread = new Map<ThreadId, Map<string, { readonly code: string; readonly at: number }>>();
+  return {
+    note: (threadId: ThreadId, tool: string, code: string, at: number) => {
+      const tools = byThread.get(threadId) ?? new Map();
+      byThread.delete(threadId);
+      byThread.set(threadId, tools.set(tool, { code, at }));
+      if (byThread.size > MAX_THREADS) byThread.delete(byThread.keys().next().value!);
+    },
+    latest: (threadId: ThreadId, tool: string, now: number) => {
+      const failure = byThread.get(threadId)?.get(tool);
+      return failure !== undefined && now - failure.at <= TOOL_FAILURE_REPORT_WINDOW_MS
+        ? failure.code
+        : undefined;
+    },
+  };
+};
+
+/** The latest failed call of each tool in each thread; remembers nothing without `layer`. */
+export const ToolFailures = Context.Reference<ReturnType<typeof makeToolFailures>>(
+  "maevis/mcp/ToolFailures",
+  { defaultValue: () => ({ note: () => {}, latest: () => undefined }) },
+);
+
+export const layer = Layer.sync(ToolFailures, makeToolFailures);

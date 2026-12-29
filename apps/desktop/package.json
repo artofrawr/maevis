@@ -1,0 +1,38 @@
+{
+  "name": "@maevis/desktop",
+  "version": "0.1.18",
+  "private": true,
+  "type": "module",
+  "main": "dist-electron/boot.cjs",
+  "scripts": {
+    "ensure:electron": "node scripts/ensure-electron-runtime.mjs",
+    "start": "node scripts/start-electron.mjs",
+    "i18n:generate": "gt generate"
+  },
+  "dependencies": {
+    "@crowecawcaw/xa11y": "0.15.4",
+    "@effect/platform-node": "catalog:",
+    "@maevis/client-runtime": "workspace:*",
+    "@maevis/contracts": "workspace:*",
+    "@maevis/shared": "workspace:*",
+    "@maevis/ssh": "workspace:*",
+    "@maevis/tailscale": "workspace:*",
+    "dbus-next": "0.10.2",
+    "effect": "catalog:",
+    "electron": "44.13.3",
+    "electron-updater": "6.8.9",
+    "ffi-rs": "1.3.7",
+    "gt-i18n": "12.0.0",
+    "koffi": "3.3.6"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:",
+    "@types/node": "catalog:",
+    "acorn": "8.16.0",
+    "cross-env": "^10.1.0",
+    "electron-builder": "26.16.1",
+    "gt": "12.0.0",
+    "vite-plus": "catalog:"
+  },
+  "productName": "Maevis"
+}

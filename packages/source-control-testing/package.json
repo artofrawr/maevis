@@ -1,0 +1,19 @@
+{
+  "name": "@maevis/source-control-testing",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./fakeSourceControlDriver": "./src/fakeSourceControlDriver.ts",
+    "./TestSourceControlHost": "./src/TestSourceControlHost.ts"
+  },
+  "dependencies": {
+    "@effect/platform-node": "catalog:",
+    "@maevis/contracts": "workspace:*",
+    "@maevis/shared": "workspace:*",
+    "@maevis/source-control-core": "workspace:*",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:"
+  }
+}

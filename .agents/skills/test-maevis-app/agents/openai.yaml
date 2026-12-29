@@ -1,0 +1,4 @@
+interface:
+  display_name: "maevis App Testing"
+  short_description: "Test maevis on web and desktop"
+  default_prompt: "Use $test-maevis-app to verify the affected web or desktop flow."

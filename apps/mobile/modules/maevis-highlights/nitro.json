@@ -1,0 +1,20 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "cxxNamespace": ["maevishighlights"],
+  "ios": {
+    "iosModuleName": "MaevisHighlightsNative"
+  },
+  "android": {
+    "androidNamespace": ["maevishighlights"],
+    "androidCxxLibName": "maevishighlights"
+  },
+  "autolinking": {
+    "MaevisHighlights": {
+      "all": {
+        "language": "c++",
+        "implementationClassName": "HybridMaevisHighlights"
+      }
+    }
+  },
+  "ignorePaths": ["node_modules", "Vendor"]
+}

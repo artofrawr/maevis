@@ -1,0 +1,12 @@
+{
+  "name": "@maevis/source-control-definitions",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./registry": "./src/registry.ts"
+  },
+  "dependencies": {
+    "@maevis/source-control-core": "workspace:*",
+    "@maevis/source-control-github": "workspace:*"
+  }
+}

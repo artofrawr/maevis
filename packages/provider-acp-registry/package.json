@@ -1,0 +1,30 @@
+{
+  "name": "@maevis/provider-acp-registry",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./settings": "./src/settings.ts",
+    "./server": "./src/server.ts",
+    "./server/driver": "./src/server/driver.ts",
+    "./testing": "./src/testing.ts",
+    "./server/AcpRegistrySupport": "./src/server/AcpRegistrySupport.ts",
+    "./server/AcpRegistryRuntimeCoordinator": "./src/server/AcpRegistryRuntimeCoordinator.ts"
+  },
+  "dependencies": {
+    "@maevis/contracts": "workspace:*",
+    "@maevis/provider-acp": "workspace:*",
+    "@maevis/provider-core": "workspace:*",
+    "@maevis/shared": "workspace:*",
+    "@noble/hashes": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@effect/platform-node": "catalog:",
+    "@effect/vitest": "catalog:",
+    "@maevis/provider-testing": "workspace:*",
+    "@types/node": "catalog:",
+    "effect-acp": "workspace:*",
+    "vite-plus": "catalog:"
+  }
+}

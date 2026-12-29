@@ -1,0 +1,17 @@
+{
+  "name": "@maevis/mobile-review-diff-native",
+  "version": "0.0.0",
+  "private": true,
+  "expo-module": {
+    "ios": {
+      "modules": [
+        "MaevisReviewDiffModule"
+      ]
+    },
+    "android": {
+      "modules": [
+        "expo.modules.maevisreviewdiff.MaevisReviewDiffModule"
+      ]
+    }
+  }
+}

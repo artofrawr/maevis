@@ -1,0 +1,58 @@
+{
+  "protocol": "Noise_IK_25519_ChaChaPoly_BLAKE2s",
+  "stream": 7,
+  "prologue": "maevis/1 7",
+  "init_static": "0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20",
+  "init_ephemeral": "8182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0",
+  "resp_static": "4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60",
+  "resp_ephemeral": "c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0",
+  "init_public": "07a37cbc142093c8b755dc1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c",
+  "resp_public": "64b101b1d0be5a8704bd078f9895001fc03e8e9f9522f188dd128d9846d48466",
+  "resp_fingerprint": "bc84 1db8 fea3 efd8 4555 a7f8 eeb9 2503",
+  "msg1": "883186b800b41d5cf0429695da9b3cc4f328ebcd184a6e482fa578c103f06c777e515e2649e7bc3053b2ad63f8f50b185b3f445b2075edc5928e529b876fcf974c0b9c6d4f8f0a2156b76f3a6c46b076928de3f5dc53035354ec51eaa5e20bfb",
+  "msg2": "3a553d74792d727efa9b9a4cde3da1ad93f1a2d0c09cb639b1a3c0fda14cbe24e949fcd53b1603c734c6a964f21a0428",
+  "transport": [
+    {
+      "from": "init",
+      "type": 1,
+      "body": "7b22636f6c73223a38302c22726f7773223a32342c2277696e646f77223a2d312c22736861726564223a66616c73657d",
+      "ciphertext": "d315abb46d3123f843962887005ef817bbe484297a68209be3bb286e3ed6e422e476788def442aeb0119dde75406c9b7ef79aef930a84ed070d89a992cd1591936"
+    },
+    {
+      "from": "resp",
+      "type": 0,
+      "body": "1b5b316d68656c6c6f1b5b306d0d0a",
+      "ciphertext": "50f2ea842c2a4854c5324f79ac25d7c5d85c38228278c2e09da4ddd721eb995c"
+    },
+    {
+      "from": "init",
+      "type": 0,
+      "body": "6c73202d6c610d",
+      "ciphertext": "178f8d31e9c930649af50d92913f7c15b3ba10fd61c4dfc8"
+    },
+    {
+      "from": "init",
+      "type": 2,
+      "body": "00780028",
+      "ciphertext": "27ab9cd88cc7224a6c313025394d403996f84fe06f"
+    },
+    {
+      "from": "resp",
+      "type": 0,
+      "body": "746f74616c20300d0a",
+      "ciphertext": "2bc50d8b13f2040d0616091a09430af373f9f581c53273cbe43d"
+    },
+    {
+      "from": "init",
+      "type": 3,
+      "body": "32",
+      "ciphertext": "8a2899933c65c3eb1f0f7c2ee4ad4ce998b5"
+    },
+    {
+      "from": "resp",
+      "type": 4,
+      "body": "73657373696f6e20656e646564",
+      "ciphertext": "70b567111a871a347368aacb07c89a42cddb727e9ca1c3307f2e11603792"
+    }
+  ]
+}

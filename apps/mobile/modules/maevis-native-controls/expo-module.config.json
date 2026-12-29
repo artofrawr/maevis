@@ -1,0 +1,21 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["MaevisNativeControlsModule", "MaevisKeyboardCommandsModule"],
+    "appDelegateSubscribers": [
+      "MaevisWorkspaceOrientationSubscriber",
+      "MaevisMenuDismissTouchGateSubscriber",
+      "MaevisBackgroundGraceSubscriber"
+    ]
+  },
+  "android": {
+    "modules": [
+      "expo.modules.maevisnativecontrols.MaevisNativeControlsModule",
+      "expo.modules.maevisnativecontrols.MaevisWorkspaceNavigationModule",
+      "expo.modules.maevisnativecontrols.MaevisKeyboardCommandsModule",
+      "expo.modules.maevisnativecontrols.MaevisFoldPostureModule",
+      "expo.modules.maevisnativecontrols.MaevisSecretInputModule",
+      "expo.modules.maevisnativecontrols.MaevisStoreUpdateModule"
+    ]
+  }
+}
