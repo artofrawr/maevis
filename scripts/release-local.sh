@@ -119,6 +119,6 @@ rm -rf "$src" "$work/mac" "$work/mac-out" "$work"/linux-*
 ls -l "$out"
 
 if ! $publish; then echo "built $tag without publishing it: $out"; exit 0; fi
-git -C "$root" push https://github.com/$GH_REPO "refs/tags/$tag"
+git -C "$root" push "git@github.com:$GH_REPO.git" "refs/tags/$tag"
 MAEVIS_DL_TOKEN=$MAEVIS_DL_TOKEN "$root/scripts/publish-release.sh" "$version" "$out"
 echo "published $tag"

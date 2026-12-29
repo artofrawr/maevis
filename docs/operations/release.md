@@ -6,7 +6,7 @@ Tag the commit to release and build it on a Mac with Apple silicon:
 git tag v0.2.0 && scripts/release-local.sh 0.2.0
 ```
 
-This builds the CLI for Macs with Apple silicon and for Linux (x64 and arm64, in Docker), and the signed and notarized Mac app. When all of them pass, it pushes the tag and uploads the files to dl.maevis.ai and a GitHub release. The tag sets the version, so there is no version to change in the source. If something fails, fix it and run the script again: it keeps the files that were finished. It doesn't run the tests, so check that they pass first.
+This builds the CLI for Macs with Apple silicon and for Linux (x64 and arm64, in Docker), and the signed and notarized Mac app. When all of them pass, it pushes the tag and uploads the files to dl.maevis.ai and a GitHub release. The tag sets the version, so there is no version to change in the source. If something fails, fix it and run the script again: it keeps the files that were finished. The x64 build runs in emulation and sometimes runs out of memory; a second run usually passes. It doesn't run the tests, so check that they pass first.
 
 A tag such as `v0.3.0-preview.20270101.1` builds and checks the same files without publishing them.
 
