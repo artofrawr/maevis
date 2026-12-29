@@ -2283,7 +2283,6 @@
   "6df173423afc9e8e": "Zanim wygaśnie cache (beta)",
   "1606ea78606fccb5": "Nigdy",
   "4fe3f14368dcf0d5": ["Zainstaluj Gita z ", ["url"], " lub menedżerem pakietów."],
-  "bf2f724f147bb77a": ["Zainstaluj Jujutsu poleceniem ", ["command"], " lub z ", ["url"], "."],
   "defd1e4eedbc1afe": ["Zainstaluj narzędzie wiersza poleceń GitHuba (", ["cli"], ") przez ", ["url"], " lub menedżerem pakietów (na przykład ", ["command"], ")."],
   "abf30d2b57772b3b": "Niski",
   "bba997742bff6876": "Średni",

@@ -224,7 +224,6 @@ export function idleCompactionModeLabel(
 // The server's source-control discovery hints, in the same English; commands and URLs stay as is.
 const INSTALL_HINTS = [
   msg`Install Git from ${{ url: "https://git-scm.com/downloads" }} or with your package manager.`,
-  msg`Install Jujutsu with ${{ command: "`brew install jj`" }} or from ${{ url: "https://github.com/jj-vcs/jj" }}.`,
   msg`Install the GitHub command-line tool (${{ cli: "`gh`" }}) via ${{ url: "https://cli.github.com/" }} or your package manager (for example ${{ command: "`brew install gh`" }}).`,
 ];
 

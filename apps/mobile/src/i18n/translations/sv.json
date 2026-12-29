@@ -2274,7 +2274,6 @@
   "6df173423afc9e8e": "Innan cachen går ut (beta)",
   "1606ea78606fccb5": "Aldrig",
   "4fe3f14368dcf0d5": ["Installera Git från ", ["url"], " eller med din pakethanterare."],
-  "bf2f724f147bb77a": ["Installera Jujutsu med ", ["command"], " eller från ", ["url"], "."],
   "defd1e4eedbc1afe": ["Installera GitHubs kommandoradsverktyg (", ["cli"], ") via ", ["url"], " eller din pakethanterare (till exempel ", ["command"], ")."],
   "abf30d2b57772b3b": "Låg",
   "bba997742bff6876": "Medel",

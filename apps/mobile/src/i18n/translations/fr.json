@@ -2280,7 +2280,6 @@
   "6df173423afc9e8e": "Avant l’expiration du cache (bêta)",
   "1606ea78606fccb5": "Jamais",
   "4fe3f14368dcf0d5": ["Installez Git depuis ", ["url"], " ou avec votre gestionnaire de paquets."],
-  "bf2f724f147bb77a": ["Installez Jujutsu avec ", ["command"], " ou depuis ", ["url"], "."],
   "defd1e4eedbc1afe": ["Installez l’outil en ligne de commande GitHub (", ["cli"], ") via ", ["url"], " ou votre gestionnaire de paquets (par exemple ", ["command"], ")."],
   "abf30d2b57772b3b": "Faible",
   "bba997742bff6876": "Moyen",

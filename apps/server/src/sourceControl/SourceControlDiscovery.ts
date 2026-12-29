@@ -25,7 +25,6 @@ interface DiscoveryProbe {
   readonly label: string;
   readonly executable?: string;
   readonly versionArgs?: ReadonlyArray<string>;
-  readonly implemented: boolean;
   readonly installHint: string;
 }
 
@@ -39,7 +38,6 @@ interface DiscoveryProbeResult<Kind extends string> {
   readonly kind: Kind;
   readonly label: string;
   readonly executable?: string;
-  readonly implemented: boolean;
   readonly status: "available" | "missing";
   readonly version: Option.Option<string>;
   readonly installHint: string;
@@ -52,16 +50,7 @@ const VCS_PROBES: ReadonlyArray<VcsProbe> = [
     label: "Git",
     executable: "git",
     versionArgs: ["--version"],
-    implemented: true,
     installHint: "Install Git from https://git-scm.com/downloads or with your package manager.",
-  },
-  {
-    kind: "jj",
-    label: "Jujutsu",
-    executable: "jj",
-    versionArgs: ["--version"],
-    implemented: false,
-    installHint: "Install Jujutsu with `brew install jj` or from https://github.com/jj-vcs/jj.",
   },
 ];
 
@@ -109,7 +98,6 @@ export const make = Effect.gen(function* () {
               kind: input.kind,
               label: input.label,
               executable,
-              implemented: input.implemented,
               status: "available" as const,
               version: Option.orElse(firstNonEmptyLine(result.stdout), () =>
                 firstNonEmptyLine(result.stderr),
@@ -125,7 +113,6 @@ export const make = Effect.gen(function* () {
               kind: input.kind,
               label: input.label,
               executable,
-              implemented: input.implemented,
               status: "missing" as const,
               version: Option.none<string>(),
               installHint,
@@ -150,7 +137,6 @@ export const make = Effect.gen(function* () {
                       kind: entry.kind,
                       label: entry.label,
                       executable: entry.executable,
-                      implemented: entry.implemented,
                       status: "missing" as const,
                       version: Option.none<string>(),
                       installHint: entry.installHint,

@@ -1791,8 +1791,8 @@ describe("AcpAdapter", () => {
       Effect.gen(function* () {
         const items = yield* runScriptedTextTurn([
           u.msg("Neither follow-up has landed on main yet. Checking the branch.", "msg-pre-tool"),
-          u.tc("tool-1", "jj status", "execute", "in_progress", {
-            rawInput: { command: "jj status" },
+          u.tc("tool-1", "git status", "execute", "in_progress", {
+            rawInput: { command: "git status" },
           }),
           u.done("tool-1"),
           u.msg("Both follow-ups are ready to merge.", "msg-post-tool"),

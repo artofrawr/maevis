@@ -35,7 +35,7 @@ import { Switch } from "../ui/switch";
 import { mSource, msg, T, useGT, useMessages, Var } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
 
-import { GitIcon, JujutsuIcon, type Icon } from "../Icons";
+import { GitIcon, type Icon } from "../Icons";
 import { IssueTrackerSettings } from "./IssueTrackerSettings";
 import { SourceControlHostSettings } from "./SourceControlHostSettings";
 import { SourceControlAccountSettings } from "./SourceControlAccountSettings";
@@ -64,7 +64,6 @@ const EMPTY_DISCOVERY_RESULT: SourceControlDiscoveryResult = {
 
 const VCS_ICONS: Partial<Record<VcsDriverKind, Icon>> = {
   git: GitIcon,
-  jj: JujutsuIcon,
 };
 
 const SOURCE_CONTROL_SKELETON_ROWS = ["primary", "secondary"] as const;
@@ -76,10 +75,6 @@ function isProviderDiscoveryItem(
   item: VcsDiscoveryItem | SourceControlProviderDiscoveryItem,
 ): item is SourceControlProviderDiscoveryItem {
   return "auth" in item;
-}
-
-function isVcsNotReady(item: VcsDiscoveryItem | SourceControlProviderDiscoveryItem): boolean {
-  return !isProviderDiscoveryItem(item) && !item.implemented;
 }
 
 function authPresentation(
@@ -111,7 +106,6 @@ function RedactedAccount(props: { readonly account: string | null }) {
 }
 
 function itemStatusDot(item: VcsDiscoveryItem | SourceControlProviderDiscoveryItem): string {
-  if (isVcsNotReady(item)) return "bg-muted-foreground/35";
   if (isProviderDiscoveryItem(item)) {
     return item.status === "available" && item.auth.status === "authenticated"
       ? "bg-success"
@@ -169,16 +163,6 @@ function itemSummary({
   readonly resolve: MessageResolver;
 }) {
   const installHint = sourceControlInstallHintText(item.installHint, resolve);
-  if (isVcsNotReady(item)) {
-    return (
-      <span>
-        <T>
-          Support for <Var>{item.label}</Var> is coming soon.
-        </T>
-      </span>
-    );
-  }
-
   if (item.status !== "available") {
     return (
       <span>
@@ -297,12 +281,7 @@ function DiscoveryItemRow({
   if (seenSearchTargetId !== searchTargetId) setSeenSearchTargetId(searchTargetId);
 
   return (
-    <div
-      className={cn(
-        "first:rounded-t-xl last:rounded-b-xl transition-colors hover:bg-muted/20",
-        isVcsNotReady(item) && "opacity-80",
-      )}
-    >
+    <div className="first:rounded-t-xl last:rounded-b-xl transition-colors hover:bg-muted/20">
       <div className="px-3 py-3 sm:px-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0 flex-1 space-y-1">
@@ -310,11 +289,6 @@ function DiscoveryItemRow({
               <SourceControlItemMark item={item} />
               <span className="truncate text-sm font-medium text-foreground">{item.label}</span>
               {version ? <code className="text-xs text-muted-foreground">{version}</code> : null}
-              {isVcsNotReady(item) ? (
-                <Badge variant="warning" size="sm">
-                  <T>Coming Soon</T>
-                </Badge>
-              ) : null}
               {authStatus?.badge ? (
                 <Badge variant={authStatus.badge} size="sm">
                   {authStatus.label}
@@ -355,13 +329,13 @@ function DiscoveryItemRow({
                   </>
                 }
               />
-            ) : !isVcsNotReady(item) ? (
+            ) : (
               <Switch
                 checked={item.status === "available"}
                 disabled
                 aria-label={gt`${{ label: item.label }} availability`}
               />
-            ) : null}
+            )}
           </div>
         </div>
       </div>

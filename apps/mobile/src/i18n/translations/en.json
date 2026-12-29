@@ -2274,7 +2274,6 @@
   "6df173423afc9e8e": "Before the cache expires (beta)",
   "1606ea78606fccb5": "Never",
   "4fe3f14368dcf0d5": ["Install Git from ", ["url"], " or with your package manager."],
-  "bf2f724f147bb77a": ["Install Jujutsu with ", ["command"], " or from ", ["url"], "."],
   "defd1e4eedbc1afe": ["Install the GitHub command-line tool (", ["cli"], ") via ", ["url"], " or your package manager (for example ", ["command"], ")."],
   "abf30d2b57772b3b": "Low",
   "bba997742bff6876": "Medium",
