@@ -31,7 +31,10 @@ const UNMANAGEABLE_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 /** Settings that no longer exist. Deployed policies still name them, so they load and do nothing. */
-const RETIRED_KEYS: ReadonlySet<string> = new Set(["requireConnectDeviceApproval"]);
+const RETIRED_KEYS: ReadonlySet<string> = new Set([
+  "requireConnectDeviceApproval",
+  "githubStarPromptDismissed",
+]);
 
 /**
  * Startup resolves OTLP endpoints from the settings file and desktop bootstrap input before the policy
