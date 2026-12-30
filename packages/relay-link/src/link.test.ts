@@ -233,6 +233,29 @@ it("lets an approved device use every machine, and a removed one none", async ()
   expect(mac.host.devices().map((entry) => entry.name)).toEqual(["phone"]);
 });
 
+it("takes a removed machine off every device, even one that paired with it", async () => {
+  const mac = await machine("mac");
+  const linux = await machine("linux");
+  const phone = device();
+  await pair(phone.client, mac.host, "phone");
+  const { id } = await pair(phone.client, linux.host, "phone");
+  const laptop = device();
+  await pair(laptop.client, linux.host, "laptop");
+  const pending = (await phone.client.overview())[0]!.devices.find((entry) => !entry.approved)!;
+  await phone.client.approve(url, pending);
+  expect((await laptop.client.overview())[0]!.machines).toHaveLength(2);
+
+  linux.host.stop();
+  await phone.client.removeMachine(url, id);
+  for (const { client } of [phone, laptop]) {
+    expect((await client.overview())[0]!.machines.map((entry) => entry.name)).toEqual(["mac"]);
+  }
+
+  const back = await machine("linux", linux.box.state);
+  await pair(phone.client, back.host, "phone");
+  expect((await laptop.client.overview())[0]!.machines).toHaveLength(2);
+});
+
 it("refuses a used pairing secret, and a device the relay vouches for", async () => {
   const mac = await machine("mac");
   const link = readPairingLink((await mac.host.createPairingLink()).url)!;

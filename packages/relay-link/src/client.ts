@@ -25,6 +25,7 @@ import {
   emptyRoster,
   joinProof,
   readRoster,
+  removedMachines,
   type Roster,
   type RosterAction,
   type RosterEntry,
@@ -242,10 +243,15 @@ export class RelayClient {
     const roster = readRoster(entries, pinned);
     this.rosters.set(url, roster);
     if (roster.length !== relay.entries.length) {
+      // A removal also ends this device's own pairing, unless it paired again since `pinned`.
+      const removed = removedMachines(roster.entries.slice(pinned.length));
+      for (const id of removed) this.dropLink(id);
       await this.updateRelay(url, (current) => ({
         ...current,
         entries: roster.entries,
         head: rosterHead(roster),
+        paired: current.paired.filter((machine) => !removed.has(machine.id)),
+        added: current.added.filter((id) => !removed.has(id)),
       }));
     }
     return roster;

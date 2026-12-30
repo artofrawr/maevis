@@ -91,6 +91,10 @@ No one is left to sign changes to the device list, so start it again:
 2. Start the relay.
 3. Run `maevis relay setup --reset relay.example.com` on each machine, then `maevis relay link`.
 
+## Remove a machine
+
+On an approved device, open **Settings → Environments** and remove it under **Machines on …**. This works while the machine is offline or gone. Your other devices drop it too. To bring it back, run `maevis relay setup` on it again and open its link on an approved device.
+
 ## Back up and update
 
 Back up `relay.db` in the data directory. It holds hashed tokens, names, public keys, the signed device list and the key that signs notifications, but no code or messages. To update, build the new image and replace the container. Machines and devices reconnect by themselves.

@@ -1,8 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
-import type { DeviceView, RelayView } from "@maevis/relay-link";
+import type { DeviceView, MachineView, RelayView } from "@maevis/relay-link";
 import { useGT, useMessages } from "gt-react-native";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { View } from "react-native";
 
 import { Button } from "../../components/ui/Button";
@@ -13,8 +13,7 @@ import { relayClient } from "../../relay/client";
 import { relayViewsAtom } from "../../state/relayMachines";
 import { SettingsSection } from "../settings/components/SettingsSection";
 
-function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly device: DeviceView }) {
-  const gt = useGT();
+function useRelayAction() {
   const m = useMessages();
   const [busy, setBusy] = useState(false);
   const run = async (title: string, action: () => Promise<void>) => {
@@ -26,6 +25,60 @@ function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly devi
     }
     setBusy(false);
   };
+  return { busy, run };
+}
+
+function MachineRow({
+  relay,
+  machine,
+}: {
+  readonly relay: RelayView;
+  readonly machine: MachineView;
+}) {
+  const gt = useGT();
+  const { busy, run } = useRelayAction();
+  const remove = () =>
+    void Dialog.confirm({
+      title: gt`Remove ${{ machine: machine.name }} from the relay?`,
+      message: gt`None of your devices can reach it through the relay until you set it up again. Nothing on the machine is deleted.`,
+      confirmText: gt`Remove`,
+      destructive: true,
+      onConfirm: () =>
+        void run(gt`Could not remove the machine`, () =>
+          relayClient.removeMachine(relay.url, machine.id),
+        ),
+    });
+
+  return (
+    <View>
+      <ListRowLayout
+        icon="desktopcomputer"
+        label={machine.name}
+        description={
+          machine.online
+            ? gt({ context: "connection status" })`Online`
+            : gt({ context: "connection status" })`Offline`
+        }
+      />
+      {relay.approved ? (
+        <View className="flex-row justify-end gap-2 px-4 pb-3">
+          <Button
+            size="compact"
+            tone="danger"
+            label={gt`Remove`}
+            accessibilityLabel={gt`Remove ${{ machine: machine.name }} from the relay`}
+            disabled={busy}
+            onPress={remove}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly device: DeviceView }) {
+  const gt = useGT();
+  const { busy, run } = useRelayAction();
   const remove = () =>
     void Dialog.confirm({
       title: gt`Remove ${{ device: device.name }}?`,
@@ -83,7 +136,7 @@ function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly devi
   );
 }
 
-/** The relays this phone is on, and the devices that share them. */
+/** The relays this phone is on, with their machines and the devices that share them. */
 export function RelayDevicesSection() {
   const gt = useGT();
   const views = useAtomValue(relayViewsAtom);
@@ -93,29 +146,37 @@ export function RelayDevicesSection() {
       {views.map((relay) => {
         const host = new URL(relay.url).host;
         return (
-          <SettingsSection
-            key={relay.url}
-            title={gt`Devices on ${{ relay: host }}`}
-            problem={relay.problem ?? undefined}
-            separated
-          >
-            {relay.devices.map((device) => (
-              <DeviceRow key={device.id} relay={relay} device={device} />
-            ))}
-            <ListActionRow
-              label={gt`Disconnect this phone`}
-              tone="danger"
-              onPress={() =>
-                void Dialog.confirm({
-                  title: gt`Disconnect from ${{ relay: host }}?`,
-                  message: gt`This phone forgets the relay and the machines it reaches through it. To come back, pair again.`,
-                  confirmText: gt`Disconnect`,
-                  destructive: true,
-                  onConfirm: () => void relayClient.forgetRelay(relay.url),
-                })
-              }
-            />
-          </SettingsSection>
+          <Fragment key={relay.url}>
+            {relay.machines.length === 0 ? null : (
+              <SettingsSection title={gt`Machines on ${{ relay: host }}`} separated>
+                {relay.machines.map((machine) => (
+                  <MachineRow key={machine.id} relay={relay} machine={machine} />
+                ))}
+              </SettingsSection>
+            )}
+            <SettingsSection
+              title={gt`Devices on ${{ relay: host }}`}
+              problem={relay.problem ?? undefined}
+              separated
+            >
+              {relay.devices.map((device) => (
+                <DeviceRow key={device.id} relay={relay} device={device} />
+              ))}
+              <ListActionRow
+                label={gt`Disconnect this phone`}
+                tone="danger"
+                onPress={() =>
+                  void Dialog.confirm({
+                    title: gt`Disconnect from ${{ relay: host }}?`,
+                    message: gt`This phone forgets the relay and the machines it reaches through it. To come back, pair again.`,
+                    confirmText: gt`Disconnect`,
+                    destructive: true,
+                    onConfirm: () => void relayClient.forgetRelay(relay.url),
+                  })
+                }
+              />
+            </SettingsSection>
+          </Fragment>
         );
       })}
     </View>

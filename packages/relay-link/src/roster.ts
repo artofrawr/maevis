@@ -229,6 +229,17 @@ export function removedKeys(entries: ReadonlyArray<RosterEntry>): ReadonlySet<st
   return keys;
 }
 
+/** Machines that `entries`, which have been checked, take off the list. */
+export function removedMachines(entries: ReadonlyArray<RosterEntry>): ReadonlySet<string> {
+  const ids = new Set<string>();
+  for (const { body } of entries) {
+    const { action } = JSON.parse(text(fromBase64(body))) as RosterBody;
+    if (action.type === "remove-machine") ids.add(action.id);
+    if (action.type === "add-machine") ids.delete(action.id);
+  }
+  return ids;
+}
+
 /** Signs `action` as the next entry of `roster`. */
 export function signEntry(
   roster: Roster,

@@ -6,9 +6,9 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { MachineRelayPairingLink } from "@maevis/contracts/environmentHttp";
-import type { DeviceView, RelayView } from "@maevis/relay-link";
+import type { DeviceView, MachineView, RelayView } from "@maevis/relay-link";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { ensureLocalApi } from "~/localApi";
 import { relayClient } from "~/relay/client";
@@ -205,8 +205,7 @@ export function MachineRelaySettings({
   );
 }
 
-function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly device: DeviceView }) {
-  const gt = useGT();
+function useRelayAction() {
   const reportError = useReportError();
   const [busy, setBusy] = useState(false);
   const run = async (title: string, action: () => Promise<void>) => {
@@ -218,6 +217,55 @@ function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly devi
     }
     setBusy(false);
   };
+  return { busy, run };
+}
+
+function MachineRow({
+  relay,
+  machine,
+}: {
+  readonly relay: RelayView;
+  readonly machine: MachineView;
+}) {
+  const gt = useGT();
+  const { busy, run } = useRelayAction();
+
+  return (
+    <SettingsRow
+      title={machine.name}
+      description={
+        machine.online
+          ? gt({ context: "connection status" })`Online`
+          : gt({ context: "connection status" })`Offline`
+      }
+      control={
+        relay.approved ? (
+          <Button
+            size="xs"
+            variant="destructive-outline"
+            disabled={busy}
+            aria-label={gt`Remove ${{ machine: machine.name }} from the relay`}
+            onClick={() =>
+              void run(gt`Could not remove the machine`, async () => {
+                const confirmed = await ensureLocalApi().dialogs.confirm(
+                  gt`Remove ${{ machine: machine.name }} from the relay? None of your devices can reach it through the relay until you set it up again. Nothing on the machine is deleted.`,
+                  { variant: "destructive" },
+                );
+                if (confirmed) await relayClient.removeMachine(relay.url, machine.id);
+              })
+            }
+          >
+            <T>Remove</T>
+          </Button>
+        ) : null
+      }
+    />
+  );
+}
+
+function DeviceRow({ relay, device }: { readonly relay: RelayView; readonly device: DeviceView }) {
+  const gt = useGT();
+  const { busy, run } = useRelayAction();
 
   return (
     <div className={ITEM_ROW_CLASSNAME}>
@@ -402,37 +450,45 @@ export function DeviceNotificationSettings() {
   );
 }
 
-/** The relays this device is on, and the devices that share them. */
+/** The relays this device is on, with their machines and the devices that share them. */
 export function RelayDevicesSettings() {
   const gt = useGT();
   const views = useRelayViews((state) => state.views);
   return (views ?? []).map((relay) => (
-    <SettingsSection
-      key={relay.url}
-      title={gt`Devices on ${{ relay: new URL(relay.url).host }}`}
-      headerAction={
-        <Button
-          size="xs"
-          variant="ghost-muted"
-          onClick={() => {
-            void ensureLocalApi()
-              .dialogs.confirm(
-                gt`Disconnect this device from ${{ relay: new URL(relay.url).host }}? To return, it needs a new pairing link and approval. If no other device is approved, every machine has to be set up again.`,
-                { variant: "destructive" },
-              )
-              .then((confirmed) => (confirmed ? relayClient.forgetRelay(relay.url) : undefined));
-          }}
-        >
-          <T>Disconnect this device</T>
-        </Button>
-      }
-    >
-      {relay.problem === null ? null : (
-        <SettingsRow title={gt`Relay unavailable`} description={relay.problem} />
+    <Fragment key={relay.url}>
+      {relay.machines.length === 0 ? null : (
+        <SettingsSection title={gt`Machines on ${{ relay: new URL(relay.url).host }}`}>
+          {relay.machines.map((machine) => (
+            <MachineRow key={machine.id} relay={relay} machine={machine} />
+          ))}
+        </SettingsSection>
       )}
-      {relay.devices.map((device) => (
-        <DeviceRow key={device.id} relay={relay} device={device} />
-      ))}
-    </SettingsSection>
+      <SettingsSection
+        title={gt`Devices on ${{ relay: new URL(relay.url).host }}`}
+        headerAction={
+          <Button
+            size="xs"
+            variant="ghost-muted"
+            onClick={() => {
+              void ensureLocalApi()
+                .dialogs.confirm(
+                  gt`Disconnect this device from ${{ relay: new URL(relay.url).host }}? To return, it needs a new pairing link and approval. If no other device is approved, every machine has to be set up again.`,
+                  { variant: "destructive" },
+                )
+                .then((confirmed) => (confirmed ? relayClient.forgetRelay(relay.url) : undefined));
+            }}
+          >
+            <T>Disconnect this device</T>
+          </Button>
+        }
+      >
+        {relay.problem === null ? null : (
+          <SettingsRow title={gt`Relay unavailable`} description={relay.problem} />
+        )}
+        {relay.devices.map((device) => (
+          <DeviceRow key={device.id} relay={relay} device={device} />
+        ))}
+      </SettingsSection>
+    </Fragment>
   ));
 }
