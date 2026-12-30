@@ -1,6 +1,6 @@
 "use strict";
 
-// Expo replaces the empty signing team with appleTeamId. Reverse-ordered mods run after extension creation.
+// Mods run in reverse order, so registering this before expo-sharing runs it after extension creation.
 
 const fs = require("fs");
 const path = require("path");

@@ -353,7 +353,11 @@ const config: ExpoConfig = {
     "expo-sqlite",
     ...(isIosPersonalTeamBuild
       ? [sharingPlugin]
-      : ["./plugins/withShareExtensionDisplayName.cjs", sharingPlugin]),
+      : [
+          "./plugins/withShareExtensionDevelopmentTeam.cjs",
+          "./plugins/withShareExtensionDisplayName.cjs",
+          sharingPlugin,
+        ]),
     [
       "expo-quick-actions",
       {

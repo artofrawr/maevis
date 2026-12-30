@@ -87,6 +87,9 @@ Build and run the local iOS dev client:
 vp run ios:dev
 ```
 
+For a physical iPhone, put your paid team's ID in the root `.env.local` as `MAEVIS_APPLE_TEAM_ID=<team-id>`
+and pass the phone's name or UDID: `vp run ios:dev --device <name-or-udid>`.
+
 After changing a native dependency patch, rerun CocoaPods before rebuilding an existing iOS
 project. pnpm gives each patch hash a new package path; Pods can otherwise keep compiling the
 previous directory.
