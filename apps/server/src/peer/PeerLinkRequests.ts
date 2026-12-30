@@ -208,13 +208,6 @@ const make = Effect.gen(function* () {
           code: "orchestration_error",
           message: `Unable to read the link request: ${errorMessage(error)}`,
         });
-      if (input.url !== undefined && input.environmentId !== undefined) {
-        return yield* new OrchestratorMcpFailure({
-          code: "invalid_request",
-          message:
-            "Pass either environmentId or url, not both. Pass neither to let the user pick the machine.",
-        });
-      }
       // A machine already linked needs no card: the agent can use it now.
       if (input.environmentId !== undefined) {
         const linked = yield* usableLink(input.environmentId).pipe(
@@ -269,15 +262,12 @@ const make = Effect.gen(function* () {
             "Asking to link an environment requires an active run owned by this MCP provider session.",
         });
       }
-      // Anything can answer at an address as any machine, so a card for an
-      // address names none. The client names it from addresses it already has.
       yield* record(
         {
           id: turnItemId,
           threadId,
           runId: run.id,
           nodeId: run.rootNodeId,
-          ...(input.url === undefined ? {} : { url: input.url }),
           reason: input.reason ?? "",
           ...(input.environmentId === undefined ? {} : { environmentId: input.environmentId }),
           ...(input.hint === undefined ? {} : { hint: input.hint }),
@@ -451,7 +441,7 @@ const resultOf = (card: LinkRequestItem): OrchestratorMcpEnvironmentLinkResult =
   }
 };
 
-/** What the agent's words call the target: its address, its id, or the user's pick. */
+/** What the agent's words call the target: its id, the user's pick, or an older card's address. */
 const linkTarget = (card: Pick<LinkRequestItem, "url" | "environmentId">) =>
   card.url ?? card.environmentId ?? "a machine";
 

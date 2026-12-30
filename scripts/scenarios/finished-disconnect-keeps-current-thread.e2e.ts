@@ -1,7 +1,7 @@
 /// <reference lib="dom" />
 import { expect } from "e2e";
 
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { makeState, test, WEB } from "./maevis.ts";
 
 test(
@@ -50,12 +50,7 @@ test(
       });
 
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog", "Add Environment", { exact: true });
-      await dialog.getByPlaceholder("backend.example.com").fill(host);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
-      await dialog.waitFor({ state: "hidden" });
+      await addSecondComputer(browser, { host, token });
       await screen
         .getByRole("dialog", "Settings", { exact: true })
         .getByRole("button", "Close", { exact: true })

@@ -773,11 +773,9 @@ describe("V2 environment commands", () => {
                   ? Effect.succeed({
                       session: lostSession,
                       prepared: { target: TARGET } as PreparedConnection,
-                      refusedRouteIds: [],
                     })
                   : Deferred.succeed(reconnecting, undefined).pipe(Effect.andThen(Effect.never));
               }),
-            preflight: () => Effect.succeed("ready"),
             checkHost: () => Effect.succeed("answered"),
           }),
           Connectivity.layer({ status: Effect.succeed("online"), changes: Stream.never }),

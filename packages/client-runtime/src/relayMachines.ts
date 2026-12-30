@@ -1,3 +1,4 @@
+import type { AuthClientPresentationMetadata } from "@maevis/contracts/auth";
 import { BearerConnectionTarget } from "./connection/model.ts";
 import { ConnectionBlockedError, ConnectionTransientError } from "./connection/model.ts";
 import {
@@ -6,7 +7,7 @@ import {
   BearerConnectionRegistration,
 } from "./connection/catalog.ts";
 import { mapRemoteEnvironmentError } from "./connection/errors.ts";
-import { connectionRouteId, connectionRoutes } from "./connection/routes.ts";
+import { connectionRouteId, connectionRoutes, routeHttpBaseUrl } from "./connection/routes.ts";
 import * as EnvironmentRegistry from "./connection/registry.ts";
 import { fetchRemoteEnvironmentDescriptor } from "./environment/descriptor.ts";
 import * as ClientCapabilities from "./platform/capabilities.ts";
@@ -21,7 +22,6 @@ import {
 } from "@maevis/relay-link";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Option from "effect/Option";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 
 /** This device's place on relays; null where the platform has none. */
@@ -67,9 +67,23 @@ export const relayMachineRegistration = Effect.fn("clientRuntime.relayMachines.r
   },
 );
 
+/** What the user's other devices show for this one: "Pixel 11", or "Chrome, macOS". */
+function deviceNameOf(metadata: AuthClientPresentationMetadata): string {
+  const browser = [metadata.browser, metadata.os].filter(
+    (part) => part !== undefined && part !== "unknown" && part !== "other",
+  );
+  return (
+    metadata.deviceModel ??
+    (metadata.browser !== undefined && browser.length > 0 ? browser.join(", ") : null) ??
+    metadata.label ??
+    "maevis"
+  );
+}
+
 /** Pairs this device with the machine that showed `link`. */
 export const pairRelayMachine = Effect.fn("clientRuntime.relayMachines.pair")(function* (
   link: PairingLink,
+  deviceName?: string,
 ) {
   const client = yield* RelayTunnel;
   if (client === null) {
@@ -80,7 +94,7 @@ export const pairRelayMachine = Effect.fn("clientRuntime.relayMachines.pair")(fu
   }
   const { metadata } = yield* ClientCapabilities.ClientPresentation;
   const machine = yield* Effect.tryPromise({
-    try: () => client.pair(link, metadata.deviceModel ?? metadata.label ?? "Device"),
+    try: () => client.pair(link, deviceName ?? deviceNameOf(metadata)),
     catch: linkError,
   });
   const registration = yield* relayMachineRegistration(machine);
@@ -112,9 +126,7 @@ export const syncRelayMachines = Effect.fn("clientRuntime.relayMachines.sync")(f
   const listed = new Set(views.flatMap((view) => view.machines.map((machine) => machine.id)));
   for (const [environmentId, entry] of yield* SubscriptionRef.get(registry.entries)) {
     for (const route of connectionRoutes(entry)) {
-      const profile = Option.getOrNull(route.profile);
-      if (profile?._tag !== "BearerConnectionProfile") continue;
-      const machine = machineIdFromUrl(profile.httpBaseUrl);
+      const machine = machineIdFromUrl(routeHttpBaseUrl(route) ?? "");
       if (machine === null || listed.has(machine)) continue;
       yield* registry
         .removeRoute(environmentId, connectionRouteId(route.target))

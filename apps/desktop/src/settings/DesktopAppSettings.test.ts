@@ -26,9 +26,6 @@ const DesktopSettingsPatch = Schema.Struct({
     ),
   ),
   mainWindowMaximized: Schema.optionalKey(Schema.Boolean),
-  serverExposureMode: Schema.optionalKey(Schema.Literals(["local-only", "network-accessible"])),
-  tailscaleServeEnabled: Schema.optionalKey(Schema.Boolean),
-  tailscaleServePort: Schema.optionalKey(Schema.Number),
   updateChannel: Schema.optionalKey(Schema.Literals(["latest", "nightly"])),
   updateChannelConfiguredByUser: Schema.optionalKey(Schema.Boolean),
   wslBackendEnabled: Schema.optionalKey(Schema.Boolean),
@@ -104,7 +101,6 @@ describe("DesktopSettings", () => {
           const settings = yield* DesktopAppSettings.DesktopAppSettings;
           yield* settings.setWslBackendEnabled(true);
           yield* settings.setWslDistro("Ubuntu");
-          yield* settings.setServerExposureMode("network-accessible");
           const before = yield* settings.get;
           assert.isTrue((yield* settings.setLocalEnvironmentEnabled(false)).changed);
           assert.deepEqual(yield* settings.load, { ...before, localEnvironmentEnabled: false });
@@ -119,7 +115,7 @@ describe("DesktopSettings", () => {
     withSettings(
       Effect.gen(function* () {
         const settings = yield* DesktopAppSettings.DesktopAppSettings;
-        const server = { server: "https://dev.example.ts.net", publicKey: "pinned" };
+        const server = { server: "http://127.0.0.1:5733", publicKey: "pinned" };
         yield* settings.setCustomFrontend(server);
         yield* settings.setWslBackendEnabled(true);
         assert.deepEqual((yield* settings.load).customFrontend, server);
@@ -151,7 +147,7 @@ describe("DesktopSettings", () => {
       Effect.gen(function* () {
         const environment = yield* DesktopEnvironment.DesktopEnvironment;
         const fileSystem = yield* FileSystem.FileSystem;
-        yield* writeSettingsPatch({ serverExposureMode: "network-accessible" });
+        yield* writeSettingsPatch({ wslDistro: "Ubuntu" });
         const cause = PlatformError.systemError({
           _tag: "PermissionDenied",
           module: "FileSystem",
@@ -184,31 +180,33 @@ describe("DesktopSettings", () => {
         const persisted = yield* decodeDesktopSettingsPatch(
           yield* fileSystem.readFileString(environment.desktopSettingsPath),
         );
-        assert.equal(persisted.serverExposureMode, "network-accessible");
+        assert.equal(persisted.wslDistro, "Ubuntu");
       }),
     ),
   );
 
-  it.effect("keeps Local environment off when another value in the file is unreadable", () =>
-    withSettings(
-      Effect.gen(function* () {
-        const environment = yield* DesktopEnvironment.DesktopEnvironment;
-        const fileSystem = yield* FileSystem.FileSystem;
-        const settings = yield* DesktopAppSettings.DesktopAppSettings;
-        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
-        yield* fileSystem.writeFileString(
-          environment.desktopSettingsPath,
-          `{ "localEnvironmentEnabled": false, "serverExposureMode": "tailnet" }\n`,
-        );
+  it.effect(
+    "keeps Local environment off when other values in the file are unreadable or retired",
+    () =>
+      withSettings(
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const fileSystem = yield* FileSystem.FileSystem;
+          const settings = yield* DesktopAppSettings.DesktopAppSettings;
+          yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+          yield* fileSystem.writeFileString(
+            environment.desktopSettingsPath,
+            `{ "localEnvironmentEnabled": false, "updateChannel": "beta", "serverExposureMode": "network-accessible", "tailscaleServeEnabled": true, "tailscaleServePort": 8443 }\n`,
+          );
 
-        assert.isFalse((yield* settings.load).localEnvironmentEnabled);
-        yield* settings.setMainWindowBounds({ x: 10, y: 20, width: 800, height: 600 }, false);
-        assert.include(
-          yield* fileSystem.readFileString(environment.desktopSettingsPath),
-          `"localEnvironmentEnabled":false`,
-        );
-      }),
-    ),
+          assert.isFalse((yield* settings.load).localEnvironmentEnabled);
+          yield* settings.setMainWindowBounds({ x: 10, y: 20, width: 800, height: 600 }, false);
+          assert.include(
+            yield* fileSystem.readFileString(environment.desktopSettingsPath),
+            `"localEnvironmentEnabled":false`,
+          );
+        }),
+      ),
   );
 
   it.effect("persists sparse desktop settings documents", () =>
@@ -219,7 +217,6 @@ describe("DesktopSettings", () => {
         const settings = yield* DesktopAppSettings.DesktopAppSettings;
 
         yield* settings.setMainWindowBounds({ x: -1200, y: 40, width: 400, height: 360 }, true);
-        yield* settings.setServerExposureMode("network-accessible");
 
         const persisted = yield* decodeDesktopSettingsPatch(
           yield* fileSystem.readFileString(environment.desktopSettingsPath),
@@ -227,7 +224,6 @@ describe("DesktopSettings", () => {
         assert.deepEqual(persisted, {
           mainWindowBounds: { x: -1200, y: 40, width: 400, height: 360 },
           mainWindowMaximized: true,
-          serverExposureMode: "network-accessible",
         } satisfies typeof DesktopSettingsPatch.Type);
 
         const restored = yield* Effect.gen(function* () {
@@ -245,7 +241,6 @@ describe("DesktopSettings", () => {
       Effect.gen(function* () {
         const settings = yield* DesktopAppSettings.DesktopAppSettings;
         yield* writeSettingsPatch({
-          serverExposureMode: "local-only",
           updateChannel: "latest",
         });
 
@@ -255,9 +250,6 @@ describe("DesktopSettings", () => {
           localEnvironmentEnabled: true,
           mainWindowBounds: null,
           mainWindowMaximized: false,
-          serverExposureMode: "local-only",
-          tailscaleServeEnabled: false,
-          tailscaleServePort: 443,
           updateChannel: "nightly",
           updateChannelConfiguredByUser: false,
           wslBackendEnabled: false,
@@ -274,7 +266,6 @@ describe("DesktopSettings", () => {
       Effect.gen(function* () {
         const settings = yield* DesktopAppSettings.DesktopAppSettings;
         yield* writeSettingsPatch({
-          serverExposureMode: "local-only",
           updateChannel: "latest",
           updateChannelConfiguredByUser: true,
         });
@@ -285,9 +276,6 @@ describe("DesktopSettings", () => {
           localEnvironmentEnabled: true,
           mainWindowBounds: null,
           mainWindowMaximized: false,
-          serverExposureMode: "local-only",
-          tailscaleServeEnabled: false,
-          tailscaleServePort: 443,
           updateChannel: "latest",
           updateChannelConfiguredByUser: true,
           wslBackendEnabled: false,

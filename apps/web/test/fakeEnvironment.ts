@@ -40,7 +40,7 @@ import type {
   ConnectionAttemptError,
   ConnectionCatalogEntry,
   EnvironmentConnectionLease,
-  RouteCheck,
+  HostCheck,
 } from "@maevis/client-runtime/connection";
 import type { WsRpcProtocolClient } from "@maevis/client-runtime/rpc";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@maevis/shared/keybindings";
@@ -598,7 +598,7 @@ export const fakeDriver = {
       }),
     ),
   preflight: () => Effect.succeed(true),
-  checkHost: () => Effect.succeed<RouteCheck>("unchecked"),
+  checkHost: () => Effect.succeed<HostCheck>("answered"),
 };
 export type FakeDriver = typeof fakeDriver;
 

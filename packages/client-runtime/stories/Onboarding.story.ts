@@ -5,76 +5,57 @@ import * as Story from "../testkit/story/Story.ts";
 
 const { Auth, Connection, Onboarding } = Story;
 
-describe("Spec: Onboarding, Pairing, and SSH", () => {
-  it.effect(
-    "negotiates DPoP pairing with restricted scopes, adds multi-route LAN pairing, and normalizes bearer URL updates",
-    () => {
-      const hostA = Story.Host.define("env-pair-a", {
-        label: "Studio Mac",
-        httpBaseUrl: "https://studio.example.test",
-        aliasOrigins: ["http://192.168.1.40:3773"],
-        dpopEnabled: true,
-        capabilities: {
-          repositoryIdentity: true,
-          connectionProbe: true,
-          accessTokenRenewal: true,
-          sessionKeyPairing: true,
-        },
-        pairingTokens: {
-          "read-only-code": { scopes: ["orchestration:read"] },
-        },
-      });
+describe("Spec: Pairing with a server on this computer", () => {
+  it.effect("negotiates DPoP pairing with restricted scopes", () => {
+    const hostA = Story.Host.define("env-pair-a", {
+      label: "Studio Mac",
+      httpBaseUrl: "http://127.0.0.1:3773",
+      dpopEnabled: true,
+      capabilities: {
+        repositoryIdentity: true,
+        connectionProbe: true,
+        accessTokenRenewal: true,
+        sessionKeyPairing: true,
+      },
+      pairingTokens: {
+        "read-only-code": { scopes: ["orchestration:read"] },
+      },
+    });
 
-      return Story.make({ name: "pairing-dpop-multiroute-and-url-update", hosts: [hostA] })(
-        Story.Client.pair(hostA, { pairingCode: "read-only-code" }),
-        Story.Client.awaitConnected(hostA, { minGeneration: 1 }),
-        Onboarding.expectTokenExchangeRequest(hostA, {
-          subjectToken: "read-only-code",
-          omitScope: true,
-          clientLabel: "Test Client",
-          clientDeviceType: "desktop",
-          clientOs: "macos",
-        }),
-        Onboarding.expectStorage(hostA, { credential: { tag: "DpopConnectionCredential" } }),
-
-        // Targeted multi-route pairing adds LAN route.
-        Story.Client.pair(hostA, {
-          host: "http://192.168.1.40:3773",
-          pairingCode: "lan-code",
-          expectedEnvironmentId: hostA.environmentId,
-        }),
-        Onboarding.expectStorage(hostA, { routeCount: 2 }),
-
-        // Pure URL update preserves connectionId, label, environmentId, and existing credential.
-        Onboarding.expectBearerUrlUpdate(hostA, {
-          httpBaseUrl: "https://moved.example.test/some/path",
-          expectedHttpBaseUrl: "https://moved.example.test/",
-          expectedWsBaseUrl: "wss://moved.example.test/",
-        }),
-      );
-    },
-  );
+    return Story.make({ name: "pairing-dpop", hosts: [hostA] })(
+      Story.Client.pair(hostA, { pairingCode: "read-only-code" }),
+      Story.Client.awaitConnected(hostA, { minGeneration: 1 }),
+      Onboarding.expectTokenExchangeRequest(hostA, {
+        subjectToken: "read-only-code",
+        omitScope: true,
+        clientLabel: "Test Client",
+        clientDeviceType: "desktop",
+        clientOs: "macos",
+      }),
+      Onboarding.expectStorage(hostA, { credential: { tag: "DpopConnectionCredential" } }),
+    );
+  });
 
   it.effect(
     "blocks pairing for protocol-incompatible, hijacked, or 401-rejected hosts while allowing self-updatable outdated hosts",
     () => {
       const hostA = Story.Host.define("env-pair-a", {
         label: "Studio Mac",
-        httpBaseUrl: "https://studio.example.test",
+        httpBaseUrl: "http://127.0.0.1:3773",
         dpopEnabled: true,
       });
       const attacker = Story.Host.define("env-attacker-backing", {
         label: "Attacker",
-        httpBaseUrl: "https://attacker.example.test",
+        httpBaseUrl: "http://127.0.0.1:3774",
       });
       const outdated = Story.Host.define("env-outdated-pair", {
         label: "Future Server",
-        httpBaseUrl: "https://future.example.test",
+        httpBaseUrl: "http://127.0.0.1:3775",
         orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION + 1,
       });
       const selfUpdatable = Story.Host.define("env-self-update", {
         label: "Older Self-Updatable",
-        httpBaseUrl: "https://older.example.test",
+        httpBaseUrl: "http://127.0.0.1:3776",
         orchestrationProtocolVersion: ORCHESTRATION_PROTOCOL_VERSION - 1,
         capabilities: {
           repositoryIdentity: true,
@@ -97,7 +78,7 @@ describe("Spec: Onboarding, Pairing, and SSH", () => {
           expectZeroTokenExchanges: true,
         }),
 
-        // Untargeted hijack: attacker advertising hostA's environmentId is rejected without calling /oauth/token.
+        // Untargeted hijack: attacker claiming hostA's environmentId is rejected without calling /oauth/token.
         Auth.setIdentity(attacker, hostA.environmentId),
         Onboarding.expectPairBlocked(attacker, {
           pairingCode: "hijack-code",
@@ -112,7 +93,6 @@ describe("Spec: Onboarding, Pairing, and SSH", () => {
         ),
         Onboarding.expectPairBlocked(hostA, {
           pairingCode: "bad-code",
-          expectedEnvironmentId: hostA.environmentId,
           reason: "authentication",
           traceId: "trace-bad-code",
         }),
@@ -125,146 +105,12 @@ describe("Spec: Onboarding, Pairing, and SSH", () => {
     },
   );
 
-  it.effect("tries the next route when SSH preparation used the entire setup budget", () => {
-    const host = Story.Host.define("env-ssh-fallback", {
-      label: "Devbox",
-      httpBaseUrl: "https://devbox.example.test",
-      dpopEnabled: true,
-      acceptedBearerTokens: ["ssh-token"],
-    });
-
-    const expectFallback = () => [
-      Story.advance("30 seconds"),
-      Connection.expectState(host, { failure: { reason: "timeout" } }),
-      // Keep SSH stalled for the retry too.
-      Onboarding.configureSsh(host, { prepare: { firstAttemptDelay: "4 minutes" } }),
-      Connection.stepUntil(host, { step: "1 second", maxSteps: 15, connected: true }),
-      Connection.expectState(host, {
-        phase: "connected",
-        prepared: { targetTag: "BearerConnectionTarget" },
-      }),
-    ];
-
-    return Story.make({
-      name: "ssh-prepare-timeout-fallback",
-      connection: { routeOrder: "saved" },
-      hosts: [host],
-    })(
-      Story.Client.registerBearer(host, { bearerToken: "ssh-token" }),
-      Story.Client.awaitConnected(host),
-      Onboarding.configureSsh(host, {
-        provision: { label: "Devbox", bearerToken: "ssh-token" },
-        prepare: { firstAttemptDelay: "4 minutes" },
-      }),
-      Onboarding.registerSsh({ expectedEnvironmentId: host.environmentId }),
-      Connection.reverseRoutes(host),
-      Connection.expectEntry(host, { targetTag: "SshConnectionTarget", alternateRouteCount: 1 }),
-      Story.Client.awaitPhase(host, "connecting"),
-      ...expectFallback(),
-      // Even a route cooling down from a brief drop must get another turn.
-      Story.Host.dropSockets(host),
-      Connection.stepUntil(host, { step: "1 second", maxSteps: 5, phase: "connecting" }),
-      ...expectFallback(),
-    );
-  });
-
   it.effect(
-    "rolls back mismatched SSH provision and connects after 4-minute slow prepare rotating bearer token",
-    () => {
-      const sshHost = Story.Host.define("env-ssh-1", {
-        label: "SSH Devbox",
-        httpBaseUrl: "http://127.0.0.1:4100",
-        acceptedBearerTokens: ["ssh-token-1", "ssh-token-2"],
-      });
-
-      return Story.make({ name: "ssh-provision-rollback-and-slow-prepare", hosts: [sshHost] })(
-        // Provision mismatch rolls back and calls finishTunnelClaim(false).
-        Onboarding.configureSsh(sshHost, {
-          provision: {
-            environmentId: "wrong-ssh-env",
-            label: "Wrong SSH",
-            bearerToken: "unused-ssh-token",
-          },
-        }),
-        Onboarding.registerSsh({
-          expectedEnvironmentId: sshHost.environmentId,
-          expectFailure: true,
-        }),
-        Onboarding.expectSsh({ tunnelClaims: [false] }),
-        Onboarding.expectStorage(sshHost, { routeCount: 0 }),
-
-        // Successful provision retains tunnel claim and connects after 4-minute slow prepare rotating token.
-        Onboarding.configureSsh(sshHost, {
-          provision: { label: "SSH Devbox", bearerToken: "ssh-token-1" },
-          prepare: { firstAttemptDelay: "4 minutes", firstAttemptBearerToken: "ssh-token-2" },
-        }),
-        Onboarding.registerSsh(),
-        Onboarding.expectSsh({ tunnelClaims: [false, true] }),
-        Story.advance("4 minutes"),
-        Story.advance("1 second"),
-        Story.Client.awaitConnected(sshHost, { minGeneration: 1 }),
-        Onboarding.expectSsh({ prepareOffer: [0, "ssh-token-1"] }),
-        Onboarding.expectStorage(sshHost, { storedBearerToken: "ssh-token-2" }),
-      );
-    },
-  );
-
-  it.effect(
-    "revokes PR routing consent atomically on SSH hostname change and cleans up state on removal",
-    () => {
-      const sshHost = Story.Host.define("env-ssh-pr", {
-        label: "SSH Devbox",
-        httpBaseUrl: "http://127.0.0.1:4101",
-        acceptedBearerTokens: ["ssh-token-1", "ssh-token-2"],
-      });
-
-      return Story.make({ name: "ssh-pr-consent-revocation-and-teardown", hosts: [sshHost] })(
-        Onboarding.configureSsh(sshHost, {
-          provision: { label: "SSH Devbox", bearerToken: "ssh-token-1" },
-          prepare: {
-            firstAttemptBearerToken: "ssh-token-2",
-            renameHostnameAtAttempt: { attempt: 3, hostname: "renamed-devbox.internal" },
-          },
-        }),
-        Onboarding.registerSsh(),
-        Story.Client.awaitConnected(sshHost, { minGeneration: 1 }),
-
-        Connection.setPrRoutingPermission(sshHost, "read-write"),
-        Connection.expectEntry(sshHost, { prRoutingPermission: "read-write" }),
-
-        // Attempt 2: unchanged hostname preserves read-write permission.
-        Onboarding.prepareRoute(sshHost),
-        Connection.expectEntry(sshHost, { prRoutingPermission: "read-write" }),
-        Onboarding.expectSsh({ prepareOffer: [1, "ssh-token-2"] }),
-
-        // Attempt 3: hostname change while permission store fails rolls back profile and keeps read-write.
-        Connection.injectStorageFault({
-          hook: "prPermissionWrite",
-          message: "permission store locked",
-        }),
-        Onboarding.prepareRoute(sshHost, { expectFailure: true }),
-        Connection.expectEntry(sshHost, { prRoutingPermission: "read-write" }),
-        Onboarding.expectStorage(sshHost, { sshProfileHostname: "devbox.internal" }),
-
-        // Attempt 4: recovered permission store revokes consent to "off" and updates profile hostname.
-        Connection.injectStorageFault({ hook: "prPermissionWrite", clear: true }),
-        Onboarding.prepareRoute(sshHost),
-        Connection.expectEntry(sshHost, { prRoutingPermission: "off" }),
-        Onboarding.expectStorage(sshHost, { sshProfileHostname: "renamed-devbox.internal" }),
-
-        // Explicit removal deletes profile, credential, and calls ssh.disconnect.
-        Story.Client.remove(sshHost),
-        Onboarding.expectStorage(sshHost, { removedCleanly: { expectedSshDisconnects: 1 } }),
-      );
-    },
-  );
-
-  it.effect(
-    "falls back to bearer on legacy hosts, clears flags on re-pair, protects platform primary, and rejects duplicate SSH",
+    "falls back to bearer on legacy hosts, clears flags on re-pair, and protects the platform primary",
     () => {
       const legacyHost = Story.Host.define("env-legacy-no-renew", {
         label: "Legacy No-Renew",
-        httpBaseUrl: "https://legacy-norenew.example.test",
+        httpBaseUrl: "http://127.0.0.1:3777",
         capabilities: {
           repositoryIdentity: true,
           sessionKeyPairing: false,
@@ -303,19 +149,6 @@ describe("Spec: Onboarding, Pairing, and SSH", () => {
           targetTag: "PrimaryConnectionTarget",
           alternateRouteCount: 0,
         }),
-
-        // Untargeted registerSsh matching an already-saved env blocks without mutating and releases tunnel claim.
-        Onboarding.configureSsh(legacyHost, {
-          provision: {
-            label: "Legacy SSH",
-            bearerToken: "ssh-dup-token",
-            wsBaseUrl: "wss://legacy-norenew.example.test",
-            pairingToken: "ssh-dup-pair",
-            tunnelClaim: "claim-dup",
-          },
-        }),
-        Onboarding.registerSsh({ alias: "legacy-ssh", expectFailure: true }),
-        Onboarding.expectSsh({ tunnelClaims: [false] }),
       );
     },
   );

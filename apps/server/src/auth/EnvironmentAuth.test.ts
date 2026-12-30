@@ -139,20 +139,6 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
       ),
     );
 
-    it.effect("prefers a bearer token over a stale legacy cookie", () =>
-      Effect.gen(function* () {
-        const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
-        const sessions = yield* SessionStore.SessionStore;
-        const bearer = yield* serverAuth.issueSession();
-        const verified = yield* serverAuth.authenticateHttpRequest({
-          cookies: { [sessions.legacyCookieName ?? "maevis_session"]: "stale" },
-          headers: { authorization: `Bearer ${bearer.token}` },
-        } as never);
-
-        expect(verified.sessionId).toBe(bearer.sessionId);
-      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
-    );
-
     it.effect(
       "revoking one session of a key-bound device ends all of them and its unspent code",
       () =>
@@ -288,7 +274,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           _tag: "ServerAuthInvalidCredentialError",
           credentialFailureReason: "session_expired",
         });
-      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
+      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web" }))),
     );
 
     it.effect("a pairing code bound to a device key pairs only that device, renewably", () =>
@@ -332,7 +318,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           .renewAccessToken(renewed.access_token, key.thumbprint, Effect.void)
           .pipe(Effect.flip);
         expect(refused._tag).toBe("ServerAuthInvalidCredentialError");
-      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
+      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web" }))),
     );
 
     it.effect("renews a peer link's session while it is used, and no other MCP client's", () =>
@@ -394,7 +380,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
         // Renewed links still end 30 days after their last use.
         yield* TestClock.adjust("30 days");
         expect(yield* use(used)).toBe("refused");
-      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
+      }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web" }))),
     );
 
     it.effect("preserves pairing grants after rejecting scopes they do not grant", () =>
@@ -785,23 +771,23 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           );
 
         yield* upgrade({ origin: "http://192.168.1.50:3773" });
-        yield* upgrade({
-          origin: "https://box.tail1234.ts.net",
-          "x-forwarded-host": "box.tail1234.ts.net",
-        });
         yield* upgrade({ origin: "maevis://app" });
         yield* upgrade({ origin: "http://localhost:5733" });
         yield* upgrade({});
 
         const otherPort = yield* Effect.flip(upgrade({ origin: "http://192.168.1.50:8080" }));
         expect(otherPort._tag).toBe("ServerAuthInvalidCredentialError");
+        // A header a page's proxy could set must not vouch for the page's own origin.
+        const forwarded = yield* Effect.flip(
+          upgrade({ origin: "https://box.example", "x-forwarded-host": "box.example" }),
+        );
+        expect(forwarded._tag).toBe("ServerAuthInvalidCredentialError");
         const opaque = yield* Effect.flip(upgrade({ origin: "null" }));
         expect(opaque._tag).toBe("ServerAuthInvalidCredentialError");
       }).pipe(
         Effect.provide(
           layerEnvironmentAuth({
             mode: "web",
-            host: "192.168.1.50",
             devUrl: new URL("http://localhost:5733"),
           }),
         ),
@@ -864,7 +850,7 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodePlatformCrypto.layer))(
           expect((yield* serverAuth.authenticateHttpRequest(request)).sessionId).toBe(
             bearer.sessionId,
           );
-        }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web", host: "192.168.1.50" }))),
+        }).pipe(Effect.provide(layerEnvironmentAuth({ mode: "web" }))),
     );
 
     it.effect("binds a DPoP session's RPC socket ticket to its proof key", () =>

@@ -4,8 +4,6 @@
  * long settled thread, a Metro serving a checkout with the behavior probe, and the dev client opened
  * on it and paired with the server. Everything stops when the caller's scope closes.
  */
-import * as NodeChildProcess from "node:child_process";
-import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import type { ThreadId } from "@maevis/contracts/baseSchemas";
 import * as Console from "effect/Console";
@@ -26,17 +24,6 @@ import { serveReleaseBytecode } from "./release-bytecode.ts";
 
 const REPO_ROOT = NodePath.resolve(import.meta.dirname, "../..");
 
-/** This machine's address as the simulator sees it: the tailnet address, else the first LAN IPv4. */
-export function reachableHost(): string {
-  const tailnet = NodeChildProcess.spawnSync("tailscale", ["ip", "-4"], { encoding: "utf8" });
-  const ip = tailnet.status === 0 ? tailnet.stdout.trim().split("\n")[0] : undefined;
-  if (ip) return ip;
-  const lan = Object.values(NodeOS.networkInterfaces())
-    .flatMap((entries) => entries ?? [])
-    .find((entry) => entry.family === "IPv4" && !entry.internal);
-  return lan?.address ?? "127.0.0.1";
-}
-
 /**
  * `dev` serves the development bundle; `release` serves the production bundle as Hermes bytecode
  * (see release-bytecode.ts) to the same dev client.
@@ -45,7 +32,6 @@ export type Build = "dev" | "release";
 
 /** Metro with the behavior probe compiled in, stopped with its process group when the scope ends. */
 export const startMetro = Effect.fn("session.startMetro")(function* (input: {
-  readonly host: string;
   readonly out: string;
   /** The checkout whose app Metro serves; defaults to this one. */
   readonly checkout?: string;
@@ -67,7 +53,7 @@ export const startMetro = Effect.fn("session.startMetro")(function* (input: {
         "--dev-client",
         "--scheme",
         SCHEME,
-        "--lan",
+        "--localhost",
         "--port",
         String(metroPort),
         ...(release ? ["--no-dev", "--minify"] : []),
@@ -83,7 +69,6 @@ export const startMetro = Effect.fn("session.startMetro")(function* (input: {
           // Lazily fetched chunks sometimes arrive broken on pool emulators and throw SyntaxErrors.
           EXPO_NO_METRO_LAZY: "1",
           EXPO_PUBLIC_MAEVIS_BEHAVIOR_PROBE: "1",
-          REACT_NATIVE_PACKAGER_HOSTNAME: input.host,
           ...input.env,
         },
         forceKillAfter: "10 seconds",
@@ -91,9 +76,9 @@ export const startMetro = Effect.fn("session.startMetro")(function* (input: {
     ),
     NodePath.join(input.out, "metro.log"),
   ).pipe(Effect.mapError((cause) => new DeviceError({ message: "Starting Metro failed.", cause })));
-  const metro = `http://${input.host}:${port}`;
+  const metro = `http://127.0.0.1:${port}`;
   for (let attempt = 0; ; attempt++) {
-    const ready = yield* HttpClient.get(`http://${input.host}:${metroPort}/status`).pipe(
+    const ready = yield* HttpClient.get(`http://127.0.0.1:${metroPort}/status`).pipe(
       Effect.flatMap((response) => response.text),
       Effect.provide(FetchHttpClient.layer),
       Effect.orElseSucceed(() => ""),
@@ -114,7 +99,6 @@ export const startMetro = Effect.fn("session.startMetro")(function* (input: {
 
 export interface SessionOptions {
   readonly out: string;
-  readonly host: string;
   readonly agentDevice: string;
   readonly targetArgs: ReadonlyArray<string>;
   readonly deviceName: string;
@@ -133,7 +117,6 @@ export interface SessionOptions {
 export const startSession = Effect.fn("session.start")(function* (options: SessionOptions) {
   const env = yield* startEnvironment({
     baseDir: NodePath.join(options.out, "env"),
-    deviceHost: options.host,
     ...options.environment,
   });
   for (let index = 0; index < (options.homeThreads ?? 0); index++) {
@@ -145,7 +128,6 @@ export const startSession = Effect.fn("session.start")(function* (options: Sessi
   const longThread: ThreadId = yield* env.longThread(longTitle, options.longTurns);
 
   const metro = yield* startMetro({
-    host: options.host,
     out: options.out,
     ...(options.checkout ? { checkout: options.checkout } : {}),
     ...(options.metroEnv ? { env: options.metroEnv } : {}),
@@ -157,6 +139,11 @@ export const startSession = Effect.fn("session.start")(function* (options: Sessi
     metro,
     deviceName: options.deviceName,
   });
+  if (options.platform === "android") {
+    // Loopback on an emulator is its own. agent-device forwards the port of a loopback URL it opens.
+    yield* device.run(["open", env.origin]);
+    yield* device.run(["open", metro]);
+  }
   yield* Console.error(`Opening the dev client against ${metro}...`);
   // agent-device answers iOS's "Open in" prompt; the flags keep dev-menu chrome off the app.
   const metroUrl = new URL(metro);

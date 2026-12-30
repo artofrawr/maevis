@@ -34,7 +34,7 @@ import * as DesktopLinuxUrlHandler from "./DesktopLinuxUrlHandler.ts";
 import * as DesktopObservability from "./DesktopObservability.ts";
 import * as DesktopPreReadyPlatform from "./DesktopPreReadyPlatform.ts";
 import * as DesktopShutdown from "./DesktopShutdown.ts";
-import * as DesktopServerExposure from "../backend/DesktopServerExposure.ts";
+import * as DesktopBackendEndpoint from "../backend/DesktopBackendEndpoint.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopStartupRecovery from "./DesktopStartupRecovery.ts";
@@ -52,6 +52,7 @@ import { m } from "../i18n/messages.ts";
 
 const DEFAULT_DESKTOP_BACKEND_PORT = 3773;
 const MAX_TCP_PORT = 65_535;
+// The backend binds only loopback, but a program already on this port on every interface would share it.
 const DESKTOP_BACKEND_PORT_PROBE_HOSTS = ["127.0.0.1", "0.0.0.0", "::"] as const;
 
 const LinuxDesktopSessionConfig = Config.all({
@@ -233,7 +234,7 @@ const startLocalBackend = Effect.gen(function* () {
   }
 
   const primaryBackend = yield* (yield* DesktopBackendPool.DesktopBackendPool).primary;
-  const serverExposure = yield* DesktopServerExposure.DesktopServerExposure;
+  const backendEndpoint = yield* DesktopBackendEndpoint.DesktopBackendEndpoint;
 
   if (environment.isDevelopment && Option.isNone(environment.configuredBackendPort)) {
     return yield* new DesktopDevelopmentBackendPortRequiredError();
@@ -246,7 +247,7 @@ const startLocalBackend = Effect.gen(function* () {
     settings.wslBackendEnabled &&
     (yield* (yield* DesktopWslEnvironment.DesktopWslEnvironment).isAvailable);
   // A backend started while another server holds this home's lock can only exit with code 78.
-  if (!wslOwnsHome && !(yield* DesktopHomeOwner.awaitHomeAvailable())) {
+  if (!wslOwnsHome && !(yield* DesktopHomeOwner.awaitHomeOwnershipRelease())) {
     const owner = yield* DesktopHomeOwner.readLiveHomeOwner();
     yield* logBootstrapWarning("bootstrap found another server owning the maevis home", {
       owner: Option.getOrNull(owner),
@@ -283,21 +284,8 @@ const startLocalBackend = Effect.gen(function* () {
     },
   );
 
-  if (settings.serverExposureMode !== environment.defaultDesktopSettings.serverExposureMode) {
-    yield* logBootstrapInfo("bootstrap restoring persisted server exposure mode", {
-      mode: settings.serverExposureMode,
-    });
-  }
-  const serverExposureState = yield* serverExposure.configureFromSettings({ port: backendPort });
-  const backendConfig = yield* serverExposure.backendConfig;
-  yield* logBootstrapInfo("bootstrap resolved backend endpoint", {
-    baseUrl: backendConfig.httpBaseUrl.href,
-  });
-  if (serverExposureState.endpointUrl) {
-    yield* logBootstrapInfo("bootstrap enabled network access", {
-      endpointUrl: serverExposureState.endpointUrl,
-    });
-  }
+  const { httpBaseUrl } = yield* backendEndpoint.setPort(backendPort);
+  yield* logBootstrapInfo("bootstrap resolved backend endpoint", { baseUrl: httpBaseUrl.href });
 
   if (yield* Ref.get(state.quitting)) {
     return false;

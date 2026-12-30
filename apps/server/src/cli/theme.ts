@@ -209,7 +209,7 @@ export const resolveSettingsPaths = Effect.fn(function* (explicitBaseDir: Option
     baseDirIsExplicit: Option.isSome(configuredBaseDir),
   });
   // A dev server with an implicit home keeps its state in `dev`; follow it unless a
-  // `userdata` server is running too, the same order `maevis pair` checks.
+  // `userdata` server is running too.
   let derivedPaths = userdataPaths;
   if (
     Option.isNone(configuredBaseDir) &&

@@ -11,7 +11,7 @@ const KEY = "maevis:thread-triage-outbox";
 async function withOutboxLock(signal: AbortSignal, modify: () => void) {
   if (navigator.locks) return navigator.locks.request(KEY, { signal }, modify);
 
-  // Plain HTTP LAN tabs lack Web Locks. IndexedDB serializes readwrite transactions on one store.
+  // Plain-HTTP tabs lack Web Locks. IndexedDB serializes readwrite transactions on one store.
   const database = await new Promise<IDBDatabase>((resolve, reject) => {
     const open = indexedDB.open(KEY);
     open.onupgradeneeded = () => open.result.createObjectStore(KEY);

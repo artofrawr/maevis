@@ -54,6 +54,15 @@ CREATE TABLE IF NOT EXISTS invites (
 	account_id TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE,
 	expires_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS machine_invites (
+	code_hash  TEXT PRIMARY KEY,
+	account_id TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE,
+	expires_at INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS machine_proofs (
+	machine_id TEXT PRIMARY KEY REFERENCES machines ON DELETE CASCADE,
+	proof      TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS roster (
 	account_id TEXT NOT NULL REFERENCES accounts ON DELETE CASCADE,
 	seq        INTEGER NOT NULL,
@@ -151,7 +160,9 @@ type Machine struct {
 	CreatedAt int64  `json:"createdAt"`
 	LastSeen  int64  `json:"lastSeen"`
 	Online    bool   `json:"online"`
-	account   string
+	// Shows the device whose join link this machine used that it did.
+	Proof   string `json:"proof,omitempty"`
+	account string
 }
 
 // Device is a phone, desktop or browser.
@@ -167,16 +178,35 @@ type Device struct {
 
 // addMachine enrolls a machine. Enrolling the same key again rotates its
 // token and keeps its id, so a machine that lost its token can rejoin.
-func (s *store) addMachine(ctx context.Context, account, name, key string) (Machine, string, error) {
+func (s *store) addMachine(ctx context.Context, account, name, key, proof string) (Machine, string, error) {
 	token := newSecret("mvm_")
 	m := Machine{ID: newID(), Name: name, PublicKey: key, CreatedAt: now(), LastSeen: now(), account: account}
 	err := s.db.QueryRowContext(ctx, `INSERT INTO machines VALUES (?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (account_id, public_key) DO UPDATE SET name = excluded.name, token_hash = excluded.token_hash
 		RETURNING id, created_at`, m.ID, account, name, key, hashSecret(token), m.CreatedAt, m.LastSeen).Scan(&m.ID, &m.CreatedAt)
+	if err == nil {
+		_, err = s.db.ExecContext(ctx, `INSERT INTO machine_proofs VALUES (?, ?)
+			ON CONFLICT (machine_id) DO UPDATE SET proof = excluded.proof`, m.ID, proof)
+	}
 	return m, token, err
 }
 
-const machineCols = `SELECT id, account_id, name, public_key, created_at, last_seen FROM machines `
+const machineInvitePrefix = "mvj_"
+
+// addMachineInvite lets one new machine enroll without the owner token.
+func (s *store) addMachineInvite(ctx context.Context, account string, ttl time.Duration) (string, int64, error) {
+	s.db.ExecContext(ctx, `DELETE FROM machine_invites WHERE expires_at < ?`, now())
+	code, exp := newSecret(machineInvitePrefix), time.Now().Add(ttl).Unix()
+	_, err := s.db.ExecContext(ctx, `INSERT INTO machine_invites VALUES (?, ?, ?)`, hashSecret(code), account, exp)
+	return code, exp, err
+}
+
+func (s *store) redeemMachineInvite(ctx context.Context, code string) (string, error) {
+	return s.one(ctx, `DELETE FROM machine_invites WHERE code_hash = ? AND expires_at >= ? RETURNING account_id`, hashSecret(code), now())
+}
+
+const machineCols = `SELECT id, account_id, name, public_key, created_at, last_seen, coalesce(proof, '')
+	FROM machines LEFT JOIN machine_proofs ON machine_id = id `
 
 func (s *store) machines(ctx context.Context, where string, args ...any) ([]Machine, error) {
 	rows, err := s.db.QueryContext(ctx, machineCols+where, args...)
@@ -187,7 +217,7 @@ func (s *store) machines(ctx context.Context, where string, args ...any) ([]Mach
 	out := []Machine{}
 	for rows.Next() {
 		var m Machine
-		if err := rows.Scan(&m.ID, &m.account, &m.Name, &m.PublicKey, &m.CreatedAt, &m.LastSeen); err != nil {
+		if err := rows.Scan(&m.ID, &m.account, &m.Name, &m.PublicKey, &m.CreatedAt, &m.LastSeen, &m.Proof); err != nil {
 			return nil, err
 		}
 		out = append(out, m)
@@ -259,7 +289,7 @@ func (s *store) addInvite(ctx context.Context, account string, ttl time.Duration
 }
 
 func (s *store) dropInvites(ctx context.Context, account string) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM invites WHERE account_id = ?`, account)
+	_, err := s.db.ExecContext(ctx, `DELETE FROM invites WHERE account_id = ?1; DELETE FROM machine_invites WHERE account_id = ?1`, account)
 	return err
 }
 
@@ -388,6 +418,6 @@ func (s *store) appendRoster(ctx context.Context, account string, at int, entrie
 // reset forgets every device and the device list, for an owner who lost all
 // their devices. Machines keep refusing the new list until they are set up again.
 func (s *store) reset(ctx context.Context) error {
-	_, err := s.db.ExecContext(ctx, `DELETE FROM devices; DELETE FROM invites; DELETE FROM roster`)
+	_, err := s.db.ExecContext(ctx, `DELETE FROM devices; DELETE FROM invites; DELETE FROM machine_invites; DELETE FROM roster`)
 	return err
 }

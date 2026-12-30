@@ -720,7 +720,6 @@ describe("DesktopUpdates", () => {
         assert.deepEqual(markersAtStop, [
           environment.path.join(environment.baseDir, "runtime", DESKTOP_UPDATE_RESTART_MARKER_FILE),
         ]);
-        // SSH launchers wait on this until the replacement backend publishes its runtime.
         assert.deepEqual(JSON.parse(inProgressAtStop ?? "null"), {
           startedAt: 1_000,
           expiresAt: 61_000,
@@ -836,7 +835,7 @@ describe("DesktopUpdates", () => {
             yield* Deferred.succeed(stopped, undefined);
             yield* Fiber.join(installing);
             if (outcome !== "staged") {
-              assert.deepEqual(harness.installSteps, ["closeSshTunnels", "startBackend"]);
+              assert.deepEqual(harness.installSteps, ["startBackend"]);
               assert.equal((yield* updates.getState).errorContext, "install");
               assert.isUndefined(harness.updateInProgressMarker());
             } else {
@@ -900,11 +899,7 @@ describe("DesktopUpdates", () => {
           "Electron updater failed to quit and install the update on channel latest (silent: true, force run after: true). Error: installer refused",
         );
         assert.isFalse(yield* Ref.get(desktopState.quitting));
-        assert.deepEqual(harness.installSteps, [
-          "closeSshTunnels",
-          "quitAndInstall",
-          "startBackend",
-        ]);
+        assert.deepEqual(harness.installSteps, ["quitAndInstall", "startBackend"]);
         assert.equal(harness.updateRestartMarkers.size, 0);
         assert.isUndefined(harness.updateInProgressMarker());
         assert.equal(harness.installRecords.size, 0);

@@ -101,11 +101,7 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   attachmentUploads: Schema.optionalKey(Schema.Boolean),
   questionAttachments: Schema.optionalKey(Schema.Boolean),
   fileAttachments: Schema.optionalKey(
-    Schema.Struct({
-      maxUploadBytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
-      /** The server sees this socket's peer at a Tailscale address, with no proxy between. */
-      tailscalePeer: Schema.optionalKey(Schema.Literal(true)),
-    }),
+    Schema.Struct({ maxUploadBytes: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)) }),
   ),
   pullRequests: Schema.optionalKey(Schema.Boolean),
   pullRequestChecks: Schema.optionalKey(Schema.Boolean),
@@ -222,11 +218,6 @@ export const ExecutionEnvironmentCapabilities = Schema.Struct({
   /** Serves a thread's stream, history pages and item detail to a link's session
       (`PEER_LINK_THREAD_STREAM_ROUTE`), so a client of the linking environment can read it. */
   linkThreadStream: Schema.optionalKey(Schema.Boolean),
-  /** A full-access link can ask this server for a one-time pairing credential for a client
-      of the linking environment. Absent on servers from before it. */
-  linkClientPairing: Schema.optionalKey(Schema.Boolean),
-  /** The same route also mints a pairing code for a link from another environment. */
-  linkPairingForLink: Schema.optionalKey(Schema.Boolean),
   /** `maevis_thread_wait` with `untilDelegatedWorkSettled` names the waited run's own answer as
       `resultRun`, never a run another send started or its restart. */
   runScopedThreadWait: Schema.optionalKey(Schema.Boolean),

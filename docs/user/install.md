@@ -20,8 +20,8 @@ This puts `maevis` in `~/.local/bin` and needs no Node.js. `maevis update` insta
 | ---------------------------------------- | ------------------------------------------------------------------------ |
 | Start the server and open the web client | `maevis` (or `maevis ./my-project`)                                      |
 | Keep the server running                  | `maevis service install` ([Background service](./background-service.md)) |
-| Put this machine on a relay              | `maevis relay setup <address>` ([Host your own relay](../relay.md))      |
-| Add a phone or browser through the relay | `maevis relay link`                                                      |
+| Reach it from your other devices         | `maevis up` ([Remote access](./remote-access.md))                        |
+| Add a phone or browser                   | `maevis pair`                                                            |
 
 ## Build from source
 

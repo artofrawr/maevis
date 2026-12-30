@@ -3,7 +3,7 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 
 import { MAEVIS_HOME } from "../e2e.config.ts";
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { rpcClient, runPromise, test, WEB } from "./maevis.ts";
 
 const claude = ProviderInstanceId.make("claudeAgent");
@@ -56,7 +56,7 @@ const reviewGuideProvider = (home: string, origin: string) =>
 test(
   "The review guide model switch saves a model every selected environment has",
   WEB,
-  async ({ maevis, app, screen }) => {
+  async ({ maevis, app, screen, browser }) => {
     await maevis.project("demo");
     const origin = app.baseUrl ?? "";
     const server = startSecondServer(origin);
@@ -72,12 +72,7 @@ test(
         .toEqual([claude]);
 
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog", "Add Environment", { exact: true });
-      await dialog.getByPlaceholder("backend.example.com").fill(host);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment", { exact: true }).tap();
-      await dialog.waitFor({ state: "hidden" });
+      await addSecondComputer(browser, { host, token });
 
       await maevis.open("/settings/source-control");
       const guides = screen.getByRole("switch", "Review guides", { exact: true });

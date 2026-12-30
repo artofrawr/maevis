@@ -169,7 +169,7 @@ function EnvironmentChoice({
           ? gt`Not connected`
           : !usable
             ? gt`Transcription unavailable`
-            : (environment.displayUrl ?? gt`Send finished recordings to this environment.`)
+            : gt`Send finished recordings to this environment.`
       }
       separated
       onPress={() => {
@@ -177,7 +177,7 @@ function EnvironmentChoice({
         if (!local) return onCloudOnly();
         Dialog.confirm({
           title: gt`Send microphone audio to ${{ environment: environment.label }}?`,
-          message: gt`Finished recordings will be sent to ${{ destination: environment.displayUrl ?? environment.label }} for transcription. You can switch back to This device at any time.`,
+          message: gt`Finished recordings will be sent to ${{ destination: environment.label }} for transcription. You can switch back to This device at any time.`,
           confirmText: gt`Use environment`,
           onConfirm: () => saveDestination(environment.environmentId, m),
         });

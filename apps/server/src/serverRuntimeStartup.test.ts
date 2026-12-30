@@ -42,7 +42,6 @@ import * as ServiceLauncherClient from "./cloud/serviceLauncherClient.ts";
 import { SERVICE_LAUNCHER_PROTOCOL } from "./cloud/serviceProtocol.ts";
 import * as ServerConfig from "./config.ts";
 import * as DeviceService from "./device/DeviceService.ts";
-import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as GitWorkflowService from "./git/GitWorkflowService.ts";
 import * as Keybindings from "./keybindings.ts";
@@ -204,7 +203,6 @@ const layerStartupDependencies = (options: {
       ...config,
       mode: "web" as const,
       cwd: options.cwd,
-      host: "localhost",
       port: 3773,
       noBrowser: true,
       startupPresentation: "browser" as const,
@@ -385,13 +383,6 @@ const layerStartupDependencies = (options: {
     ),
     Layer.effect(DeviceService.DeviceService, DeviceService.makeWithHosts(new Map())).pipe(
       Layer.provide(layerCoreBase),
-    ),
-    Layer.succeed(
-      DirectEndpoints.DirectEndpoints,
-      DirectEndpoints.DirectEndpoints.of({
-        resolve: () => Effect.succeed([]),
-        resolveAvailable: () => Effect.succeed([]),
-      }),
     ),
     Layer.succeed(
       ThreadLaunch.ThreadLaunchService,

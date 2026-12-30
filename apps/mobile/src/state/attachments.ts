@@ -40,5 +40,4 @@ const commands = createAttachmentEnvironmentAtoms(connectionAtomRuntime);
 export const attachmentEnvironment = {
   createUploadUrl: requireAttachmentWriteAccess(commands.createUploadUrl),
   remove: requireAttachmentWriteAccess(commands.remove),
-  checkHttpOrigin: commands.checkHttpOrigin,
 };

@@ -1,4 +1,5 @@
 import * as Dialog from "../../components/ui/Dialog";
+import { openSettings } from "../settings/settings-navigation";
 import { projectPanelPath } from "@maevis/client-runtime/project-entry-path";
 import { type EnvironmentConnectionPhase } from "@maevis/client-runtime/connection";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
@@ -339,20 +340,19 @@ function ThreadUnavailableScreen(props: {
   readonly environment: string;
   readonly onReconnect: () => void;
   readonly onOpenConnections: () => void;
-  readonly onAddEnvironment: () => void;
 }) {
   const gt = useGT();
   const { environment } = props;
   if (props.reason === "unknown-environment") {
     return (
       <ThreadRouteMessage
-        title={gt`Environment not added`}
-        detail={gt`Add it to open this thread.`}
+        title={gt`This computer is not in this app`}
+        detail={gt`Add it to your relay to open this thread.`}
       >
         <ThreadRouteButton
           tone="primary"
-          label={gt`Add environment`}
-          onPress={props.onAddEnvironment}
+          label={gt`Show computers`}
+          onPress={props.onOpenConnections}
         />
       </ThreadRouteMessage>
     );
@@ -663,7 +663,7 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
         connecting={connectionWait === "connecting"}
         onRetry={() => onReconnectEnvironment(environmentId)}
         onOpenConnections={() => {
-          void navigation.navigate("Connections");
+          openSettings(navigation, "SettingsEnvironments");
         }}
       />,
     );
@@ -693,12 +693,7 @@ function LiveThreadRouteController(props: ThreadRouteScreenProps) {
       })}
       environment={routeEnvironmentPresentation?.entry.target.label ?? environmentId}
       onReconnect={() => onReconnectEnvironment(environmentId)}
-      onOpenConnections={() => {
-        void navigation.navigate("Connections");
-      }}
-      onAddEnvironment={() => {
-        void navigation.navigate("ConnectionsNew", { linked: environmentId });
-      }}
+      onOpenConnections={() => openSettings(navigation, "SettingsEnvironments")}
     />,
   );
 }
@@ -1114,9 +1109,7 @@ function ThreadRouteContent(
           ],
         };
 
-  const handleOpenConnectionEditor = () => {
-    void navigation.navigate("Connections");
-  };
+  const handleOpenConnectionEditor = () => openSettings(navigation, "SettingsEnvironments");
   const confirmedStopTargetsRef = useRef(new Set<string>());
   const handleStopThread = useStableCallback((threadKey: string, confirmedRunId: RunId | null) => {
     if (

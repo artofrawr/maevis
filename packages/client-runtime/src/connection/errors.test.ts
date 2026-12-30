@@ -1,11 +1,7 @@
 import { EnvironmentAuthInvalidError } from "@maevis/contracts/environmentHttp";
 import { describe, expect, it } from "@effect/vitest";
 
-import {
-  isHostCredentialRefusal,
-  mapRemoteDpopEnvironmentError,
-  mapRemoteEnvironmentError,
-} from "./errors.ts";
+import { mapRemoteDpopEnvironmentError, mapRemoteEnvironmentError } from "./errors.ts";
 
 describe("mapRemoteEnvironmentError / mapRemoteDpopEnvironmentError", () => {
   it("maps expired and revoked sessions without adding a clock-skew hint", () => {
@@ -23,7 +19,6 @@ describe("mapRemoteEnvironmentError / mapRemoteDpopEnvironmentError", () => {
       detail: "The environment session has expired.",
       hop: "server",
     });
-    expect(isHostCredentialRefusal(mappedDirect)).toBe(true);
 
     const mappedDpop = mapRemoteDpopEnvironmentError(expired);
     expect(mappedDpop).toMatchObject({
@@ -48,7 +43,6 @@ describe("mapRemoteEnvironmentError / mapRemoteDpopEnvironmentError", () => {
       failureCause: "session_revoked",
       detail: "The environment session was revoked.",
     });
-    expect(isHostCredentialRefusal(revoked)).toBe(true);
   });
 
   it("maps missing credentials and non-clock DPoP proof failures to distinct causes", () => {

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { APP_DISPLAY_NAME, DESKTOP_DOWNLOAD_URL } from "~/branding";
 import { isElectron } from "../env";
 import { isLocalEnvironmentDisabled } from "../localEnvironment";
+import { PairingLinkForm } from "./settings/PairingLinkForm";
 import { InstallMaevisCommands } from "./InstallMaevisCommands";
 import { Button } from "./ui/button";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./ui/empty";
@@ -63,9 +64,10 @@ function PairingSteps() {
         <RunOnComputer command="maevis pair" />
       </SetupStep>
       <SetupStep number={2}>
-        <Button render={<Link to="/settings/connections" />} size="sm">
-          <T>Add pairing link</T>
-        </Button>
+        <p className="mb-2">
+          <T>Paste the link it shows, or open it in this browser:</T>
+        </p>
+        <PairingLinkForm />
       </SetupStep>
     </>
   );

@@ -354,7 +354,7 @@ export const ClientOs = Schema.Literals([
 ]);
 export type ClientOs = typeof ClientOs.Type;
 
-export const ClientConnectionMethod = Schema.Literals(["direct", "ssh", "relay", "unknown"]);
+export const ClientConnectionMethod = Schema.Literals(["direct", "relay", "unknown"]);
 export type ClientConnectionMethod = typeof ClientConnectionMethod.Type;
 
 export const ProviderItemId = makeEntityId("ProviderItemId");

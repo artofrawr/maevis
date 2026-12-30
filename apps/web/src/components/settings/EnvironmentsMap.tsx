@@ -3,15 +3,9 @@ import {
   type ConnectionRouteKind,
   connectionRouteId,
   connectionRouteKind,
-  connectionRouteLabelText,
   connectionRoutes,
-  routeHttpBaseUrl,
 } from "@maevis/client-runtime/connection";
-import {
-  ANOTHER_ADDRESS,
-  linkableMachines,
-  offersLinkedEnvironments,
-} from "@maevis/client-runtime/link-request";
+import { linkableMachines, offersLinkedEnvironments } from "@maevis/client-runtime/link-request";
 import type { PeerLinkHealth } from "@maevis/client-runtime/state/peerLinks";
 import { AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
@@ -31,7 +25,6 @@ import {
   TriangleAlertIcon,
   UnfoldVerticalIcon,
   FoldVerticalIcon,
-  XIcon,
 } from "lucide-react";
 import {
   memo,
@@ -54,6 +47,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
+import { useOwnRelayAddress } from "~/state/machineRelay";
 import { type EnvironmentPresentation, useEnvironments } from "~/state/environments";
 import { environmentIdsKey } from "~/state/environmentAtomList";
 import { peerLinkEnvironment, peerLinkListsAtom, usePeerLinkHosts } from "~/state/peerLinks";
@@ -76,7 +70,6 @@ import {
   fleetEnvironmentNodeId,
   fleetFocusRects,
   fleetLinkAction,
-  fleetLinkOffer,
   fleetMoreNodeId,
   fleetNeighborhood,
   fleetNodesInBox,
@@ -99,6 +92,7 @@ import {
   type FleetLinkAction,
   type FleetLinkEdge,
   type FleetLinkOffer,
+  fleetLinkOffer,
   type FleetRect,
   type FleetRouteEdge,
   type FleetRouteState,
@@ -185,12 +179,6 @@ const ROUTE_STYLES: Record<
   trying: { wire: "text-warning", width: 1, dash: "1 4", pill: "border-warning/60" },
   down: { wire: "text-muted-foreground/60", width: 1, dash: "4 4", pill: "border-dashed" },
   idle: { wire: "text-muted-foreground/40", width: 1, dash: "4 4", pill: "border-dashed" },
-  refused: {
-    wire: "text-destructive/80",
-    width: 1,
-    dash: "4 4",
-    pill: "border-dashed border-destructive/60 text-destructive",
-  },
 };
 
 function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
@@ -198,17 +186,7 @@ function routeKindLabel(kind: ConnectionRouteKind, gt: GT): string {
     case "relay":
       return gt({ context: "kind of network route: through a relay server" })`Relay`;
     case "loopback":
-      return gt`This device`;
-    case "lan":
-      return "LAN";
-    case "tailnet":
-      return "Tailscale";
-    case "vpn":
-      return "VPN";
-    case "ssh":
-      return "SSH";
-    case "public":
-      return gt({ context: "kind of network route: a public internet address" })`Public`;
+      return gt`This computer`;
   }
 }
 
@@ -224,8 +202,6 @@ function routeStateLabel(state: FleetRouteState, gt: GT): string {
       return gt`Not connected`;
     case "idle":
       return gt`Not in use`;
-    case "refused":
-      return gt`Sign-in refused`;
   }
 }
 
@@ -256,10 +232,12 @@ function useFleetGraph() {
     ),
   );
   const writable = useEnvironmentsWithScope(environments, AuthAccessWriteScope);
+  const own = useOwnRelayAddress();
   const machines = linkableMachines({
     environments,
     threadEnvironmentId: null,
     links: [],
+    own,
   });
   const machineById = new Map(machines.map((machine) => [machine.environmentId, machine]));
   const listByHost = new Map(hosts.map((host, index) => [host.environmentId, lists[index]]));
@@ -277,16 +255,11 @@ function useFleetGraph() {
       routes: connectionRoutes(environment.entry).map((route) => ({
         id: connectionRouteId(route.target),
         kind: connectionRouteKind(route),
-        ...(connectionRouteKind(route) === "tailnet" &&
-        routeHttpBaseUrl(route)?.startsWith("https:") === true
-          ? { label: connectionRouteLabelText(route, m) }
-          : {}),
       })),
       activeRouteId: active === null ? null : connectionRouteId(active.target),
-      refusedRouteIds: environment.refusedRouteIds,
       offersLinks,
       canWriteAccess: writable.has(environment.environmentId),
-      hasLinkAddress: (machineById.get(environment.environmentId)?.urls.length ?? 0) > 0,
+      onRelay: (machineById.get(environment.environmentId)?.urls.length ?? 0) > 0,
       outgoing:
         list === undefined
           ? { state: connected && !offersLinks ? "off" : "unknown" }
@@ -340,15 +313,12 @@ interface BatchRequest {
   readonly open: boolean;
 }
 
-/** A drop the client cannot link in one go, explained where it happened. */
-type CodeOnlyDrop = Extract<FleetLinkAction, { kind: "code-only" }>;
-
 /**
  * Every machine this app knows about, how it reaches each one, and which of them are linked.
  * Selecting a machine shows the controls the list has for it.
  */
 export function EnvironmentsMap(
-  props: Pick<FleetDetailsProps, "renderSavedEnvironment" | "onAddEnvironment"> & {
+  props: Pick<FleetDetailsProps, "renderSavedEnvironment"> & {
     readonly footerId?: string;
   },
 ) {
@@ -363,7 +333,6 @@ export function EnvironmentsMap(
   const [found, setFound] = useState<string | null>(null);
   const [linkRequest, setLinkRequest] = useState<LinkRequest | null>(null);
   const [batchRequest, setBatchRequest] = useState<BatchRequest | null>(null);
-  const [dropped, setDropped] = useState<CodeOnlyDrop | null>(null);
   const pairs = fleetTwoWayLinks(graph);
   const present =
     picked === null
@@ -403,30 +372,15 @@ export function EnvironmentsMap(
     environmentId: EnvironmentId,
     offer: Extract<FleetLinkOffer, { kind: "link" }> | null,
   ) => {
-    setDropped(null);
     setLinkRequest((current) => ({
       serial: (current?.serial ?? 0) + 1,
       environmentId,
       open: true,
-      prefill:
-        offer === null
-          ? { choice: null }
-          : offer.target.kind === "machine"
-            ? { choice: offer.target.environmentId }
-            : {
-                choice: ANOTHER_ADDRESS,
-                address: offer.target.addresses[0] ?? "",
-                ...(offer.target.addresses.length > 1
-                  ? { alternateAddresses: offer.target.addresses.slice(1) }
-                  : {}),
-                ...(offer.target.saved ? { saved: true } : {}),
-                ...(offer.target.expected ? { expected: offer.target.expected } : {}),
-                ...(offer.target.through ? { through: offer.target.through } : {}),
-              },
+      prefill: { choice: offer?.targetEnvironmentId ?? null },
     }));
   };
-  /** One link from `sourceId` to `targetId`, whatever is selected. */
-  const requestOneLink = (sourceId: string, targetId: string) => {
+  /** The reverse of a one-way link, whatever is selected. */
+  const requestLinkBack = (sourceId: string, targetId: string) => {
     const offer = fleetLinkOffer(graph, sourceId, targetId);
     if (offer.kind === "link") openLinkDialog(offer.sourceEnvironmentId, offer);
   };
@@ -434,12 +388,7 @@ export function EnvironmentsMap(
   const requestLink = (sourceId: string, targetId: string | null) => {
     const action = fleetLinkAction(graph, stacks, selected, sourceId, targetId);
     if (action === null) return;
-    if (action.kind === "code-only") {
-      setDropped(action);
-      return;
-    }
     if (action.kind === "batch") {
-      setDropped(null);
       setBatchRequest((current) => ({
         serial: (current?.serial ?? 0) + 1,
         environmentId: action.sourceEnvironmentId,
@@ -455,7 +404,6 @@ export function EnvironmentsMap(
     const source = graph.nodes.find((node) => node.id === sourceId);
     if (source?.kind !== "environment" || source.linking !== "ready") return;
     const action = fleetLinkAction(graph, stacks, selected, sourceId, null);
-    setDropped(null);
     setBatchRequest((current) => ({
       serial: (current?.serial ?? 0) + 1,
       environmentId: source.environmentId,
@@ -482,9 +430,6 @@ export function EnvironmentsMap(
         onClearTicked={() => setTicked(NO_SELECTION)}
         onLink={requestLink}
         onLinkSeveral={requestBatch}
-        dropped={dropped}
-        onLinkOne={requestOneLink}
-        onDismissDropped={() => setDropped(null)}
         onToggleStack={toggleStack}
         onFind={(stackId, memberId) => {
           setPicked({ kind: "stack", id: stackId });
@@ -501,7 +446,7 @@ export function EnvironmentsMap(
           found={found}
           onSelect={select}
           onLinkFrom={(sourceId) => requestLink(sourceId, null)}
-          onLinkBack={(edge) => requestOneLink(edge.to, edge.from)}
+          onLinkBack={(edge) => requestLinkBack(edge.to, edge.from)}
           onToggleStack={toggleStack}
         />
       </SettingsSearchTarget>
@@ -551,9 +496,6 @@ interface FleetCanvasProps extends Omit<FleetSceneProps, "layout"> {
   readonly shapeKey: string;
   readonly onClearTicked: () => void;
   readonly onLinkSeveral: (sourceId: string) => void;
-  readonly dropped: CodeOnlyDrop | null;
-  readonly onLinkOne: (sourceId: string, targetId: string) => void;
-  readonly onDismissDropped: () => void;
   /** A search landed on a machine drawn only inside a stack. */
   readonly onFind: (stackId: string, memberId: string) => void;
 }
@@ -562,9 +504,6 @@ function FleetCanvas({
   shapeKey: graphKey,
   onClearTicked,
   onLinkSeveral,
-  dropped,
-  onLinkOne,
-  onDismissDropped,
   onFind,
   ...scene
 }: FleetCanvasProps) {
@@ -963,14 +902,6 @@ function FleetCanvas({
           </Popover>
         </div>
       </div>
-      {dropped === null ? null : (
-        <CodeOnlyNotice
-          graph={graph}
-          dropped={dropped}
-          onLinkOne={onLinkOne}
-          onDismiss={onDismissDropped}
-        />
-      )}
       <div
         ref={setCanvas}
         data-dragging={dragging || undefined}
@@ -1105,16 +1036,10 @@ function FleetLegend({ twoWay }: { readonly twoWay: boolean }) {
 }
 
 /** A state short enough for a card. The reason behind it is in the details and the name. */
-function connectionStateText(
-  node: FleetEnvironmentNode,
-  environment: EnvironmentPresentation | undefined,
-  refused: boolean,
-  gt: GT,
-): string {
+function connectionStateText(node: FleetEnvironmentNode, gt: GT): string {
   if (!node.enabled && node.phase !== "unsupported") {
     return gt({ context: "environment switched off" })`Off`;
   }
-  if (refused) return gt`Sign-in refused`;
   switch (node.phase) {
     case "connected":
       return gt`Connected`;
@@ -1133,14 +1058,8 @@ function connectionStateText(
   }
 }
 
-function environmentStatusText(
-  node: FleetEnvironmentNode,
-  environment: EnvironmentPresentation | undefined,
-  refused: boolean,
-  linkCount: number,
-  gt: GT,
-): string {
-  if (node.phase !== "connected") return connectionStateText(node, environment, refused, gt);
+function environmentStatusText(node: FleetEnvironmentNode, linkCount: number, gt: GT): string {
+  if (node.phase !== "connected") return connectionStateText(node, gt);
   switch (node.outgoing) {
     case "loading":
       return gt`Loading links…`;
@@ -1181,70 +1100,8 @@ function linkName(
     : gt`Two-way link between ${{ source }} and ${{ target }}, ${{ access: m(accessConfig[edge.link.access].label) }}. ${{ source }} to ${{ target }}: ${{ forward: healthLabel(edge.health, gt) }}. ${{ target }} to ${{ source }}: ${{ back: healthLabel(back.health, gt) }}`;
 }
 
-/**
- * Says in place why a drop cannot be linked in one go, and offers what works: one machine at
- * a time, with a pairing code from it.
- */
-function CodeOnlyNotice({
-  graph,
-  dropped,
-  onLinkOne,
-  onDismiss,
-}: {
-  readonly graph: FleetGraph;
-  readonly dropped: CodeOnlyDrop;
-  readonly onLinkOne: (sourceId: string, targetId: string) => void;
-  readonly onDismiss: () => void;
-}) {
-  const gt = useGT();
-  const byId = new Map(graph.nodes.map((node) => [node.id, node]));
-  const source = byId.get(dropped.sourceId);
-  const machines = dropped.machineIds.flatMap((id) => byId.get(id) ?? []);
-  if (source === undefined || machines.length === 0) return null;
-  return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border/60 bg-background/50 px-3 py-2 text-xs"
-    >
-      <p className="min-w-0 flex-1 basis-64 text-muted-foreground">
-        {needsCodeText(machines.length, gt)}
-      </p>
-      {/* Linking through an environment that already reaches these machines would be offered here. */}
-      <Menu>
-        <MenuTrigger
-          render={
-            <Button size="xs" variant="outline">
-              {gt`Link one with a code…`}
-            </Button>
-          }
-        />
-        <MenuPopup align="end">
-          {machines.map((machine) => (
-            <MenuItem key={machine.id} onClick={() => onLinkOne(dropped.sourceId, machine.id)}>
-              <span dir={textDirection(machine.label)}>{machine.label}</span>
-            </MenuItem>
-          ))}
-        </MenuPopup>
-      </Menu>
-      <Button size="icon-xs" variant="ghost" aria-label={gt`Dismiss`} onClick={onDismiss}>
-        <XIcon />
-      </Button>
-    </div>
-  );
-}
-
-const needsCodeText = (count: number, gt: GT) =>
-  gt`${plural(
-    { count },
-    {
-      one: part`${n} machine needs a pairing code`,
-      other: part`${n} machines each need a pairing code`,
-    },
-  )}`;
-
 function actionText(action: FleetLinkAction | null, target: string, gt: GT): string {
   if (action === null) return gt`Cannot link to this`;
-  if (action.kind === "code-only") return needsCodeText(action.machineIds.length, gt);
   if (action.kind === "batch") {
     return gt`${plural(
       { count: action.environmentIds.length },
@@ -1257,9 +1114,6 @@ function actionText(action: FleetLinkAction | null, target: string, gt: GT): str
   const { offer } = action;
   if (offer === null) return gt`Cannot link to this`;
   if (offer.path === "code-less") {
-    return offer.renews ? gt`Renew link to ${{ target }}` : gt`Link to ${{ target }}`;
-  }
-  if (offer.path === "through-link") {
     return offer.renews ? gt`Renew link to ${{ target }}` : gt`Link to ${{ target }}`;
   }
   return offer.renews
@@ -1530,7 +1384,7 @@ const FleetScene = memo(function FleetScene({
     <div
       role="group"
       aria-label={gt`Map of your machines`}
-      aria-description={gt`Arrow keys move between machines. Enter opens a machine's details, with its routes and links. Space selects a machine for linking several at once. Tab from an environment reaches its link button. Plus and minus zoom, zero fits the map.`}
+      aria-description={gt`Arrow keys move between machines. Enter opens a machine's details, with its connection and links. Space selects a machine for linking several at once. Tab from an environment reaches its link button. Plus and minus zoom, zero fits the map.`}
       onKeyDown={onKeyDown}
     >
       {layout.columns.map((column) => (
@@ -1699,9 +1553,7 @@ const FleetScene = memo(function FleetScene({
               fadeName(!routeLit(edge)),
             )}
           >
-            <span className="truncate">
-              {edge.routeLabel ?? routeKindLabel(edge.routeKind, gt)}
-            </span>
+            <span className="truncate">{routeKindLabel(edge.routeKind, gt)}</span>
           </span>
         );
       })}
@@ -2046,7 +1898,7 @@ const FleetScene = memo(function FleetScene({
         }
         if (rect.height < 32) {
           // Inside an open group of environments: its name and state; the details have the rest.
-          const state = connectionStateText(node, environmentById.get(node.id), false, gt);
+          const state = connectionStateText(node, gt);
           return (
             <button
               key={node.id}
@@ -2076,8 +1928,6 @@ const FleetScene = memo(function FleetScene({
         const routes = routeEdges.filter((edge) => edge.to === node.id);
         const status = environmentStatusText(
           node,
-          environment,
-          routes.length > 0 && routes.every((edge) => edge.state === "refused"),
           links.filter((edge) => edge.from === node.id).length,
           gt,
         );
@@ -2100,7 +1950,7 @@ const FleetScene = memo(function FleetScene({
                   spoken,
                   ...routes.map(
                     (edge) =>
-                      `${edge.routeLabel ?? routeKindLabel(edge.routeKind, gt)}: ${routeStateLabel(edge.state, gt)}`,
+                      `${routeKindLabel(edge.routeKind, gt)}: ${routeStateLabel(edge.state, gt)}`,
                   ),
                 ].join(", "),
               )}

@@ -1,7 +1,7 @@
 {
   "142518287bd1f628": "Nie udało się uruchomić Maevis",
   "7046351aa37e9fb9": "Ten katalog domowy Maevis jest niedostępny",
-  "5c43ccbd2b0a063a": "Podaj główny adres URL działającego serwera deweloperskiego Maevis na tym urządzeniu, w sieci LAN lub w sieci Tailscale.",
+  "d0a74d91e7f2344b": "Podaj główny adres URL działającego serwera deweloperskiego Maevis na tym komputerze.",
   "a296e790f9a214aa": ["Przełączyć na ", ["requestedApp"], "?"],
   "0ce4afa127b42905": ["Przełączenie zamknie ", ["runningApp"], ". Polecenia w lokalnych terminalach zostaną zatrzymane, a uruchomieni agenci mogą zostać przerwani."],
   "ca6445ddae9080f7": ["Przełącz na ", ["requestedApp"]],
@@ -39,22 +39,16 @@
   ],
   "f1b93aaf1b085fca": ["Usługa w tle Maevis korzysta z tego katalogu domowego Maevis (PID ", ["pid"], ", port ", ["port"], ", wersja ", ["version"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Maevis ponownie. Możesz też ustawić oddzielne MAEVIS_HOME i sparować się z uruchomionym serwerem."],
   "c77a4f51d2e75f02": ["Usługa w tle Maevis korzysta z tego katalogu domowego Maevis (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ją poleceniem `", ["command"], "`, a następnie otwórz Maevis ponownie. Możesz też ustawić oddzielne MAEVIS_HOME i sparować się z uruchomionym serwerem."],
-  "ee809f4cafac6aad": [
-    "Inny serwer Maevis (na przykład `maevis serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Maevis (PID ",
+  "0ed18ea13cf0b6e6": [
+    "Inny serwer Maevis (na przykład `maevis serve`) korzysta z tego katalogu domowego Maevis (PID ",
     ["pid"],
     ", port ",
     ["port"],
     ", wersja ",
     ["version"],
-    "). Jeśli aplikacja Maevis na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Maevis ponownie. Możesz też ustawić oddzielne MAEVIS_HOME i sparować się z uruchomionym serwerem."
+    "). Zatrzymaj ten serwer, a następnie otwórz Maevis ponownie. Możesz też ustawić oddzielne MAEVIS_HOME i sparować się z uruchomionym serwerem."
   ],
-  "f1cf07948b7feae1": [
-    "Inny serwer Maevis (na przykład `maevis serve` albo serwer uruchomiony przez SSH) korzysta z tego katalogu domowego Maevis (PID ",
-    ["pid"],
-    ", port ",
-    ["port"],
-    "). Jeśli aplikacja Maevis na innym komputerze uruchomiła go przez SSH, ta aplikacja zrestartuje go ponownie: usuń lub rozłącz tam to środowisko SSH albo zamknij tę aplikację. Następnie zatrzymaj serwer i otwórz Maevis ponownie. Możesz też ustawić oddzielne MAEVIS_HOME i sparować się z uruchomionym serwerem."
-  ],
+  "afd7696629b89e9b": ["Inny serwer Maevis (na przykład `maevis serve`) korzysta z tego katalogu domowego Maevis (PID ", ["pid"], ", port ", ["port"], "). Zatrzymaj ten serwer, a następnie otwórz Maevis ponownie. Możesz też ustawić oddzielne MAEVIS_HOME i sparować się z uruchomionym serwerem."],
   "98f22d2462790e6b": "Wyłączyć środowisko lokalne?",
   "9ab3ecd797553607": "Usługa w tle już działa, więc Maevis nie może uruchomić własnego serwera. Usługa będzie nadal działać i możesz się z nią połączyć w sekcji Ustawienia → Środowiska.",
   "ef38662af2745542": "Wyłącz i otwórz",
@@ -147,9 +141,7 @@
   "da5fddb339325f89": "Przewodnik po własnych interfejsach",
   "cb27bf7770f47446": "Zaufaj i użyj",
   "0b5b18ce5695dd0c": "Zmieniła się tożsamość serwera interfejsu",
-  "15966797423d9820": "Ufać temu serwerowi interfejsu?",
-  "b98a6454af6f04d4": "Nieszyfrowany protokół HTTP może ujawnić Twój kod i ruch związany z przeładowywaniem na żywo. W sieciach współdzielonych korzystaj z HTTPS lub Tailscale.",
-  "4a406815f8830c75": "Porównaj ten odcisk klucza z widocznym w terminalu serwera. Kontynuuj tylko wtedy, gdy są zgodne i ufasz sieci.",
+  "86d6a4dd881b8d4b": "Porównaj ten odcisk klucza z widocznym w terminalu serwera. Kontynuuj tylko wtedy, gdy są zgodne.",
   "45e4a6de6b15817b": "Brak podpowiedzi",
   "65f3b974446a77d7": "Kopiuj link",
   "699e785bd8e7ccee": "Kopiuj adres e-mail",

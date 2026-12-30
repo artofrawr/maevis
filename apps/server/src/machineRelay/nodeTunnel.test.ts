@@ -43,7 +43,6 @@ const HOSTILE: HeaderList = [
   ["X-Forwarded-Host", "localhost"],
   ["Forwarded", "for=127.0.0.1"],
   ["CF-Connecting-IP", "127.0.0.1"],
-  ["Tailscale-User-Login", "owner@example.com"],
   ["X-Kept", "yes"],
 ];
 
@@ -81,7 +80,7 @@ it("replaces what a device claims about itself with its own session", async () =
   });
   expect(
     Object.keys(seen?.headers ?? {}).filter((name) =>
-      /cookie|origin|forwarded-(?:for|host)|^forwarded|^cf-|tailscale/.test(name),
+      /cookie|origin|forwarded-(?:for|host)|^forwarded|^cf-/.test(name),
     ),
   ).toEqual([]);
   // Without an address, no rule that trusts this computer or its network applies.
@@ -90,6 +89,19 @@ it("replaces what a device claims about itself with its own session", async () =
   const names = head()?.headers.map(([name]) => name.toLowerCase());
   expect(names).toContain("x-answer");
   expect(names).not.toContain("set-cookie");
+});
+
+it("gives another machine no session, only the credential it brings", async () => {
+  let seen: NodeHttp.IncomingMessage | undefined;
+  const { tunnel } = makeServer((request, response) => {
+    seen = request;
+    response.end();
+  });
+  const { stream, finished } = makeStream();
+  await forwardHttp(tunnel, null, { method: "GET", path: "/", headers: HOSTILE }, stream);
+  await finished;
+  expect(seen?.headers.authorization).toBe("Bearer stolen");
+  expect(seen?.headers.cookie).toBeUndefined();
 });
 
 it.each([

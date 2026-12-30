@@ -128,7 +128,7 @@ When `maxRuntimeMode` is set, users cannot modify provider launch settings (`bin
 
 `clients` allows any subset of `desktop`, `local-browser`, and `remote` (keep `desktop` on desktop machines).
 
-- Omitting `remote` restricts the server to loopback, revokes paired devices, disables LAN and Tailscale Serve, and refuses startup if a Tailscale Serve route still forwards to maevis (or if a legacy service has LAN enabled—run `maevis up --no-lan`).
+- Omitting `remote` takes the machine off its relay and revokes paired devices, so only clients on the same computer can connect.
 - `connect` is still accepted and turns off guest links.
 
 ### Other capabilities

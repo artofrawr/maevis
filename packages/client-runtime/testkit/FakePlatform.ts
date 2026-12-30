@@ -1,6 +1,5 @@
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { VcsListRefsResult } from "@maevis/contracts/git";
-import type { DesktopSshEnvironmentTarget } from "@maevis/contracts/ipc";
 import type {
   OrchestrationV2ShellSnapshot,
   OrchestrationV2ThreadDetailSnapshot,
@@ -28,7 +27,6 @@ import {
   type PersistedConnectionTarget,
 } from "../src/connection/model.ts";
 import * as ConnectionProfileStore from "../src/connection/profileStore.ts";
-import { connectionRouteId } from "../src/connection/routes.ts";
 import {
   makePullRequestRoutingPermissions,
   PullRequestRoutingPermissions,
@@ -55,11 +53,6 @@ export interface InMemoryStorage {
   readonly targetsByEnv: Map<EnvironmentId, Array<PersistedConnectionTarget>>;
   readonly disabledEnvs: Set<EnvironmentId>;
   readonly pinnedEnvs: Set<EnvironmentId>;
-  readonly lastConnectedRoutes: Map<EnvironmentId, string>;
-  readonly awaitLastConnectedRoute: (
-    environmentId: EnvironmentId,
-    expectedRouteId: string | undefined,
-  ) => Effect.Effect<void>;
   readonly profiles: Map<string, ConnectionProfile>;
   readonly credentials: Map<string, ConnectionCredential>;
   readonly shellCache: Map<EnvironmentId, Persistence.CachedShellSnapshot>;
@@ -132,32 +125,6 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
   const targetsByEnv = new Map<EnvironmentId, Array<PersistedConnectionTarget>>();
   const disabledEnvs = new Set<EnvironmentId>();
   const pinnedEnvs = new Set<EnvironmentId>();
-  const lastConnectedRoutes = new Map<EnvironmentId, string>();
-  const lastConnectedRouteWaiters = new Set<() => void>();
-  const notifyLastConnectedRouteWaiters = () => {
-    for (const notify of lastConnectedRouteWaiters) notify();
-  };
-  const awaitLastConnectedRoute = (
-    environmentId: EnvironmentId,
-    expectedRouteId: string | undefined,
-  ) =>
-    Effect.suspend(() => {
-      if (lastConnectedRoutes.get(environmentId) === expectedRouteId) {
-        return Effect.void;
-      }
-      return Effect.callback<void>((resume) => {
-        const check = () => {
-          if (lastConnectedRoutes.get(environmentId) === expectedRouteId) {
-            lastConnectedRouteWaiters.delete(check);
-            resume(Effect.void);
-          }
-        };
-        lastConnectedRouteWaiters.add(check);
-        return Effect.sync(() => {
-          lastConnectedRouteWaiters.delete(check);
-        });
-      });
-    });
   const profiles = new Map<string, ConnectionProfile>();
   const credentials = new Map<string, ConnectionCredential>();
   const shellCache = new Map<EnvironmentId, Persistence.CachedShellSnapshot>();
@@ -179,8 +146,6 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
     targetsByEnv,
     disabledEnvs,
     pinnedEnvs,
-    lastConnectedRoutes,
-    awaitLastConnectedRoute,
     profiles,
     credentials,
     shellCache,
@@ -204,9 +169,6 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
           }),
           listDisabled: Effect.sync(() => Array.from(disabledEnvs)),
           listPinned: Effect.sync(() => Array.from(pinnedEnvs)),
-          listLastConnectedRoutes: Effect.sync(
-            () => new Map<EnvironmentId, string>(lastConnectedRoutes),
-          ),
         }),
       );
 
@@ -222,16 +184,11 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
               const prevRoutes = targetsByEnv.get(environmentId) ?? [];
               const keptIds = new Set(
                 routes.flatMap((route) =>
-                  route._tag === "BearerConnectionTarget" || route._tag === "SshConnectionTarget"
-                    ? [route.connectionId]
-                    : [],
+                  route._tag === "BearerConnectionTarget" ? [route.connectionId] : [],
                 ),
               );
               for (const prev of prevRoutes) {
-                if (
-                  (prev._tag === "BearerConnectionTarget" || prev._tag === "SshConnectionTarget") &&
-                  !keptIds.has(prev.connectionId)
-                ) {
+                if (prev._tag === "BearerConnectionTarget" && !keptIds.has(prev.connectionId)) {
                   profiles.delete(prev.connectionId);
                   credentials.delete(prev.connectionId);
                 }
@@ -242,10 +199,7 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
               }
               if ("credential" in registration && registration.credential !== undefined) {
                 const target = registration.target;
-                if (
-                  target._tag === "BearerConnectionTarget" ||
-                  target._tag === "SshConnectionTarget"
-                ) {
+                if (target._tag === "BearerConnectionTarget") {
                   credentials.set(target.connectionId, registration.credential);
                 }
               }
@@ -259,28 +213,16 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
               const prevRoutes = targetsByEnv.get(environmentId) ?? [];
               const keptIds = new Set(
                 routes.flatMap((route) =>
-                  route._tag === "BearerConnectionTarget" || route._tag === "SshConnectionTarget"
-                    ? [route.connectionId]
-                    : [],
+                  route._tag === "BearerConnectionTarget" ? [route.connectionId] : [],
                 ),
               );
               for (const prev of prevRoutes) {
-                if (
-                  (prev._tag === "BearerConnectionTarget" || prev._tag === "SshConnectionTarget") &&
-                  !keptIds.has(prev.connectionId)
-                ) {
+                if (prev._tag === "BearerConnectionTarget" && !keptIds.has(prev.connectionId)) {
                   profiles.delete(prev.connectionId);
                   credentials.delete(prev.connectionId);
                 }
               }
               targetsByEnv.set(environmentId, [...routes]);
-              const remembered = lastConnectedRoutes.get(environmentId);
-              if (
-                remembered !== undefined &&
-                !routes.some((route) => connectionRouteId(route) === remembered)
-              ) {
-                lastConnectedRoutes.delete(environmentId);
-              }
             },
           ),
           remove: Effect.fn("InMemoryRegistrationStore.remove")(function* (environmentId, options) {
@@ -289,14 +231,13 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
             }
             const prevRoutes = targetsByEnv.get(environmentId) ?? [];
             for (const prev of prevRoutes) {
-              if (prev._tag === "BearerConnectionTarget" || prev._tag === "SshConnectionTarget") {
+              if (prev._tag === "BearerConnectionTarget") {
                 profiles.delete(prev.connectionId);
                 credentials.delete(prev.connectionId);
               }
             }
             targetsByEnv.delete(environmentId);
             disabledEnvs.delete(environmentId);
-            lastConnectedRoutes.delete(environmentId);
             if (options?.preservePin !== true) {
               pinnedEnvs.delete(environmentId);
             }
@@ -311,19 +252,6 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
               if (pinned) pinnedEnvs.add(environmentId);
               else pinnedEnvs.delete(environmentId);
             }),
-          setLastConnectedRoute: (environmentId, routeId) =>
-            Effect.sync(() => {
-              if (routeId === null) {
-                lastConnectedRoutes.delete(environmentId);
-                notifyLastConnectedRouteWaiters();
-                return;
-              }
-              const routes = targetsByEnv.get(environmentId) ?? [];
-              if (routes.some((route) => connectionRouteId(route) === routeId)) {
-                lastConnectedRoutes.set(environmentId, routeId);
-                notifyLastConnectedRouteWaiters();
-              }
-            }),
         }),
       );
 
@@ -336,14 +264,6 @@ export const makeInMemoryStorage = (): InMemoryStorage => {
             }
             return Option.fromNullishOr(profiles.get(connectionId));
           }),
-          put: (profile) =>
-            Effect.sync(() => {
-              profiles.set(profile.connectionId, profile);
-            }),
-          remove: (connectionId) =>
-            Effect.sync(() => {
-              profiles.delete(connectionId);
-            }),
         }),
       );
 
@@ -517,29 +437,12 @@ export interface FakePlatform {
   ) => Effect.Effect<void>;
   readonly setPrimaryBearerToken: (token: string | null) => void;
   readonly appState: AppStateSource & { readonly set: (state: string) => void };
-  readonly ssh: {
-    readonly disconnectCalls: Array<DesktopSshEnvironmentTarget>;
-    readonly tunnelClaims: Array<boolean>;
-    readonly prepareCalls: Array<{
-      readonly connectionId: string;
-      readonly expectedEnvironmentId: EnvironmentId;
-      readonly target: DesktopSshEnvironmentTarget;
-      readonly bearerToken: string | undefined;
-    }>;
-    setProvisionHandler: (
-      handler: ClientCapabilities.SshEnvironmentGateway["Service"]["provision"],
-    ) => void;
-    setPrepareHandler: (
-      handler: ClientCapabilities.SshEnvironmentGateway["Service"]["prepare"],
-    ) => void;
-  };
   readonly makeLayer: () => Layer.Layer<
     | Connectivity.Connectivity
     | ConnectionWakeups.ConnectionWakeups
     | PlatformConnectionSource.PlatformConnectionSource
     | ClientCapabilities.PrimaryEnvironmentAuth
     | ClientCapabilities.ClientPresentation
-    | ClientCapabilities.SshEnvironmentGateway
     | Persistence.ConnectionTargetStore
     | Persistence.ConnectionRegistrationStore
     | Persistence.EnvironmentCacheStore
@@ -595,14 +498,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
     },
   };
 
-  const disconnectCalls: Array<DesktopSshEnvironmentTarget> = [];
-  const tunnelClaims: Array<boolean> = [];
-  const prepareCalls: FakePlatform["ssh"]["prepareCalls"] = [];
-  let provisionHandler: ClientCapabilities.SshEnvironmentGateway["Service"]["provision"] = () =>
-    Effect.die(new Error("SSH provision handler not configured for this test"));
-  let prepareHandler: ClientCapabilities.SshEnvironmentGateway["Service"]["prepare"] = () =>
-    Effect.die(new Error("SSH prepare handler not configured for this test"));
-
   const clientMetadata = options.clientMetadata ?? {
     surface: "web",
     deviceType: "desktop",
@@ -643,26 +538,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
         ClientCapabilities.ClientPresentation,
         ClientCapabilities.ClientPresentation.of({ metadata: clientMetadata }),
       ),
-      Layer.succeed(
-        ClientCapabilities.SshEnvironmentGateway,
-        ClientCapabilities.SshEnvironmentGateway.of({
-          provision: (target, expectedEnvironmentId) =>
-            provisionHandler(target, expectedEnvironmentId),
-          prepare: (input) => {
-            prepareCalls.push({
-              connectionId: input.connectionId,
-              expectedEnvironmentId: input.expectedEnvironmentId,
-              target: input.target,
-              bearerToken: input.bearerToken,
-            });
-            return prepareHandler(input);
-          },
-          disconnect: (target) =>
-            Effect.sync(() => {
-              disconnectCalls.push(target);
-            }),
-        }),
-      ),
     );
 
   return {
@@ -679,17 +554,6 @@ export const makeFakePlatform = Effect.fn("ClientTestkit.makeFakePlatform")(func
       primaryBearerToken = token;
     },
     appState,
-    ssh: {
-      disconnectCalls,
-      tunnelClaims,
-      prepareCalls,
-      setProvisionHandler: (handler) => {
-        provisionHandler = handler;
-      },
-      setPrepareHandler: (handler) => {
-        prepareHandler = handler;
-      },
-    },
     makeLayer,
   } satisfies FakePlatform;
 });

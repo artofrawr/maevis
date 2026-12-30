@@ -83,8 +83,6 @@ const RPC_AGGREGATES = {
   [WS_METHODS.peerLinksSubscribeThread]: "peerLinks",
   [WS_METHODS.peerLinksThreadHistoryPage]: "peerLinks",
   [WS_METHODS.peerLinksThreadItem]: "peerLinks",
-  [WS_METHODS.peerLinksPairClient]: "peerLinks",
-  [WS_METHODS.peerLinksPairLink]: "peerLinks",
   [WS_METHODS.serverGetSettings]: "server",
   [WS_METHODS.threadHandoffOptions]: "threadHandoff",
   [WS_METHODS.threadHandoffStart]: "threadHandoff",

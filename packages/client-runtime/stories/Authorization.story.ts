@@ -5,87 +5,71 @@ import * as Story from "../testkit/story/Story.ts";
 const { Auth } = Story;
 
 describe("Spec: Authorization and DPoP Renewal", () => {
-  it.effect("enforces address-class authorization timeouts (3s LAN vs 10s tailnet and SSH)", () => {
-    const lan = Story.Host.define("env-auth-lan", {
-      label: "LAN Auth Box",
-      httpBaseUrl: "http://192.168.1.90:3773",
-    });
-    const tailnet = Story.Host.define("env-auth-tail", {
-      label: "Tailnet Auth Box",
-      httpBaseUrl: "http://100.101.102.90:3773",
-    });
-    const sshLoopback = Story.Host.define("env-ssh-loopback", {
-      label: "SSH Loopback",
+  it.effect("gives a server on this computer 3 s to answer and one behind a relay 10 s", () => {
+    const local = Story.Host.define("env-auth-local", {
+      label: "Local Auth Box",
       httpBaseUrl: "http://127.0.0.1:4010",
     });
+    const relay = Story.Host.define("env-auth-relay", {
+      label: "Relay Auth Box",
+      httpBaseUrl: "https://auth-relay.machine.invalid",
+    });
 
-    return Story.make({
-      name: "address-class-auth-timeouts",
-      hosts: [lan, tailnet, sshLoopback],
-    })(
-      Story.Host.setHttpSilent(lan, true),
-      Story.Host.setHttpSilent(tailnet, true),
-      Story.Host.setHttpSilent(sshLoopback, true),
-      Auth.startAttempt(lan, { as: "lan", kind: "bearer", connectionMethod: "direct" }),
-      Auth.startAttempt(tailnet, { as: "tailnet", kind: "bearer", connectionMethod: "direct" }),
-      Auth.startAttempt(sshLoopback, { as: "ssh", kind: "bearer", connectionMethod: "ssh" }),
+    return Story.make({ name: "auth-timeouts-by-address", hosts: [local, relay] })(
+      Story.Host.setHttpSilent(local, true),
+      Story.Host.setHttpSilent(relay, true),
+      Auth.startAttempt(local, { as: "local", kind: "bearer" }),
+      Auth.startAttempt(relay, { as: "relay", kind: "bearer" }),
       Story.advance("3100 millis"),
-      Auth.expectAttempt("lan", {
+      Auth.expectAttempt("local", {
         failed: { tag: "ConnectionTransientError", reason: "timeout" },
       }),
-      Auth.expectAttempt("tailnet", "pending"),
-      Auth.expectAttempt("ssh", "pending"),
+      Auth.expectAttempt("relay", "pending"),
       Story.advance("7500 millis"),
-      Auth.expectAttempt("tailnet", { failed: {} }),
-      Auth.expectAttempt("ssh", { failed: {} }),
+      Auth.expectAttempt("relay", { failed: {} }),
     );
   });
 
   it.effect(
     "enforces checked-descriptor cache rules and blocks warm identity impersonation without fetching ws-ticket",
     () => {
-      const lan = Story.Host.define("env-auth-lan", {
-        label: "LAN Auth Box",
-        httpBaseUrl: "http://192.168.1.90:3773",
+      const box = Story.Host.define("env-auth-box", {
+        label: "Auth Box",
+        httpBaseUrl: "http://127.0.0.1:3790",
       });
 
-      return Story.make({ name: "checked-descriptor-cache-and-pinning", hosts: [lan] })(
+      return Story.make({ name: "checked-descriptor-cache-and-pinning", hosts: [box] })(
         // Single-use cache hit (0 fetches), then next authorize re-reads (+1).
-        Auth.rememberCounts(lan),
-        Auth.rememberCheckedDescriptor(lan, { keepHost: true }),
-        Auth.authorize(lan, { mode: "bearer" }),
-        Auth.expectCounts(lan, { descriptorFetchesDelta: 0 }),
-        Auth.authorize(lan, { mode: "bearer" }),
-        Auth.expectCounts(lan, { descriptorFetchesDelta: 1 }),
+        Auth.rememberCounts(box),
+        Auth.rememberCheckedDescriptor(box),
+        Auth.authorize(box, { mode: "bearer" }),
+        Auth.expectCounts(box, { descriptorFetchesDelta: 0 }),
+        Auth.authorize(box, { mode: "bearer" }),
+        Auth.expectCounts(box, { descriptorFetchesDelta: 1 }),
 
         // 6s TTL expiry drops cache (+1).
-        Auth.rememberCheckedDescriptor(lan, { keepHost: true }),
+        Auth.rememberCheckedDescriptor(box),
         Story.advance("6100 millis"),
-        Auth.authorize(lan, { mode: "bearer" }),
-        Auth.expectCounts(lan, { descriptorFetchesDelta: 2 }),
-
-        // Plain LAN with keepHost=false refuses cached descriptor and re-reads (+1).
-        Auth.rememberCheckedDescriptor(lan, { keepHost: false }),
-        Auth.authorize(lan, { mode: "bearer" }),
-        Auth.expectCounts(lan, { descriptorFetchesDelta: 3 }),
+        Auth.authorize(box, { mode: "bearer" }),
+        Auth.expectCounts(box, { descriptorFetchesDelta: 2 }),
 
         // Cached mismatch or Option.none() forces a fresh read instead of poisoning/blocking (+2).
-        Auth.rememberCheckedDescriptor(lan, { keepHost: true, environmentId: "stale-cached-id" }),
-        Auth.authorize(lan, { mode: "bearer" }),
-        Auth.expectCounts(lan, { descriptorFetchesDelta: 4 }),
-        Auth.rememberCheckedDescriptor(lan, { keepHost: true, none: true }),
-        Auth.authorize(lan, { mode: "bearer" }),
-        Auth.expectCounts(lan, { descriptorFetchesDelta: 5 }),
+        Auth.rememberCheckedDescriptor(box, { environmentId: "stale-cached-id" }),
+        Auth.authorize(box, { mode: "bearer" }),
+        Auth.expectCounts(box, { descriptorFetchesDelta: 3 }),
+        Auth.rememberCheckedDescriptor(box, { none: true }),
+        Auth.authorize(box, { mode: "bearer" }),
+        Auth.expectCounts(box, { descriptorFetchesDelta: 4 }),
 
         // Warm identity change blocks with configuration without requesting ws-ticket.
-        Auth.setIdentity(lan, "impostor-env"),
-        Auth.rememberCounts(lan),
-        Auth.authorize(lan, {
+        Auth.setIdentity(box, "impostor-env"),
+        Auth.rememberCounts(box),
+        Auth.authorize(box, {
           mode: "bearer",
           expectFailure: { tag: "ConnectionBlockedError", reason: "configuration" },
         }),
-        Auth.expectCounts(lan, { wsTicketFetchesDelta: 0 }),
-        Auth.setIdentity(lan, null),
+        Auth.expectCounts(box, { wsTicketFetchesDelta: 0 }),
+        Auth.setIdentity(box, null),
       );
     },
   );
@@ -93,22 +77,22 @@ describe("Spec: Authorization and DPoP Renewal", () => {
   it.effect(
     "renews expired direct DPoP tokens, preserves structured 401 failureCause/traceId, and retries session_expired once",
     () => {
-      const lan = Story.Host.define("env-auth-lan", {
-        label: "LAN Auth Box",
-        httpBaseUrl: "http://192.168.1.90:3773",
+      const box = Story.Host.define("env-auth-box", {
+        label: "Auth Box",
+        httpBaseUrl: "http://127.0.0.1:3790",
         dpopEnabled: true,
       });
 
-      return Story.make({ name: "direct-dpop-renewal-and-401s", hosts: [lan] })(
-        Auth.seedDirectDpop(lan, { accessToken: "expired-direct-token", expiresInMs: -1_000 }),
-        Auth.authorize(lan, {
+      return Story.make({ name: "direct-dpop-renewal-and-401s", hosts: [box] })(
+        Auth.seedDirectDpop(box, { accessToken: "expired-direct-token", expiresInMs: -1_000 }),
+        Auth.authorize(box, {
           mode: "direct-dpop",
           expectHttpAuthTag: "Dpop",
           expectRenewedFrom: "expired-direct-token",
         }),
-        Auth.rememberCounts(lan),
+        Auth.rememberCounts(box),
 
-        Auth.setHostFault(lan, {
+        Auth.setHostFault(box, {
           wsTicket: {
             status: 401,
             dpopFailureReason: "key_mismatch",
@@ -116,7 +100,7 @@ describe("Spec: Authorization and DPoP Renewal", () => {
             once: true,
           },
         }),
-        Auth.authorize(lan, {
+        Auth.authorize(box, {
           mode: "direct-dpop",
           expectFailure: {
             tag: "ConnectionBlockedError",
@@ -125,7 +109,7 @@ describe("Spec: Authorization and DPoP Renewal", () => {
           },
         }),
 
-        Auth.setHostFault(lan, {
+        Auth.setHostFault(box, {
           wsTicket: {
             status: 401,
             credentialFailureReason: "session_revoked",
@@ -133,7 +117,7 @@ describe("Spec: Authorization and DPoP Renewal", () => {
             once: true,
           },
         }),
-        Auth.authorize(lan, {
+        Auth.authorize(box, {
           mode: "direct-dpop",
           expectFailure: {
             tag: "ConnectionBlockedError",
@@ -141,13 +125,13 @@ describe("Spec: Authorization and DPoP Renewal", () => {
             traceId: "trace-session_revoked",
           },
         }),
-        Auth.expectCounts(lan, { tokenExchangesDelta: 0 }),
+        Auth.expectCounts(box, { tokenExchangesDelta: 0 }),
 
-        Auth.setHostFault(lan, {
+        Auth.setHostFault(box, {
           wsTicket: { status: 401, credentialFailureReason: "session_expired", once: true },
         }),
-        Auth.authorize(lan, { mode: "direct-dpop" }),
-        Auth.expectCounts(lan, { tokenExchangesDelta: 1 }),
+        Auth.authorize(box, { mode: "direct-dpop" }),
+        Auth.expectCounts(box, { tokenExchangesDelta: 1 }),
       );
     },
   );
@@ -157,7 +141,7 @@ describe("Spec: Authorization and DPoP Renewal", () => {
     () => {
       const box = Story.Host.define("env-dpop-coalesce", {
         label: "Remote Box",
-        httpBaseUrl: "https://remote-box.example.test",
+        httpBaseUrl: "http://127.0.0.1:4101",
         dpopEnabled: true,
       });
 
@@ -202,7 +186,7 @@ describe("Spec: Authorization and DPoP Renewal", () => {
     () => {
       const box = Story.Host.define("env-dpop-faults", {
         label: "Fault DPoP Box",
-        httpBaseUrl: "https://fault-dpop.example.test",
+        httpBaseUrl: "http://127.0.0.1:4102",
         dpopEnabled: true,
       });
 
@@ -236,7 +220,7 @@ describe("Spec: Authorization and DPoP Renewal", () => {
     () => {
       const box = Story.Host.define("env-dpop-proactive-direct", {
         label: "Proactive Direct Box",
-        httpBaseUrl: "https://deep-direct.example.test",
+        httpBaseUrl: "http://127.0.0.1:4103",
         dpopEnabled: true,
       });
       const directRenewId = `direct-renew:${box.environmentId}`;

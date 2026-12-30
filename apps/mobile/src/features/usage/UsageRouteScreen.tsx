@@ -395,7 +395,7 @@ function UsageScreen(props: {
                   ) : selectedEnvironments.length === 0 ? (
                     <Text className="py-16 text-center text-base text-foreground-muted">
                       {environments.length === 0
-                        ? gt`Connect an environment to see usage.`
+                        ? gt`Connect a computer to see usage.`
                         : gt`Select an environment to see usage.`}
                     </Text>
                   ) : !canReadDiagnostics ? (

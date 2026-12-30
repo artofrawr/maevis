@@ -961,6 +961,9 @@ export function HomeScreen(props: HomeScreenProps) {
       ? null
       : (environmentLabelsById.get(props.selectedEnvironmentId) ?? "this environment");
   const emptyState = deriveHomeEmptyState(props.catalogState, props.projects.length, m);
+  const connectLabel = props.catalogState.hasConnections
+    ? gt`Show computers`
+    : gt`Connect a computer`;
   const bottomNotice = (
     <ThreadUndoNotice
       visible={props.visible}
@@ -1008,12 +1011,12 @@ export function HomeScreen(props: HomeScreenProps) {
                 <EmptyState
                   title={emptyState.title}
                   detail={emptyState.detail}
-                  actionLabel={emptyState.showsAddEnvironment ? gt`Add environment` : undefined}
+                  actionLabel={emptyState.showsAddEnvironment ? connectLabel : undefined}
                   onAction={emptyState.showsAddEnvironment ? props.onAddConnection : undefined}
                   action={
                     Platform.OS === "android" && emptyState.showsAddEnvironment ? (
                       <FloatingActionButton
-                        label={gt`Add environment`}
+                        label={connectLabel}
                         icon="plus"
                         variant="extended"
                         tone="primary"

@@ -44,13 +44,12 @@ function supervisorState(overrides: Partial<SupervisorConnectionState>): Supervi
     generation: 0,
     lastFailure: null,
     retryAt: null,
-    refusedRouteIds: [],
     ...overrides,
   };
 }
 
 describe("connection presentation", () => {
-  it("copies the maevis Relay MCP address first, then the route this device is connected over", () => {
+  it("offers an MCP address on this computer and none over a relay", () => {
     const route = (connectionId: string, httpBaseUrl: string): ConnectionRoute => {
       const target = new BearerConnectionTarget({ ...TARGET, connectionId });
       return {
@@ -66,20 +65,19 @@ describe("connection presentation", () => {
         ),
       };
     };
-    const lan = route("lan", "http://192.168.4.53:3773/");
-    const tailnet = route("tailnet", "http://100.115.1.44:3773/");
-    const serve = route("serve", "https://machine.tailnet.ts.net/");
+    const local = route("local", "http://127.0.0.1:3773/");
+    const relay = route("relay", "https://desk.machine.invalid/");
     const entry: ConnectionCatalogEntry = {
       ...ENTRY,
-      target: lan.target,
-      profile: lan.profile,
-      alternateRoutes: [tailnet, serve],
+      target: local.target,
+      profile: local.profile,
+      alternateRoutes: [relay],
     };
 
-    expect(environmentMcpUrl({ entry, connectedTarget: tailnet.target })).toBe(
-      "http://100.115.1.44:3773/mcp",
-    );
-    expect(environmentMcpUrl({ entry })).toBe("http://192.168.4.53:3773/mcp");
+    expect(environmentMcpUrl({ entry })).toBe("http://127.0.0.1:3773/mcp");
+    expect(
+      environmentMcpUrl({ entry: { ...ENTRY, target: relay.target, profile: relay.profile } }),
+    ).toBeNull();
   });
 
   it("distinguishes initial connection, reconnect, and retry errors", () => {

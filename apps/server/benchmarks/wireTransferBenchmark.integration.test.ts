@@ -912,8 +912,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
       yield* fs.makeDirectory(terminalLogsDir, { recursive: true });
 
       const lateEditorsGate = yield* Deferred.make<void>();
-      const lateRemoteTargetsGate = yield* Deferred.make<void>();
-      const lateDirectEndpointsGate = yield* Deferred.make<void>();
       const providerChanges = yield* Queue.unbounded<ReadonlyArray<ServerProvider>>();
       const initialProviders = makeBenchmarkProviders(FIXED_ISO);
       let currentVcsLocalStatus = makeVcsLocalStatus(40, 0);
@@ -956,8 +954,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         initialProviders,
         providerChanges,
         lateEditorsGate,
-        lateRemoteTargetsGate,
-        lateDirectEndpointsGate,
         getCurrentVcsLocalStatus: () => currentVcsLocalStatus,
         getVcsRefStamp: () => vcsRefStamp,
         vcsRemoteStatus: VCS_REMOTE_STATUS,
@@ -1224,12 +1220,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
           if (event.payload.shellRevealInFileManagerKind !== undefined) {
             next.shellRevealInFileManagerKind = event.payload.shellRevealInFileManagerKind;
           }
-          if (event.payload.remoteOpenTargets !== undefined) {
-            next.remoteOpenTargets = event.payload.remoteOpenTargets;
-          }
-          if (event.payload.directEndpoints !== undefined) {
-            next.directEndpoints = event.payload.directEndpoints;
-          }
         }
         heldConfig = next as ServerConfigType;
       };
@@ -1244,7 +1234,7 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
         }),
       );
 
-      // Late discovery: editors, remote targets, and direct endpoints resolve after snapshot.
+      // Late discovery: editors resolve after the snapshot.
       yield* Deferred.succeed(lateEditorsGate, undefined);
       applyDiscoveryToHeld(
         yield* collectUntil(
@@ -1253,26 +1243,6 @@ const runModeBenchmark = Effect.fn("wireBench.runModeBenchmark")(function* (
             (isCompactSnapshotEvent(event) && event.config.availableEditors.includes("cursor")) ||
             (event.type === "discoveryUpdated" &&
               (event.payload.availableEditors?.includes("cursor") ?? false)),
-        ),
-      );
-      yield* Deferred.succeed(lateRemoteTargetsGate, undefined);
-      applyDiscoveryToHeld(
-        yield* collectUntil(
-          configQueue,
-          (event) =>
-            (isCompactSnapshotEvent(event) && (event.config.remoteOpenTargets?.length ?? 0) > 0) ||
-            (event.type === "discoveryUpdated" &&
-              (event.payload.remoteOpenTargets?.length ?? 0) > 0),
-        ),
-      );
-      yield* Deferred.succeed(lateDirectEndpointsGate, undefined);
-      applyDiscoveryToHeld(
-        yield* collectUntil(
-          configQueue,
-          (event) =>
-            (isCompactSnapshotEvent(event) && (event.config.directEndpoints?.length ?? 0) >= 2) ||
-            (event.type === "discoveryUpdated" &&
-              (event.payload.directEndpoints?.length ?? 0) >= 2),
         ),
       );
       yield* wsConfig.recorder.awaitFlushed;

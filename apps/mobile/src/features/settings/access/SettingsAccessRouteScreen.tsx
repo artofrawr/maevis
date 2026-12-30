@@ -200,7 +200,7 @@ function Clients({ environments, rows }: ReturnType<typeof useAccessClients>) {
 function NewPairingLink(props: { readonly environments: ReadonlyArray<AccessEnvironment> }) {
   const gt = useGT();
   const navigation = useNavigation();
-  const label = gt`New pairing link`;
+  const label = gt`New pairing code`;
   const open = (environmentId: EnvironmentId) =>
     navigation.navigate("SettingsPairingLink", { environmentId });
   const [first, ...rest] = props.environments;

@@ -61,13 +61,13 @@ export function SettingsAccessClientRouteScreen({
   if (row !== undefined && row.name !== name) setName(row.name);
   return (
     <AccessPage
-      title={row?.kind === "link" ? gt`Pairing link` : (name ?? gt`Client`)}
+      title={row?.kind === "link" ? gt`Pairing code` : (name ?? gt`Client`)}
       subtitle={row != null && row.machine !== null ? gt`Linked machine` : null}
     >
       {row === undefined ? (
         <Text className="px-2 text-base text-foreground-muted">
           {route.params.clientKey.startsWith("link:")
-            ? gt`This pairing link has been used, revoked, or has expired.`
+            ? gt`This pairing code has been used, revoked, or has expired.`
             : gt`This client isn't listed by any connected environment.`}
         </Text>
       ) : (

@@ -26,25 +26,10 @@ export class BearerConnectionTarget extends Schema.TaggedClass<BearerConnectionT
   },
 ) {}
 
-export class SshConnectionTarget extends Schema.TaggedClass<SshConnectionTarget>()(
-  "SshConnectionTarget",
-  {
-    ...ConnectionTargetBase,
-    connectionId: Schema.String,
-  },
-) {}
-
-export const ConnectionTarget = Schema.Union([
-  PrimaryConnectionTarget,
-  BearerConnectionTarget,
-  SshConnectionTarget,
-]);
+export const ConnectionTarget = Schema.Union([PrimaryConnectionTarget, BearerConnectionTarget]);
 export type ConnectionTarget = typeof ConnectionTarget.Type;
 
-export const PersistedConnectionTarget = Schema.Union([
-  BearerConnectionTarget,
-  SshConnectionTarget,
-]);
+export const PersistedConnectionTarget = BearerConnectionTarget;
 export type PersistedConnectionTarget = typeof PersistedConnectionTarget.Type;
 
 export type NetworkStatus = "unknown" | "offline" | "online";
@@ -177,16 +162,12 @@ export interface SupervisorConnectionState {
   readonly generation: number;
   readonly lastFailure: ConnectionAttemptError | null;
   readonly retryAt: number | null;
-  /** While connected: saved routes whose host refused this device's credential on the way. */
-  readonly refusedRouteIds: ReadonlyArray<string>;
   /**
    * Counts returns of the app from the background after which the live socket answered its
    * probe, so it had delivered every earlier update. Missing until the first.
    */
   readonly confirmedResumes?: number;
 }
-
-export const NO_REFUSED_ROUTES: ReadonlyArray<string> = Object.freeze([]);
 
 export type ConnectionProjectionPhase = "disconnected" | "synchronizing" | "ready";
 
@@ -215,5 +196,4 @@ export const AVAILABLE_CONNECTION_STATE: SupervisorConnectionState = Object.free
   generation: 0,
   lastFailure: null,
   retryAt: null,
-  refusedRouteIds: NO_REFUSED_ROUTES,
 });

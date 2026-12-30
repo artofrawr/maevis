@@ -6,24 +6,24 @@ Connect external agents (Claude Code or Codex in your terminal, ChatGPT, or any 
 
 Copy the environment's MCP endpoint, add it to your app, and approve the sign-in.
 
-- Cloud assistants (like ChatGPT or Claude) need an `https://` address they can reach from the internet, such as one you put in front of the environment yourself.
-- To also reach other machines through the same connection, [link them](./remote-access.md#link-another-environment).
+- Agents on the same computer use its `localhost` address. Cloud assistants (like ChatGPT or Claude) need an `https://` address they can reach from the internet: put your own proxy or tunnel in front of the local port.
+- To also reach other computers through the same connection, [link them](./remote-access.md#link-computers).
 - On a headless host, run `maevis mcp url` to print the running server's MCP endpoint.
-- To copy the raw MCP endpoint (`https://<environment-address>/mcp`) of the machine you are on, use **MCP URL** in **Settings → Sharing & access**: it is a `localhost` or `https://` address. For a saved remote environment, open its menu in **Settings → Environments → Copy MCP URL**. OAuth requires `https://` or `localhost` (plain `http://` LAN/Tailscale addresses cannot complete OAuth).
+- To copy the raw MCP endpoint (`<mcp-url>`) of the machine you are on, use **MCP URL** in **Settings → Sharing & access**. Sign-in needs `https://` or `localhost`.
 
 ### CLI clients and ChatGPT
 
 - **Claude Code**:
   ```sh
-  claude mcp add --transport http maevis https://<environment-address>/mcp
+  claude mcp add --transport http maevis "<mcp-url>"
   claude mcp login maevis   # add --no-browser on headless hosts
   ```
 - **Codex**:
   ```sh
-  codex mcp add maevis --url https://<environment-address>/mcp
+  codex mcp add maevis --url "<mcp-url>"
   codex mcp login maevis    # add --no-browser on headless hosts
   ```
-- **ChatGPT / other OAuth MCP clients**: Add a custom remote MCP server pointing to `https://<environment-address>/mcp` with **OAuth** authentication (no client ID or secret needed).
+- **ChatGPT / other OAuth MCP clients**: Add a custom remote MCP server pointing to `<mcp-url>` with **OAuth** authentication (no client ID or secret needed).
 
 ## Approve access and permissions
 

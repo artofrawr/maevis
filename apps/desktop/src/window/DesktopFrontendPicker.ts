@@ -1,4 +1,3 @@
-import { isLocalLoopbackHost, isTailnetHost } from "@maevis/shared/hostClassification";
 import * as Effect from "effect/Effect";
 import * as FiberHandle from "effect/FiberHandle";
 import * as Option from "effect/Option";
@@ -54,37 +53,25 @@ export const pickCustomFrontend = Effect.fn("desktop.menu.pickCustomFrontend")(f
       if (!("server" in candidate)) return true;
       // Another picker may have saved a different checkout since this one opened.
       const saved = yield* getSaved;
-      const known = saved && "server" in saved && saved.server === candidate.server;
-      const changed = known && saved.publicKey !== candidate.publicKey;
-      const url = new URL(candidate.server);
-      const local = isLocalLoopbackHost(url.hostname);
-      if (!changed && (known || local)) return true;
+      const changed =
+        saved && "server" in saved && saved.server === candidate.server
+          ? saved.publicKey !== candidate.publicKey
+          : false;
+      if (!changed) return true;
 
-      const details = [candidate.server];
-      if (url.protocol === "http:" && !local && !isTailnetHost(url.hostname)) {
-        details.push(
-          m(
-            msg(
-              "Plain HTTP can expose your code and hot reload traffic. Use HTTPS or Tailscale on shared networks.",
-            ),
-          ),
-        );
-      }
-      details.push(
-        m(
-          msg(
-            "Compare this fingerprint with the one printed in the server terminal. Only continue if they match and you trust the network.",
-          ),
-        ),
-        serverFingerprint(candidate.publicKey),
-      );
       const confirmation = yield* dialog.showMessageBox(
         {
           type: "warning",
-          message: changed
-            ? m(msg("The frontend server identity has changed"))
-            : m(msg("Trust this frontend server?")),
-          detail: details.join("\n\n"),
+          message: m(msg("The frontend server identity has changed")),
+          detail: [
+            candidate.server,
+            m(
+              msg(
+                "Compare this fingerprint with the one printed in the server terminal. Only continue if they match.",
+              ),
+            ),
+            serverFingerprint(candidate.publicKey),
+          ].join("\n\n"),
           buttons: [m(msg("Cancel")), m(msg("Trust and Use"))],
           defaultId: 0,
           cancelId: 0,

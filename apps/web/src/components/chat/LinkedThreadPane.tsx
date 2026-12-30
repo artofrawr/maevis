@@ -1,18 +1,19 @@
-import { isLinkedThreadWorking, linkedThreadFailure } from "@maevis/client-runtime/linked-thread";
+import {
+  isLinkedThreadWorking,
+  linkedThreadConnection,
+  linkedThreadFailure,
+} from "@maevis/client-runtime/linked-thread";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { T, useGT, useMessages, Var } from "gt-react";
-import { EyeIcon, PlugIcon } from "lucide-react";
-import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
+import { EyeIcon, UnplugIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { useState, type ReactNode } from "react";
 import { SubagentPaneHeader } from "./SideThreadPane";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { type LinkedThreadSurface, linkedThreadTitle } from "../../linkedThreadSurface";
-import { useEnvironmentLabel } from "../../state/environments";
-import {
-  linkedThreadItemSource,
-  useConnectLinkedEnvironment,
-  useLinkedThreadView,
-} from "../../state/linkedThreadView";
+import { useEnvironmentConnected, useEnvironmentLabel } from "../../state/environments";
+import { linkedThreadItemSource, useLinkedThreadView } from "../../state/linkedThreadView";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -23,13 +24,12 @@ import {
   ReadOnlyComposerStatus,
 } from "./ReadOnlyComposerBar";
 import { Spinner } from "../ui/spinner";
-import { toastManager } from "../ui/toast";
 import type { MessagesTimelineHistoryControls } from "./MessagesTimeline";
 import { ReadOnlyThreadTimeline } from "./ReadOnlyThreadTimeline";
 
 /**
- * Stands where a composer would: the thread takes no messages from here. `action` is the one way
- * forward it offers, and `notice` what came of it.
+ * Stands where a composer would: the thread takes no messages from here. `notice` says what would
+ * let it.
  */
 function LinkedThreadComposer(props: {
   /** The linked environment the thread is on. */
@@ -37,7 +37,6 @@ function LinkedThreadComposer(props: {
   /** The environment that reads it. */
   readonly via: string;
   readonly working: boolean;
-  readonly action?: ReactNode;
   readonly notice?: ComposerBannerStackItem | null;
 }) {
   const { label, via } = props;
@@ -48,7 +47,7 @@ function LinkedThreadComposer(props: {
       <ComposerSurface.Shell>
         <ComposerSurface.Host>
           <div className="relative z-10">
-            <ReadOnlyComposerBar actions={props.action}>
+            <ReadOnlyComposerBar>
               <ReadOnlyComposerLead>
                 <EyeIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 <span className="min-w-0 truncate font-medium text-foreground">
@@ -68,9 +67,6 @@ function LinkedThreadComposer(props: {
   );
 }
 
-/** Environments an unasked connect was tried for; a failed one waits for the button after that. */
-const autoConnectTried = new Set<string>();
-
 const NO_ATTACHMENT_URLS: ReadonlyMap<string, string> = new Map();
 const noAttachmentUrls = () => NO_ATTACHMENT_URLS;
 const ignore = () => {};
@@ -88,8 +84,6 @@ export function LinkedThread(props: {
   readonly visible: boolean;
   /** What sits above the timeline on the main screen; a tab already names the thread. */
   readonly renderHeader?: (title: string) => ReactNode;
-  /** Connect once without being asked; what it cannot do alone is left to the button. */
-  readonly autoConnect?: boolean;
 }) {
   const { surface, panelRef } = props;
   const gt = useGT();
@@ -99,68 +93,28 @@ export function LinkedThread(props: {
   const [turnItemSource] = useState(() => linkedThreadItemSource(surface));
   const label = surface.label;
   const projection = view?.thread.projection ?? null;
-  const connection = useConnectLinkedEnvironment(panelRef, surface);
-  const connectState = connection.state;
-  const connecting = connectState.phase === "connecting";
-  const autoConnect = useEffectEvent(() => {
-    if (props.autoConnect !== true || autoConnectTried.has(surface.environmentId)) return;
-    autoConnectTried.add(surface.environmentId);
-    void connection.connect({ unasked: true });
-  });
-  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- pairing starts a network exchange with another machine, once when a moved thread opens
-  useEffect(() => autoConnect(), []);
-  const connect = async () => {
-    const outcome = await connection.connect();
-    if (outcome.type === "connected") {
-      toastManager.add({
-        type: "success",
-        title: gt`Connected to ${{ label }}`,
-        description: gt`This device is paired with it and can use its threads.`,
-      });
-    }
-  };
+  const saved = useEnvironmentLabel(surface.environmentId) !== null;
+  const connected = useEnvironmentConnected(surface.environmentId);
+  const connection = linkedThreadConnection({ label, own: saved ? { connected } : undefined }, m);
   const connectNotice: ComposerBannerStackItem | null =
-    connectState.phase === "connecting"
-      ? {
-          id: "connecting",
+    connection.kind === "connected"
+      ? null
+      : {
+          id: connection.kind,
           variant: "info",
-          icon: <Spinner size="sm" />,
-          title: gt`Connecting to ${{ label }}…`,
-        }
-      : connectState.phase === "unreachable"
-        ? {
-            id: "unreachable",
-            variant: "warning",
-            icon: <PlugIcon />,
-            title: gt`${{ label: connectState.label }} is not reachable from this device`,
-            description: gt`Join a network it is on, such as its Tailscale network, and try again. You can keep reading here.`,
-          }
-        : connectState.phase === "manual"
-          ? {
-              id: "manual",
-              variant: "info",
-              icon: <PlugIcon />,
-              title: gt`${{ label: connectState.prefill.label }} needs a pairing code`,
-              description: gt`Create one on it, then add it to this device as an environment.`,
-              actions: (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => connection.addWithCode(connectState.prefill)}
-                >
-                  <T>Enter code</T>
-                </Button>
-              ),
-            }
-          : null;
-  const connectAction = (
-    <Button size="sm" variant="outline" disabled={connecting} onClick={() => void connect()}>
-      <PlugIcon aria-hidden />
-      <span className="@max-[320px]/composer-surface:sr-only">
-        <T>Connect to interact</T>
-      </span>
-    </Button>
-  );
+          icon: <UnplugIcon />,
+          title: connection.title,
+          description: connection.detail,
+          ...(connection.kind === "not-added"
+            ? {
+                actions: (
+                  <Button size="xs" variant="ghost" render={<Link to="/settings/connections" />}>
+                    <T>Add a computer</T>
+                  </Button>
+                ),
+              }
+            : {}),
+        };
   const failure = error === null ? null : linkedThreadFailure(error, { via, label }, m);
   const retryAction = failure?.retryable ? (
     <AlertAction>
@@ -217,13 +171,7 @@ export function LinkedThread(props: {
               )}
             </div>
           </div>
-          <LinkedThreadComposer
-            label={label}
-            via={via}
-            working={false}
-            notice={connectNotice}
-            action={connectAction}
-          />
+          <LinkedThreadComposer label={label} via={via} working={false} notice={connectNotice} />
         </>
       ) : (
         <ReadOnlyThreadTimeline
@@ -257,7 +205,6 @@ export function LinkedThread(props: {
                 via={via}
                 working={working}
                 notice={connectNotice}
-                action={connectAction}
               />
             </>
           )}

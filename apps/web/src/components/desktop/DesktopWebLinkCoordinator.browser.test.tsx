@@ -53,10 +53,20 @@ vi.mock(import("../../state/use-atom-command"), async (original) => {
   };
 });
 
+import { buildPairingLink } from "@maevis/relay-link";
 import { AppAtomRegistryProvider } from "../../rpc/atomRegistry";
 import { DesktopWebLinkCoordinator } from "./DesktopWebLinkCoordinator";
 
-const pairingUrl = "https://vps.example.com/pair#token=ABC123";
+const relayPairing = (machineName: string) =>
+  buildPairingLink({
+    relayUrl: "https://relay.example.com",
+    machineId: "0".repeat(32),
+    machineKey: btoa("k".repeat(32)),
+    machineName,
+    invite: "invite",
+    secret: "secret",
+  });
+const pairingUrl = relayPairing("Studio");
 const pairLink = `maevis://pair?pairingUrl=${encodeURIComponent(pairingUrl)}`;
 
 function setup() {
@@ -93,21 +103,21 @@ async function mount(...urls: string[]) {
   return stack.move();
 }
 
-it("adds the backend from a pairing link after the user confirms its host", async () => {
+it("connects through a relay link after the user confirms its computer", async () => {
   setup();
   await using _coordinator = await mount(pairLink);
   await vi.waitFor(() =>
     expect(state.connectPairing).toHaveBeenCalledExactlyOnceWith({ pairingUrl }),
   );
   expect(state.confirm).toHaveBeenCalledExactlyOnceWith(
-    "Add the backend at https://vps.example.com?",
+    "Connect to Studio through relay.example.com?",
   );
   expect(state.navigate).not.toHaveBeenCalled();
 });
 
 it("does not spend the pairing token when the user declines", async () => {
   setup();
-  const otherPairingUrl = "https://other.example.com/pair#token=XYZ789";
+  const otherPairingUrl = relayPairing("Laptop");
   state.confirm.mockResolvedValueOnce(false);
   await using _coordinator = await mount(
     pairLink,

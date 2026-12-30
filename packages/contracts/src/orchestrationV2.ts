@@ -2213,11 +2213,11 @@ export type OrchestrationV2LinkRequestStatus = typeof OrchestrationV2LinkRequest
  */
 const OrchestrationV2LinkRequestFields = {
   type: Schema.Literal("link_request"),
-  /** The address the agent named, if it named one. */
+  /** The address the agent named. Only cards recorded by older servers have one. */
   url: Schema.optional(TrimmedNonEmptyString),
   reason: Schema.String,
   /**
-   * The environment the agent named. Without it or `url` the user picks the
+   * The environment the agent named. Without it the user picks the
    * machine in the card. Beside a `url`, this and `label` are what answered
    * there on an older server: unauthenticated, so clients ignore both.
    */

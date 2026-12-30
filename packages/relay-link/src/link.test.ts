@@ -9,9 +9,9 @@ import * as NodePath from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it } from "vite-plus/test";
 
 import { RelayClient, type RelayState } from "./client.ts";
-import { enrollMachine, type HostState, RelayHost } from "./host.ts";
+import { enrollMachine, type HostState, peerState, RelayHost } from "./host.ts";
 import { FLAG_FINAL } from "./mux.ts";
-import { machineOrigin, readPairingLink } from "./pairing.ts";
+import { type JoinLink, machineOrigin, readJoinLink, readPairingLink } from "./pairing.ts";
 
 const OWNER = "mvo_test-owner-token";
 const dir = NodeFS.mkdtempSync(NodePath.join(NodeOS.tmpdir(), "relay-link-"));
@@ -65,9 +65,13 @@ afterEach(() => {
 
 afterAll(() => NodeFS.rmSync(dir, { recursive: true, force: true }));
 
-const machine = async (name: string, previous: HostState | null = null) => {
+const machine = async (
+  name: string,
+  previous: HostState | null = null,
+  access: string | JoinLink = OWNER,
+) => {
   const box = {
-    state: await enrollMachine({ relayUrl: url, ownerToken: OWNER, name, previous, fetch }),
+    state: await enrollMachine({ relayUrl: url, access, name, previous, fetch }),
     aborted: 0,
   };
   const host = new RelayHost({
@@ -96,7 +100,13 @@ const machine = async (name: string, previous: HostState | null = null) => {
         for (let chunk = await stream.read(); chunk !== null; chunk = await stream.read()) {
           size += chunk.bytes.length;
         }
-        const body = JSON.stringify({ ...open, size, device: device.name, machine: name });
+        const body = JSON.stringify({
+          ...open,
+          size,
+          device: device.name,
+          machine: name,
+          fromMachine: device.machine === true,
+        });
         stream.sendHead({ status: 201, headers: [["x-test", "yes"]] });
         await stream.write(new TextEncoder().encode(body));
         await stream.end();
@@ -436,3 +446,87 @@ it("drops a connection that died while the app was asleep, once the app wakes", 
   cut = false;
   expect((await phone.client.fetch(`${machineOrigin(id)}/`)).status).toBe(201);
 }, 20_000);
+
+it("lets machines on the device list reach each other, and no others", async () => {
+  const mac = await machine("mac");
+  const linux = await machine("linux");
+  const peer = (from: typeof mac) =>
+    device({ store: { load: async () => peerState(from.box.state), save: async () => {} } }).client;
+  const phone = device();
+  await pair(phone.client, mac.host, "phone");
+  const { id } = await pair(phone.client, linux.host, "phone");
+  const origin = machineOrigin(id);
+  await until(() => peerState(mac.box.state).relays[0]!.paired.length === 1, "mac sees linux");
+  await until(() => peerState(linux.box.state).relays[0]!.paired.length === 1, "linux sees mac");
+
+  const fromMac = peer(mac);
+  const answer = await fromMac.fetch(`${origin}/`, { headers: { authorization: "Bearer t" } });
+  // The host is told it is a machine, so it grants nothing by itself.
+  expect(await answer.json()).toMatchObject({ device: "mac", machine: "linux", fromMachine: true });
+
+  // On the relay, but no device put it on the list.
+  const stranger = await machine("stranger");
+  const known = peerState(mac.box.state).relays[0]!.paired;
+  const { key, relays, ...rest } = peerState(stranger.box.state);
+  const forged = { ...rest, key, relays: relays.map((relay) => ({ ...relay, paired: known })) };
+  const thief = device({ store: { load: async () => forged, save: async () => {} } }).client;
+  await expect(thief.fetch(`${origin}/`)).rejects.toThrow("not approved");
+
+  const { machineId } = mac.box.state;
+  await phone.client.removeMachine(url, machineId);
+  await until(() => peerState(linux.box.state).relays[0]!.paired.length === 0, "linux drops mac");
+  await expect(fromMac.fetch(`${origin}/`)).rejects.toThrow();
+  await expect(peer(mac).fetch(`${origin}/`)).rejects.toThrow();
+});
+
+it("adds a computer with a link from an approved device, and nothing else", async () => {
+  const mac = await machine("mac");
+  const phone = device();
+  await pair(phone.client, mac.host, "phone");
+  const guest = device();
+  await pair(guest.client, mac.host, "guest");
+  await expect(guest.client.createJoinLink(url)).rejects.toThrow("not approved");
+
+  const link = readJoinLink(await phone.client.createJoinLink(url))!;
+  // Enrolled with the owner token, but no device ever meant it.
+  await machine("stranger");
+  const linux = await machine("linux", null, link);
+  await expect(machine("again", null, link)).rejects.toThrow("used or has expired");
+  const { machineId } = linux.box.state;
+  const views = (await phone.client.overview())[0]!;
+  expect(views.machines.map((entry) => entry.name)).toEqual(
+    expect.arrayContaining(["mac", "linux"]),
+  );
+  expect(views.machines).toHaveLength(2);
+  // Every listed device works there at once, and an unapproved one doesn't.
+  const answer = await phone.client.fetch(`${machineOrigin(machineId)}/`);
+  expect(await answer.json()).toMatchObject({ device: "phone", machine: "linux" });
+  expect((await guest.client.overview())[0]!.machines.map((entry) => entry.name)).toEqual(["mac"]);
+
+  // A relay that shows the new computer another list is caught.
+  const other = readJoinLink(await phone.client.createJoinLink(url))!;
+  const head = { ...other.head, hash: other.head.root };
+  await expect(machine("fooled", null, { ...other, head })).rejects.toThrow("rewritten");
+});
+
+it("refuses a relay that gives a new computer a listed one's place", async () => {
+  const mac = await machine("mac");
+  let forge = false;
+  const phone = device({
+    fetch: async (input, init) => {
+      const response = await fetch(input, init);
+      if (!forge || !String(input).endsWith("/v1/machines")) return response;
+      const { machines } = (await response.json()) as { machines: Array<{ name: string }> };
+      return Response.json({
+        machines: machines
+          .filter((entry) => entry.name === "linux")
+          .map((entry) => ({ ...entry, id: mac.box.state.machineId })),
+      });
+    },
+  });
+  await pair(phone.client, mac.host, "phone");
+  await machine("linux", null, readJoinLink(await phone.client.createJoinLink(url))!);
+  forge = true;
+  expect((await phone.client.overview())[0]!.problem).toContain("another machine's place");
+  expect((await phone.client.fetch(`${machineOrigin(mac.box.state.machineId)}/`)).status).toBe(201);
+});

@@ -83,13 +83,6 @@ describe("browser target resolver", () => {
       expect(resolveExternalServerUrl(EnvironmentId.make("environment-1"), "localhost:3001/")).toBe(
         "http://192.168.1.25:3001/",
       );
-      readPreparedConnection.mockReturnValue({
-        httpBaseUrl: "http://127.0.0.1:43123",
-        target: { _tag: "SshConnectionTarget" },
-      });
-      expect(
-        resolveExternalServerUrl(EnvironmentId.make("environment-1"), "http://[::1]:8081/config"),
-      ).toBe("http://localhost:8081/config");
     } finally {
       env.isElectron = false;
     }

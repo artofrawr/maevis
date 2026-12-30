@@ -508,7 +508,7 @@ it.effect("the agent asks without waiting, and the user links the box after its 
     Effect.gen(function* () {
       yield* seedThread(a);
       const asked = yield* a.call({
-        url: b.url,
+        hint: "the box",
         reason: "Run the suite on the box.",
         requestedAccess: "approval-required",
         clientRequestId: "link-box",
@@ -518,11 +518,11 @@ it.effect("the agent asks without waiting, and the user links the box after its 
       expect(asked.isError).toBe(false);
       expect(asked.structuredContent).toEqual({ status: "pending", turnItemId: card.id });
       expect(card).toMatchObject({
-        url: b.url,
+        hint: "the box",
         reason: "Run the suite on the box.",
         requestedAccess: "approval-required",
       });
-      // Anything can answer at an address as the box, so the card names no machine.
+      // A hint is the agent's word, so the card names no machine.
       expect(card.environmentId).toBeUndefined();
       expect(card.label).toBeUndefined();
       // The agent waits on the user, so the thread asks for input.
@@ -668,7 +668,7 @@ it.effect("the agent asks without waiting, and the user links the box after its 
 
       // A retry that lost the first result gets the card's outcome, and records nothing.
       const before = (yield* a.orchestrator.getThreadProjection(threadId)).turnItems.length;
-      const retried = yield* a.call({ url: b.url, clientRequestId: "link-box" });
+      const retried = yield* a.call({ hint: "the box", clientRequestId: "link-box" });
       expect(retried.structuredContent).toEqual({
         status: "linked",
         environmentId: box.environmentId,
@@ -681,23 +681,25 @@ it.effect("the agent asks without waiting, and the user links the box after its 
   ),
 );
 
-it.effect("a declined request links nothing and tells the agent", () =>
-  Effect.gen(function* () {
-    const a = yield* makeLaptop;
-    const url = "https://box.example";
-    yield* seedThread(a);
-    yield* a.call({ url });
-    const card = yield* pendingCard(a);
-    yield* a.requests.answer({ threadId, turnItemId: card.id, answer: { type: "decline" } });
-    expect(Option.isNone(yield* a.links.get(box.environmentId))).toBe(true);
-    expect(yield* cardOf(a)).toMatchObject({ status: "cancelled", linkStatus: "declined" });
-    const { messages } = yield* outcomeMessages(a);
-    expect(messages).toHaveLength(1);
-    expect(messages[0]).toMatchObject({
-      notification: { outcome: "cancelled", summary: `Declined to link ${url}` },
-    });
-    expect(messages[0]!.text).toContain("declined");
-  }),
+it.effect(
+  "a declined request links nothing and tells the agent, naming an older card by its address",
+  () =>
+    Effect.gen(function* () {
+      const a = yield* makeLaptop;
+      const url = "https://box.example";
+      yield* seedThread(a);
+      yield* recordCard(a, "older", { url });
+      const card = yield* pendingCard(a);
+      yield* a.requests.answer({ threadId, turnItemId: card.id, answer: { type: "decline" } });
+      expect(Option.isNone(yield* a.links.get(box.environmentId))).toBe(true);
+      expect(yield* cardOf(a)).toMatchObject({ status: "cancelled", linkStatus: "declined" });
+      const { messages } = yield* outcomeMessages(a);
+      expect(messages).toHaveLength(1);
+      expect(messages[0]).toMatchObject({
+        notification: { outcome: "cancelled", summary: `Declined to link ${url}` },
+      });
+      expect(messages[0]!.text).toContain("declined");
+    }),
 );
 
 it.effect("stopping the thread closes its open card, which then takes no answer", () =>
@@ -705,7 +707,7 @@ it.effect("stopping the thread closes its open card, which then takes no answer"
     const a = yield* makeLaptop;
     const url = "https://box.example";
     yield* seedThread(a);
-    yield* a.call({ url });
+    yield* a.call({ hint: "the box" });
     const card = yield* pendingCard(a);
     yield* a.orchestrator.dispatch({
       type: "thread.stop",
@@ -730,7 +732,6 @@ it.effect("stopping the thread closes its open card, which then takes no answer"
       runId,
       nodeId: rootNode,
       turnItemId: card.id,
-      url: card.url,
       reason: card.reason,
       linkStatus: "declined",
       wake: {
@@ -753,7 +754,7 @@ it.effect("a steer that restarts the turn leaves its open card answerable", () =
   withBoth((a, b) =>
     Effect.gen(function* () {
       yield* seedThread(a);
-      yield* a.call({ url: b.url });
+      yield* a.call({ hint: "the box" });
       const card = yield* pendingCard(a);
       yield* restartRun(a);
       const pairing = yield* b.auth.issuePairingCredential();
@@ -777,7 +778,7 @@ it.effect("a code the box refuses fails the request with its reason, and links n
   withBoth((a, b) =>
     Effect.gen(function* () {
       yield* seedThread(a);
-      yield* a.call({ url: b.url });
+      yield* a.call({ hint: "the box" });
       const card = yield* pendingCard(a);
       yield* a.requests.answer({
         threadId,
@@ -806,7 +807,7 @@ it.effect("an agent below full access may not ask, and no card is shown", () =>
   Effect.gen(function* () {
     const a = yield* makeLaptop;
     yield* seedThread(a, "auto");
-    const refused = yield* a.call({ url: "https://box.example" });
+    const refused = yield* a.call({ hint: "the box" });
     expect(errorOf(refused)).toMatchObject({ code: "capability_denied" });
     expect(yield* cardOf(a)).toBeUndefined();
   }),
@@ -816,7 +817,7 @@ it.effect("work another environment's link started may not ask, and no card is s
   Effect.gen(function* () {
     const a = yield* makeLaptop;
     yield* seedThread(a, "full-access", { sessionId: "session:desk", label: "maevis · Desk" });
-    const refused = yield* a.call({ url: "https://box.example" });
+    const refused = yield* a.call({ hint: "the box" });
     expect(errorOf(refused)).toMatchObject({ code: "capability_denied" });
     expect(errorOf(refused).message).toContain("maevis · Desk");
     expect(yield* cardOf(a)).toBeUndefined();
@@ -877,10 +878,6 @@ it.effect("naming a machine that is already linked returns the link at once, wit
         access: "auto",
       });
       expect(yield* cardOf(a)).toBeUndefined();
-
-      // Not both: the address could name another machine than the id.
-      const both = yield* a.call({ environmentId: box.environmentId, url: b.url });
-      expect(errorOf(both)).toMatchObject({ code: "invalid_request" });
     }),
   ),
 );
@@ -992,11 +989,10 @@ const recordCard = (
     return id;
   });
 
-it.effect("a link ends older cards that asked for the same machine by hint, id or address", () =>
+it.effect("a link ends older cards that asked for the same machine by hint or id", () =>
   withBoth((a, b) =>
     Effect.gen(function* () {
       yield* seedThread(a);
-      // The agent first asks by the user's word, then again by the box's address.
       const older = yield* ask(a, {
         reason: "Delegate to the box.",
         hint: "Box",
@@ -1008,16 +1004,11 @@ it.effect("a link ends older cards that asked for the same machine by hint, id o
         requestedAccess: "full-access",
         clientRequestId: "by-id",
       });
-      const byAddress = yield* recordCard(a, "by-address", {
-        url: b.url,
-        requestedAccess: "full-access",
-      });
       const newer = yield* ask(a, {
-        url: b.url,
         reason: "Delegate to the box.",
         hint: "Box",
         requestedAccess: "full-access",
-        clientRequestId: "by-url",
+        clientRequestId: "again",
       });
       const credential = yield* linkBox(a, b, newer.id);
 
@@ -1035,9 +1026,7 @@ it.effect("a link ends older cards that asked for the same machine by hint, id o
         reason: "Delegate to the box.",
         requestedAccess: "full-access",
       });
-      for (const id of [byId.id, byAddress]) {
-        expect(cards.find((card) => card.id === id)).toMatchObject({ linkStatus: "cancelled" });
-      }
+      expect(cards.find((card) => card.id === byId.id)).toMatchObject({ linkStatus: "cancelled" });
       expect((yield* a.orchestrator.getThreadShell(threadId))?.pendingRuntimeRequest).toBeNull();
       expect(
         ProjectionStore.threadShellFromProjection(

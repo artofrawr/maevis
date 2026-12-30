@@ -1,5 +1,6 @@
 // A second maevis server for scenarios that need another machine: its own maevis home, the replay
-// agent, and a pairing token for Settings > Connections > Add environment.
+// agent, and a pairing token that `addSecondComputer` gives to the open app.
+import type { Browser } from "@e2e-dev/web";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@maevis/shared/HostProcess";
 import * as NetService from "@maevis/shared/Net";
@@ -18,7 +19,7 @@ import { prepareHome, SCENARIO_MACHINE_ENV, start } from "./start-app.ts";
 export const SECOND_HOME = `${MAEVIS_HOME}/second-environment`;
 
 /** A second server on its own maevis home, running until interrupted. `--dev-url` admits the web
- * origin through CORS and registers the replay agent; `paired` gets the Add environment input. */
+ * origin through CORS and registers the replay agent; `paired` gets what `addSecondComputer` needs. */
 const runSecondServer = Effect.fn("scenario.secondServer")(function* (
   devUrl: string,
   paired: (target: { readonly host: string; readonly token: string }) => void,
@@ -35,8 +36,6 @@ const runSecondServer = Effect.fn("scenario.secondServer")(function* (
     args: [
       "apps/server/src/bin.ts",
       "serve",
-      "--host",
-      "127.0.0.1",
       "--port",
       String(port),
       "--base-dir",
@@ -51,7 +50,7 @@ const runSecondServer = Effect.fn("scenario.secondServer")(function* (
       ...SCENARIO_MACHINE_ENV,
     },
     onLine: (line) => {
-      const value = /^Token:\s*(\S+)/.exec(line)?.[1];
+      const value = /^Open on this computer: \S+#token=(\S+)/.exec(line)?.[1];
       return value === undefined ? Effect.void : Deferred.succeed(token, value).pipe(Effect.asVoid);
     },
   });
@@ -68,6 +67,30 @@ const runSecondServer = Effect.fn("scenario.secondServer")(function* (
   });
   return yield* Effect.never;
 });
+
+/** Adds the second server to the signed-in app that is open. Users add a computer through a relay. */
+export async function addSecondComputer(
+  browser: Pick<Browser, "evaluate">,
+  { host, token }: { readonly host: string; readonly token: string },
+) {
+  const appStarted = () =>
+    browser.evaluate(async () => {
+      for (let frames = 0; !("maevisDev" in globalThis) && frames < 3_600; frames += 1) {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return "maevisDev" in globalThis;
+    });
+  // Vite reloads the page once when it finds new dependencies, which ends the first look.
+  const started = await appStarted().catch(appStarted);
+  if (!started) throw new Error("The app did not start.");
+  await browser.evaluate(async (pairingUrl) => {
+    const app = globalThis as unknown as {
+      readonly maevisDev: { readonly addComputer: (link: string) => Promise<void> };
+    };
+    await app.maevisDev.addComputer(pairingUrl);
+    return null;
+  }, `${host}/pair#token=${token}`);
+}
 
 /** Starts the second server for the web app at `devUrl`. `ready` settles with its pairing input. */
 export function startSecondServer(devUrl: string) {

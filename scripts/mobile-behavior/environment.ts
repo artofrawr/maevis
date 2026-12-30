@@ -168,8 +168,6 @@ export interface EnvironmentOptions {
 export const startEnvironment = Effect.fn("environment.start")(function* (
   input: {
     readonly baseDir: string;
-    /** Origin the device uses to reach this machine, without a port. */
-    readonly deviceHost: string;
   } & EnvironmentOptions,
 ) {
   NodeFS.rmSync(input.baseDir, { recursive: true, force: true });
@@ -192,8 +190,6 @@ export const startEnvironment = Effect.fn("environment.start")(function* (
       [
         "apps/server/src/bin.ts",
         "serve",
-        "--host",
-        "0.0.0.0",
         "--port",
         String(port),
         "--base-dir",
@@ -503,7 +499,7 @@ export const startEnvironment = Effect.fn("environment.start")(function* (
         "--base-dir",
         input.baseDir,
         "--base-url",
-        `http://${input.deviceHost}:${port}`,
+        origin,
         "--ttl",
         "15m",
         "--label",

@@ -403,12 +403,12 @@ if [ -n "$first_maevis" ]; then
   printf "  Another maevis at %s runs first, so run %s'%s'%s to use this one.\\n\\n" "$first_maevis" "$bold" "${shown%x}" "$reset"
 else
   case ":${PATH}:" in
-    *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %smaevis%s to use maevis here. To reach this machine from your other devices:\n\n    maevis service install\n    maevis relay setup <your relay>\n\n' "$bold" "$reset" ;;
+    *":${bin_dir}:"* | *":${bin_dir}/:"*) printf '  Run %smaevis up%s to set it up and use it from your other devices, or %smaevis%s to use it only here.\n\n' "$bold" "$reset" "$bold" "$reset" ;;
     *)
       if [ -n "$path_command" ]; then
-        printf '  %s is not on your PATH yet. Add it with:\n\n    %s\n\n  Then open a new terminal and run %smaevis%s.\n\n' "$bin_dir" "$path_command" "$bold" "$reset"
+        printf '  %s is not on your PATH yet. Add it with:\n\n    %s\n\n  Then open a new terminal and run %smaevis up%s.\n\n' "$bin_dir" "$path_command" "$bold" "$reset"
       else
-        printf '  Add %s to your PATH, then run %smaevis%s.\n\n' "$bin_dir" "$bold" "$reset"
+        printf '  Add %s to your PATH, then run %smaevis up%s.\n\n' "$bin_dir" "$bold" "$reset"
       fi
       ;;
   esac

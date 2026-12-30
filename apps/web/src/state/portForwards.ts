@@ -80,8 +80,8 @@ export const canForwardPorts = (environment: {
   allowsPreviewTunnel(environment.serverConfig);
 
 /**
- * Whether the environment runs on another machine. A saved route can still lead back to this
- * computer (its own Tailscale address, a relay), where a forward would only loop.
+ * Whether the environment runs on another machine. The relay can also lead back to this
+ * computer, where a forward would only loop.
  */
 export type ForwardLocality = "remote" | "local" | "pending" | "unknown";
 

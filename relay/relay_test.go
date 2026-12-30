@@ -496,3 +496,32 @@ func TestUnapprovedDevice(t *testing.T) {
 
 	r.call("DELETE", "/v1/devices/"+guest.id, guest.token, nil, 204)
 }
+
+func TestMachineInvite(t *testing.T) {
+	r := newRig(t)
+	_, mt := r.machine(r.owner)
+	p := newPhone()
+	r.join(p, mt)
+	r.call("POST", "/v1/machine-invites", mt, nil, 403)
+	r.call("POST", "/v1/machine-invites", p.token, nil, 403) // not approved yet
+	r.call("POST", "/v1/roster", p.token, map[string]any{"at": 0, "entries": []any{(&list{}).sign(p, p.add())}}, 204)
+	code := r.call("POST", "/v1/machine-invites", p.token, nil, 200)["code"].(string)
+	in := map[string]string{"name": "linux", "publicKey": key(), "proof": "p"}
+	r.call("POST", "/v1/devices", "", map[string]string{"invite": code, "name": "x", "publicKey": key(), "signKey": key()}, 401)
+	r.call("POST", "/v1/machines", code, map[string]string{"name": "", "publicKey": key()}, 400) // doesn't use it up
+	r.call("POST", "/v1/machines", code, in, 200)
+	r.call("POST", "/v1/machines", code, in, 401)
+	ms := r.call("GET", "/v1/machines", p.token, nil, 200)["machines"].([]any)
+	proofs := map[any]any{}
+	for _, m := range ms {
+		proofs[m.(map[string]any)["name"]] = m.(map[string]any)["proof"]
+	}
+	if len(proofs) != 2 || proofs["linux"] != "p" || proofs["mac"] != nil {
+		t.Fatalf("proofs: %v", proofs)
+	}
+	// Removing a device ends the invites it may hold.
+	code = r.call("POST", "/v1/machine-invites", p.token, nil, 200)["code"].(string)
+	did, _ := r.device(mt)
+	r.call("DELETE", "/v1/devices/"+did, p.token, nil, 204)
+	r.call("POST", "/v1/machines", code, in, 401)
+}

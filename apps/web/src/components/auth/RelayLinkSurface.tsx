@@ -9,7 +9,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { Button } from "../ui/button";
 import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
 
-/** Where a machine's relay pairing link lands in a browser. */
+/** Where a computer's relay pairing link lands in a browser. */
 export function RelayLinkSurface() {
   const gt = useGT();
   const m = useMessages();
@@ -42,11 +42,10 @@ export function RelayLinkSurface() {
     error: gt`Could not connect`,
   }[status];
   const description = {
-    confirm: gt`This browser will be able to run agents and read files on that machine.`,
+    confirm: gt`This browser will be able to run agents and read files on that computer.`,
     pairing: gt`Setting up an encrypted connection.`,
     paired: gt`This browser will reconnect on its own from now on.`,
-    error:
-      error ?? gt`This link is incomplete. Make a new one with "maevis relay link" on the machine.`,
+    error: error ?? gt`This link is incomplete. Make a new one with "maevis pair" on the computer.`,
   }[status];
 
   return (

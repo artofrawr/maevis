@@ -31,7 +31,7 @@ When an agent opens a device, it floats over chat by default. On mobile, tap the
 
 ## Remote connections
 
-Device video streams through the environment server (works over LAN, Tailscale, and a relay). Live video requires HTTPS or `localhost`—plain HTTP remote origins fall back to still images on iOS and disable video on Android (except Expo Simulators).
+Device video streams through the environment server (on this computer and through a relay). Live video needs a page served over HTTPS or from `localhost`. A relay without HTTPS shows still images on iOS and no video on Android (except Expo Simulators).
 
 ## SSH device hosts
 
@@ -48,7 +48,7 @@ Use simulators/emulators on another macOS or Linux machine (e.g., a Mac build ho
 Connect to a [Simlock](https://incubator.callstack.com/simlock/) device pool (requires Simlock 0.9.0 or later with `capabilities.stream.enabled` and `capabilities.input.enabled`):
 
 1. Enable **Settings → Devices → Use devices**.
-2. Choose **Add source → Simlock pool** with an agent token (`simlock --gateway token create --role agent`) and an HTTPS gateway URL, such as one from Tailscale Serve (give each maevis server its own token; treat it like worker shell access). Agents' `agent-device` commands refuse to send the token over plain HTTP to another machine.
+2. Choose **Add source → Simlock pool** with an agent token (`simlock --gateway token create --role agent`) and an HTTPS gateway URL (give each maevis server its own token; treat it like worker shell access). Agents' `agent-device` commands refuse to send the token over plain HTTP to another machine.
 3. Closing a device with **Return device to the pool** releases the lease; simulators and emulators are wiped. Toolbar tools/rotation/screenshots are unavailable in the UI (agents can still invoke them via `device_open`).
 
 ### Enrolled phones and tablets

@@ -15,8 +15,6 @@
     "@maevis/client-runtime": "workspace:*",
     "@maevis/contracts": "workspace:*",
     "@maevis/shared": "workspace:*",
-    "@maevis/ssh": "workspace:*",
-    "@maevis/tailscale": "workspace:*",
     "dbus-next": "0.10.2",
     "effect": "catalog:",
     "electron": "44.13.3",

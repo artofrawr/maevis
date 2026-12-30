@@ -15,7 +15,6 @@
     "@maevis/contracts": "workspace:*",
     "@maevis/provider-testing": "workspace:*",
     "@maevis/shared": "workspace:*",
-    "@maevis/tailscale": "workspace:*",
     "agent-device": "0.22.0",
     "e2e": "0.24.0",
     "effect": "catalog:",

@@ -15,6 +15,7 @@ import { APP_DIR, MAEVIS_HOME } from "../e2e.config.ts";
 import { run, ScenarioError } from "./shell.ts";
 import { prepareHome, SCENARIO_MACHINE_ENV, start } from "./start-app.ts";
 import { makeState, runPromise, test, WEB } from "./maevis.ts";
+import { addSecondComputer } from "./second-server.ts";
 
 const HOST = "github.scenario.invalid";
 const SCOPE = "scenario/demo";
@@ -120,8 +121,6 @@ function startFixtureServer(webOrigin: string) {
           `--import=data:text/javascript;base64,${Buffer.from(upstream).toString("base64")}`,
           "apps/server/src/bin.ts",
           "serve",
-          "--host",
-          "127.0.0.1",
           "--port",
           String(port),
           "--base-dir",
@@ -138,7 +137,7 @@ function startFixtureServer(webOrigin: string) {
           MAEVIS_AUTO_BOOTSTRAP_PROJECT_FROM_CWD: "0",
         },
         onLine: (line) => {
-          const value = /^Token:\s*(\S+)/.exec(line)?.[1];
+          const value = /^Open on this computer: \S+#token=(\S+)/.exec(line)?.[1];
           return value === undefined
             ? Effect.void
             : Deferred.succeed(token, value).pipe(Effect.asVoid);
@@ -196,12 +195,7 @@ test(
       });
 
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "List", { exact: true }).tap();
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog");
-      await dialog.getByPlaceholder("backend.example.com").fill(origin);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
+      await addSecondComputer(browser, { host: origin, token });
       await screen.getByRole("button", "More actions for Scenario").waitFor();
       await app.open(`/issues?${link}`);
 

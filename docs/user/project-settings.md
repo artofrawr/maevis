@@ -51,6 +51,6 @@ Enable automatic cleanup in **Settings → Worktrees → Cleanup** (off by defau
 ## Keep the default branch current
 
 Enable **Settings → Source control & issues → Automatically pull** to fast-forward clean default-branch checkouts from their configured upstream. Skips checkouts with local changes, untracked files, local commits, other branches, or no upstream.
-Choose **On webhook** as a task's schedule to trigger runs from external services (e.g., GitHub PR or CI events). The service must be able to reach this environment's address; click **Rotate** to invalidate and replace the URL.
+Choose **On webhook** as a task's schedule to trigger runs from external services (e.g., GitHub PR or CI events). The service must be able to reach this environment, which listens only on its own computer: put your own proxy or tunnel in front of the local port. Click **Rotate** to invalidate and replace the URL.
 
 - **Offline delivery**: Requests sent while the environment is offline are not kept. Optionally set **Skip requests older than** on the task.

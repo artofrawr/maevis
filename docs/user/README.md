@@ -35,7 +35,7 @@ maevis is an open-source control plane for coding agents. It gives the coding ag
 1. **Install maevis** on the machine where your agents will run ([Install maevis](./install.md)).
 2. **Set up at least one agent** via the [Welcome page](./welcome-page.md) or **Settings → Providers** (for example, `claude auth login` or `codex login`).
 3. **Open or clone a project** and start a thread ([Working with threads](./thread-sidebar.md)).
-4. **Optional — connect your phone or another computer**: Put the machine on a relay with `maevis relay setup` ([Remote access](./remote-access.md)).
+4. **Optional — connect your phone or another computer**: Run `maevis up` to put the computer on your relay, then scan the QR code ([Remote access](./remote-access.md)).
 
 ---
 
@@ -89,7 +89,7 @@ maevis is an open-source control plane for coding agents. It gives the coding ag
 
 ### Remote, mobile & integrations
 
-- [Remote access](./remote-access.md) — Relay, LAN/Tailscale pairing, desktop SSH, multi-route failover, load balancing, and linked environments.
+- [Remote access](./remote-access.md) — Setting up a relay, adding devices and computers, and linking computers.
 - [Home Screen widgets](./home-screen-widgets.md) — Phone widgets that agents build from your data.
 - [Outside agents](./outside-agents.md) — Connecting Claude Code, Codex, ChatGPT, or bots to maevis over MCP, plus `maevis thread` host scripting.
 - [Secrets](./secrets.md) — 1Password CLI references and private in-thread agent secret cards.

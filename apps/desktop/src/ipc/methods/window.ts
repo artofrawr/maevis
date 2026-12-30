@@ -1,4 +1,3 @@
-import { EDITORS, EditorId, REMOTE_CAPABLE_EDITOR_IDS } from "@maevis/contracts/editor";
 import {
   DesktopAppBrandingSchema,
   DesktopEnvironmentBootstrapSchema,
@@ -12,7 +11,6 @@ import {
 } from "@maevis/contracts/ipc";
 import { DatabaseMigrationProgress } from "@maevis/contracts/server";
 import { PROJECT_FAVICON_EXTENSIONS } from "@maevis/shared/projectFavicon";
-import { resolveEditorCommand } from "@maevis/shared/editor";
 import * as HostProcess from "@maevis/shared/HostProcess";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
@@ -477,28 +475,6 @@ export const writeClipboardPng = DesktopIpc.makeIpcMethod({
   result: Schema.Void,
   handler: Effect.fn("desktop.ipc.window.writeClipboardPng")(function* (png) {
     yield* ElectronClipboard.writeClipboardPng(png);
-  }),
-});
-
-const REMOTE_EDITOR_PROBE_CONCURRENCY = 8;
-
-export const probeRemoteEditors = DesktopIpc.makeIpcMethod({
-  channel: IpcChannels.PROBE_REMOTE_EDITORS_CHANNEL,
-  payload: Schema.Undefined,
-  result: Schema.Array(EditorId),
-  handler: Effect.fn("desktop.ipc.window.probeRemoteEditors")(function* () {
-    const env = yield* HostProcess.Environment;
-    const resolved = yield* Effect.forEach(
-      REMOTE_CAPABLE_EDITOR_IDS,
-      (editorId) => {
-        const editor = EDITORS.find((editor) => editor.id === editorId);
-        return editor
-          ? resolveEditorCommand(editor, env).pipe(Effect.map(Option.isSome))
-          : Effect.succeed(false);
-      },
-      { concurrency: REMOTE_EDITOR_PROBE_CONCURRENCY },
-    );
-    return REMOTE_CAPABLE_EDITOR_IDS.filter((_, index) => resolved[index]);
   }),
 });
 

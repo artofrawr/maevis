@@ -30,7 +30,6 @@ import { SourceControlProviderKind } from "@maevis/contracts/sourceControl";
 import { expect } from "@effect/vitest";
 import { vi } from "vite-plus/test";
 import * as PullRequestRefreshes from "../../src/state/pullRequestRefreshes.ts";
-import * as Context from "effect/Context";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
@@ -44,13 +43,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
-import {
-  BearerConnectionCredential,
-  SshConnectionProfile,
-  SshConnectionRegistration,
-} from "../../src/connection/catalog.ts";
-import { ConnectionTransientError, SshConnectionTarget } from "../../src/connection/model.ts";
-import * as ConnectionProfileStore from "../../src/connection/profileStore.ts";
 import {
   PullRequestRoutingPermissions,
   type PullRequestRoutingPermission,
@@ -927,29 +919,23 @@ const runRoutedOn = <A, E>(
     E,
     EnvironmentRegistry.EnvironmentRegistry | EnvironmentSupervisor.EnvironmentSupervisor
   >,
-  omitProfileStore?: boolean,
 ) => {
-  const executed = state.registry().run(
-    environmentId,
-    effect.pipe(
-      Effect.provideService(RpcPermissionGuard, {
-        authorize: (id, method, payload) =>
-          createCommandPermissions(session.atomRuntime, method).authorize(
-            session.registry,
-            id,
-            payload,
-          ),
-      }),
-    ),
-  );
-  return omitProfileStore === true
-    ? executed.pipe(
-        Effect.updateContext((ctx: Context.Context<EnvironmentRegistry.EnvironmentRegistry>) =>
-          Context.omit(ConnectionProfileStore.ConnectionProfileStore)(ctx),
-        ),
-        Effect.provide(state.runtimeContext()),
-      )
-    : executed.pipe(Effect.provide(state.runtimeContext()));
+  return state
+    .registry()
+    .run(
+      environmentId,
+      effect.pipe(
+        Effect.provideService(RpcPermissionGuard, {
+          authorize: (id, method, payload) =>
+            createCommandPermissions(session.atomRuntime, method).authorize(
+              session.registry,
+              id,
+              payload,
+            ),
+        }),
+      ),
+    )
+    .pipe(Effect.provide(state.runtimeContext()));
 };
 
 const dispatchRoute = <K extends keyof RoutedInputs>(
@@ -1177,67 +1163,6 @@ export const PullRequests = {
     );
   },
 
-  registerSshHost(
-    hostRef: HostRef,
-    options: { readonly profile: SshConnectionProfile; readonly bearerToken: string },
-  ): StoryStep {
-    return doStep(`register SSH host ${hostRef.environmentId}`, (state) => {
-      const host = state.host(hostRef);
-      const { profile, bearerToken } = options;
-      state.platform.ssh.setPrepareHandler(() =>
-        Effect.succeed({
-          bearerToken,
-          bootstrap: {
-            httpBaseUrl: host.httpBaseUrl,
-            wsBaseUrl: host.wsBaseUrl,
-            pairingToken: null,
-            target: profile.target,
-          },
-        }),
-      );
-      return state.registry().register(
-        new SshConnectionRegistration({
-          target: new SshConnectionTarget({
-            environmentId: hostRef.environmentId,
-            connectionId: profile.connectionId,
-            label: profile.label,
-          }),
-          profile,
-          credential: new BearerConnectionCredential({ token: bearerToken }),
-        }),
-      );
-    });
-  },
-
-  configureSshProfile(
-    profile: SshConnectionProfile,
-    mode: "matching" | "changed" | "missing" | "unavailable" | "failed",
-  ): StoryStep {
-    return doStep(`configure stored SSH profile (${mode})`, (state) => {
-      state.storage.profiles.set(profile.connectionId, profile);
-      state.storage.beforeProfileGet = undefined;
-      if (mode === "changed") {
-        state.storage.profiles.set(
-          profile.connectionId,
-          new SshConnectionProfile({
-            ...profile,
-            target: { ...profile.target, hostname: "replacement.example.test" },
-          }),
-        );
-      } else if (mode === "missing") {
-        state.storage.profiles.delete(profile.connectionId);
-      } else if (mode === "failed") {
-        state.storage.beforeProfileGet = () =>
-          Effect.fail(
-            new ConnectionTransientError({
-              reason: "remote-unavailable",
-              detail: "Profile storage unavailable.",
-            }),
-          );
-      }
-    });
-  },
-
   openClient(
     options: {
       readonly name?: string;
@@ -1358,7 +1283,6 @@ export const PullRequests = {
     input: RoutedInputs[K],
     options?: {
       readonly router?: string;
-      readonly omitProfileStore?: boolean;
       readonly allowFailure?: boolean;
       readonly fork?: string;
       readonly client?: string;
@@ -1375,13 +1299,7 @@ export const PullRequests = {
       }
       return runOrFork(
         session,
-        runRoutedOn(
-          state,
-          session,
-          hostRef.environmentId,
-          dispatchRoute(router, kind, input),
-          options?.omitProfileStore,
-        ),
+        runRoutedOn(state, session, hostRef.environmentId, dispatchRoute(router, kind, input)),
         options,
       );
     });

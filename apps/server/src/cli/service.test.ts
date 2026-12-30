@@ -12,7 +12,6 @@ import * as Command from "effect/cli/Command";
 
 import packageJson from "../../package.json" with { type: "json" };
 import * as BootService from "../cloud/bootService.ts";
-import { resolveHostCliCommand } from "./invocation.ts";
 import { serviceCommand } from "./service.ts";
 
 const status = {
@@ -95,51 +94,6 @@ it.layer(layerTest)("service commands", (it) => {
         expect(error).toMatchObject(expected);
         expect(installOptions).toEqual([]);
       }),
-  );
-
-  it.effect.each([
-    { label: "a new service", installed: false, env: "", expected: "MAEVIS_LAN=false\n" },
-    // Services installed before MAEVIS_LAN existed keep listening on the local network.
-    { label: "an older service", installed: true, env: "", expected: "" },
-    {
-      label: "a set host",
-      installed: false,
-      env: "MAEVIS_HOST=::\n",
-      expected: "MAEVIS_HOST=::\n",
-    },
-  ])("install keeps $label off the local network only when it is new", (input) =>
-    Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
-      const baseDir = yield* fs.makeTempDirectoryScoped({ prefix: "maevis-service-cli-test-" });
-      yield* fs.writeFileString(`${baseDir}/service.env`, input.env);
-      const { service } = makeTestService({
-        ...status,
-        installed: input.installed,
-        current: false,
-      });
-
-      const [lines, up] = yield* Command.runWith(serviceCommand, { version: packageJson.version })([
-        "install",
-        "--base-dir",
-        baseDir,
-      ]).pipe(
-        Effect.andThen(
-          Effect.all([TestConsole.logLines, resolveHostCliCommand("up", ["--base-dir", baseDir])]),
-        ),
-        Effect.provideService(BootService.BootService, service),
-        Effect.provideService(HostProcess.Environment, {}),
-        Effect.provide(
-          Layer.mergeAll(
-            ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
-            Layer.fresh(TestConsole.layer),
-          ),
-        ),
-      );
-      expect(yield* fs.readFileString(`${baseDir}/service.env`)).toBe(input.expected);
-      expect(lines.map(String).filter((line) => line.includes("other devices"))).toEqual(
-        input.installed ? [] : [`Run \`${up.command}\` to choose how your other devices reach it.`],
-      );
-    }),
   );
 
   it.effect.each([

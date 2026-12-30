@@ -71,6 +71,7 @@ export interface SettingsSearchItem {
   readonly primaryEnvironmentOnly?: boolean;
   readonly wslAvailableOnly?: boolean;
   readonly peerLinksOnly?: boolean;
+  readonly relayOnly?: boolean;
   readonly fastWorktreeCheckoutOnly?: boolean;
   readonly deleteOldToolCallsOnly?: boolean;
   readonly agentFeedbackOnly?: boolean;
@@ -87,6 +88,7 @@ export interface SettingsSearchAvailability {
   readonly isWslSettingsRowVisible: boolean;
   readonly hasThreadAutoSettlement: boolean;
   readonly hasPeerLinkHost?: boolean;
+  readonly onRelay?: boolean;
   readonly hasFastWorktreeCheckoutEnvironment?: boolean;
   readonly hasDeleteOldToolCallsEnvironment?: boolean;
   readonly hasAgentFeedbackEnvironment?: boolean;
@@ -1548,21 +1550,20 @@ const SETTINGS_ROWS = [
     desktopOnly: true,
   },
   {
-    id: "network-access",
-    title: msg("Network access"),
-    to: "/settings/access",
-    targetId: "connections-environment",
-    searchTerms: [msg("expose backend remote pairing local machine interfaces host restart")],
-    localBackendManagementOnly: true,
+    id: "relay",
+    title: msg("Relay"),
+    to: "/settings/connections",
+    searchTerms: [
+      msg("reach this computer from anywhere phone remote access join link owner token leave host"),
+    ],
+    primaryEnvironmentOnly: true,
   },
   {
-    id: "tailscale-https",
-    title: msg("Tailscale HTTPS"),
-    to: "/settings/access",
-    targetId: "connections-environment",
-    searchTerms: [msg("serve magicdns endpoint remote secure network")],
-    desktopOnly: true,
-    localBackendManagementOnly: true,
+    id: "relay-devices",
+    title: msg("Devices"),
+    to: "/settings/connections",
+    searchTerms: [msg("add approve remove phone browser qr code pair pairing link maevis pair")],
+    relayOnly: true,
   },
   {
     id: "wsl-backend",
@@ -1595,11 +1596,11 @@ const SETTINGS_ROWS = [
   },
   {
     id: "connections-environment",
-    title: msg("This machine"),
+    title: msg("This computer"),
     to: "/settings/access",
     searchTerms: [
       msg(
-        "connections server backend local remote access administrative permissions scope pairing links qr code authorized clients sessions revoke endpoint",
+        "connections server backend local access administrative permissions scope pairing codes authorized clients sessions revoke endpoint",
       ),
     ],
   },
@@ -1613,9 +1614,9 @@ const SETTINGS_ROWS = [
   },
   {
     id: "remote-environments",
-    title: msg("Environments"),
+    title: msg("Computers"),
     to: "/settings/connections",
-    searchTerms: [msg("add pair backend host code ssh config agent tunnel saved maevis connect")],
+    searchTerms: [msg("environments machines add a computer remove maevis up join link connect")],
   },
   {
     id: "load-balancing",
@@ -1817,7 +1818,7 @@ const SETTINGS_SUBSECTIONS = {
       "speech-correction-word",
     ],
   },
-  "this-app": { title: msg("This app"), rows: ["local-environment"] },
+  "this-computer": { title: msg("This computer"), rows: ["local-environment", "relay"] },
   beta: {
     title: msg("Beta"),
     rows: [
@@ -2019,6 +2020,7 @@ export function filterAvailableSettingsSearchItems(
       (!item.wslAvailableOnly || availability.isWslSettingsRowVisible) &&
       (!item.requiresThreadAutoSettlement || availability.hasThreadAutoSettlement) &&
       (!item.peerLinksOnly || availability.hasPeerLinkHost === true) &&
+      (!item.relayOnly || availability.onRelay === true) &&
       (!item.fastWorktreeCheckoutOnly ||
         availability.hasFastWorktreeCheckoutEnvironment === true) &&
       (!item.deleteOldToolCallsOnly || availability.hasDeleteOldToolCallsEnvironment === true) &&

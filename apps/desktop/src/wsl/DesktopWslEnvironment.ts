@@ -14,11 +14,11 @@ import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
 import * as HostProcess from "@maevis/shared/HostProcess";
-import { buildRemoteNodeEnvScript } from "@maevis/ssh/tunnel";
 import { satisfiesSemverRange } from "@maevis/shared/semver";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
+import { buildWslNodeEnvScript } from "./wslNodeEnvScript.ts";
 import { parseWslDistroList, type WslDistro } from "./wslPathParsing.ts";
 
 const PROCESS_TERMINATE_GRACE = Duration.seconds(1);
@@ -181,8 +181,8 @@ const formatWslShellTransportFailureReason = (
 
 const buildWslNodeEnvPreamble = (
   nodeEngineRange?: string | null,
-): string => `${buildRemoteNodeEnvScript({ nodeEngineRange: nodeEngineRange ?? null })}
-ensure_remote_node_path || true
+): string => `${buildWslNodeEnvScript(nodeEngineRange ?? null)}
+ensure_node_path || true
 `;
 
 const runWslProcess = (

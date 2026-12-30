@@ -68,12 +68,12 @@ export function SettingsPairingLinkRouteScreen({
   });
   return (
     <SettingsScreen
-      title={gt`New pairing link`}
+      title={gt`New pairing code`}
       confirm={
         created !== null || form.unavailable !== null
           ? undefined
           : {
-              label: gt`Create link`,
+              label: gt`Create code`,
               disabled: form.selected.length === 0,
               loading: form.creating,
               onPress: () => void form.create(),
@@ -112,7 +112,7 @@ export function SettingsPairingLinkRouteScreen({
           <>
             {createdId !== null ? (
               <Text accessibilityLiveRegion="polite" className="px-2 text-sm text-foreground-muted">
-                <T>That link was used, revoked or has expired.</T>
+                <T>That code was used, revoked or has expired.</T>
               </Text>
             ) : null}
             <PairingLinkForm form={form} />
@@ -193,7 +193,7 @@ function usePairingLinkForm({
     } else if (!isAtomCommandInterrupted(result)) {
       setError(
         errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
-          gt`Failed to create pairing URL.`,
+          gt`Could not create a pairing code.`,
       );
       onFailed();
     }
@@ -221,7 +221,10 @@ function PairingLinkForm({ form }: { readonly form: ReturnType<typeof usePairing
   const preset = matchingPairingScopePreset(selected, delegatable);
   return (
     <>
-      <SettingsSection problem={form.error ?? undefined} footer={gt`Works once, for one device.`}>
+      <SettingsSection
+        problem={form.error ?? undefined}
+        footer={gt`For an agent on this computer, or to link another of your computers. Works once.`}
+      >
         <ListInputRow
           label={gt`Label`}
           accessibilityLabel={gt`Client label (optional)`}

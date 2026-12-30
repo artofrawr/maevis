@@ -182,8 +182,10 @@ describe("ElectronProtocol", () => {
           "https://example.com:5733/",
           "http://localhost:65536",
           "http://0.0.0.0:5733",
-          "http://192.168.1.2:5733/api",
-          "http://dev.example.ts.net/?query",
+          "http://192.168.1.2:5733",
+          "http://dev.example.ts.net",
+          "http://127.0.0.1:5733/api",
+          "http://127.0.0.1:5733/?query",
           "file:///tmp/frontend",
         ]) {
           assert.isString(yield* select(origin));
@@ -205,7 +207,7 @@ describe("ElectronProtocol", () => {
           const path = new URL(url).pathname;
           const watch = path === DESKTOP_FRONTEND_WATCH_PATH;
           signals.push(init.signal!);
-          const body = 'new URL(import.meta.url); const directSocketHost = "127.0.0.1:5733/";';
+          const body = 'new URL(import.meta.url); const directSocketHost = "192.0.2.1:5733/";';
           const digest = NodeCrypto.createHash("sha256").update(body).digest("hex");
           const proof = watch
             ? frontendProof(challenge, instance)
@@ -215,14 +217,14 @@ describe("ElectronProtocol", () => {
             NodeCrypto.sign(null, proof, privateKey).toString("base64url"),
           );
           if (watch) {
-            const valid = url.startsWith("https://dev.example.ts.net/");
+            const valid = url.startsWith("http://127.0.0.1:5733/");
             return Promise.resolve(new Response(valid ? stream.readable : "other", { headers }));
           }
           return Promise.resolve(new Response(path === "/app.js" ? "tampered" : body, { headers }));
         });
         for (const server of [
-          "http://192.168.1.2:5733",
-          "http://100.100.2.3:5733",
+          "http://127.0.0.1:5734",
+          "http://[::1]:5733",
           "http://localhost:5733",
         ]) {
           yield* settings.setCustomFrontend({ server, publicKey: "different key" });
@@ -232,18 +234,18 @@ describe("ElectronProtocol", () => {
         assert.equal(netFetchMock.mock.calls.length, 3);
         assert.lengthOf(openRequests(), 0);
 
-        const server = "https://dev.example.ts.net";
+        const server = "http://127.0.0.1:5733";
         yield* settings.setCustomFrontend({ server, publicKey: pin });
         yield* frontend.start;
         assert.isDefined(frontend.current());
-        yield* frontend.choose({ server: "http://192.168.1.2:5733" }, () => Effect.succeed(false));
+        yield* frontend.choose({ server: "http://127.0.0.1:5734" }, () => Effect.succeed(false));
         assert.deepEqual((yield* settings.get).customFrontend, { server, publicKey: pin });
         assert.lengthOf(openRequests(), 1);
         for (const path of ["/@vite/client", "/bundledDevClient.mjs"]) {
           const client = yield* request(path);
           const code = yield* Effect.promise(() => client.text());
           assert.include(code, server + path);
-          assert.notInclude(code, "127.0.0.1");
+          assert.notInclude(code, "192.0.2.1");
         }
         // Only the new watch stays open: Chromium allows six connections per host.
         stream = new TransformStream<Uint8Array, Uint8Array>();

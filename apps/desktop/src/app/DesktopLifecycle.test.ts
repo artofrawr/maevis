@@ -265,7 +265,7 @@ describe("DesktopLifecycle", () => {
       const options = yield* Effect.gen(function* () {
         const lifecycle = yield* DesktopLifecycle.DesktopLifecycle;
         yield* (yield* DesktopShutdown.DesktopShutdown).markComplete;
-        yield* lifecycle.relaunch("network access changed");
+        yield* lifecycle.relaunch("local environment changed");
         return yield* Deferred.await(relaunched);
       }).pipe(
         Effect.provide(layer),

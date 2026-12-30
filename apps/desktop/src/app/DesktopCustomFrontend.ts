@@ -168,11 +168,7 @@ const make = Effect.gen(function* () {
       );
       if (!next) {
         return "server" in input
-          ? m(
-              msg(
-                "Enter the root URL of a running Maevis development server on this device, your LAN or your tailnet.",
-              ),
-            )
+          ? m(msg("Enter the root URL of a running Maevis development server on this computer."))
           : m(msg("Enter the full path to a build folder containing index.html."));
       }
       if (!(yield* approve(next.selection))) return;

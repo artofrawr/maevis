@@ -1,4 +1,4 @@
-import { EnvironmentId, type ClientConnectionMethod } from "@maevis/contracts/baseSchemas";
+import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { expect } from "@effect/vitest";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -37,7 +37,6 @@ type AuthorizeOptions = (
   | {
       readonly mode: "bearer";
       readonly bearerToken?: string;
-      readonly connectionMethod?: ClientConnectionMethod;
     }
   | {
       readonly mode: "direct-dpop";
@@ -172,10 +171,9 @@ export const Auth = {
   rememberCheckedDescriptor(
     ref: HostRef,
     options: {
-      readonly keepHost: boolean;
       readonly environmentId?: string;
       readonly none?: boolean;
-    },
+    } = {},
   ): StoryStep {
     return doStep(`remember checked descriptor for ${ref.environmentId}`, (state) => {
       const host = state.host(ref);
@@ -187,7 +185,7 @@ export const Auth = {
                 ? host.descriptor
                 : { ...host.descriptor, environmentId: EnvironmentId.make(options.environmentId) },
             );
-      return state.auth().rememberCheckedDescriptor(host.httpBaseUrl, descriptor, options.keepHost);
+      return state.auth().rememberCheckedDescriptor(host.httpBaseUrl, descriptor);
     });
   },
 
@@ -236,7 +234,6 @@ export const Auth = {
               httpBaseUrl: host.httpBaseUrl,
               wsBaseUrl: host.wsBaseUrl,
               bearerToken: options.bearerToken ?? "tok",
-              connectionMethod: options.connectionMethod ?? "direct",
             }),
             options.expectFailure,
           );
@@ -322,7 +319,6 @@ export const Auth = {
       | {
           readonly kind: "bearer";
           readonly bearerToken?: string;
-          readonly connectionMethod?: ClientConnectionMethod;
         }
       | { readonly kind: "direct-dpop-http" }
     ),
@@ -337,7 +333,6 @@ export const Auth = {
                 httpBaseUrl: host.httpBaseUrl,
                 wsBaseUrl: host.wsBaseUrl,
                 bearerToken: options.bearerToken ?? "tok",
-                connectionMethod: options.connectionMethod ?? "direct",
               })
             : state.auth().authorizeDirectDpopHttp({
                 connectionId: defaultConnectionId(ref),

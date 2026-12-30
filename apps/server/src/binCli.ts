@@ -24,8 +24,7 @@ import type { doctorCommand } from "./cli/doctor.ts";
 import type { environmentCommand } from "./cli/environment.ts";
 import type { feedbackCommand } from "./cli/feedback.ts";
 import type { installCommand } from "./cli/install.ts";
-import type { pairCommand } from "./cli/pair.ts";
-import type { relayCommand } from "./cli/relay.ts";
+import type { pairCommand, relayCommand } from "./cli/relay.ts";
 import type { policyCommand } from "./cli/policy.ts";
 import type { projectCommand } from "./cli/project.ts";
 import type { serveCommand, startCommand } from "./cli/serverCommand.ts";
@@ -163,7 +162,7 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
       name: "serve",
       shortDescription: "Run maevis in this terminal, with no browser.",
       description:
-        "Run maevis in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `maevis pair`. To set up access from your other devices, run `maevis up`.",
+        "Run maevis in this terminal without opening a browser, and print its address on this computer. The background service runs this too. To reach maevis from your other devices, run `maevis up`.",
       load: () => import("./cli/serverCommand.ts").then((m) => m.serveCommand),
     },
     {
@@ -173,12 +172,13 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "pair",
-      description: "Mint a pairing token for a running maevis server and print it as a QR code.",
-      load: () => import("./cli/pair.ts").then((m) => m.pairCommand),
+      description:
+        "Show a link and QR code that let one device, such as your phone, use this computer.",
+      load: () => import("./cli/relay.ts").then((m) => m.pairCommand),
     },
     {
       name: "relay",
-      description: "Reach this machine from your other devices through your own relay.",
+      description: "Reach this computer from your other devices through your own relay.",
       load: () => import("./cli/relay.ts").then((m) => m.relayCommand),
     },
     {
@@ -230,14 +230,14 @@ function makeSubcommandEntries(): ReadonlyArray<CliSubcommand | LazySubcommandDe
     },
     {
       name: "up",
-      shortDescription: "Set up remote access and the maevis background service.",
+      shortDescription: "Set up maevis on this computer and connect it to your relay.",
       description:
-        "Set up remote access and the maevis background service. `--lan` and `--no-lan` skip the question. Without a terminal, a needed restart runs without asking and stops running agent turns.",
+        "Set up maevis on this computer: run it in the background, connect it to your relay, and show a QR code for your first device. An address needs the relay's owner token: it asks, or reads MAEVIS_RELAY_OWNER_TOKEN. A join link needs nothing else. Run it again to check or repair the setup.",
       load: () => import("./cli/up.ts").then((m) => m.upCommand),
     },
     {
       name: "status",
-      description: "Show service setup and remote access settings.",
+      description: "Show the background service, the relay and the devices that can connect.",
       load: () => import("./cli/up.ts").then((m) => m.statusCommand),
     },
     {

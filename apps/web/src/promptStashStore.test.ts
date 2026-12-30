@@ -241,7 +241,7 @@ describe("promptStashStore", () => {
   });
 
   // regression: #56725 another open tab marked a still-encoding image as lost
-  // Plain-HTTP LAN origins have no Web Locks; tabs there only ask each other over a channel.
+  // Plain-HTTP origins have no Web Locks; tabs there only ask each other over a channel.
   it.each(["Web Locks", "no Web Locks"])(
     "keeps another open tab's image pending while it is still being saved (%s)",
     async (mode) => {

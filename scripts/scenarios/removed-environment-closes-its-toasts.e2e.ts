@@ -1,7 +1,7 @@
 import { expect } from "e2e";
 
 import { MAEVIS_HOME } from "../e2e.config.ts";
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { makeState, runPromise, test, WEB } from "./maevis.ts";
 
 test(
@@ -29,12 +29,7 @@ test(
       await maevis.open("/settings/general");
       await screen.getByRole("switch", "In-app notifications").check();
       await app.open("/settings/connections");
-      await screen.getByRole("button", "List", { exact: true }).tap();
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog");
-      await dialog.getByPlaceholder("backend.example.com").fill(host);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
+      await addSecondComputer(browser, { host, token });
       const moreActions = screen.getByRole("button", "More actions for Scenario");
       await expect(moreActions).toBeVisible({ timeout: 60_000 });
 
@@ -59,7 +54,7 @@ test(
       // A hovered toast does not time out. The removal goes by keyboard so the pointer stays.
       await toast.hover();
       await moreActions.press("Enter");
-      await screen.getByRole("menuitem", "Remove from this device…").press("Enter");
+      await screen.getByRole("menuitem", "Remove…").press("Enter");
       await expect(toast).toBeVisible();
       await screen.getByRole("button", "Confirm").press("Enter");
       try {

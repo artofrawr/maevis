@@ -12,22 +12,22 @@ const machine = (name: string, overrides: Partial<LinkableMachine> = {}): Linkab
   machine: "server",
   connected: true,
   linked: false,
-  saved: null,
-  urls: [`https://${name}.example.ts.net`, `http://100.64.0.1:3773`],
+  saved: { enabled: true, connection: { phase: "connected", error: null, traceId: null } },
+  urls: [`https://${name}.machine.invalid`],
   ...overrides,
 });
 const id = (name: string) => EnvironmentId.make(`environment-${name}`);
 
 describe("linkBatchCandidates", () => {
-  it("offers only machines the client can mint a code on and has an address for", () => {
+  it("offers only machines the client can mint a code on and that is on the relay", () => {
     const machines = [
       machine("ready"),
       machine("linked", { linked: true, connected: false }),
       machine("offline", { connected: false }),
       machine("viewer"),
-      machine("loopback", { urls: [] }),
+      machine("local", { urls: [] }),
     ];
-    const writable = new Set([id("ready"), id("linked"), id("offline"), id("loopback")]);
+    const writable = new Set([id("ready"), id("linked"), id("offline"), id("local")]);
     expect(
       linkBatchCandidates(machines, writable, "loaded").map(({ machine, blocked }) => [
         machine.label,
@@ -38,7 +38,7 @@ describe("linkBatchCandidates", () => {
       ["linked", "linked"],
       ["offline", "not_connected"],
       ["viewer", "no_access"],
-      ["loopback", "no_address"],
+      ["local", "not_on_relay"],
     ]);
   });
 });
@@ -77,8 +77,7 @@ describe("runLinkBatch", () => {
     });
 
     expect(linked[0]).toEqual({
-      url: "https://a.example.ts.net",
-      alternateUrls: ["http://100.64.0.1:3773"],
+      url: "https://a.machine.invalid",
       expectedEnvironmentId: id("a"),
       expectedLabel: "a",
       pairingCode: `code-for-${id("a")}`,
@@ -125,7 +124,7 @@ describe("linkBackOffer", () => {
     environmentId: id("source"),
     connected: true,
     writable: true,
-    urls: ["https://source.example.ts.net"],
+    urls: ["https://source.machine.invalid"],
   };
   const target = { connected: true, offersLinks: true, writable: true, links: [] };
   const offer = (overrides: {
@@ -177,7 +176,7 @@ describe("linkBackOffer", () => {
     });
     expect(offer({ source: { urls: [] }, target: { links: null } })).toEqual({
       kind: "blocked",
-      reason: "source_no_address",
+      reason: "source_not_on_relay",
     });
   });
 });
@@ -225,8 +224,7 @@ describe("runLinkBatch link back", () => {
     expect(reverse[0]).toEqual([
       id("a"),
       {
-        url: "https://source.example.ts.net",
-        alternateUrls: ["http://100.64.0.1:3773"],
+        url: "https://source.machine.invalid",
         expectedEnvironmentId: id("source"),
         expectedLabel: "source",
         pairingCode: `code-for-${id("source")}`,

@@ -23,7 +23,6 @@ import { ConnectionTransientError } from "../connection/model.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
 import { translatableDetail } from "../errors/translatable.ts";
 import { isLostTransportCause } from "../rpc/client.ts";
-import { createCheckHttpOriginCommand } from "./connections.ts";
 import {
   createEnvironmentRpcCommand,
   awaitAtomResult,
@@ -43,7 +42,6 @@ export function createAttachmentEnvironmentAtoms<R, E>(
       label: "environment-command:attachments:delete",
       tag: WS_METHODS.attachmentsDelete,
     }),
-    checkHttpOrigin: createCheckHttpOriginCommand(runtime),
   };
 }
 
@@ -310,7 +308,7 @@ export function uploadTooLargeMessage(
   const limit = maxUploadBytes / (1024 * 1024);
   const directLimit = PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES / (1024 * 1024 * 1024);
   return resolve(
-    msg`'${{ name }}' exceeds the ${{ limit }} MB attachment limit on this connection. Connect over LAN or Tailscale to attach files up to ${{ directLimit }} GB.`,
+    msg`'${{ name }}' exceeds the ${{ limit }} MB attachment limit over a relay. On the same computer, files can be up to ${{ directLimit }} GB.`,
   );
 }
 

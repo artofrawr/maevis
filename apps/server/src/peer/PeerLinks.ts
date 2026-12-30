@@ -18,7 +18,6 @@ import {
 import * as NodeSqliteClient from "@maevis/shared/nodeSqliteClient";
 import * as Arr from "effect/Array";
 import * as Cause from "effect/Cause";
-import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
 import * as Digest from "effect/crypto/Digest";
 import * as SecureRandom from "effect/crypto/SecureRandom";
@@ -34,19 +33,16 @@ import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
-import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as HttpClient from "effect/http/HttpClient";
 import * as HttpClientError from "effect/http/HttpClientError";
 import * as HttpApi from "effect/http-api/HttpApi";
 import * as HttpApiClient from "effect/http-api/HttpApiClient";
-import * as NodeNet from "node:net";
-import { isLocalLoopbackHost, isTailnetHost } from "@maevis/shared/hostClassification";
-import * as HostProcess from "@maevis/shared/HostProcess";
+import { isLocalLoopbackHost } from "@maevis/shared/hostClassification";
 
 import * as ServerSecretStore from "../auth/ServerSecretStore.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import * as ServerSettings from "../serverSettings.ts";
-import * as PeerNameLookup from "./PeerNameLookup.ts";
+import * as PeerTransport from "./PeerTransport.ts";
 
 const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
   .add(EnvironmentHttpApi.groups.metadata)
@@ -57,7 +53,7 @@ const PeerHttpApi = HttpApi.make(EnvironmentHttpApi.identifier)
 const LINK_REDIRECT_URI = "http://127.0.0.1/maevis-peer-link";
 /**
  * How long a peer's descriptor or MCP handshake may take before a route counts
- * as unreachable. A tailnet or relayed route to a machine that is waking up takes longer.
+ * as unreachable. A machine behind the relay that is waking up takes longer.
  */
 export const probeTimeout = (origin: string) =>
   isLocalLoopbackHost(new URL(origin).hostname) ? Duration.seconds(3) : Duration.seconds(10);
@@ -68,23 +64,6 @@ const LIST_PROBE_TIMEOUT = Duration.seconds(3);
  * It must still outlast a network drop of up to 0.4 s, or a live peer lists as unreachable.
  */
 const LIST_PROBE_RETRY_DELAY = Duration.millis(500);
-
-/** Node's TLS verification code in a failed request's cause chain, if any. */
-const certificateErrorCode = (error: unknown) => {
-  let current = error;
-  for (let depth = 0; depth < 6 && Predicate.isObject(current); depth++) {
-    if (
-      Predicate.hasProperty(current, "code") &&
-      typeof current.code === "string" &&
-      /CERT|SELF_SIGNED|UNABLE_TO_(GET|VERIFY)|INVALID_(CA|PURPOSE)|PATH_LENGTH_EXCEEDED|HOSTNAME_MISMATCH/.test(
-        current.code,
-      )
-    )
-      return current.code;
-    current = Predicate.hasProperty(current, "cause") ? current.cause : undefined;
-  }
-  return undefined;
-};
 
 /** A usable link: where to reach the peer and the token to send there. */
 export interface ResolvedPeerLink {
@@ -178,56 +157,29 @@ const failStorage = (cause: unknown) =>
     ),
   );
 
-/** Whether credentials sent to `url` cross the network unencrypted. */
-const sendsInClear = (url: string | URL) => {
-  const { protocol, hostname } = url instanceof URL ? url : new URL(url);
-  return protocol === "http:" && !isLocalLoopbackHost(hostname) && !isTailnetHost(hostname);
-};
-
 /**
- * An RFC 1918 address, as a home or office LAN hands out. Not the shared
- * 100.64.0.0/10 space carrier-grade NAT uses, nor link-local or test ranges:
- * plain http to those can cross networks the user doesn't control.
- */
-const isLanAddress = (host: string) =>
-  NodeNet.isIPv4(host) && /^(?:10|172\.(?:1[6-9]|2\d|3[01])|192\.168)\./.test(host);
-
-/**
- * The base URL a peer is reached at, normalised to its origin. The pairing
- * code and then the link's token travel to it, so plain http off this machine
- * and the tailnet is accepted only to a LAN address. A name is refused: DNS
- * could resolve it to a public address.
+ * The base URL a peer is reached at, normalised to its origin. The pairing code and then the
+ * link's token travel to it, so it is a machine on the relay or this computer's own loopback.
  */
 const peerOrigin = (url: string) => {
   const parsed = URL.parse(url);
-  if (parsed === null || (parsed.protocol !== "https:" && parsed.protocol !== "http:")) {
+  if (
+    parsed === null ||
+    !(
+      PeerTransport.isMachineUrl(parsed.href) ||
+      (/^https?:$/.test(parsed.protocol) && isLocalLoopbackHost(parsed.hostname))
+    )
+  ) {
     return Effect.fail(
       new PeerLinkError({
         reason: "unreachable",
         // Never the address as given: it may hold a username, password or query.
-        message: "That address is not an http or https address.",
-      }),
-    );
-  }
-  if (sendsInClear(parsed) && !isLanAddress(parsed.hostname)) {
-    return Effect.fail(
-      new PeerLinkError({
-        reason: "unreachable",
-        message: `${parsed.origin} is plain http to an address outside the private LAN ranges (10.x, 172.16-31.x, 192.168.x), so the link's credentials could travel unencrypted across networks you don't control. Use its https address, its Tailscale name (.ts.net), or its address on your LAN.`,
+        message:
+          "Machines are linked through your relay. Put both on it, then pick the other one by name.",
       }),
     );
   }
   return Effect.succeed(parsed.origin);
-};
-
-/**
- * The origins a link may use. Plain http counts only when nothing encrypted is
- * offered, so an unreachable encrypted address never sends a pairing code or
- * token in clear.
- */
-const preferEncrypted = (origins: ReadonlyArray<string>) => {
-  const encrypted = origins.filter((origin) => !sendsInClear(origin));
-  return encrypted.length > 0 ? encrypted : origins;
 };
 
 /** The system error under a failed connection, such as ECONNREFUSED or ENOTFOUND. */
@@ -269,10 +221,6 @@ const probeFailure = (
   timeout: Duration.Duration,
 ) => {
   const unreachable = (message: string) => new PeerLinkError({ reason: "unreachable", message });
-  const certificate = certificateErrorCode(error);
-  if (certificate !== undefined) {
-    return unreachable(`${origin} presented a certificate this machine rejected (${certificate}).`);
-  }
   if (Cause.isTimeoutError(error)) {
     return unreachable(`${origin} did not answer within ${Duration.toSeconds(timeout)} seconds.`);
   }
@@ -315,37 +263,9 @@ const make = Effect.gen(function* () {
     Effect.orDie,
   );
 
-  // Only the origin `peerOrigin` checked may receive a pairing code or token:
-  // a redirect could forward them anywhere, including plain http.
-  // Their connections look names up through the peer gate, so names the resolver does not
-  // answer cannot hold up other outbound requests.
-  const clock = yield* Clock.clockWith(Effect.succeed);
-  const peerNameResolver =
-    (yield* PeerNameLookup.Resolver) ??
-    (yield* Effect.acquireRelease(
-      Effect.all({
-        executable: HostProcess.ExecutablePath,
-        isExecutable: HostProcess.IsExecutable,
-        environment: HostProcess.Environment,
-        platform: HostProcess.Platform,
-      }).pipe(Effect.map(PeerNameLookup.makeWorkerResolver)),
-      (resolver) => Effect.sync(resolver.close),
-    ));
-  const peerNames = PeerNameLookup.make(peerNameResolver, () => clock.currentTimeMillisUnsafe());
-  const peerFetch = yield* Effect.acquireRelease(
-    Effect.sync(() => PeerNameLookup.makeFetch(peerNames.lookup)),
-    (made) => Effect.promise(() => made.close()),
-  );
-  const peerHttpClient = HttpClient.transform(httpClient, (response) =>
-    response.pipe(
-      Effect.provideService(FetchHttpClient.RequestInit, { redirect: "manual" }),
-      Effect.provideService(FetchHttpClient.Fetch, peerFetch.fetch),
-    ),
-  );
-
   const clientFor = (origin: string) =>
     HttpApiClient.make(PeerHttpApi, { baseUrl: origin }).pipe(
-      Effect.provideService(HttpClient.HttpClient, peerHttpClient),
+      Effect.provideService(HttpClient.HttpClient, httpClient),
     );
 
   /** The environment answering at `origin`, or why nothing there answers as maevis. */
@@ -357,7 +277,6 @@ const make = Effect.gen(function* () {
       Effect.retry({
         times: 1,
         schedule: Schedule.spaced(retryDelay),
-        while: (error) => certificateErrorCode(error) === undefined,
       }),
       Effect.timeout(timeout),
       // No cause: a decode error can carry the response body to the client.
@@ -549,10 +468,8 @@ const make = Effect.gen(function* () {
     );
     // Each address is kept once, even when two spellings share an origin.
     const offered = [...new Set(valid)];
-    const candidates = preferEncrypted(offered);
-    const skipped = offered.filter((origin) => !candidates.includes(origin));
     const checked = yield* Effect.forEach(
-      candidates,
+      offered,
       (origin) =>
         Effect.gen(function* () {
           const descriptor = yield* probe(origin);
@@ -571,14 +488,6 @@ const make = Effect.gen(function* () {
     const first = matching[0];
     if (first === undefined) {
       const failures = [...invalid, ...unanswered];
-      if (skipped.length > 0) {
-        failures.push(
-          new PeerLinkError({
-            reason: "unreachable",
-            message: `Refused to fall back to plain http (${skipped.join(", ")}) while an encrypted address is configured. Enter the LAN address explicitly if you intend to link over plain http.`,
-          }),
-        );
-      }
       const answeredAs = failures.find((failure) => failure.answeredAs !== undefined)?.answeredAs;
       return yield* new PeerLinkError({
         reason: "unreachable",
@@ -593,23 +502,10 @@ const make = Effect.gen(function* () {
     };
   });
 
-  /** The peer at `url`, with every address checked for credentials first. */
   const answeringAt = Effect.fn("PeerLinks.answeringAt")(function* (urls: ReadonlyArray<string>) {
-    const offered = [...new Set(yield* Effect.forEach(urls, peerOrigin))];
-    const typed = offered[0]!;
-    // Loopback names this machine, so it is no encrypted route to one at a LAN address.
-    const origins = preferEncrypted(
-      sendsInClear(typed)
-        ? offered.filter((origin) => !isOwnLoopback(new URL(origin).hostname))
-        : offered,
-    );
-    // An encrypted address wins over a plain-http one typed first, which may well be offline.
-    const candidates = origins.includes(typed) ? [typed] : origins;
-    return yield* Effect.firstSuccessOf(
-      candidates.map((primary) =>
-        probe(primary).pipe(Effect.map((peer) => ({ primary, peer, origins }))),
-      ),
-    );
+    const origins = [...new Set(yield* Effect.forEach(urls, peerOrigin))];
+    const primary = origins[0]!;
+    return { primary, peer: yield* probe(primary), origins };
   });
 
   const linkWith = Effect.fn("PeerLinks.link")(function* (
@@ -637,18 +533,6 @@ const make = Effect.gen(function* () {
         ? stored
         : undefined;
     if (keepLinked && current !== undefined) return { link: current, alreadyLinked: true };
-    // Never downgrade a stored encrypted link (active or expired) to plain http,
-    // even when picked by environmentId: the user must forget it first.
-    if (
-      stored !== undefined &&
-      sendsInClear(primary) &&
-      stored.urls.some((url) => !sendsInClear(url))
-    ) {
-      return yield* new PeerLinkError({
-        reason: "pairing_rejected",
-        message: `${stored.label} is already linked over an encrypted address (${stored.urls.join(", ")}), so it will not be replaced with plain http (${primary}). Forget that link first if you intend to switch to plain http.`,
-      });
-    }
     // Anything can answer as a linked machine, so an address alone renews its
     // link only where the link already reaches it, and never moves it.
     if (
@@ -695,55 +579,37 @@ const make = Effect.gen(function* () {
     // A token no row names could never be removed.
     const previous = yield* Effect.gen(function* () {
       const urlsJson = yield* encodeUrls(origins).pipe(Effect.catch(failStorage));
-      const { previous, landed } = yield* sql
+      return yield* sql
         .withTransaction(
           Effect.gen(function* () {
             const previous = yield* readRow(peer.environmentId);
-            // Another link can land during the sign-in, and plain http must not replace it unchecked.
-            const landed = sendsInClear(primary)
-              ? Option.filter(
-                  previous,
-                  ({ secret_name }) => Option.isNone(row) || secret_name !== row.value.secret_name,
-                )
-              : Option.none();
-            if (Option.isNone(landed)) {
-              yield* sql`
-                INSERT INTO peer_environment_links (
-                  environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
-                  last_reached_at, last_error, fenced
-                ) VALUES (
-                  ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
-                  ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
-                  ${DateTime.formatIso(now)}, NULL, 1
-                )
-                ON CONFLICT (environment_id) DO UPDATE SET
-                  secret_name = excluded.secret_name,
-                  fenced = excluded.fenced,
-                  label = excluded.label,
-                  urls_json = excluded.urls_json,
-                  access = excluded.access,
-                  linked_at = excluded.linked_at,
-                  expires_at = excluded.expires_at,
-                  last_reached_at = excluded.last_reached_at,
-                  last_error = NULL
-              `;
-            }
-            return { previous, landed };
+            yield* sql`
+              INSERT INTO peer_environment_links (
+                environment_id, secret_name, label, urls_json, access, linked_at, expires_at,
+                last_reached_at, last_error, fenced
+              ) VALUES (
+                ${linked.environmentId}, ${secretName}, ${linked.label}, ${urlsJson}, ${linked.access},
+                ${DateTime.formatIso(linked.linkedAt)}, ${DateTime.formatIso(linked.expiresAt)},
+                ${DateTime.formatIso(now)}, NULL, 1
+              )
+              ON CONFLICT (environment_id) DO UPDATE SET
+                secret_name = excluded.secret_name,
+                fenced = excluded.fenced,
+                label = excluded.label,
+                urls_json = excluded.urls_json,
+                access = excluded.access,
+                linked_at = excluded.linked_at,
+                expires_at = excluded.expires_at,
+                last_reached_at = excluded.last_reached_at,
+                last_error = NULL
+            `;
+            return previous;
           }),
         )
         .pipe(Effect.catchTags({ SqlError: failStorage }));
-      if (Option.isSome(landed)) {
-        // It may be encrypted, and this link's other addresses never saw the token.
-        yield* revokeAtPeer(peer.environmentId, landed.value.urls_json, issued.access_token);
-        return yield* new PeerLinkError({
-          reason: "pairing_rejected",
-          message: `${peer.label} was linked again while this link was being made, so plain http (${primary}) did not replace it.`,
-        });
-      }
-      return previous;
     }).pipe(Effect.onError(() => secrets.remove(secretName).pipe(Effect.ignore)));
     // Linking again replaces the old token and ends its session there, through the address that
-    // just signed in: the old ones may be offline or plain http, and new alternates are unproven.
+    // just signed in: the old ones may be offline, and new alternates are unproven.
     // A racing link may leave its own behind; it is unused either way.
     if (Option.isSome(previous) && previous.value.secret_name !== secretName) {
       const token = yield* secrets

@@ -54,13 +54,12 @@ import * as ServerSettings from "./serverSettings.ts";
 import { forkParked, forkParkedFiber } from "./serverActivation.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
 import * as EnvironmentAuth from "./auth/EnvironmentAuth.ts";
-import { headlessServeOutput, resolveLocalOrigin } from "./startupAccess.ts";
+import { headlessServeOutput } from "./startupAccess.ts";
 
 export class ServerRuntimeStartupError extends Schema.TaggedError<ServerRuntimeStartupError>()(
   "ServerRuntimeStartupError",
   {
     mode: ServerConfig.RuntimeMode,
-    host: Schema.NullOr(Schema.String),
     port: Schema.Number,
     cause: Schema.Defect(),
   },
@@ -399,7 +398,7 @@ const runStartupPhase = <A, E, R>(phase: string, effect: Effect.Effect<A, E, R>)
 export const openStartupBrowser = Effect.gen(function* () {
   const serverConfig = yield* ServerConfig.ServerConfig;
   const target =
-    serverConfig.devUrl?.toString() ?? resolveLocalOrigin(serverConfig.host, serverConfig.port);
+    serverConfig.devUrl?.toString() ?? ServerConfig.resolveLocalOrigin(serverConfig.port);
   if (serverConfig.mode !== "desktop") {
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
     yield* announceStartupPairingUrl(yield* serverAuth.issueStartupPairingUrl(target));
@@ -410,7 +409,6 @@ export const openStartupBrowser = Effect.gen(function* () {
 interface StartupOptions {
   readonly activate?: Effect.Effect<void>;
   readonly awaitAuxiliaryParked?: Effect.Effect<void>;
-  readonly awaitTailscaleServePublished?: Effect.Effect<boolean>;
   readonly abort?: (error: ServerRuntimeStartupError) => Effect.Effect<void>;
 }
 
@@ -469,7 +467,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       yield* commandGate.failCommandReady(
         new ServerRuntimeStartupError({
           mode: serverConfig.mode,
-          host: serverConfig.host ?? null,
           port: serverConfig.port,
           cause: "Server runtime is shutting down.",
         }),
@@ -652,9 +649,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
           yield* Effect.logDebug("startup phase: headless access info");
           const output = yield* headlessServeOutput({
             serviceManaged: launcher.managed,
-            ...(options?.awaitTailscaleServePublished
-              ? { awaitTailscaleServePublished: options.awaitTailscaleServePublished }
-              : {}),
           });
           yield* runStartupPhase("headless.output", Console.log(output));
         } else {
@@ -715,7 +709,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
       attributes: {
         "server.mode": serverConfig.mode,
         "server.port": serverConfig.port,
-        "server.host": serverConfig.host ?? "default",
       },
     }),
   );
@@ -726,7 +719,6 @@ const make = Effect.fn("serverRuntimeStartup.make")(function* (options?: Startup
         if (Exit.isSuccess(startupExit)) return Effect.void;
         const error = new ServerRuntimeStartupError({
           mode: serverConfig.mode,
-          host: serverConfig.host ?? null,
           port: serverConfig.port,
           cause: startupExit.cause,
         });

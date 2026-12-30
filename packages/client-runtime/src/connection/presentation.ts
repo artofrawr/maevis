@@ -7,8 +7,8 @@ import type { M } from "gt-i18n";
 
 import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
 import type { ConnectionCatalogEntry } from "./catalog.ts";
-import type { ConnectionTarget, SupervisorConnectionState } from "./model.ts";
-import { connectionRouteId, connectionRoutes, routeHttpBaseUrl } from "./routes.ts";
+import type { SupervisorConnectionState } from "./model.ts";
+import { connectionRouteKind, connectionRoutes, routeHttpBaseUrl } from "./routes.ts";
 
 export type EnvironmentConnectionPhase =
   | "available"
@@ -38,8 +38,6 @@ export interface EnvironmentPresentation {
   readonly entry: ConnectionCatalogEntry;
   readonly connection: EnvironmentConnectionPresentation;
   readonly serverConfig: EnvironmentServerConfig | null;
-  /** See `SupervisorConnectionState.refusedRouteIds`. */
-  readonly refusedRouteIds: ReadonlyArray<string>;
 }
 
 function failureError(
@@ -128,22 +126,14 @@ export function connectionStatusTitle(
   return connectionStatusText({ ...connection, error: null }, resolve);
 }
 
-/**
- * The connected route's address, else the first saved one. SSH routes ride a local forward that
- * disappears with the client, so they have no stable address.
- */
+/** The MCP address on this computer; null over a relay, whose addresses work in this app only. */
 export function environmentMcpUrl(input: {
   readonly entry: ConnectionCatalogEntry;
-  readonly connectedTarget?: ConnectionTarget | null | undefined;
 }): string | null {
-  const connectedRouteId = input.connectedTarget ? connectionRouteId(input.connectedTarget) : null;
-  const routes = connectionRoutes(input.entry);
-  const connectedRoute = routes.find(
-    (route) => connectionRouteId(route.target) === connectedRouteId,
-  );
-  for (const route of connectedRoute ? [connectedRoute, ...routes] : routes) {
+  for (const route of connectionRoutes(input.entry)) {
     const httpBaseUrl = routeHttpBaseUrl(route);
-    const mcpUrl = httpBaseUrl === null ? null : mcpUrlFromBase(httpBaseUrl);
+    if (httpBaseUrl === null || connectionRouteKind(route) === "relay") continue;
+    const mcpUrl = mcpUrlFromBase(httpBaseUrl);
     if (mcpUrl !== null) return mcpUrl;
   }
   return null;
@@ -151,12 +141,12 @@ export function environmentMcpUrl(input: {
 
 /**
  * The MCP address for the environment this app runs. Agents only sign in over https or
- * loopback, so a plain-http LAN address is not offered.
+ * loopback, so a WSL backend reached at an address of its own offers none.
  */
 export function localEnvironmentMcpUrl(input: {
   readonly entry: ConnectionCatalogEntry;
 }): string | null {
-  const mcpUrl = environmentMcpUrl({ entry: input.entry });
+  const mcpUrl = environmentMcpUrl(input);
   return mcpUrl !== null && isAgentSignInMcpUrl(mcpUrl) ? mcpUrl : null;
 }
 
@@ -183,13 +173,7 @@ export function connectionCatalogDisplayUrl(entry: ConnectionCatalogEntry): stri
     case "PrimaryConnectionTarget":
       return entry.target.httpBaseUrl;
     case "BearerConnectionTarget":
-      return Option.isSome(entry.profile) && entry.profile.value._tag === "BearerConnectionProfile"
-        ? entry.profile.value.httpBaseUrl
-        : null;
-    case "SshConnectionTarget":
-      return Option.isSome(entry.profile) && entry.profile.value._tag === "SshConnectionProfile"
-        ? `${entry.profile.value.target.username}@${entry.profile.value.target.hostname}`
-        : null;
+      return Option.getOrNull(entry.profile)?.httpBaseUrl ?? null;
   }
 }
 

@@ -1,8 +1,6 @@
 import { ClientCapabilities, PlatformConnectionSource } from "@maevis/client-runtime/platform";
-import { ConnectionBlockedError, Wakeups } from "@maevis/client-runtime/connection";
+import { Wakeups } from "@maevis/client-runtime/connection";
 import * as Clock from "effect/Clock";
-import { translatableDetail } from "@maevis/client-runtime/errors";
-import { msg } from "gt-react-native";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
@@ -73,34 +71,6 @@ const layerCapabilities = Layer.succeedContext(
       ClientCapabilities.ClientPresentation,
       ClientCapabilities.ClientPresentation.of({
         metadata: authClientMetadata(Constants.expoConfig?.version),
-      }),
-    ),
-    Context.add(
-      ClientCapabilities.SshEnvironmentGateway,
-      ClientCapabilities.SshEnvironmentGateway.of({
-        provision: Effect.fn("ClientCapabilities.SshEnvironmentGateway.provision")(() =>
-          Effect.fail(
-            new ConnectionBlockedError({
-              reason: "unsupported",
-              ...translatableDetail(
-                msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
-              ),
-            }),
-          ),
-        ),
-        prepare: Effect.fn("ClientCapabilities.SshEnvironmentGateway.prepare")(() =>
-          Effect.fail(
-            new ConnectionBlockedError({
-              reason: "unsupported",
-              ...translatableDetail(
-                msg`${{ feature: "SSH" }} environments are only available in the desktop app.`,
-              ),
-            }),
-          ),
-        ),
-        disconnect: Effect.fn("ClientCapabilities.SshEnvironmentGateway.disconnect")(
-          () => Effect.void,
-        ),
       }),
     ),
   ),

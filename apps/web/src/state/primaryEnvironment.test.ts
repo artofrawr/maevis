@@ -1,9 +1,5 @@
 import { isClientHostEnvironment } from "./clientHostEnvironment";
-import {
-  PrimaryConnectionTarget,
-  SshConnectionTarget,
-  BearerConnectionTarget,
-} from "@maevis/client-runtime/connection";
+import { PrimaryConnectionTarget, BearerConnectionTarget } from "@maevis/client-runtime/connection";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
@@ -52,10 +48,10 @@ it("recognizes the desktop host service and direct browser loopback, excluding r
   expect(isClientHostEnvironment(PRIMARY, null, target("http://127.0.0.1:3000"), false)).toBe(true);
   expect(isClientHostEnvironment(PRIMARY, null, target("https://remote.example"), true)).toBe(true);
   expect(isClientHostEnvironment(REMOTE, null, null, true)).toBe(false);
-  for (const target of [
-    new SshConnectionTarget({ environmentId: REMOTE, label: "SSH", connectionId: "ssh-1" }),
-    new BearerConnectionTarget({ environmentId: REMOTE, label: "LAN", connectionId: "bearer:lan" }),
-  ]) {
-    expect(isClientHostEnvironment(REMOTE, "service", target, true)).toBe(false);
-  }
+  const saved = new BearerConnectionTarget({
+    environmentId: REMOTE,
+    label: "Saved",
+    connectionId: "bearer:saved",
+  });
+  expect(isClientHostEnvironment(REMOTE, "service", saved, true)).toBe(false);
 });

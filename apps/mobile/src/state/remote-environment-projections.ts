@@ -58,8 +58,6 @@ export function createRemoteEnvironmentProjectionAtoms(input: {
       previous = {
         environmentId,
         environmentLabel: presentation.entry.target.label,
-        pairingUrl: displayUrl,
-        displayUrl,
         httpBaseUrl,
         wsBaseUrl,
         bearerToken: authorization?._tag === "Bearer" ? authorization.token : null,

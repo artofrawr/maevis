@@ -56,8 +56,6 @@ import {
 import {
   EnvironmentHttpBadRequestError,
   EnvironmentHttpForbiddenError,
-  EnvironmentHttpInternalServerError,
-  EnvironmentHttpUnauthorizedError,
   EnvironmentScopeRequiredError,
 } from "./environmentConnectHttp.ts";
 import {
@@ -96,7 +94,6 @@ import {
   EnvironmentSpeechStatus,
   EnvironmentSpeechTranscriptionResult,
 } from "./speech.ts";
-import { PeerLinkClientPairingCredential, PeerLinkClientPairingRequest } from "./peerLink.ts";
 import { SecretReference } from "./secretReference.ts";
 import {
   OrchestrationV2ShellHttpSnapshot,
@@ -939,8 +936,10 @@ export const MachineRelayStatus = Schema.Struct({
 export type MachineRelayStatus = typeof MachineRelayStatus.Type;
 
 export const MachineRelaySetupInput = Schema.Struct({
+  /** The relay's address, or a join link made on an approved device. */
   relayUrl: TrimmedNonEmptyString,
-  ownerToken: TrimmedNonEmptyString,
+  /** Needed with an address; a join link brings its own access. */
+  ownerToken: Schema.optionalKey(TrimmedNonEmptyString),
   name: TrimmedNonEmptyString.pipe(Schema.check(Schema.isMaxLength(100))),
   /** Forget every trusted device and use a new key. */
   reset: Schema.optionalKey(Schema.Boolean),
@@ -1019,23 +1018,6 @@ class EnvironmentMachineRelayHttpApi extends HttpApiGroup.make("machineRelay")
     }).middleware(EnvironmentAuthenticatedAuth),
   ) {}
 
-/**
- * What a linking environment asks of this one over its link, outside `/mcp`. The handler accepts
- * only a peer link's own session, so no agent's tool list ever carries it.
- */
-class EnvironmentPeerLinkHttpApi extends HttpApiGroup.make("peerLink").add(
-  HttpApiEndpoint.post("clientPairing", "/api/peer-link/client-pairing", {
-    headers: OptionalBearerHeaders,
-    payload: PeerLinkClientPairingRequest,
-    success: PeerLinkClientPairingCredential,
-    error: [
-      EnvironmentHttpUnauthorizedError,
-      EnvironmentHttpForbiddenError,
-      EnvironmentHttpInternalServerError,
-    ],
-  }),
-) {}
-
 // Path tokens and optional body signatures authenticate webhooks; read raw bytes to verify signatures.
 const WebhookParams = Schema.Struct({
   hookId: TrimmedNonEmptyString,
@@ -1066,5 +1048,4 @@ export class EnvironmentHttpApi extends HttpApi.make("environment")
   .add(EnvironmentProjectsHttpApi)
   .add(EnvironmentVoiceHttpApi)
   .add(EnvironmentWebhooksHttpApi)
-  .add(EnvironmentPeerLinkHttpApi)
   .add(EnvironmentMachineRelayHttpApi) {}

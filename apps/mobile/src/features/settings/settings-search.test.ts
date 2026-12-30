@@ -43,6 +43,7 @@ describe("filterSettingsSections", () => {
         section.rows.map((row) => row.label),
       ]),
     },
+    { query: "add a computer", expected: [["Connections", ["Environments"]]] },
     { query: "appear", expected: [["Interface", ["Appearance"]]] },
     { query: "dark mode", expected: [["Interface", ["Appearance"]]] },
     { query: "vibration", expected: [["Interface", ["Chat"]]] },

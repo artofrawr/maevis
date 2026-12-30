@@ -19,24 +19,30 @@ export interface Tunnel {
   readonly host: string;
 }
 
+/** From another machine, which has no session here: this server judges the credential it brings. */
+export type SessionToken = string | null;
+
 /**
  * Set or judged by this side. The device proved who it is in the handshake, so a credential,
  * cookie or claimed address it sends is dropped. Bodies stay unencoded because the device's
  * `fetch` stand-in does not decode them.
  */
 const DROPPED_REQUEST_HEADERS =
-  /^(?:host|connection|upgrade|keep-alive|proxy-.*|te|trailer|transfer-encoding|expect|authorization|dpop|cookie|origin|referer|forwarded|x-forwarded-.*|x-real-ip|cf-.*|tailscale-.*|accept-encoding|sec-websocket-.*)$/i;
+  /^(?:host|connection|upgrade|keep-alive|proxy-.*|te|trailer|transfer-encoding|expect|authorization|dpop|cookie|origin|referer|forwarded|x-forwarded-.*|x-real-ip|cf-.*|accept-encoding|sec-websocket-.*)$/i;
 const DROPPED_RESPONSE_HEADERS =
   /^(?:connection|keep-alive|transfer-encoding|upgrade|set-cookie|strict-transport-security)$/i;
 
-const requestHeaders = (tunnel: Tunnel, token: string, headers: HeaderList) => {
+const requestHeaders = (tunnel: Tunnel, token: SessionToken, headers: HeaderList) => {
   const out: Record<string, string> = {};
   for (const [name, value] of headers) {
-    if (!DROPPED_REQUEST_HEADERS.test(name)) out[name.toLowerCase()] = value;
+    const key = name.toLowerCase();
+    if (!DROPPED_REQUEST_HEADERS.test(key) || (token === null && key === "authorization")) {
+      out[key] = value;
+    }
   }
   out.host = tunnel.host;
   out["x-forwarded-proto"] = "https";
-  out.authorization = `Bearer ${token}`;
+  if (token !== null) out.authorization = `Bearer ${token}`;
   return out;
 };
 
@@ -59,7 +65,7 @@ const refuse = (stream: MuxStream, status: number) => {
 
 export async function forwardHttp(
   tunnel: Tunnel,
-  token: string,
+  token: SessionToken,
   open: HttpOpen,
   stream: MuxStream,
 ): Promise<void> {
@@ -116,7 +122,7 @@ const SOCKET_HIGH_WATER = 4 * 1024 * 1024;
 
 export async function forwardWebSocket(
   tunnel: Tunnel,
-  token: string,
+  token: SessionToken,
   open: WsOpen,
   stream: MuxStream,
 ): Promise<void> {

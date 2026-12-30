@@ -70,11 +70,7 @@ import {
   takeCachedAndroidThreadPath,
 } from "./lib/appLinking";
 import { consumeAndroidLaunchIntent } from "./native/androidLaunchIntent";
-import {
-  pairingFormLinkAction,
-  startDevAutoConnect,
-  withoutPairingTarget,
-} from "./features/connection/devAutoConnect";
+import { pairingFormLinkAction, startDevAutoConnect } from "./features/connection/devAutoConnect";
 import {
   resolvePendingNewTaskPromptLink,
   takeNewTaskPromptLink,
@@ -145,7 +141,6 @@ function getAppStateFromPath(path: string, options: Parameters<typeof getStateFr
     (state) => restoreSettingsLinkState(state, settingsLinkPage()),
     takeThreadPromptLink,
     takeNewTaskPromptLink,
-    withoutPairingTarget,
     startDevAutoConnect,
   );
 }

@@ -29,7 +29,7 @@ import {
   renewWhileRunning,
   type PoolAccess,
 } from "../../mobile-behavior/pool.ts";
-import { reachableHost, startSession, type Build } from "../../mobile-behavior/session.ts";
+import { startSession, type Build } from "../../mobile-behavior/session.ts";
 import type { Device as PoolDevice } from "../../mobile-e2e/device.ts";
 import {
   CASE_NAMES,
@@ -143,7 +143,6 @@ interface MeasureOptions {
   readonly rounds: number;
   readonly longTurns: number;
   readonly renders: boolean;
-  readonly host: string;
   readonly soak: number;
   readonly build: Build;
 }
@@ -159,7 +158,6 @@ const measureOnce = Effect.fn("mobileMetrics.measureOnce")(function* (options: M
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const session = yield* startSession({
     out: options.out,
-    host: options.host,
     agentDevice: options.driver.command,
     targetArgs: options.driver.targetArgs,
     deviceName: "",
@@ -561,12 +559,6 @@ const measureFlags = {
     ),
     Flag.withDefault(0),
   ),
-  host: Flag.String("host").pipe(
-    Flag.withDescription(
-      "Address the simulator reaches this machine on; defaults to the tailnet IP.",
-    ),
-    Flag.optional,
-  ),
 };
 const thresholdFlag = Flag.Int("threshold").pipe(
   Flag.withDescription("Percent a metric must move, past its floor, to count."),
@@ -616,7 +608,6 @@ const runCommand = Command.make(
             renders: input.renders,
             soak: input.soak,
             build: input.build,
-            host: Option.getOrElse(input.host, reachableHost),
           });
         }),
     );
@@ -663,7 +654,6 @@ const abCommand = Command.make(
       yield* metaFor(checkouts[0], { ...input, cases }),
       yield* metaFor(checkouts[1], { ...input, cases }),
     ] as const;
-    const host = Option.getOrElse(input.host, reachableHost);
     let launches = 0;
     const saved = yield* withBenchmarkDevice(outDir, input.device, input.deviceTarget, (driver) =>
       runAbRounds({
@@ -684,7 +674,6 @@ const abCommand = Command.make(
             renders: input.renders,
             soak: input.soak,
             build: input.build,
-            host,
           });
         }),
         save: Effect.fn("mobileMetrics.abSave")(function* (side: 0 | 1, runs: ReadonlyArray<Run>) {

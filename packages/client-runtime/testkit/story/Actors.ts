@@ -33,6 +33,9 @@ import {
 
 const isStoryStepError = Schema.is(ClientStoryStepError);
 
+export const pairingUrl = (httpBaseUrl: string, code: string): string =>
+  new URL(`/pair#token=${code}`, httpBaseUrl).href;
+
 const wrapStepEffect = <E, R extends Scope.Scope = never>(
   effect: Effect.Effect<void, E, R>,
 ): Effect.Effect<void, ClientStoryStepError, Scope.Scope> =>
@@ -235,24 +238,17 @@ export const Client = {
     ref: HostRef,
     options?: {
       readonly host?: string;
-      readonly pairingUrl?: string;
       readonly pairingCode?: string;
-      readonly expectedEnvironmentId?: EnvironmentId;
     },
   ): StoryStep {
     return doStep(`pair with ${ref.environmentId}`, (state) =>
       state
         .onboarding()
         .registerPairing({
-          ...(options?.pairingUrl !== undefined
-            ? { pairingUrl: options.pairingUrl }
-            : {
-                host: options?.host ?? state.host(ref).httpBaseUrl,
-                pairingCode: options?.pairingCode ?? "pairing-code-1",
-              }),
-          ...(options?.expectedEnvironmentId === undefined
-            ? {}
-            : { expectedEnvironmentId: options.expectedEnvironmentId }),
+          pairingUrl: pairingUrl(
+            options?.host ?? state.host(ref).httpBaseUrl,
+            options?.pairingCode ?? "pairing-code-1",
+          ),
         })
         .pipe(Effect.asVoid),
     );

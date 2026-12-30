@@ -1,10 +1,9 @@
 import {
-  ANOTHER_ADDRESS,
   type LinkableMachine,
   type LinkPairing,
-  linkDestination,
   linkPairingNotice,
 } from "@maevis/client-runtime/link-request";
+import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { T, useGT, useMessages } from "gt-react";
 import { CloudOffIcon } from "lucide-react";
 import { useId } from "react";
@@ -15,28 +14,8 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import { Input } from "../ui/input";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
-
-/**
- * Shown wherever a link goes to an address this app does not already have for a
- * machine, with where that address leads.
- */
-export function LinkAddressWarning({ address }: { readonly address: string }) {
-  return (
-    <Alert variant="warning">
-      <AlertTitle>
-        <T>Check this address</T>
-      </AlertTitle>
-      <AlertDescription>
-        <T>
-          This app cannot confirm it is one of your machines. The pairing code you paste is sent
-          there.
-        </T>
-        <span className="block break-all">{linkDestination(address)}</span>
-      </AlertDescription>
-    </Alert>
-  );
-}
 
 /**
  * Shown in place of the pairing code field while this app cannot create the code on a saved
@@ -51,8 +30,7 @@ export function LinkPairingWait({
   readonly machine: LinkableMachine;
   readonly pairing: Extract<LinkPairing, { kind: "checking" | "unavailable" }>;
   readonly disabled: boolean;
-  /** Left out where a code could not be used yet, such as before an address is known. */
-  readonly onUseCode?: () => void;
+  readonly onUseCode: () => void;
 }) {
   const messages = useMessages();
   const retryNow = useAtomCommand(environmentCatalog.retryNow);
@@ -84,18 +62,46 @@ export function LinkPairingWait({
           </AlertAction>
         ) : null}
       </Alert>
-      {onUseCode === undefined ? null : (
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost-muted"
-          disabled={disabled}
-          onClick={onUseCode}
-        >
-          <T>Use a pairing code instead</T>
-        </Button>
-      )}
+      <Button type="button" size="xs" variant="ghost-muted" disabled={disabled} onClick={onUseCode}>
+        <T>Use a pairing code instead</T>
+      </Button>
     </div>
+  );
+}
+
+/** Asks for a code made on the other machine, when this app cannot create one there. */
+export function LinkCodeField(props: {
+  readonly machineName: string;
+  /** This app's session there may not create codes. */
+  readonly denied: boolean;
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly onChange: (code: string) => void;
+}) {
+  const gt = useGT();
+  const { machineName } = props;
+  return (
+    <label className="block space-y-1.5">
+      <span className="block text-xs font-medium text-foreground">
+        <T>Pairing code</T>
+      </span>
+      <Input
+        data-broadcast-field
+        value={props.value}
+        onChange={(event) => props.onChange(event.target.value)}
+        placeholder={gt`Paste the code`}
+        disabled={props.disabled}
+        autoComplete="one-time-code"
+        nativeInput
+        spellCheck={false}
+      />
+      <span className="block text-xs text-muted-foreground">
+        {props.denied ? (
+          <>{gt`Your session on ${{ machine: machineName }} cannot create pairing codes.`} </>
+        ) : null}
+        {gt`On ${{ machine: machineName }}, run "maevis auth pairing create", or create a code in Settings → Sharing & access.`}
+      </span>
+    </label>
   );
 }
 
@@ -128,7 +134,7 @@ function MachineName({ machine }: { readonly machine: LinkableMachine }) {
   );
 }
 
-/** The user's other machines, then an address. */
+/** The user's other machines. */
 export function LinkMachineSelect({
   machines,
   value,
@@ -136,8 +142,8 @@ export function LinkMachineSelect({
   disabled,
 }: {
   readonly machines: ReadonlyArray<LinkableMachine>;
-  readonly value: string | null;
-  readonly onChange: (value: string) => void;
+  readonly value: EnvironmentId | null;
+  readonly onChange: (value: EnvironmentId) => void;
   readonly disabled: boolean;
 }) {
   const gt = useGT();
@@ -151,13 +157,12 @@ export function LinkMachineSelect({
         value={value}
         disabled={disabled}
         onValueChange={(next) => {
-          if (next !== null) onChange(next as string);
+          if (next !== null) onChange(next as EnvironmentId);
         }}
       >
         <SelectTrigger aria-labelledby={labelId}>
           <SelectValue>
             {(selected: string | null) => {
-              if (selected === ANOTHER_ADDRESS) return gt`Another address…`;
               const machine = machines.find((candidate) => candidate.environmentId === selected);
               return machine === undefined ? (
                 gt`Choose a machine`
@@ -176,9 +181,6 @@ export function LinkMachineSelect({
               </span>
             </SelectItem>
           ))}
-          <SelectItem value={ANOTHER_ADDRESS} hideIndicator>
-            <T>Another address…</T>
-          </SelectItem>
         </SelectPopup>
       </Select>
     </div>

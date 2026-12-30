@@ -42,7 +42,7 @@ export function environmentFileUploadLimit(
   connection: Pick<PreparedConnection, "target" | "httpBaseUrl"> | null,
 ): FileUploadLimit {
   const advertised = config?.environment.capabilities.fileAttachments;
-  const direct = isDirectUploadConnection(connection, advertised?.tailscalePeer);
+  const direct = isDirectUploadConnection(connection);
   return {
     maxFileAttachmentBytes:
       advertised === undefined

@@ -2,7 +2,7 @@ import { expect } from "e2e";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 
-import { startSecondServer } from "./second-server.ts";
+import { addSecondComputer, startSecondServer } from "./second-server.ts";
 import { runPromise, test, WEB } from "./maevis.ts";
 
 test(
@@ -37,12 +37,7 @@ test(
     try {
       const { host, token } = await second.ready;
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const pairing = screen.getByRole("dialog");
-      await pairing.getByPlaceholder("backend.example.com").fill(host);
-      await pairing.getByPlaceholder("PAIRCODE").fill(token);
-      await pairing.getByRole("button", "Add environment").tap();
-      await screen.getByRole("dialog", "Backend added").waitFor();
+      await addSecondComputer(browser, { host, token });
 
       await app.open("/");
       await browser.locator("[data-draft-project-trigger]").tap();

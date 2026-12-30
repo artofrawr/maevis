@@ -1,45 +1,21 @@
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { DesktopSshEnvironmentTargetSchema } from "@maevis/contracts/ipc";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-import {
-  BearerConnectionTarget,
-  PrimaryConnectionTarget,
-  SshConnectionTarget,
-  type ConnectionTarget,
-} from "./model.ts";
-
-const ConnectionProfileBase = {
-  connectionId: Schema.String,
-  environmentId: EnvironmentId,
-  label: Schema.String,
-};
+import { BearerConnectionTarget, PrimaryConnectionTarget, type ConnectionTarget } from "./model.ts";
 
 export class BearerConnectionProfile extends Schema.TaggedClass<BearerConnectionProfile>()(
   "BearerConnectionProfile",
   {
-    ...ConnectionProfileBase,
+    connectionId: Schema.String,
+    environmentId: EnvironmentId,
+    label: Schema.String,
     httpBaseUrl: Schema.String,
     wsBaseUrl: Schema.String,
-    learned: Schema.optionalKey(Schema.Literal(true)),
-    /**
-     * "tailscale" on a learned route the server found on its Tailscale
-     * interface. A bare 100.64.0.0/10 address could belong to any VPN.
-     */
-    network: Schema.optionalKey(Schema.Literal("tailscale")),
   },
 ) {}
 
-export class SshConnectionProfile extends Schema.TaggedClass<SshConnectionProfile>()(
-  "SshConnectionProfile",
-  {
-    ...ConnectionProfileBase,
-    target: DesktopSshEnvironmentTargetSchema,
-  },
-) {}
-
-export const ConnectionProfile = Schema.Union([BearerConnectionProfile, SshConnectionProfile]);
+export const ConnectionProfile = BearerConnectionProfile;
 export type ConnectionProfile = typeof ConnectionProfile.Type;
 
 export interface ConnectionRoute {
@@ -95,20 +71,7 @@ export class BearerConnectionRegistration extends Schema.TaggedClass<BearerConne
   },
 ) {}
 
-export class SshConnectionRegistration extends Schema.TaggedClass<SshConnectionRegistration>()(
-  "SshConnectionRegistration",
-  {
-    target: SshConnectionTarget,
-    profile: SshConnectionProfile,
-    /** The token from pairing over SSH, which later connects reuse. */
-    credential: BearerConnectionCredential,
-  },
-) {}
-
-export const ConnectionRegistration = Schema.Union([
-  BearerConnectionRegistration,
-  SshConnectionRegistration,
-]);
+export const ConnectionRegistration = BearerConnectionRegistration;
 export type ConnectionRegistration = typeof ConnectionRegistration.Type;
 
 /**
@@ -134,7 +97,6 @@ export function connectionRegistrationCatalogEntry(
         enabled: true,
       };
     case "BearerConnectionRegistration":
-    case "SshConnectionRegistration":
       return {
         target: registration.target,
         profile: Option.some(registration.profile),

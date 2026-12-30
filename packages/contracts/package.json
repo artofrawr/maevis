@@ -60,7 +60,6 @@
     "./pullRequest": "./src/pullRequest.ts",
     "./pullRequestReviewGuide": "./src/pullRequestReviewGuide.ts",
     "./readAloud": "./src/readAloud.ts",
-    "./remoteAccess": "./src/remoteAccess.ts",
     "./resourceTelemetry": "./src/resourceTelemetry.ts",
     "./review": "./src/review.ts",
     "./rpc": "./src/rpc.ts",

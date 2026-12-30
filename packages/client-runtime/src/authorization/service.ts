@@ -1,7 +1,7 @@
 import { msg } from "gt-i18n";
 import { translatableDetail } from "../errors/translatable.ts";
 import { AuthAccessTokenType } from "@maevis/contracts/auth";
-import { type ClientConnectionMethod, EnvironmentId } from "@maevis/contracts/baseSchemas";
+import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ExecutionEnvironmentDescriptor } from "@maevis/contracts/environment";
 import * as KeyedLock from "@maevis/shared/KeyedLock";
 import {
@@ -23,7 +23,7 @@ import {
   type ConnectionAttemptError,
   type DirectDpopConnection,
 } from "../connection/model.ts";
-import { isNearbyAddress } from "../connection/routes.ts";
+import { addressKind } from "../connection/routes.ts";
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 import { environmentEndpointUrl } from "../environment/endpoint.ts";
 import * as DpopSigner from "./dpopSigner.ts";
@@ -66,7 +66,6 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
       readonly httpBaseUrl: string;
       readonly wsBaseUrl: string;
       readonly bearerToken: string;
-      readonly connectionMethod: ClientConnectionMethod;
     }) => Effect.Effect<AuthorizedRemoteEnvironment, ConnectionAttemptError>;
     /** A saved address paired with this device's DPoP key, which renews with the host itself. */
     readonly authorizeDirectDpop: (input: {
@@ -82,14 +81,10 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
       Extract<PreparedHttpAuthorization, { readonly _tag: "Dpop" }>,
       ConnectionAttemptError
     >;
-    /**
-     * Lets the next direct authorization of this address skip its own descriptor
-     * read. Kept only where the address reaches the same machine on every network.
-     */
+    /** Lets the next authorization of this address skip its own descriptor read. */
     readonly rememberCheckedDescriptor: (
       httpBaseUrl: string,
       descriptor: Option.Option<ExecutionEnvironmentDescriptor>,
-      keepsItsHost: boolean,
     ) => Effect.Effect<void>;
     /**
      * Renews a live socket's token before it expires, so the server moves the
@@ -103,7 +98,7 @@ export class RemoteEnvironmentAuthorization extends Context.Service<
 >()("@maevis/client-runtime/authorization/service/RemoteEnvironmentAuthorization") {}
 
 const CHECKED_DESCRIPTOR_TTL_NANOS = 5_000_000_000n;
-// A loopback or LAN host answers well inside this, so a dead one frees its attempt sooner.
+// A server on this computer answers well inside this, so a dead one frees its attempt sooner.
 const NEARBY_DESCRIPTOR_TIMEOUT_MS = 3_000;
 
 const fetchDescriptor = Effect.fn("clientRuntime.connection.remote.fetchDescriptor")(function* (
@@ -123,22 +118,18 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   const credentials = yield* ConnectionCredentialStore.ConnectionCredentialStore;
   const httpClient = yield* HttpClient.HttpClient;
   const directTokenLocks = yield* KeyedLock.make<string>();
-  // A route or host check hands its descriptor to the connect it leads to, once,
-  // so the connect skips a round trip. Only over HTTPS or loopback: any other
-  // plain http address can belong to another machine after a network change.
+  // A host check hands its descriptor to the connect it leads to, once, so the
+  // connect skips a round trip.
   const checkedDescriptors = new Map<
     string,
     { readonly descriptor: ExecutionEnvironmentDescriptor; readonly at: bigint }
   >();
 
-  /**
-   * A saved LAN address can belong to another machine on a different network.
-   */
+  /** A saved loopback port can belong to another server by now. */
   const verifyDirectEndpoint = Effect.fn("clientRuntime.connection.remote.verifyDirectEndpoint")(
     function* (input: {
       readonly expectedEnvironmentId: EnvironmentId;
       readonly httpBaseUrl: string;
-      readonly connectionMethod: ClientConnectionMethod;
     }) {
       const checked = checkedDescriptors.get(input.httpBaseUrl);
       checkedDescriptors.delete(input.httpBaseUrl);
@@ -151,8 +142,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
           ? checked.descriptor
           : yield* fetchDescriptor(
               input.httpBaseUrl,
-              // An SSH forward listens on loopback but reaches a remote host.
-              input.connectionMethod === "direct" && isNearbyAddress(input.httpBaseUrl)
+              addressKind(input.httpBaseUrl) === "loopback"
                 ? NEARBY_DESCRIPTOR_TIMEOUT_MS
                 : undefined,
             ).pipe(Effect.provideService(HttpClient.HttpClient, httpClient));
@@ -174,7 +164,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       readonly httpBaseUrl: string;
       readonly wsBaseUrl: string;
       readonly bearerToken: string;
-      readonly connectionMethod: ClientConnectionMethod;
     }) {
       const descriptor = yield* verifyDirectEndpoint(input);
       const socket =
@@ -278,7 +267,6 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
       const descriptor = yield* verifyDirectEndpoint({
         expectedEnvironmentId: input.expectedEnvironmentId,
         httpBaseUrl: input.httpBaseUrl,
-        connectionMethod: "direct",
       });
       const connection = { connectionId: input.connectionId, httpBaseUrl: input.httpBaseUrl };
       const openSocket = (credential: DpopConnectionCredential) =>
@@ -327,9 +315,9 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
 
   return RemoteEnvironmentAuthorization.of({
     authorizeBearer,
-    // Untraced: it runs on every route and host check.
-    rememberCheckedDescriptor: Effect.fnUntraced(function* (httpBaseUrl, descriptor, keepsItsHost) {
-      if (Option.isNone(descriptor) || !keepsItsHost) {
+    // Untraced: it runs on every host check.
+    rememberCheckedDescriptor: Effect.fnUntraced(function* (httpBaseUrl, descriptor) {
+      if (Option.isNone(descriptor)) {
         checkedDescriptors.delete(httpBaseUrl);
         return;
       }

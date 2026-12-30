@@ -23,7 +23,7 @@ import * as DesktopManagedPolicy from "../app/DesktopManagedPolicy.ts";
 import * as DesktopBackendConfiguration from "./DesktopBackendConfiguration.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
-import * as DesktopServerExposure from "./DesktopServerExposure.ts";
+import * as DesktopBackendEndpoint from "./DesktopBackendEndpoint.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
@@ -43,20 +43,7 @@ const layerBackendConfiguration = (prepared = true) =>
     Layer.provide(DesktopState.layer),
   );
 
-const layerServerExposure = Layer.succeed(DesktopServerExposure.DesktopServerExposure, {
-  getState: Effect.die("unexpected getState"),
-  backendConfig: Effect.succeed({
-    port: 4888,
-    bindHost: "0.0.0.0",
-    httpBaseUrl: new URL("http://127.0.0.1:4888"),
-    tailscaleServeEnabled: true,
-    tailscaleServePort: 8443,
-  }),
-  configureFromSettings: () => Effect.die("unexpected configureFromSettings"),
-  setMode: () => Effect.die("unexpected setMode"),
-  setTailscaleServeEnabled: () => Effect.die("unexpected setTailscaleServeEnabled"),
-  getAdvertisedEndpoints: Effect.succeed([]),
-} satisfies DesktopServerExposure.DesktopServerExposure["Service"]);
+const layerBackendEndpoint = DesktopBackendEndpoint.layerTest(4888);
 
 function layerEnvironment(
   baseDir: string,
@@ -93,7 +80,6 @@ function layerEnvironment(
           MAEVIS_HOME: baseDir,
           MAEVIS_PORT: "9999",
           MAEVIS_MODE: "desktop",
-          MAEVIS_DESKTOP_LAN_HOST: "192.168.1.50",
           VITE_DEV_SERVER_URL: options?.devServerUrl,
           MAEVIS_OTLP_TRACES_URL: options?.otlpTracesUrl,
           MAEVIS_OTLP_METRICS_URL: options?.otlpMetricsUrl,
@@ -124,7 +110,7 @@ const withHarness = <A, E, R>(
     return yield* effect.pipe(
       Effect.provide(
         layerBackendConfiguration(prepared).pipe(
-          Layer.provideMerge(layerServerExposure),
+          Layer.provideMerge(layerBackendEndpoint),
           Layer.provideMerge(DesktopAppSettings.layerTest()),
           Layer.provideMerge(DesktopWslEnvironment.layerTest()),
           Layer.provideMerge(DesktopWslServerTree.layerTest()),
@@ -202,7 +188,7 @@ const withPackagedWslHarness = <A, E, R>(
     return yield* effect(context).pipe(
       Effect.provide(
         layerBackendConfiguration().pipe(
-          Layer.provideMerge(layerServerExposure),
+          Layer.provideMerge(layerBackendEndpoint),
           Layer.provideMerge(DesktopAppSettings.layerTest()),
           Layer.provideMerge(layerServerTree),
           Layer.provideMerge(
@@ -248,15 +234,12 @@ describe("DesktopBackendConfiguration", () => {
         assert.equal(first.env.ELECTRON_RUN_AS_NODE, "1");
         assert.isUndefined(first.env.MAEVIS_PORT);
         assert.isUndefined(first.env.MAEVIS_MODE);
-        assert.isUndefined(first.env.MAEVIS_DESKTOP_LAN_HOST);
 
         assert.equal(first.bootstrap.mode, "desktop");
         assert.equal(first.bootstrap.noBrowser, true);
         assert.equal(first.bootstrap.port, 4888);
-        assert.equal(first.bootstrap.host, "0.0.0.0");
+        assert.equal(first.httpBaseUrl.href, "http://127.0.0.1:4888/");
         assert.equal(first.bootstrap.maevisHome, environment.baseDir);
-        assert.equal(first.bootstrap.tailscaleServeEnabled, true);
-        assert.equal(first.bootstrap.tailscaleServePort, 8443);
         assert.match(first.bootstrap.desktopBootstrapSecret ?? "", /^[0-9a-f]{64}$/i);
         assert.equal(
           second.bootstrap.desktopBootstrapSecret,
@@ -291,7 +274,7 @@ describe("DesktopBackendConfiguration", () => {
       }).pipe(
         Effect.provide(
           layerBackendConfiguration().pipe(
-            Layer.provideMerge(layerServerExposure),
+            Layer.provideMerge(layerBackendEndpoint),
             Layer.provideMerge(DesktopAppSettings.layerTest()),
             Layer.provideMerge(DesktopWslEnvironment.layerTest()),
             Layer.provideMerge(DesktopWslServerTree.layerTest()),
@@ -328,7 +311,7 @@ describe("DesktopBackendConfiguration", () => {
       }).pipe(
         Effect.provide(
           layerBackendConfiguration().pipe(
-            Layer.provideMerge(layerServerExposure),
+            Layer.provideMerge(layerBackendEndpoint),
             Layer.provideMerge(DesktopAppSettings.layerTest()),
             Layer.provideMerge(DesktopWslServerTree.layerTest()),
             Layer.provideMerge(
@@ -628,7 +611,7 @@ describe("DesktopBackendConfiguration", () => {
       }).pipe(
         Effect.provide(
           layerBackendConfiguration().pipe(
-            Layer.provideMerge(layerServerExposure),
+            Layer.provideMerge(layerBackendEndpoint),
             Layer.provideMerge(DesktopAppSettings.layerTest()),
             Layer.provideMerge(DesktopWslServerTree.layerTest()),
             Layer.provideMerge(
@@ -662,8 +645,7 @@ describe("DesktopBackendConfiguration", () => {
 
         assert.equal(config.executablePath, "wsl.exe");
         assert.equal(config.bootstrap.port, 5050);
-        assert.equal(config.bootstrap.host, "0.0.0.0");
-        assert.equal(config.bootstrap.tailscaleServeEnabled, false);
+        assert.isTrue(config.bootstrap.wslHostAccess);
         assert.notProperty(config.bootstrap, "desktopTelemetryFd");
         assert.notProperty(config.bootstrap, "resourceMonitorPath");
         assert.equal(config.httpBaseUrl.href, "http://172.27.0.99:5050/");
@@ -677,7 +659,7 @@ describe("DesktopBackendConfiguration", () => {
       }).pipe(
         Effect.provide(
           layerBackendConfiguration().pipe(
-            Layer.provideMerge(layerServerExposure),
+            Layer.provideMerge(layerBackendEndpoint),
             Layer.provideMerge(DesktopAppSettings.layerTest()),
             Layer.provideMerge(DesktopWslServerTree.layerTest()),
             Layer.provideMerge(
@@ -701,11 +683,25 @@ describe("DesktopBackendConfiguration", () => {
     }).pipe(Effect.scoped, Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
   );
 
+  it.effect("resolveWsl stays on loopback when the distro shares the Windows network stack", () =>
+    withPackagedWslHarness(
+      { archiveHash: "a".repeat(64), wsl: () => ({ getDistroIp: () => Option.some("127.0.0.1") }) },
+      () =>
+        Effect.gen(function* () {
+          const configuration = yield* DesktopBackendConfiguration.DesktopBackendConfiguration;
+          const config = yield* configuration.resolveWsl({ port: 5050, distro: null });
+
+          assert.equal(config.httpBaseUrl.href, "http://127.0.0.1:5050/");
+          assert.notProperty(config.bootstrap, "wslHostAccess");
+        }),
+    ),
+  );
+
   it("resolvePrimaryLabel is runSync-safe against the real WSL availability probe", async () => {
     // oxlint-disable-next-line maevis/no-manual-effect-runtime-in-tests -- This test intentionally replicates the sync IPC handler's runSync path to catch a regression to async-only resolution; it.effect would mask it.
     const runtime = ManagedRuntime.make(
       layerBackendConfiguration().pipe(
-        Layer.provideMerge(layerServerExposure),
+        Layer.provideMerge(layerBackendEndpoint),
         Layer.provideMerge(
           DesktopAppSettings.layerTest({
             ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,

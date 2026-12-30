@@ -34,15 +34,13 @@ docker run -d --name maevis-relay -p 7070:7070 -v maevis-relay:/data maevis-rela
 docker logs maevis-relay     # prints your owner token once
 ```
 
-Put HTTPS in front of it, then on each machine:
+Put HTTPS in front of it, then on your computer:
 
 ```sh
-maevis service install       # keeps maevis running in the background
-maevis relay setup relay.example.com
-maevis relay link            # prints a link and a QR code
+maevis up                    # asks for the relay's address and the owner token
 ```
 
-Open the link on your phone or in a browser. [docs/relay.md](docs/relay.md) has the details: reverse proxies, approving more devices, backups, and what to do when you lose a device.
+It keeps maevis running in the background and shows a QR code. Scan it with your phone, or open the link in a browser. To add another computer, choose **Add a computer** on that device and run the command it shows. [docs/relay.md](docs/relay.md) has the details: reverse proxies, approving more devices, backups, and what to do when you lose a device.
 
 ## Documentation
 

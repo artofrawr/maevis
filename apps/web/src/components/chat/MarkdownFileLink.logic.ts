@@ -1,17 +1,7 @@
-import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { splitFilePathPosition } from "@maevis/shared/fileLinks";
 import { type M, msg } from "gt-react";
 
 import type { MarkdownFileLinkMeta } from "../../markdown-links";
-import type { RemoteOpenMode } from "../../remoteOpen";
-
-export function canUseMarkdownFileShellActions(
-  environmentId: EnvironmentId | null,
-  remoteOpenMode: RemoteOpenMode,
-  isRemoteOpenResolved: boolean,
-): boolean {
-  return environmentId !== null && isRemoteOpenResolved && remoteOpenMode === "local-exec";
-}
 
 export function hasMarkdownFilePrimaryAction(input: {
   canOpenInEditor: boolean;

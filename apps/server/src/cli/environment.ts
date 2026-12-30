@@ -27,6 +27,7 @@ import * as ServerConfig from "../config.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { resolveServerEnvironmentLabel } from "../environment/ServerEnvironmentLabel.ts";
 import * as PeerLinks from "../peer/PeerLinks.ts";
+import * as PeerTransport from "../peer/PeerTransport.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
@@ -46,7 +47,7 @@ import { readSettingsObject, resolveSettingsPaths, updateSettingsFile } from "./
  */
 const runWithPeerLinks = Effect.fn("environment.runWithPeerLinks")(function* <A, E>(
   flags: CliAuthLocationFlags,
-  run: (links: PeerLinks.PeerLinks["Service"]) => Effect.Effect<A, E>,
+  run: (links: PeerLinks.PeerLinks["Service"]) => Effect.Effect<A, E, PeerTransport.PeerTransport>,
   options?: { readonly quietLogs?: boolean },
 ) {
   const logLevel = yield* GlobalFlag.LogLevel;
@@ -59,6 +60,8 @@ const runWithPeerLinks = Effect.fn("environment.runWithPeerLinks")(function* <A,
     ),
     Effect.provide(
       PeerLinks.layer.pipe(
+        Layer.provide(PeerTransport.layerHttpClient),
+        Layer.provideMerge(PeerTransport.layer),
         Layer.provide(Layer.mergeAll(ServerSecretStore.layer, SqlitePersistence.layerCliConfig)),
         Layer.provide(ServerEnvironment.layer.pipe(Layer.provide(ServerSecretStore.layer))),
         Layer.provide(
@@ -136,29 +139,37 @@ const FAILURE_KIND_LABELS = {
   other: "failed",
 } as const;
 
-/**
- * How a result line names its entry: the address's origin, since a username,
- * password, path or query in it may be a credential and stdout is kept in logs.
- */
-const linkBatchEntryName = (entry: { readonly line: number; readonly url: string }) => {
-  const parsed = URL.parse(entry.url);
-  return parsed !== null && (parsed.protocol === "https:" || parsed.protocol === "http:")
-    ? parsed.origin
-    : `line ${entry.line}`;
-};
-
-/** One `<url> <pairing-code>` per line; blank lines and `#` comments are skipped. */
+/** One `<machine> <pairing-code>` per line; blank lines and `#` comments are skipped. */
 const parseLinkBatch = (text: string) =>
   text.split(/\r?\n/).flatMap((raw, index) => {
-    const fields = raw.trim().split(/\s+/);
-    if (raw.trim().length === 0 || raw.trim().startsWith("#")) return [];
-    const [url, pairingCode] = fields;
-    return [
-      url !== undefined && pairingCode !== undefined && fields.length === 2
-        ? { line: index + 1, url, pairingCode }
-        : { line: index + 1, url: url ?? "", pairingCode: null },
-    ];
+    const line = raw.trim();
+    if (line.length === 0 || line.startsWith("#")) return [];
+    // A machine's name may hold spaces; a pairing code never does.
+    const [, machine, pairingCode] = /^(.+?)\s+(\S+)$/.exec(line) ?? [];
+    return [{ line: index + 1, machine, pairingCode }];
   });
+
+/** An address may hold a username, password or query, and stdout is kept in logs. */
+const entryName = (machine = "") =>
+  /^[a-z][a-z\d+.-]*:/i.test(machine) ? (URL.parse(machine)?.origin ?? "that address") : machine;
+
+/** Where `name` answers: a machine on the relay, or another maevis on this computer by address. */
+const machineUrl = Effect.fn("environment.machineUrl")(function* (name: string) {
+  if (/^https?:/i.test(name)) return name;
+  const machines = yield* (yield* PeerTransport.PeerTransport).machines;
+  const wanted = name.trim().toLowerCase();
+  const [match, ...others] = machines.filter((machine) => machine.name.toLowerCase() === wanted);
+  if (match !== undefined && others.length === 0) return match.url;
+  return yield* new PeerLinkError({
+    reason: "unreachable",
+    message:
+      match !== undefined
+        ? `Several machines on your relay are called ${name}. Rename one, or link it in Settings.`
+        : machines.length === 0
+          ? "This machine sees no others on a relay. Put both on your relay first: `maevis up`."
+          : `No machine on your relay is called ${name}. There are: ${machines.map((machine) => machine.name).join(", ")}.`,
+  });
+});
 
 const linkBatch = Effect.fn("environment.linkBatch")(function* (
   links: PeerLinks.PeerLinks["Service"],
@@ -168,29 +179,33 @@ const linkBatch = Effect.fn("environment.linkBatch")(function* (
   const entries = parseLinkBatch(text);
   if (entries.length === 0) {
     return yield* new EnvironmentLinkUsageError({
-      detail: "Nothing to link: expected lines of `<url> <pairing-code>`.",
+      detail: "Nothing to link: expected lines of `<machine> <pairing-code>`.",
     });
   }
+  const linkMachine = (machine: string, pairingCode: string) =>
+    machineUrl(machine).pipe(
+      Effect.flatMap((url) => links.linkUnlessLinked({ url, pairingCode, access })),
+    );
   // Results never include a pairing code, only where it was sent.
   const outcomes = yield* Effect.forEach(
     entries,
     (entry) =>
-      entry.pairingCode === null
+      entry.machine === undefined || entry.pairingCode === undefined
         ? Effect.succeed({
             linked: false,
-            text: `line ${entry.line}: failed: expected \`<url> <pairing-code>\``,
+            text: `line ${entry.line}: failed: expected \`<machine> <pairing-code>\``,
           })
-        : links.linkUnlessLinked({ url: entry.url, pairingCode: entry.pairingCode, access }).pipe(
+        : linkMachine(entry.machine, entry.pairingCode).pipe(
             Effect.map(({ link, alreadyLinked }) => ({
               linked: true,
               text: alreadyLinked
-                ? `${linkBatchEntryName(entry)}: already linked as ${link.label} (${link.environmentId}), left as it is`
-                : `${linkBatchEntryName(entry)}: linked ${link.label} (${link.environmentId}) with ${link.access} access`,
+                ? `${entryName(entry.machine)}: already linked as ${link.label} (${link.environmentId}), left as it is`
+                : `${entryName(entry.machine)}: linked ${link.label} (${link.environmentId}) with ${link.access} access`,
             })),
             Effect.catch((error) =>
               Effect.succeed({
                 linked: false,
-                text: `${linkBatchEntryName(entry)}: ${FAILURE_KIND_LABELS[peerLinkFailureKind(error)]}: ${error.message}`,
+                text: `${entryName(entry.machine)}: ${FAILURE_KIND_LABELS[peerLinkFailureKind(error)]}: ${error.message}`,
               }),
             ),
           ),
@@ -217,25 +232,21 @@ const readLinkBatch = Effect.fn("environment.readLinkBatch")(function* (from: st
 
 const environmentLinkCommand = Command.make("link", {
   ...authLocationFlags,
-  url: Argument.String("url").pipe(
+  machine: Argument.String("machine").pipe(
     Argument.withDescription(
-      "Where the other environment answers: its maevis Relay, Tailscale, LAN or loopback address.",
+      "The other machine, by its name on your relay. For a second maevis on this computer, its address.",
     ),
     Argument.optional,
   ),
-  alternateUrl: Flag.String("url").pipe(
-    Flag.withDescription(
-      "Another address for the same environment. An encrypted one is used instead of a plain http LAN address.",
-    ),
-    Flag.atLeast(0),
-  ),
   pairingCode: Flag.String("pairing-code").pipe(
-    Flag.withDescription("A pairing code from the other environment (`maevis pair` there)."),
+    Flag.withDescription(
+      "A pairing code from the other environment (`maevis auth pairing create` there).",
+    ),
     Flag.optional,
   ),
   from: Flag.String("from").pipe(
     Flag.withDescription(
-      "Link several environments: a file with one `<url> <pairing-code>` per line, or - for stdin. Environments already linked are left as they are.",
+      "Link several environments: a file with one `<machine> <pairing-code>` per line, or - for stdin. Environments already linked are left as they are.",
     ),
     Flag.optional,
   ),
@@ -252,30 +263,25 @@ const environmentLinkCommand = Command.make("link", {
   Command.withHandler((flags) =>
     Effect.gen(function* () {
       if (Option.isSome(flags.from)) {
-        if (
-          Option.isSome(flags.url) ||
-          Option.isSome(flags.pairingCode) ||
-          flags.alternateUrl.length > 0
-        ) {
+        if (Option.isSome(flags.machine) || Option.isSome(flags.pairingCode)) {
           return yield* new EnvironmentLinkUsageError({
-            detail: "--from takes its addresses and pairing codes from the file.",
+            detail: "--from takes its machines and pairing codes from the file.",
           });
         }
         const text = yield* readLinkBatch(flags.from.value);
         return yield* runWithPeerLinks(flags, (links) => linkBatch(links, text, flags.access));
       }
-      if (Option.isNone(flags.url) || Option.isNone(flags.pairingCode)) {
+      if (Option.isNone(flags.machine) || Option.isNone(flags.pairingCode)) {
         return yield* new EnvironmentLinkUsageError({
-          detail: "Give an address and --pairing-code, or --from <file>.",
+          detail: "Give a machine and --pairing-code, or --from <file>.",
         });
       }
-      const url = flags.url.value;
+      const machine = flags.machine.value;
       const pairingCode = flags.pairingCode.value;
       return yield* runWithPeerLinks(flags, (links) =>
         Effect.gen(function* () {
           const linked = yield* links.link({
-            url,
-            alternateUrls: flags.alternateUrl,
+            url: yield* machineUrl(machine),
             pairingCode,
             access: flags.access,
           });

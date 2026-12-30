@@ -30,7 +30,6 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import { AuthAccessWriteScope, type AuthEnvironmentScope } from "@maevis/contracts/auth";
-import type { AdvertisedEndpoint } from "@maevis/contracts/remoteAccess";
 import { matrixState, matrixStateLabel } from "@maevis/client-runtime/environment-matrix";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
@@ -126,7 +125,7 @@ function useAccessClients(environmentId: EnvironmentId | null) {
 /** Every client once, with where it can connect, for one environment or for all of them. */
 export function AccessClientsSettings(props: {
   readonly environmentId: EnvironmentId | null;
-  /** Asks which environment a new link is for. One environment brings its own `createLink`. */
+  /** Asks which environment a new code is for. One environment brings its own `createLink`. */
   readonly onCreateLink: (environmentId: EnvironmentId) => void;
   readonly createLink?: ReactNode;
   /** What this page knows about sharing the links it created. */
@@ -165,7 +164,7 @@ export function AccessClientsSettings(props: {
       <SettingsSection
         id={ALL_CLIENTS_SECTION_ID}
         title={gt`Clients`}
-        description={gt`Every device and browser that can connect, and when each environment last saw it.`}
+        description={gt`Everything that can connect, and when each environment last saw it.`}
         headerAction={
           <div className="flex flex-wrap items-center justify-end gap-2">
             {revocable.length === 0 ? null : (
@@ -190,7 +189,7 @@ export function AccessClientsSettings(props: {
               <Menu>
                 <MenuTrigger render={<Button size="xs" />}>
                   <PlusIcon aria-hidden className="size-3" />
-                  <T>Create link</T>
+                  <T>Create code</T>
                 </MenuTrigger>
                 <MenuPopup align="end">
                   {linkable.map(({ environmentId, label, machine }) => (
@@ -279,7 +278,7 @@ function ClientsTable(props: {
       rows: props.rows.filter(({ kind }) => kind === "sessions"),
     },
     {
-      title: gt`Pairing links`,
+      title: gt`Pairing codes`,
       rows: props.rows.filter(({ kind }) => kind === "link"),
     },
   ].filter(({ rows }) => rows.length > 0);
@@ -465,14 +464,9 @@ export interface PairingLinkSharing {
   readonly newestLinkId: string | null;
   /** The codes of links created on this page, which the server never shows again. */
   readonly credentials: ReadonlyMap<string, string>;
-  /** Whether this page is served by the environment the links pair with. */
-  readonly servedByEnvironment: boolean;
-  readonly endpointUrl: string | null | undefined;
-  readonly endpoints: ReadonlyArray<AdvertisedEndpoint>;
-  readonly defaultEndpointKey: string | null;
+  /** Where a browser on this computer opens it. Null for every other computer. */
+  readonly localUrl: string | null;
 }
-
-const NO_ENDPOINTS: ReadonlyArray<AdvertisedEndpoint> = [];
 
 function LinkDetails(props: {
   readonly row: AccessClientRow;
@@ -500,17 +494,17 @@ function LinkDetails(props: {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Could not revoke pairing link`,
+        title: gt`Could not revoke pairing code`,
         description:
           accessFailureMessage(squashAtomCommandFailure(result), label, m) ??
-          gt`Failed to revoke pairing link.`,
+          gt`Failed to revoke pairing code.`,
       }),
     );
   };
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{gt`Pairing link`}</DialogTitle>
+        <DialogTitle>{gt`Pairing code`}</DialogTitle>
         <DialogDescription dir={textDirection(label)}>{label}</DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -520,11 +514,7 @@ function LinkDetails(props: {
             pairingLink={row.link}
             mayBeUsed={environment.read !== "ready"}
             credential={sharing?.credentials.get(row.link.id)}
-            defaultShareOpen={sharing?.newestLinkId === row.link.id}
-            servedByEnvironment={sharing?.servedByEnvironment ?? false}
-            endpointUrl={sharing?.endpointUrl}
-            endpoints={sharing?.endpoints ?? NO_ENDPOINTS}
-            defaultEndpointKey={sharing?.defaultEndpointKey ?? null}
+            localUrl={sharing?.localUrl ?? null}
             revokingPairingLinkId={revokingId}
             onRevoke={(id) => void revoke(id)}
             canRevoke={canWrite && !broadcasting}
@@ -578,7 +568,7 @@ function ClientDetails(props: {
           </DialogTitle>
           <DialogDescription>
             {props.clientKey.startsWith("link:")
-              ? gt`This pairing link has been used, revoked, or has expired.`
+              ? gt`This pairing code has been used, revoked, or has expired.`
               : gt`This client isn't listed by any connected environment.`}
           </DialogDescription>
         </DialogHeader>

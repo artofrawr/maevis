@@ -27,6 +27,13 @@ export const releaseChannel: ReleaseChannel =
   typeof __MAEVIS_RELEASE_CHANNEL__ === "undefined" ? "dev" : __MAEVIS_RELEASE_CHANNEL__;
 
 export const DEFAULT_PORT = 3773;
+export const LOOPBACK_HOST = "127.0.0.1";
+
+/**
+ * The origin a browser on this machine uses. It names the bound address: `localhost` can resolve to
+ * the other address family, where another account may be listening.
+ */
+export const resolveLocalOrigin = (port: number): string => `http://${LOOPBACK_HOST}:${port}`;
 
 export const RuntimeMode = Schema.Literals(["web", "desktop"]);
 export type RuntimeMode = typeof RuntimeMode.Type;
@@ -86,9 +93,11 @@ export class ServerConfig extends Context.Service<
     readonly otelEnvironment: OtelEnvironment.OtelEnvironment;
     readonly mode: RuntimeMode;
     readonly port: number;
-    readonly host: string | undefined;
-    /** Set when the host was defaulted to a private-network listener for the service. */
-    readonly privateNetworkOnly?: boolean | undefined;
+    /**
+     * Also listens on the distro's own address, where Windows reaches a backend it started in WSL2.
+     * Only the desktop bootstrap sets this; every other server listens on loopback.
+     */
+    readonly wslHostAccess?: boolean | undefined;
     readonly cwd: string;
     readonly baseDir: string;
     readonly staticDir: string | undefined;
@@ -107,8 +116,6 @@ export class ServerConfig extends Context.Service<
     readonly resourceMonitorPath?: string | undefined;
     readonly autoBootstrapProjectFromCwd: boolean;
     readonly logWebSocketEvents: boolean;
-    readonly tailscaleServeEnabled: boolean;
-    readonly tailscaleServePort: number;
   }
 >()("maevis/config/ServerConfig") {
   static readonly layerTest = (
@@ -258,10 +265,7 @@ const makeTest = Effect.fn("ServerConfig.makeTest")(function* (
     mode: "web",
     autoBootstrapProjectFromCwd: false,
     logWebSocketEvents: false,
-    tailscaleServeEnabled: false,
-    tailscaleServePort: 443,
     port: 0,
-    host: undefined,
     desktopBootstrapToken: undefined,
     desktopTelemetryFd: undefined,
     desktopTelemetryControlFd: undefined,

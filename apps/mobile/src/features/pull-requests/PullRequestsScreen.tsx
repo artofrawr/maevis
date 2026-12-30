@@ -447,7 +447,7 @@ export function PullRequestsScreen(
                         ? query
                           ? gt`No results`
                           : gt`No matching pull requests`
-                        : gt`Connect an environment`
+                        : gt`Connect a computer`
                 }
                 detail={
                   result.error ??
@@ -455,7 +455,7 @@ export function PullRequestsScreen(
                     ? gt`Reconnect to load pull requests that aren't saved on this device.`
                     : targets.length
                       ? gt`Pull requests from the selected environments' projects appear here.`
-                      : gt`Add an environment in Settings to browse its pull requests.`)
+                      : gt`Connect a computer in Settings to see its pull requests.`)
                 }
                 variant="plain"
               />

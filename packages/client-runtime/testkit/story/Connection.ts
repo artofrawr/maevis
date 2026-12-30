@@ -1,5 +1,4 @@
 import { ORCHESTRATION_PROTOCOL_VERSION } from "@maevis/contracts/environment";
-import type { ServerConfigStreamEvent } from "@maevis/contracts/server";
 import { expect } from "@effect/vitest";
 import type * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -35,17 +34,11 @@ import {
   type PullRequestRoutingPermission,
 } from "../../src/connection/pullRequestRoutingPermissions.ts";
 import type { EnvironmentNotRegisteredError } from "../../src/connection/registry.ts";
-import { connectionRouteId, connectionRoutes } from "../../src/connection/routes.ts";
 import * as EnvironmentSupervisor from "../../src/connection/supervisor.ts";
 import * as Persistence from "../../src/platform/persistence.ts";
 import { FakeWebSocket, type FakeHost } from "../FakeHost.ts";
 import { doStep, expectStep } from "./Actors.ts";
 import { createHostStore, type ClientStoryState, type HostRef, type StoryStep } from "./Runner.ts";
-
-type DiscoveryPayload = Extract<
-  ServerConfigStreamEvent,
-  { readonly type: "discoveryUpdated" }
->["payload"];
 
 interface HostConnectionContext {
   rememberedSocketCount: number | undefined;
@@ -131,24 +124,6 @@ export const Connection = {
     });
   },
 
-  pushDiscovery(box: HostRef, payload: DiscoveryPayload): StoryStep {
-    return doStep(`host ${box.environmentId} pushes discoveryUpdated`, (state) => {
-      state.host(box).pushServerConfig({ version: 1, type: "discoveryUpdated", payload });
-    });
-  },
-
-  checkHttpOrigin(box: HostRef): StoryStep {
-    return doStep(`trigger checkHttpOrigin on ${box.environmentId}`, (state) =>
-      state.registry().run(
-        box.environmentId,
-        Effect.flatMap(
-          EnvironmentSupervisor.EnvironmentSupervisor,
-          (s) => s.checkHttpOrigin ?? Effect.void,
-        ),
-      ),
-    );
-  },
-
   setPinned(box: HostRef, pinned: boolean): StoryStep {
     return doStep(`${pinned ? "pin" : "unpin"} ${box.environmentId}`, (state) =>
       state.registry().setPinned(box.environmentId, pinned),
@@ -158,20 +133,6 @@ export const Connection = {
   removeRoute(box: HostRef, connectionId: string): StoryStep {
     return doStep(`remove route ${connectionId} from ${box.environmentId}`, (state) =>
       state.registry().removeRoute(box.environmentId, connectionId),
-    );
-  },
-
-  reverseRoutes(box: HostRef): StoryStep {
-    return doStep(`reverse route order on ${box.environmentId}`, (state) =>
-      Effect.gen(function* () {
-        const entry = yield* requireEntry(state, box);
-        yield* state.registry().reorderRoutes(
-          box.environmentId,
-          connectionRoutes(entry)
-            .map((r) => connectionRouteId(r.target))
-            .reverse(),
-        );
-      }),
     );
   },
 
@@ -402,7 +363,6 @@ export const Connection = {
         | SupervisorConnectionState["phase"]
         | ReadonlyArray<SupervisorConnectionState["phase"]>;
       readonly preparedUrl?: string;
-      readonly preparedUrlIncludes?: string;
       readonly connected?: boolean;
     },
   ): StoryStep {
@@ -422,9 +382,7 @@ export const Connection = {
           if (
             (allowed === undefined || (cur !== undefined && allowed.includes(cur.phase))) &&
             (options.connected !== true || cur?.phase === "connected") &&
-            (options.preparedUrl === undefined || prep?.httpBaseUrl === options.preparedUrl) &&
-            (options.preparedUrlIncludes === undefined ||
-              (prep?.httpBaseUrl.startsWith(options.preparedUrlIncludes) ?? false))
+            (options.preparedUrl === undefined || prep?.httpBaseUrl === options.preparedUrl)
           ) {
             break;
           }
@@ -440,7 +398,6 @@ export const Connection = {
       readonly generation?: number;
       readonly minConfirmedResumes?: number;
       readonly minAttempt?: number;
-      readonly hasRefusedRoutes?: boolean;
       readonly failure?: null | {
         readonly tag?: "ConnectionBlockedError" | "ConnectionTransientError";
         readonly reason?: ConnectionBlockedReason | ConnectionTransientReason;
@@ -455,7 +412,6 @@ export const Connection = {
       readonly prepared?: {
         readonly targetTag?: ConnectionTarget["_tag"];
         readonly httpBaseUrl?: string;
-        readonly httpBaseUrlContains?: string;
         readonly bearerToken?: string;
       };
     },
@@ -472,9 +428,6 @@ export const Connection = {
         }
         if (expected.minAttempt !== undefined)
           expect(current.attempt).toBeGreaterThanOrEqual(expected.minAttempt);
-        if (expected.hasRefusedRoutes !== undefined) {
-          expect(current.refusedRouteIds.length > 0).toBe(expected.hasRefusedRoutes);
-        }
         if (expected.failure === null) {
           expect(current.lastFailure).toBeNull();
         } else if (expected.failure !== undefined) {
@@ -497,9 +450,6 @@ export const Connection = {
             expect(prepared?.target._tag).toBe(expected.prepared.targetTag);
           if (expected.prepared.httpBaseUrl !== undefined)
             expect(prepared?.httpBaseUrl).toBe(expected.prepared.httpBaseUrl);
-          if (expected.prepared.httpBaseUrlContains !== undefined) {
-            expect(prepared?.httpBaseUrl).toContain(expected.prepared.httpBaseUrlContains);
-          }
           if (expected.prepared.bearerToken !== undefined) {
             expect(prepared?.httpAuthorization).toEqual({
               _tag: "Bearer",
@@ -522,7 +472,6 @@ export const Connection = {
       readonly profileHttpBaseUrl?: string;
       readonly unsupported?: boolean;
       readonly alternateRouteCount?: number;
-      readonly hasLearnedBearerRoute?: boolean;
       readonly prRoutingPermission?: PullRequestRoutingPermission;
     },
   ): StoryStep {
@@ -551,20 +500,6 @@ export const Connection = {
         if (expected.alternateRouteCount !== undefined) {
           expect(entry.alternateRoutes ?? []).toHaveLength(expected.alternateRouteCount);
         }
-        if (expected.hasLearnedBearerRoute !== undefined) {
-          const routes = [
-            { target: entry.target, profile: entry.profile },
-            ...(entry.alternateRoutes ?? []),
-          ];
-          expect(
-            routes.some(
-              (r) =>
-                Option.isSome(r.profile) &&
-                r.profile.value._tag === "BearerConnectionProfile" &&
-                r.profile.value.learned === true,
-            ),
-          ).toBe(expected.hasLearnedBearerRoute);
-        }
         if (expected.prRoutingPermission !== undefined) {
           const { service } = yield* withPrPermissions(state, box);
           expect(yield* service.get(entry)).toBe(expected.prRoutingPermission);
@@ -581,7 +516,6 @@ export const Connection = {
       readonly hasServerConfigCache?: boolean;
       readonly ownedDataCleared?: boolean;
       readonly bearerCredential?: { readonly connectionId: string; readonly token: string };
-      readonly learnedProfile?: { readonly httpBaseUrlPrefix: string; readonly network?: string };
     },
   ): StoryStep {
     return expectStep(`${box.environmentId} persisted storage`, (state) => {
@@ -600,21 +534,6 @@ export const Connection = {
         expect(state.storage.credentials.get(expected.bearerCredential.connectionId)).toEqual(
           new BearerConnectionCredential({ token: expected.bearerCredential.token }),
         );
-      }
-      if (expected.learnedProfile !== undefined) {
-        const learned = Array.from(state.storage.profiles.values()).find(
-          (p) =>
-            p._tag === "BearerConnectionProfile" &&
-            p.learned === true &&
-            p.httpBaseUrl.startsWith(expected.learnedProfile!.httpBaseUrlPrefix),
-        );
-        expect(learned).toBeDefined();
-        if (
-          expected.learnedProfile.network !== undefined &&
-          learned?._tag === "BearerConnectionProfile"
-        ) {
-          expect(learned.network).toBe(expected.learnedProfile.network);
-        }
       }
     });
   },

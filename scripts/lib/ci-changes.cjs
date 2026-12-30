@@ -116,7 +116,6 @@ const VITE_TASK_TEST_PACKAGES = new Set([
   "@maevis/source-control-gitlab",
   "@maevis/source-control-tanstack-source",
   "@maevis/ssh",
-  "@maevis/tailscale",
   "@maevis/task-cache",
   "effect-acp",
   "effect-codex-app-server",

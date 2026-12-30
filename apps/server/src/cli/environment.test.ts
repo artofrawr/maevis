@@ -70,8 +70,8 @@ it.effect("links a file of environments, reports each line, and fails when one d
         "link",
         "--from",
         file,
-        "--url",
-        "http://ignored.invalid",
+        "--pairing-code",
+        "ignored",
         "--access",
         "auto",
         "--base-dir",
@@ -79,7 +79,7 @@ it.effect("links a file of environments, reports each line, and fails when one d
       ]).pipe(Effect.flip);
       expect(conflict).toMatchObject({
         _tag: "EnvironmentLinkUsageError",
-        detail: "--from takes its addresses and pairing codes from the file.",
+        detail: "--from takes its machines and pairing codes from the file.",
       });
 
       const failed = yield* link(file).pipe(Effect.flip);
@@ -130,14 +130,14 @@ it.effect("links a file of environments, reports each line, and fails when one d
         [
           `${withSecrets(one.url)} ${firstCode}`,
           `${withSecrets("http://203.0.113.7:3773")} some-code`,
-          `ftp://alice:hunter2@files.example/?token=s3cret some-code`,
+          `VM 9 some-code`,
         ].join("\n"),
       );
       yield* link(secrets).pipe(Effect.flip);
       const redacted = (yield* reports).at(-1) ?? "";
       expect(redacted).toContain(`${new URL(one.url).origin}: already linked as VM 1`);
       expect(redacted).toContain("http://203.0.113.7:3773: unreachable: ");
-      expect(redacted).toContain("line 3: unreachable: ");
+      expect(redacted).toContain("VM 9: unreachable: This machine sees no others on a relay");
       expect(redacted).not.toMatch(/alice|hunter2|s3cret/);
     }),
   ).pipe(Effect.provide(Layer.mergeAll(layerCliRuntime, TestConsole.layer))),

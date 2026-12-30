@@ -1,5 +1,4 @@
 import { EnvironmentHttpApi } from "@maevis/contracts/environmentHttp";
-import { isLocalLoopbackHost } from "@maevis/shared/hostClassification";
 import * as Console from "effect/Console";
 import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
@@ -58,18 +57,8 @@ const mcpUrlCommand = Command.make("url", {
             }),
         ),
       );
-      const local = new URL(origin);
-      const loopback = isLocalLoopbackHost(local.hostname);
-      if (local.protocol !== "https:" && !loopback) {
-        return yield* new CliError.UserError({
-          cause: "no-mcp-url",
-          userMessage: "MCP sign-in requires HTTPS or localhost.",
-        });
-      }
-      if (loopback) {
-        yield* Console.error("Only agents on this machine can reach this URL.");
-      }
-      const url = `${local.origin}/mcp`;
+      yield* Console.error("Only agents on this machine can reach this URL.");
+      const url = `${new URL(origin).origin}/mcp`;
       yield* flags.json ? printJson({ url, connect: false }) : Console.log(url);
     }),
   ),

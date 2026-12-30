@@ -2,11 +2,11 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { withAndroidManifest, withDangerousMod } = require("expo/config-plugins");
 
-// Environments behind a private CA installed in the user store must work like they do in Chrome.
-// Android ignores usesCleartextTraffic once a network security config exists, so permit it here.
-const NETWORK_SECURITY_CONFIG = `<?xml version="1.0" encoding="utf-8"?>
+// A relay behind a private CA installed in the user store must work like it does in Chrome.
+// Android ignores usesCleartextTraffic once a network security config exists, so it is set here.
+const networkSecurityConfig = (allowsLocalHttp) => `<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-  <base-config cleartextTrafficPermitted="true">
+  <base-config cleartextTrafficPermitted="${allowsLocalHttp}">
     <trust-anchors>
       <certificates src="system" />
       <certificates src="user" />
@@ -32,7 +32,7 @@ function withNetworkSecurityConfigManifest(config) {
   });
 }
 
-function withNetworkSecurityConfigResource(config) {
+function withNetworkSecurityConfigResource(config, allowsLocalHttp) {
   return withDangerousMod(config, [
     "android",
     async (config) => {
@@ -45,12 +45,18 @@ function withNetworkSecurityConfigResource(config) {
         "xml",
       );
       fs.mkdirSync(xmlDir, { recursive: true });
-      fs.writeFileSync(path.join(xmlDir, "network_security_config.xml"), NETWORK_SECURITY_CONFIG);
+      fs.writeFileSync(
+        path.join(xmlDir, "network_security_config.xml"),
+        networkSecurityConfig(allowsLocalHttp),
+      );
       return config;
     },
   ]);
 }
 
-module.exports = function withAndroidNetworkSecurityConfig(config) {
-  return withNetworkSecurityConfigResource(withNetworkSecurityConfigManifest(config));
+module.exports = function withAndroidNetworkSecurityConfig(config, { allowsLocalHttp }) {
+  return withNetworkSecurityConfigResource(
+    withNetworkSecurityConfigManifest(config),
+    allowsLocalHttp,
+  );
 };

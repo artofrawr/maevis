@@ -85,17 +85,16 @@ First, identify the maevis home directory (`<maevis home>`) and database path fo
 
 Then follow these steps in order:
 
-1. **Disconnect all maevis SSH environments for this home** on every desktop before stopping the service. Keep them disconnected on every desktop until recovery is complete, so a desktop SSH environment does not reconnect and start another server against the same database while the service is stopped. Regular SSH terminals can stay open.
-2. **Stop the running service** while keeping its service definition installed:
+1. **Stop the running service** while keeping its service definition installed:
    - If you started `__service-launcher` in the foreground, press `Ctrl-C` in its terminal.
    - **Linux**: Run `systemctl --user stop maevis.service`. Keep the unit installed.
    - **macOS**: Run `launchctl bootout gui/$(id -u)/ai.maevis.app.service`. Keep the plist (`~/Library/LaunchAgents/ai.maevis.app.service.plist`).
    - **Windows**: Open Task Scheduler, find the `maevis-<domain>-<user>` task (for `%USERDOMAIN%` and `%USERNAME%`), **disable** it, and then **End** it. Keep the task.
-3. **Wait for both the launcher and server processes to exit completely** before touching the database:
+2. **Wait for both the launcher and server processes to exit completely** before touching the database:
    - **Linux**: Confirm `systemctl --user status maevis.service` shows the service is inactive with no running processes.
    - **macOS**: Confirm `launchctl print gui/$(id -u)/ai.maevis.app.service` reports that the service could not be found (plain `bootout` can return before shutdown finishes).
    - **Windows**: Confirm the task shows Ready/Disabled in Task Scheduler and no `maevis.exe` process for this home is still running.
-4. **Copy the database with its `-wal` and `-shm` files** (this path makes no automatic backup):
+3. **Copy the database with its `-wal` and `-shm` files** (this path makes no automatic backup):
    - **Linux / macOS** (replace `~/.maevis` with your `<maevis home>` and `statev2.sqlite` with `state.sqlite` if pre-0.1.0):
      ```sh
      mkdir -m 700 ~/maevis-backup && cp ~/.maevis/userdata/statev2.sqlite* ~/maevis-backup/
@@ -106,7 +105,7 @@ Then follow these steps in order:
      Copy-Item "$HOME\.maevis\userdata\statev2.sqlite*" "$HOME\maevis-backup\" -ErrorAction Stop
      ```
    Use a new backup directory name if `maevis-backup` already exists so you never overwrite an earlier backup or mix `-wal` files from different runs. Verify that the main database file and any `-wal` and `-shm` files beside it were copied.
-5. **Run the update in a fresh terminal outside maevis** (a fresh PowerShell window on Windows):
+4. **Run the update in a fresh terminal outside maevis** (a fresh PowerShell window on Windows):
    - **Linux / macOS**:
      ```sh
      maevis update --yes --base-dir ~/.maevis
@@ -116,4 +115,4 @@ Then follow these steps in order:
      maevis update --yes --base-dir "$HOME\.maevis"
      ```
    Replace `~/.maevis` / `$HOME\.maevis` with your `<maevis home>` so an outside shell's `MAEVIS_HOME` cannot redirect the update. Pass `--channel nightly` if this host tracks Nightly, or pass an exact release (`maevis update <version> --yes --base-dir <maevis home>`).
-6. **Check and repair the service**: With the updated `maevis` CLI and the same `--base-dir`, check `maevis service status --base-dir <maevis home>`. If the service is stopped, disabled, or missing (including on Windows after disabling the Task Scheduler task), run `maevis service install --base-dir <maevis home>`. Once the service is running again, you can reconnect the maevis SSH environments from step 1.
+5. **Check and repair the service**: With the updated `maevis` CLI and the same `--base-dir`, check `maevis service status --base-dir <maevis home>`. If the service is stopped, disabled, or missing (including on Windows after disabling the Task Scheduler task), run `maevis service install --base-dir <maevis home>`.

@@ -172,9 +172,9 @@ vi.mock(import("../state/entities"), async (original) => {
     }) as never,
   };
 });
-vi.mock(import("../remoteOpen"), async (original) => ({
+vi.mock(import("../thisComputer"), async (original) => ({
   ...(await original()),
-  useRemoteOpenResolution: () => ({ state: { mode: "local-exec" }, isResolved: true }) as never,
+  useRunsOnThisComputer: () => true,
 }));
 const { renderDiagram } = vi.hoisted(() => ({
   renderDiagram: vi.fn<(source: string) => Promise<string> | undefined>(),

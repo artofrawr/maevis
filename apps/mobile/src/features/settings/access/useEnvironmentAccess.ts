@@ -2,27 +2,18 @@ import { useAtomValue } from "@effect/atom-react";
 import { managedCapabilityDenial } from "@maevis/client-runtime/contract-labels";
 import {
   accessUnavailableMessage,
-  connectedPairingEndpoints,
   environmentAccessLists,
-  pairingShareOptions,
-  type PairingShareOption,
 } from "@maevis/client-runtime/environment-access";
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useMessages } from "gt-react-native";
 import { useMemo } from "react";
 
-import { environmentCatalog } from "../../../connection/catalog";
 import { authEnvironment } from "../../../state/auth";
 import { useEnvironmentPresentation } from "../../../state/presentation";
 import { useEnvironmentQuery } from "../../../state/query";
-import {
-  environmentSession,
-  useEnvironmentScope,
-  usePreparedConnection,
-} from "../../../state/session";
+import { environmentSession, useEnvironmentScope } from "../../../state/session";
 
 /** Who can reach an environment, and what this phone's session may do about it. */
 export function useEnvironmentAccess(environmentId: EnvironmentId) {
@@ -60,30 +51,4 @@ export function useEnvironmentAccess(environmentId: EnvironmentId) {
     ),
     pairingDenial: managedCapabilityDenial(config?.managedPolicy, "remoteClients", messages),
   };
-}
-
-/** One pairing URL per address another device could use, best first; empty when none is known. */
-export function usePairingShareOptions(
-  environmentId: EnvironmentId,
-  credential: string | null,
-): ReadonlyArray<PairingShareOption> {
-  const messages = useMessages();
-  const entry = useAtomValue(environmentCatalog.catalogValueAtom).entries.get(environmentId);
-  const { presentation } = useEnvironmentPresentation(environmentId);
-  const prepared = Option.getOrNull(usePreparedConnection(environmentId));
-  if (credential === null || entry === undefined) return [];
-  return pairingShareOptions(
-    {
-      endpoints: connectedPairingEndpoints(
-        {
-          entry,
-          directEndpoints: presentation?.serverConfig?.directEndpoints,
-          prepared,
-        },
-        messages,
-      ),
-      credential,
-    },
-    messages,
-  );
 }

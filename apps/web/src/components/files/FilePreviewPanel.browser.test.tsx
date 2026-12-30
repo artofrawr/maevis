@@ -56,10 +56,9 @@ vi.mock(import("~/state/server"), async (original) => {
     serverEnvironment: { ...actual.serverEnvironment, configValueAtom: (() => noConfig) as never },
   };
 });
-vi.mock(import("~/remoteOpen"), async (original) => ({
+vi.mock(import("~/thisComputer"), async (original) => ({
   ...(await original()),
-  useRemoteOpenState: () => ({ mode: "local-exec" }) as never,
-  useRemoteOpenResolution: () => ({ state: { mode: "local-exec" }, isResolved: true }) as never,
+  useRunsOnThisComputer: () => true,
 }));
 vi.mock(import("~/hooks/useTheme"), async (original) => ({
   ...(await original()),

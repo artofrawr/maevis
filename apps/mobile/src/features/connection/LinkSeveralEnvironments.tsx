@@ -49,7 +49,7 @@ export function LinkSeveralEnvironmentsAction(props: {
   const otherMachines = useEnvironments().environments.length - 1;
   if (!canLink || !offersLinkedEnvironments(config) || otherMachines < 2) return null;
   return (
-    <View className="mt-3">
+    <View>
       <Button
         label={gt`Link several machines to ${{ environment: props.environmentLabel }}…`}
         onPress={() => setOpen(true)}
@@ -168,7 +168,7 @@ function LinkSeveralSheet(props: {
         </Text>
         {candidates.length === 0 ? (
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
-            <T>This app knows no other machines. Add them under Environments first.</T>
+            <T>This app has no other computers. Add one under Environments first.</T>
           </Text>
         ) : (
           <>

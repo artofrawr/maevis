@@ -131,7 +131,7 @@ describe("attachment upload registry", () => {
     Effect.gen(function* () {
       const runs: Array<PromiseWithResolvers<string> & { readonly id: string }> = [];
       const aborted: string[] = [];
-      let address = "http://lan";
+      let address = "http://127.0.0.1:3773";
       const queue = createQueue({
         upload: ({ attachment: { id } }, signal) => {
           const run = { ...Promise.withResolvers<string>(), id };

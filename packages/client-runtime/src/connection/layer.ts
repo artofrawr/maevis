@@ -11,19 +11,11 @@ import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import * as RpcSession from "../rpc/session.ts";
 
 export type ConnectionLayerOptions = RpcSession.RpcSessionOptions &
-  RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorizationOptions & {
-    readonly routeOrder?: ConnectionDriver.RouteOrder;
-  };
+  RemoteEnvironmentAuthorization.RemoteEnvironmentAuthorizationOptions;
 
 export function layerWithOptions(options: ConnectionLayerOptions) {
   const layerDriver = ConnectionDriver.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        ConnectionResolver.layer,
-        RpcSession.layer(options),
-        Layer.succeed(ConnectionDriver.ConnectionRouteOrder, options.routeOrder ?? "responsive"),
-      ),
-    ),
+    Layer.provide(Layer.mergeAll(ConnectionResolver.layer, RpcSession.layer(options))),
   );
   const layerRegistry = EnvironmentRegistry.layer.pipe(Layer.provide(layerDriver));
   const layerOnboarding = ConnectionOnboarding.layer.pipe(Layer.provide(layerRegistry));

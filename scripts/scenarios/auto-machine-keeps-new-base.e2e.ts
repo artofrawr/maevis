@@ -3,7 +3,7 @@ import * as Duration from "effect/Duration";
 import * as Effect from "effect/Effect";
 
 import { MAEVIS_HOME } from "../e2e.config.ts";
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { run } from "./shell.ts";
 import { makeState, rpcClient, runPromise, test, WEB } from "./maevis.ts";
 
@@ -69,11 +69,7 @@ test(
         .waitFor();
       const draftPath = new URL(await browser.url()).pathname;
       await app.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog");
-      await dialog.getByPlaceholder("backend.example.com").fill(host);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
+      await addSecondComputer(browser, { host, token });
 
       await screen.getByRole("switch", "Automatically balance load").tap();
       await screen.getByRole("button", /^Load balancing/).tap();

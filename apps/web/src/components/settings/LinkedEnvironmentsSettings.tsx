@@ -5,7 +5,7 @@ import {
   linkWithMintedCode,
 } from "@maevis/client-runtime/link-batch";
 import {
-  ANOTHER_ADDRESS,
+  linkBlockedReason,
   type LinkPairingInput,
   linkPairing,
   staleLinkChoices,
@@ -24,19 +24,14 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { PlusIcon } from "lucide-react";
-import { getMessages, T, useGT, useMessages, Var, plural, part } from "gt-react";
+import { getMessages, T, useGT, useMessages, plural, part } from "gt-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { textDirection } from "../../textDirection";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { useEnvironment } from "~/state/environments";
 import { mintPairingCodeOn } from "~/state/peerPairingCode";
-import {
-  peerLinkEnvironment,
-  useLinkableMachines,
-  useLinkBackOffers,
-  useLinkThroughRoutes,
-} from "~/state/peerLinks";
+import { peerLinkEnvironment, useLinkableMachines, useLinkBackOffers } from "~/state/peerLinks";
 import { useEnvironments } from "~/state/environments";
 import { useEnvironmentQuery } from "~/state/query";
 import {
@@ -60,11 +55,10 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "../ui/dialog";
-import { Input } from "../ui/input";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { ITEM_ROW_CLASSNAME, ITEM_ROW_INNER_CLASSNAME } from "./itemRows";
 import { LinkAccessPicker } from "./LinkAccessPicker";
-import { LinkAddressWarning, LinkMachineSelect, LinkPairingWait } from "./LinkMachineSelect";
+import { LinkCodeField, LinkMachineSelect, LinkPairingWait } from "./LinkMachineSelect";
 import { LinkSeveralEnvironmentsAction } from "./LinkSeveralEnvironments";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
@@ -162,7 +156,7 @@ export function LinkedEnvironmentsSettings({
       ) : links.data.links.length === 0 ? (
         <SettingsRow
           title={gt`No linked environments`}
-          description={gt`Link another machine running maevis, such as a VPS, so agents here can launch and drive threads there.`}
+          description={gt`Link another of your computers, so agents here can launch and drive threads there.`}
         />
       ) : (
         links.data.links.map((link) => (
@@ -216,7 +210,6 @@ function LinkedEnvironmentRow({
           <p className="text-xs text-muted-foreground">
             {m(accessConfig[link.access].label)} · {status}
           </p>
-          <p className="truncate text-xs text-muted-foreground/80">{link.urls.join(", ")}</p>
         </div>
         {canUnlink ? (
           <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto sm:justify-end">
@@ -259,29 +252,13 @@ function LinkEnvironmentAction({ environmentId }: { readonly environmentId: Envi
 
 /** What the link dialog opens with when something other than its own button opened it. */
 export interface LinkEnvironmentPrefill {
-  /** The machine to link to, by environment id, or `ANOTHER_ADDRESS` with `address`. */
-  readonly choice: string | null;
-  readonly address?: string;
-  /** With `address`: more addresses for the same machine, used while `address` is left as is. */
-  readonly alternateAddresses?: ReadonlyArray<string>;
-  /** The addresses are the linking machine's own saved ones: a code got through a link uses them. */
-  readonly saved?: boolean;
-  /** With `address`: the machine that must answer there, while the address is left as is. */
-  readonly expected?: { readonly environmentId: EnvironmentId; readonly label: string };
-  /**
-   * With `address`: the machine there, and one of this app's that links to it at full access and
-   * so can get the pairing code from it.
-   */
-  readonly through?: {
-    readonly viaEnvironmentId: EnvironmentId;
-    readonly environmentId: EnvironmentId;
-    readonly label: string;
-  };
+  /** The machine to link to. */
+  readonly choice: EnvironmentId | null;
 }
 
 /**
  * The one link flow. When this client is connected to the picked machine and may create pairing
- * links there, it mints the code itself; otherwise it asks for one.
+ * codes there, it mints the code itself; otherwise it asks for one.
  */
 export function LinkEnvironmentDialog({
   environmentId,
@@ -301,32 +278,17 @@ export function LinkEnvironmentDialog({
   const setOpen = onOpenChange;
   // Named in the title: from the map, nothing else on screen says which machine is linking.
   const source = useEnvironment(environmentId);
-  const saved = useLinkableMachines(environmentId, open);
-  const routes = useLinkThroughRoutes(environmentId, open);
-  // Machines this app has no entry for are still pickable when one of its environments links
-  // to them at full access.
-  const machines = [
-    ...saved,
-    ...[...routes.values()]
-      .filter((route) => saved.every((machine) => machine.environmentId !== route.environmentId))
-      .map((route) => ({
-        environmentId: route.environmentId,
-        label: route.label,
-        machine: "server" as const,
-        connected: false,
-        connectOnly: false,
-        linked: false,
-        saved: null,
-        urls: route.urls,
-      })),
-  ];
-  // Null until the user picks; with no other machines known, only an address is left.
-  const [choice, setChoice] = useState<string | null>(prefill?.choice ?? null);
-  const [address, setAddress] = useState(prefill?.address ?? "");
-  // Kept with the target it was pasted for, so it never goes to another machine or address.
-  const [pasted, setPasted] = useState({ key: "", code: "" });
-  // The target the user chose to paste a code for while this app could not create one.
-  const [manualFor, setManualFor] = useState<string | null>(null);
+  const machines = useLinkableMachines(environmentId, open);
+  // Null until the user picks. The only machine there is needs no picking.
+  const [picked, setChoice] = useState<EnvironmentId | null>(prefill?.choice ?? null);
+  const choice = picked ?? (machines.length === 1 ? machines[0]!.environmentId : null);
+  // Kept with the machine it was pasted for, so it never goes to another one.
+  const [pasted, setPasted] = useState<{
+    readonly for: EnvironmentId | null;
+    readonly code: string;
+  }>({ for: null, code: "" });
+  // The machine the user chose to paste a code for while this app could not create one.
+  const [manualFor, setManualFor] = useState<EnvironmentId | null>(null);
   const [access, setAccess] = useState<AuthMcpClientAccess>("approval-required");
   const [busy, setBusy] = useState(false);
   // Machines whose minting already failed, so the dialog asks for a code instead.
@@ -341,39 +303,21 @@ export function LinkEnvironmentDialog({
     reportFailure: false,
     reportDefect: false,
   });
-  const pairThrough = useAtomCommand(peerLinkEnvironment.pairLink, {
-    label: "pair link through a linked environment",
-    // The answer is a credential; keep it out of the console.
-    reportFailure: false,
-    reportDefect: false,
-  });
-  // Machines that would not give a code through a link, so the dialog asks for one instead.
-  const [throughFailed, setThroughFailed] = useState<ReadonlySet<EnvironmentId>>(new Set());
   const [alsoLinkBack, setAlsoLinkBack] = useState(false);
-  const selected = choice ?? (machines.length === 0 ? ANOTHER_ADDRESS : null);
-  // Only for the machine the dialog opened for: another choice or address is another machine.
-  const prefilledAddress =
-    selected === ANOTHER_ADDRESS && address.trim() === (prefill?.address ?? "").trim();
-  const prefilledThrough = prefilledAddress ? (prefill?.through ?? null) : null;
-  const prefilledExpected = prefilledAddress ? (prefill?.expected ?? null) : null;
-  const machine = machines.find((candidate) => candidate.environmentId === selected) ?? null;
+  const machine = machines.find((candidate) => candidate.environmentId === choice) ?? null;
   const targetId = machine?.environmentId ?? null;
+  const blocked = machine === null ? null : linkBlockedReason(machine, m);
   const prepared = usePreparedConnection(targetId);
   const mayMint = useEnvironmentScope(targetId, AuthAccessWriteScope);
   const mintDenied = useEnvironmentScopeDenied(targetId, AuthAccessWriteScope);
-  // A picked machine that left the list has no address here either.
-  const needsAddress = selected !== null && (machine === null || machine.urls.length === 0);
-  const targetKey = `${selected ?? ""}\n${needsAddress ? address.trim() : ""}`;
-  const pairingCode = pasted.key === targetKey ? pasted.code : "";
-  const failedHere = targetId !== null && mintFailed.has(targetId);
+  const pairingCode = targetId !== null && pasted.for === targetId ? pasted.code : "";
   const pairingInput = {
     machine: machine ?? undefined,
-    needsAddress,
     prepared: Option.isSome(prepared),
     access: mayMint ? "granted" : mintDenied ? "denied" : "pending",
-    mintFailed: failedHere,
+    mintFailed: targetId !== null && mintFailed.has(targetId),
     pasted: pairingCode.trim().length > 0,
-    pasteChosen: manualFor === targetKey,
+    pasteChosen: targetId !== null && manualFor === targetId,
   } satisfies LinkPairingInput;
   const pairing = linkPairing(pairingInput);
   // Dropped during render, keyed off the machine's own state rather than the form shown.
@@ -383,150 +327,61 @@ export function LinkEnvironmentDialog({
   }
   if (stale.pasteChosen) setManualFor(null);
   const canMint = pairing.kind === "mint";
-  // Minting with this client's own session there comes first: it needs no third machine. A pasted
-  // code wins over a route, even one that shows up after the paste.
-  const throughCandidate = pairingInput.pasted
-    ? null
-    : (prefilledThrough ?? (targetId === null || canMint ? null : (routes.get(targetId) ?? null)));
-  const via = useEnvironment(throughCandidate?.viaEnvironmentId ?? null);
-  // The environment holding the link refuses a level this client's session there does not hold.
-  const mayPairThrough = useAtomValue(
-    peerLinkEnvironment.pairLink.permissionAtom(
-      throughCandidate?.viaEnvironmentId ?? null,
-      throughCandidate === null
-        ? undefined
-        : { environmentId: throughCandidate.environmentId, access },
-    ),
-  );
-  const through =
-    throughCandidate !== null &&
-    via !== null &&
-    mayPairThrough &&
-    !throughFailed.has(throughCandidate.environmentId)
-      ? throughCandidate
-      : null;
-  const waiting =
-    through === null && (pairing.kind === "checking" || pairing.kind === "unavailable")
-      ? pairing
-      : null;
+  const waiting = pairing.kind === "checking" || pairing.kind === "unavailable" ? pairing : null;
   const linkBack = useLinkBackOffers(environmentId, targetId === null ? [] : [targetId], open);
   const backOffer = linkBack.offerFor(targetId);
-  const ready =
-    through !== null ||
-    (selected !== null &&
-      (!needsAddress || address.trim().length > 0) &&
-      (canMint || pairingCode.trim().length > 0));
+  const ready = machine !== null && blocked === null && (canMint || pairingCode.trim().length > 0);
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) {
       setChoice(prefill?.choice ?? null);
-      setAddress(prefill?.address ?? "");
-      setPasted({ key: "", code: "" });
+      setPasted({ for: null, code: "" });
       setManualFor(null);
       setAccess("approval-required");
       setMintFailed(new Set());
-      setThroughFailed(new Set());
       setAlsoLinkBack(false);
     }
   };
-  // Settles to what to link with, or null after reporting why the linked machine gave no code.
-  const resolveThrough = async (
-    target: NonNullable<typeof through>,
-    saved: ReadonlyArray<string> | null,
-  ) => {
-    const asked = await pairThrough({
-      environmentId: target.viaEnvironmentId,
-      input: { environmentId: target.environmentId, access },
-    });
-    if (asked._tag === "Success" && asked.value.type === "credential") {
-      // A link the source has stays at its own addresses, not the other machine's.
-      const [url, ...alternateUrls] = saved ?? asked.value.urls;
-      if (url !== undefined) {
-        return {
-          url,
-          ...(alternateUrls.length > 0 ? { alternateUrls } : {}),
-          expectedEnvironmentId: asked.value.environmentId,
-          expectedLabel: asked.value.label,
-          pairingCode: asked.value.credential,
-        };
-      }
-    }
-    if (asked._tag === "Failure" && isAtomCommandInterrupted(asked)) return null;
-    setThroughFailed((failed) => new Set(failed).add(target.environmentId));
-    failureToast(
-      gt`${{ via: via?.label ?? "" }} could not get a pairing code from ${{ target: target.label }}`,
-      gt`Enter its address and a pairing code from it instead.`,
-    );
-    return null;
-  };
   // Settles to the code to link with, or null after reporting why there is none.
-  const resolvePairingCode = async () => {
-    if (!canMint || targetId === null) return pairingCode.trim();
-    const minted = await mintPairingCodeOn(targetId, access);
+  const resolvePairingCode = async (target: EnvironmentId) => {
+    if (!canMint) return pairingCode.trim();
+    const minted = await mintPairingCodeOn(target, access);
     if (Result.isSuccess(minted)) return minted.success;
-    setMintFailed((failed) => new Set(failed).add(targetId));
+    setMintFailed((failed) => new Set(failed).add(target));
     failureToast(gt`Could not link the environment`, linkRequestFailureMessage(minted.failure, m));
     return null;
   };
   const submit = async () => {
-    const [url, ...alternateUrls] =
-      machine !== null && !needsAddress
-        ? machine.urls
-        : prefilledAddress
-          ? [address.trim(), ...(prefill?.alternateAddresses ?? [])]
-          : [address.trim()];
-    if (inFlight.current || !ready || url === undefined) return;
+    const url = machine?.urls[0];
+    if (inFlight.current || !ready || machine === null || url === undefined) return;
     inFlight.current = true;
     setBusy(true);
-    const throughInput =
-      through === null
-        ? null
-        : await resolveThrough(
-            through,
-            prefilledAddress && prefill?.saved ? [url, ...alternateUrls] : null,
-          );
-    const code = through === null ? await resolvePairingCode() : null;
+    const code = await resolvePairingCode(machine.environmentId);
     const result =
-      through !== null
-        ? throughInput === null
-          ? null
-          : await link({ environmentId, input: { ...throughInput, access } })
-        : code === null
-          ? null
-          : await link({
-              environmentId,
-              input: {
-                url,
-                ...(alternateUrls.length > 0 ? { alternateUrls } : {}),
-                // A typed address links alone: only this app's own addresses, or the machine the
-                // dialog opened for at its address, name a machine.
-                ...(machine !== null && !needsAddress
-                  ? { expectedEnvironmentId: machine.environmentId, expectedLabel: machine.label }
-                  : prefilledExpected !== null
-                    ? {
-                        expectedEnvironmentId: prefilledExpected.environmentId,
-                        expectedLabel: prefilledExpected.label,
-                      }
-                    : {}),
-                pairingCode: code,
-                access,
-              },
-            });
+      code === null
+        ? null
+        : await link({
+            environmentId,
+            input: {
+              url,
+              expectedEnvironmentId: machine.environmentId,
+              expectedLabel: machine.label,
+              pairingCode: code,
+              access,
+            },
+          });
     // The link back is its own link, made on the other machine: it never undoes this one.
     const back =
       result?._tag === "Success" &&
       alsoLinkBack &&
       backOffer.kind === "offered" &&
-      linkBack.source !== null &&
-      targetId !== null &&
-      // A typed address can answer as another machine: the picked one links back only if it did.
-      result.value.environmentId === targetId
+      linkBack.source !== null
         ? await linkWithMintedCode({
             machine: linkBack.source,
             access,
             mint: mintPairingCodeOn,
             link: async (input) => {
-              const reverse = await linkOnTarget({ environmentId: targetId, input });
+              const reverse = await linkOnTarget({ environmentId: machine.environmentId, input });
               return reverse._tag === "Success"
                 ? Result.succeed(reverse.value)
                 : Result.fail(squashAtomCommandFailure(reverse));
@@ -574,8 +429,6 @@ export function LinkEnvironmentDialog({
           <DialogTitle>
             {source === null ? (
               <T>Link an environment</T>
-            ) : through !== null ? (
-              gt`Link ${{ source: source.label }} to ${{ target: through.label }}`
             ) : machine === null ? (
               gt`Link ${{ label: source.label }} to another machine`
             ) : (
@@ -599,129 +452,75 @@ export function LinkEnvironmentDialog({
               void submit();
             }}
           >
-            {machines.length > 0 && (through === null || through !== prefilledThrough) ? (
+            {machines.length === 0 ? (
+              <p className="text-xs text-muted-foreground">
+                <T>Add another computer to your relay first. Then you can link to it here.</T>
+              </p>
+            ) : (
               <LinkMachineSelect
                 machines={machines}
-                value={selected}
+                value={choice}
                 disabled={busy}
                 onChange={(next) => {
                   // The opt-in names one machine: it does not carry over to another.
-                  if (next !== selected) setAlsoLinkBack(false);
+                  if (next !== choice) setAlsoLinkBack(false);
                   setChoice(next);
                 }}
               />
-            ) : null}
-            {machine?.linked ? (
-              <p className="text-xs text-muted-foreground">
-                <T>Already linked. Linking again renews it with the access you pick.</T>
-              </p>
-            ) : null}
-            {through !== null ? (
-              <p className="text-xs text-muted-foreground">
-                {gt`${{ via: via?.label ?? "" }} links to ${{ target: through.label }} at full access, so it gets the pairing code. No code to paste.`}
-              </p>
-            ) : null}
-            {needsAddress && through === null ? (
-              <label className="block space-y-1.5">
-                <span className="block text-xs font-medium text-foreground">
-                  <T>Address</T>
-                </span>
-                <Input
-                  value={address}
-                  onChange={(event) => {
-                    setAddress(event.target.value);
-                    // Machines found after typing began must not hide the address being typed.
-                    if (choice === null) setChoice(ANOTHER_ADDRESS);
-                  }}
-                  placeholder="https://box.example.ts.net"
-                  disabled={busy}
-                  autoFocus={machines.length === 0}
-                  nativeInput
-                  spellCheck={false}
-                />
-                {machine !== null ? (
-                  <span className="block text-xs text-muted-foreground">
-                    <T>
-                      This app has no address for <Var>{machine.label}</Var> that another machine
-                      can reach. Enter its https or Tailscale address.
-                    </T>
-                  </span>
-                ) : null}
-              </label>
-            ) : null}
-            {needsAddress && through === null && address.trim() ? (
-              <LinkAddressWarning address={address} />
-            ) : null}
-            {selected === null || canMint || through !== null ? null : waiting !== null &&
-              machine !== null ? (
-              <LinkPairingWait
-                machine={machine}
-                pairing={waiting}
-                disabled={busy}
-                onUseCode={() => setManualFor(targetKey)}
-              />
-            ) : (
-              <label className="block space-y-1.5">
-                <span className="block text-xs font-medium text-foreground">
-                  <T>Pairing code</T>
-                </span>
-                <Input
-                  data-broadcast-field
-                  value={pairingCode}
-                  onChange={(event) => setPasted({ key: targetKey, code: event.target.value })}
-                  placeholder={
-                    machine === null
-                      ? gt`From Sharing & access there, or maevis pair`
-                      : gt`Paste the code`
-                  }
-                  disabled={busy}
-                  autoComplete="one-time-code"
-                  nativeInput
-                  spellCheck={false}
-                />
-                {machine !== null && pairing.kind === "manual" && pairing.denied ? (
-                  <span className="block text-xs text-muted-foreground">
-                    <T>
-                      Your session on <Var>{machine.label}</Var> cannot create pairing codes.
-                    </T>
-                  </span>
-                ) : null}
-                {machine !== null ? (
-                  <span className="block text-xs text-muted-foreground">
-                    <T>
-                      Create a link on <Var>{machine.label}</Var>: Settings → Sharing & access →
-                      Clients → Create link, then paste its code here.
-                    </T>
-                  </span>
-                ) : null}
-              </label>
             )}
-            <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />
-            {machine === null || source === null ? null : backOffer.kind === "offered" ? (
-              <label className="flex cursor-pointer items-start gap-2.5 text-sm has-data-disabled:cursor-default">
-                <Checkbox
-                  checked={alsoLinkBack}
-                  disabled={busy}
-                  onCheckedChange={setAlsoLinkBack}
-                />
-                <span className="min-w-0 space-y-0.5">
-                  <span className="block font-medium text-foreground">
-                    {gt`Also link ${{ target: machine.label }} back to ${{ source: source.label }}`}
-                  </span>
-                  <span className="block text-xs text-muted-foreground">
-                    {gt`Agents on ${{ target: machine.label }} can then work on ${{ source: source.label }} too.`}
-                  </span>
-                </span>
-              </label>
-            ) : backOffer.kind === "blocked" ? (
-              <p className="text-xs text-muted-foreground">
-                {linkBackBlockLabel(
-                  backOffer.reason,
-                  { source: source.label, target: machine.label },
-                  m,
+            {machine === null ? null : blocked !== null ? (
+              <p className="text-xs text-muted-foreground">{blocked}</p>
+            ) : (
+              <>
+                {machine.linked ? (
+                  <p className="text-xs text-muted-foreground">
+                    <T>Already linked. Linking again renews it with the access you pick.</T>
+                  </p>
+                ) : null}
+                {canMint ? null : waiting !== null ? (
+                  <LinkPairingWait
+                    machine={machine}
+                    pairing={waiting}
+                    disabled={busy}
+                    onUseCode={() => setManualFor(machine.environmentId)}
+                  />
+                ) : (
+                  <LinkCodeField
+                    machineName={machine.label}
+                    denied={pairing.kind === "manual" && pairing.denied}
+                    value={pairingCode}
+                    disabled={busy}
+                    onChange={(code) => setPasted({ for: machine.environmentId, code })}
+                  />
                 )}
-              </p>
-            ) : null}
+                <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />
+                {source === null ? null : backOffer.kind === "offered" ? (
+                  <label className="flex cursor-pointer items-start gap-2.5 text-sm has-data-disabled:cursor-default">
+                    <Checkbox
+                      checked={alsoLinkBack}
+                      disabled={busy}
+                      onCheckedChange={setAlsoLinkBack}
+                    />
+                    <span className="min-w-0 space-y-0.5">
+                      <span className="block font-medium text-foreground">
+                        {gt`Also link ${{ target: machine.label }} back to ${{ source: source.label }}`}
+                      </span>
+                      <span className="block text-xs text-muted-foreground">
+                        {gt`Agents on ${{ target: machine.label }} can then work on ${{ source: source.label }} too.`}
+                      </span>
+                    </span>
+                  </label>
+                ) : backOffer.kind === "blocked" ? (
+                  <p className="text-xs text-muted-foreground">
+                    {linkBackBlockLabel(
+                      backOffer.reason,
+                      { source: source.label, target: machine.label },
+                      m,
+                    )}
+                  </p>
+                ) : null}
+              </>
+            )}
           </form>
         </DialogPanel>
         <DialogFooter variant="bare">

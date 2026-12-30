@@ -1,6 +1,7 @@
 import { errorDisplayMessage, type MarkedText } from "@maevis/client-runtime/errors";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
+import { openSettings } from "../settings/settings-navigation";
 import * as Dialog from "../../components/ui/Dialog";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { NavigationRow } from "../../components/ui/NavigationRow";
@@ -556,9 +557,9 @@ function EmptyEnvironmentState() {
       </Text>
       <View className="mt-1">
         <Button
-          label={gt`Add environment`}
+          label={gt`Show computers`}
           tone="primary"
-          onPress={() => navigation.dispatch(StackActions.replace("ConnectionsNew"))}
+          onPress={() => openSettings(navigation, "SettingsEnvironments")}
         />
       </View>
     </View>

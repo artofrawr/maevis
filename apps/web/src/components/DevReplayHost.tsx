@@ -8,7 +8,9 @@ import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useState } from "react";
 import { useMessages, T, useGT, Var } from "gt-react";
 
+import { connectPairing } from "~/connection/onboarding";
 import { newMessageId, newThreadId } from "~/lib/utils";
+import { useAtomCommand } from "~/state/use-atom-command";
 import { useProjects, useThreadShell } from "../state/entities";
 import { usePrimaryEnvironmentId } from "../state/environments";
 import { primaryServerProvidersAtom } from "../state/server";
@@ -25,6 +27,7 @@ const DEV_REPLAY_INSTANCE_ID = ProviderInstanceId.make("devReplay");
 /**
  * Starts free replay threads on the primary environment in dev builds. Ctrl+Alt+Shift+R
  * opens a picker, and `window.maevisDev.replay(scenario)` does the same from the console.
+ * `window.maevisDev.addComputer(link)` adds a second dev server on this computer without a relay.
  */
 export function DevReplayHost() {
   const m = useMessages();
@@ -90,6 +93,11 @@ export function DevReplayHost() {
     return threadId;
   };
 
+  const pair = useAtomCommand(connectPairing, { reportFailure: false });
+  const addComputer = useEffectEvent(async (pairingUrl: string) => {
+    const result = await pair({ pairingUrl });
+    if (result._tag === "Failure") throw squashAtomCommandFailure(result);
+  });
   const replayFromConsole = useEffectEvent(replay);
   const listScenarios = useEffectEvent(() => scenarios.map((scenario) => scenario.slug));
 
@@ -98,6 +106,7 @@ export function DevReplayHost() {
     window.maevisDev = {
       replayScenarios: () => listScenarios(),
       replay: (scenario) => replayFromConsole(scenario),
+      addComputer: (pairingUrl) => addComputer(pairingUrl),
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat) return;

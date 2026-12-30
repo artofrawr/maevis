@@ -6,7 +6,7 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 
 import { MAEVIS_HOME } from "../e2e.config.ts";
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { makeState, rpcClient, runPromise, test, WEB } from "./maevis.ts";
 
 // A shell keeps an environment's 25 newest settled threads; older ones come from search.
@@ -50,7 +50,7 @@ const linkEnvironments = Effect.fn("scenario.linkEnvironments")(function* (
 test(
   "The @ picker finds an older settled thread on a linked machine",
   WEB,
-  async ({ maevis, app, screen }) => {
+  async ({ maevis, app, screen, browser }) => {
     const project = await maevis.project("primary");
     const current = await maevis.thread({ project, title: "Current work", messages: ["first"] });
     const server = startSecondServer(app.baseUrl ?? "");
@@ -73,12 +73,7 @@ test(
       await runPromise(settle(SECOND_HOME, host, threadIds));
 
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "List", { exact: true }).tap();
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog");
-      await dialog.getByPlaceholder("backend.example.com").fill(host);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
+      await addSecondComputer(browser, { host, token });
       await expect(screen.getByRole("button", "More actions for Scenario")).toBeVisible({
         timeout: 60_000,
       });

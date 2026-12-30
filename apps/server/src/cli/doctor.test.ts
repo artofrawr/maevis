@@ -270,7 +270,7 @@ it.effect(
 
       calls.length = 0;
       const state = yield* makePersistedServerRuntimeState({
-        config: { host: undefined, devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3773,
       });
       const refused = yield* Effect.scoped(

@@ -47,7 +47,7 @@ import {
 } from "./utils.ts";
 import { requestUrl } from "../requestUrl.ts";
 
-// Request-derived origins support loopback, Tailscale and tunnels.
+// Request-derived: the relay serves this machine under another origin than loopback.
 // Signed client metadata keeps unauthenticated registration stateless.
 
 const SIGNING_SECRET_NAME = "mcp-oauth-signing-key";

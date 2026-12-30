@@ -175,6 +175,11 @@ export class Device {
     if (this.pose.fold) await this.agent(["fold", this.pose.fold]);
   }
 
+  /** Loopback on an emulator is its own. agent-device forwards the port of a loopback URL it opens. */
+  async forward(urls: ReadonlyArray<string>) {
+    for (const url of urls) await this.agent(["open", url]);
+  }
+
   async launch(metroUrl: string) {
     const url = encodeURIComponent(metroUrl);
     await this.agent(

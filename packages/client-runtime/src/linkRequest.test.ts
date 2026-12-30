@@ -4,11 +4,11 @@ import * as Option from "effect/Option";
 import { describe, expect, it } from "vite-plus/test";
 
 import { BearerConnectionProfile } from "./connection/catalog.ts";
-import { BearerConnectionTarget, SshConnectionTarget } from "./connection/model.ts";
+import { BearerConnectionTarget } from "./connection/model.ts";
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import {
-  ANOTHER_ADDRESS,
   linkableMachines,
+  linkBlockedReason,
   linkedEnvironmentName,
   linkedEnvironmentNames,
   linkPairing,
@@ -28,10 +28,10 @@ describe("linkRequestAnswerInput", () => {
   const vps = {
     environmentId: EnvironmentId.make("environment-vps"),
     label: "VPS",
-    urls: ["https://vps.ts.net", "http://10.0.0.2:3773"],
+    urls: ["https://vps.machine.invalid"],
   };
 
-  it("answers with the machine picked and every address known for it", () => {
+  it("answers with the machine picked at its relay address, and with nothing when it has none", () => {
     expect(
       linkRequestAnswerInput(item, {
         type: "link",
@@ -47,11 +47,11 @@ describe("linkRequestAnswerInput", () => {
     expect(
       linkRequestAnswerInput(item, {
         type: "link",
-        target: { url: " https://box.ts.net " },
+        target: { ...vps, urls: [] },
         access: "auto",
         pairingCode: "abc",
       }),
-    ).toMatchObject({ answer: { urls: ["https://box.ts.net"] } });
+    ).toBeNull();
   });
 });
 
@@ -59,13 +59,13 @@ const presentation = (
   id: string,
   label: string,
   options: {
-    readonly saved?: ReadonlyArray<string>;
-    readonly reported?: ReadonlyArray<string>;
+    readonly saved: ReadonlyArray<string>;
+    readonly laptop?: boolean;
     readonly connected?: boolean;
-  } = {},
+  },
 ): EnvironmentPresentation & { readonly environmentId: EnvironmentId } => {
   const environmentId = EnvironmentId.make(id);
-  const [first, ...rest] = (options.saved ?? []).map((httpBaseUrl, index) => {
+  const [first, ...rest] = options.saved.map((httpBaseUrl, index) => {
     const connectionId = `${id}-${index}`;
     return {
       target: new BearerConnectionTarget({ environmentId, label, connectionId }),
@@ -83,10 +83,7 @@ const presentation = (
   return {
     environmentId,
     entry: {
-      ...(first ?? {
-        target: new SshConnectionTarget({ environmentId, label, connectionId: id }),
-        profile: Option.none(),
-      }),
+      ...first!,
       ...(rest.length === 0 ? {} : { alternateRoutes: rest }),
       enabled: true,
     },
@@ -96,16 +93,9 @@ const presentation = (
       traceId: null,
     },
     serverConfig:
-      options.reported === undefined
-        ? null
-        : ({
-            environment: { platform: { machine: "laptop" } },
-            directEndpoints: options.reported.map((httpBaseUrl) => ({
-              kind: "tailnet",
-              httpBaseUrl,
-            })),
-          } as unknown as ServerConfig),
-    refusedRouteIds: [],
+      options.laptop === true
+        ? ({ environment: { platform: { machine: "laptop" } } } as unknown as ServerConfig)
+        : null,
   };
 };
 
@@ -135,21 +125,22 @@ describe("linkedEnvironmentName", () => {
 });
 
 describe("linkableMachines", () => {
-  it("lists the other machines with reported addresses before saved ones, once each", () => {
+  it("lists the other machines with their relay address, and says why one has none", () => {
     const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
-    // A loopback address would name the linking server itself, so it is no address of the VPS.
     const vps = presentation("environment-vps", "VPS", {
-      saved: ["https://vps.example.com", "https://vps.ts.net", "http://127.0.0.1:3773"],
-      reported: ["https://vps.ts.net", "http://localhost:3773"],
+      saved: ["http://127.0.0.1:3774", "https://vps.machine.invalid"],
+      laptop: true,
     });
-    const mini = presentation("environment-mini", "Mini", { connected: false });
-    expect(
-      linkableMachines({
-        environments: [here, vps, mini],
-        threadEnvironmentId: here.environmentId,
-        links: [{ environmentId: mini.environmentId, status: "unreachable" }],
-      }),
-    ).toEqual([
+    const mini = presentation("environment-mini", "Mini", {
+      saved: ["http://127.0.0.1:3775"],
+      connected: false,
+    });
+    const machines = linkableMachines({
+      environments: [here, vps, mini],
+      threadEnvironmentId: here.environmentId,
+      links: [{ environmentId: mini.environmentId, status: "unreachable" }],
+    });
+    expect(machines).toEqual([
       {
         environmentId: vps.environmentId,
         label: "VPS",
@@ -157,7 +148,7 @@ describe("linkableMachines", () => {
         connected: true,
         linked: false,
         saved: { enabled: vps.entry.enabled, connection: vps.connection },
-        urls: ["https://vps.ts.net", "https://vps.example.com"],
+        urls: ["https://vps.machine.invalid"],
       },
       {
         environmentId: mini.environmentId,
@@ -169,6 +160,21 @@ describe("linkableMachines", () => {
         urls: [],
       },
     ]);
+    expect(machines.map((machine) => linkBlockedReason(machine))).toEqual([
+      null,
+      "Mini is not on your relay, so no other machine can reach it. Run maevis up there first.",
+    ]);
+  });
+
+  it("takes the address of the app's own computer from its relay, not from the direct route", () => {
+    const here = presentation("environment-here", "Here", { saved: ["http://localhost:3773"] });
+    const [machine] = linkableMachines({
+      environments: [here],
+      threadEnvironmentId: null,
+      links: [],
+      own: { environmentId: here.environmentId, url: "https://here.machine.invalid" },
+    });
+    expect(machine?.urls).toEqual(["https://here.machine.invalid"]);
   });
 });
 
@@ -184,7 +190,6 @@ describe("linkPairing", () => {
   });
   const ready = {
     machine: saved(),
-    needsAddress: false,
     prepared: true,
     access: "granted" as const,
     mintFailed: false,
@@ -194,15 +199,7 @@ describe("linkPairing", () => {
 
   it("creates codes only on a saved machine at its own addresses, once it is ready", () => {
     expect(linkPairing(ready)).toEqual({ kind: "mint" });
-    // Anything can answer at a typed address, or as a machine this app has no session with.
-    expect(linkPairing({ ...ready, needsAddress: true })).toEqual({
-      kind: "manual",
-      denied: false,
-    });
-    expect(linkPairing({ ...ready, machine: { saved: null } })).toEqual({
-      kind: "manual",
-      denied: false,
-    });
+    // This app has no session with a machine it does not know.
     expect(linkPairing({ ...ready, machine: undefined }).kind).toBe("manual");
     expect(linkPairing({ ...ready, mintFailed: true }).kind).toBe("manual");
     expect(linkPairing({ ...ready, access: "denied" })).toEqual({ kind: "manual", denied: true });
@@ -225,10 +222,6 @@ describe("linkPairing", () => {
     expect(
       linkPairing({ ...ready, machine: saved({ phase: "reconnecting" }), mintFailed: true }),
     ).toMatchObject({ kind: "unavailable" });
-    // A saved machine with no address yet still says it is away, so Reconnect can find one.
-    expect(
-      linkPairing({ ...ready, machine: saved({ phase: "reconnecting" }), needsAddress: true }),
-    ).toMatchObject({ kind: "unavailable", reason: "offline" });
   });
 
   it("uses a typed code across connection changes, and asking to paste only while it must", () => {
@@ -257,54 +250,37 @@ describe("linkRequestTarget", () => {
     machine: "server",
     connected: true,
     linked: false,
-    saved: null,
-    urls: ["http://10.0.0.2:3773", "https://box.connect.example/"],
+    saved: { enabled: true, connection: { phase: "connected", error: null, traceId: null } },
+    urls: ["https://box.machine.invalid/"],
   } as const;
 
-  it("takes a machine from an address the agent gave only where this app already reaches it", () => {
-    // Anything can answer at an address as the box, so an id beside one is not trusted.
-    const unfamiliar = {
-      url: "https://other.example",
-      environmentId: box.environmentId,
-      label: "Box",
-    };
-    expect(linkRequestTarget(unfamiliar, [box], null)).toEqual({ kind: "address" });
-    expect(linkRequestTarget(unfamiliar, [box], box.environmentId)).toEqual({ kind: "address" });
-    expect(linkRequestTargetName(unfamiliar)).toBe("https://other.example");
-    // A username in the address must not pass for the host the code goes to.
-    expect(linkRequestTargetName({ url: "https://box.connect.example@other.example/x" })).toBe(
+  it("picks a machine by an address only where this app already reaches it", () => {
+    // Anything can answer at any other address, so the user picks the machine.
+    expect(linkRequestTarget({ url: "https://other.example" }, [box], null)).toEqual({
+      kind: "none",
+    });
+    expect(linkRequestTargetName({ url: "https://other.example" })).toBe("https://other.example");
+    // A username in the address must not pass for its host.
+    expect(linkRequestTargetName({ url: "https://box.example@other.example/x" })).toBe(
       "https://other.example",
     );
-    // A known address in another spelling is the box, linked at its own addresses only.
-    expect(linkRequestTarget({ url: "https://BOX.connect.example:443/mcp" }, [box], null)).toEqual({
+    expect(linkRequestTarget({ url: "https://BOX.machine.invalid:443/mcp" }, [box], null)).toEqual({
       kind: "machine",
       environmentId: box.environmentId,
       label: "Box",
       urls: box.urls,
       linked: false,
     });
-    expect(linkRequestTarget({ url: "http://box.connect.example" }, [box], null)).toEqual({
-      kind: "address",
-    });
-    expect(linkRequestTarget({ url: "not a url" }, [box], null)).toEqual({ kind: "address" });
-    expect(linkRequestTarget({ url: "blob:https://box.connect.example/1" }, [box], null)).toEqual({
-      kind: "address",
-    });
-    // A private address two machines share names neither.
-    const mini = { ...box, environmentId: EnvironmentId.make("environment-mini") };
-    expect(linkRequestTarget({ url: "http://10.0.0.2:3773" }, [box, mini], null)).toEqual({
-      kind: "address",
-    });
+    expect(linkRequestTarget({ url: "not a url" }, [box], null)).toEqual({ kind: "none" });
   });
 
-  it("links the machine the agent named or the user picked, at the addresses this app has", () => {
+  it("links the machine the agent named or the user picked", () => {
     expect(linkRequestTarget({ environmentId: box.environmentId }, [box], null)).toMatchObject({
       kind: "machine",
       label: "Box",
       urls: box.urls,
     });
     expect(linkRequestTarget({}, [box], box.environmentId)).toMatchObject({ kind: "machine" });
-    expect(linkRequestTarget({}, [box], ANOTHER_ADDRESS)).toEqual({ kind: "address" });
     expect(linkRequestTarget({}, [box], null)).toEqual({ kind: "none" });
   });
 });

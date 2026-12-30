@@ -21,10 +21,8 @@ import type { RepositoryIdentity } from "@maevis/contracts/environment";
 import { EnvironmentHttpApi } from "@maevis/contracts/environmentHttp";
 import { isAgentMcpServerOff } from "@maevis/shared/agentTools";
 import * as FeatureFlags from "@maevis/shared/FeatureFlags";
-import * as HostProcess from "@maevis/shared/HostProcess";
 import * as Deferred from "effect/Deferred";
 import * as Effect from "effect/Effect";
-import * as Exit from "effect/Exit";
 import * as Ref from "effect/Ref";
 import * as Layer from "effect/Layer";
 import * as Stream from "effect/Stream";
@@ -46,7 +44,6 @@ import {
   keepIdleConnections,
   rejectRequestsUntilServing,
 } from "./httpResponseErrorGuard.ts";
-import { claimLoopback, needsLoopbackClaim } from "./loopbackClaim.ts";
 import * as Ws from "./ws.ts";
 import * as AgentScopeLive from "./process/agentScope.ts";
 import * as ExternalLauncher from "./process/externalLauncher.ts";
@@ -107,13 +104,12 @@ import * as LaunchNotices from "./mcp/LaunchNotices.ts";
 import * as McpHttpServer from "./mcp/McpHttpServer.ts";
 import * as PeerForwarding from "./peer/PeerForwarding.ts";
 import * as RemoteDelegation from "./peer/RemoteDelegation.ts";
-import * as PeerClientPairing from "./peer/PeerClientPairing.ts";
-import * as PeerClientPairingHttp from "./peer/http.ts";
 import * as PeerLinkRequests from "./peer/PeerLinkRequests.ts";
 import * as HandoffGit from "./peer/handoff/HandoffGit.ts";
 import * as HandoffImport from "./peer/handoff/HandoffImport.ts";
 import * as ThreadHandoff from "./peer/handoff/ThreadHandoff.ts";
 import * as PeerLinks from "./peer/PeerLinks.ts";
+import * as PeerTransport from "./peer/PeerTransport.ts";
 import * as PeerMcpClient from "./peer/PeerMcpClient.ts";
 import * as PeerThreadRelay from "./peer/PeerThreadRelay.ts";
 import * as McpSessionRegistry from "./mcp/McpSessionRegistry.ts";
@@ -181,12 +177,10 @@ import * as Observability from "./observability/Observability.ts";
 import * as HeapSnapshot from "./observability/HeapSnapshot.ts";
 import * as EventLoopMonitor from "./observability/EventLoopMonitor.ts";
 import * as ServerEnvironment from "./environment/ServerEnvironment.ts";
-import * as DirectEndpoints from "./environment/DirectEndpoints.ts";
 import * as InProcessConnections from "./environment/InProcessConnections.ts";
 import * as DeviceNotifications from "./machineRelay/DeviceNotifications.ts";
 import * as MachineRelay from "./machineRelay/MachineRelay.ts";
 import * as MachineRelayHttp from "./machineRelay/http.ts";
-import * as RemoteOpenTargets from "./environment/RemoteOpenTargets.ts";
 import * as AuthHttp from "./auth/http.ts";
 import * as ReplayMarkers from "./auth/replayMarkers.ts";
 import * as ServerSecretStore from "./auth/ServerSecretStore.ts";
@@ -231,11 +225,9 @@ import * as ProjectionMaintenance from "./orchestration-v2/ProjectionMaintenance
 import * as ProjectionStoreV2 from "./orchestration-v2/ProjectionStore.ts";
 import * as IdAllocator from "@maevis/provider-core/server/IdAllocator";
 import { makePersistedServerRuntimeState } from "./serverRuntimeState.ts";
-import { closeNonPrivateNetworkConnections, loopbackUrlHostForAddress } from "./startupAccess.ts";
 import * as OrchestrationHttp from "./orchestration-v2/http.ts";
 import * as ProjectHttp from "./project/http.ts";
 import * as NetService from "@maevis/shared/Net";
-import { manageTailscaleServe } from "@maevis/tailscale";
 import * as ServerActivation from "./serverActivation.ts";
 
 // Escaped MCP handoff provenance can exceed find-my-way's 100-character segment default.
@@ -339,16 +331,10 @@ const layerHttpServer = Layer.unwrap(
   Effect.gen(function* () {
     const config = yield* ServerConfig.ServerConfig;
     const migrationProgress = yield* DatabaseMigrationProgress.DatabaseMigrationProgress;
-    // Before binding: a host the policy does not allow must never listen, not even briefly.
-    const policy = yield* ManagedPolicy.ManagedPolicy;
-    const bindHost = yield* ManagedLimits.checkServerReachability(policy, {
-      authPolicy: EnvironmentAuthPolicy.resolveServerAuthPolicy(config),
-      host: config.host,
-      tailscaleServeEnabled: config.tailscaleServeEnabled,
-      privateNetworkOnly: config.privateNetworkOnly,
-    });
-    yield* ManagedLimits.closeTailscaleServeTo(policy, { host: bindHost, port: config.port });
-    const runSync = Effect.runSyncWith(yield* Effect.context<never>());
+    yield* ManagedLimits.checkServerClients(
+      yield* ManagedPolicy.ManagedPolicy,
+      EnvironmentAuthPolicy.resolveServerAuthPolicy(config),
+    );
     let httpServer: NodeHttp.Server | undefined;
     const layerListen = NodeHttpServer.layer(
       () => {
@@ -358,14 +344,11 @@ const layerHttpServer = Layer.unwrap(
           ),
           () => Ref.getUnsafe(migrationProgress.current),
         );
-        if (config.privateNetworkOnly) {
-          runSync(closeNonPrivateNetworkConnections(server));
-        }
         httpServer = server;
         return server;
       },
       {
-        host: bindHost,
+        host: config.wslHostAccess === true ? "0.0.0.0" : ServerConfig.LOOPBACK_HOST,
         port: config.port,
         gracefulShutdownTimeout: HTTP_PREEMPTIVE_SHUTDOWN_GRACE_MS,
         // Context takeover stays enabled (ws default) so the compression
@@ -375,13 +358,8 @@ const layerHttpServer = Layer.unwrap(
         websocket: { perMessageDeflate: true },
       },
     );
-    const layerServe = needsLoopbackClaim(yield* HostProcess.Platform, bindHost)
-      ? Layer.effectDiscard(Effect.suspend(() => claimLoopback(httpServer!))).pipe(
-          Layer.provideMerge(layerListen),
-        )
-      : layerListen;
     return InProcessConnections.layer(() => httpServer!).pipe(
-      Layer.provideMerge(layerServe),
+      Layer.provideMerge(layerListen),
       Layer.merge(SpawnWorker.layerServer),
       Layer.merge(layerFileSystem),
     );
@@ -839,8 +817,6 @@ const layerRuntimeDependencies = layerRuntimeCoreDependencies.pipe(
   Layer.provideMerge(TriageService.layer.pipe(Layer.provide(GitVcsDriver.layer))),
   Layer.provideMerge(EventLoopMonitor.layer),
   Layer.provideMerge(layerExternalLauncher),
-  Layer.provideMerge(RemoteOpenTargets.layer.pipe(Layer.provide(ProcessRunner.layer))),
-  Layer.provideMerge(DirectEndpoints.layer.pipe(Layer.provide(layerServerEnvironment))),
   Layer.provideMerge(ServerLifecycleEvents.layer),
   // GitVcsDriver.layer is memoized and some of its build sites live outside this file, so the
   // fetch interval goes in context here, before the first build captures it.
@@ -868,13 +844,13 @@ const layerMakeRoutes = Layer.mergeAll(
               MachineRelay.layer.pipe(
                 Layer.provide(ServerSecretStore.layer),
                 Layer.provide(ManagedPolicy.layer),
+                Layer.provide(PeerTransport.layerServer),
               ),
             ),
           ),
         ),
       ),
       Layer.provide(McpOAuthHttp.layer.pipe(Layer.provide(McpOAuth.layer))),
-      Layer.provide(PeerClientPairingHttp.layer.pipe(Layer.provide(PeerClientPairing.layerIssuer))),
       Layer.provide(OrchestrationHttp.layer),
       Layer.provide(PullRequestHttp.layer),
       Layer.provide(ProjectHttp.layer),
@@ -941,7 +917,10 @@ const layerMakeRoutes = Layer.mergeAll(
   // and applying one moved here (maevis_thread_import).
   Layer.provide(
     Layer.merge(
-      ThreadHandoff.layer.pipe(Layer.provide(ProjectionStoreV2.layer)),
+      ThreadHandoff.layer.pipe(
+        Layer.provide(ProjectionStoreV2.layer),
+        Layer.provide(PeerTransport.layerServerHttpClient),
+      ),
       HandoffImport.layer,
     ).pipe(Layer.provideMerge(HandoffGit.layer)),
   ),
@@ -952,9 +931,10 @@ const layerMakeRoutes = Layer.mergeAll(
   Layer.provide(PreviewBrowser.layer),
   // Links to other environments, shared by clients (WebSocket) and agents (/mcp).
   Layer.provide(
-    Layer.mergeAll(PeerForwarding.layer, PeerThreadRelay.layer, PeerClientPairing.layer).pipe(
+    Layer.mergeAll(PeerForwarding.layer, PeerThreadRelay.layer).pipe(
       Layer.provideMerge(PeerMcpClient.layer),
       Layer.provideMerge(PeerLinks.layer),
+      Layer.provide(PeerTransport.layerServerHttpClient),
     ),
   ),
   // Grouped because `.pipe` is only typed up to 20 steps.
@@ -1000,8 +980,6 @@ export const layerApplication = Layer.unwrap(
     const awaitActivation = Deferred.await(activation);
     const layerActivation = Layer.succeed(ServerActivation.ServerActivation, awaitActivation);
     const runtimeStateParked = yield* Deferred.make<void>();
-    const tailscaleParked = yield* Deferred.make<void>();
-    const tailscaleServePublished = yield* Deferred.make<boolean>();
     const routesReady = yield* Deferred.make<void>();
     const layerLauncher = ServiceLauncherClient.layer;
 
@@ -1049,40 +1027,11 @@ export const layerApplication = Layer.unwrap(
           );
       }),
     );
-    const layerTailscaleServe = config.tailscaleServeEnabled
-      ? Layer.effectDiscard(
-          Effect.gen(function* () {
-            yield* Deferred.succeed(tailscaleParked, undefined).pipe(Effect.orDie);
-            yield* awaitActivation;
-            yield* Effect.gen(function* () {
-              const server = yield* HttpServer.HttpServer;
-              const address = server.address;
-              if (typeof address === "string" || !("port" in address)) {
-                return false;
-              }
-              return yield* manageTailscaleServe({
-                localPort: address.port,
-                servePort: config.tailscaleServePort,
-                localHost: loopbackUrlHostForAddress(address),
-              });
-            }).pipe(
-              Effect.onExit((exit) =>
-                Deferred.succeed(tailscaleServePublished, Exit.isSuccess(exit) && exit.value),
-              ),
-            );
-          }),
-        ).pipe(Layer.provide(NetService.layer))
-      : Layer.empty;
     const layerRuntimeServices = ServerRuntimeStartup.layerWithOptions({
       activate: Deferred.succeed(activation, undefined).pipe(Effect.asVoid),
       abort: (error) => Deferred.die(activation, error).pipe(Effect.asVoid),
-      awaitTailscaleServePublished: Deferred.await(tailscaleServePublished),
       awaitAuxiliaryParked: Effect.all(
-        [
-          Deferred.await(runtimeStateParked),
-          Deferred.await(routesReady),
-          ...(config.tailscaleServeEnabled ? [Deferred.await(tailscaleParked)] : []),
-        ],
+        [Deferred.await(runtimeStateParked), Deferred.await(routesReady)],
         { concurrency: "unbounded" },
       ).pipe(Effect.asVoid),
     }).pipe(Layer.provideMerge(layerRuntimeDependencies), Layer.provide(layerLauncher));
@@ -1107,8 +1056,6 @@ export const layerApplication = Layer.unwrap(
 
     return layerServerApplication.pipe(
       Layer.provideMerge(layerRuntimeServices),
-      // Serve and session recovery can shut down together while the HTTP listener still owns its port.
-      Layer.merge(layerTailscaleServe),
       // One gateway for the sessions that route through it and the /mcp/up route that serves them.
       Layer.provideMerge(
         CommandRelay.layer.pipe(

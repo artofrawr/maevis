@@ -185,7 +185,7 @@ Effect.fn(function* () {
 });
 ```
 
-- **Linked environments:** The run stays on this server; only the thread runs remotely, bounded by the link's paired access. For a machine per run, create and link it in a `step` (`maevis auth pairing create --json` on the remote, `maevis environment link <url> --pairing-code <code> --access <access>` here), return its id, and delete it in `onEnd`.
+- **Linked environments:** The run stays on this server; only the thread runs remotely, bounded by the link's paired access. For a machine per run, put it on your relay, then link it in a `step` (`maevis auth pairing create --json` on the remote, `maevis environment link <machine name> --pairing-code <code> --access <access>` here), return its id, and delete it in `onEnd`.
 
 ## Other workflows
 

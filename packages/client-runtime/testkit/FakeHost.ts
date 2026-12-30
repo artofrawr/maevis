@@ -254,7 +254,7 @@ export interface HostEndpointBehavior {
   httpNetworkError: boolean;
   /** Artificial HTTP error status (e.g. 503) for `/.well-known/maevis/environment`. */
   descriptorStatus: number | null;
-  /** Override descriptor returned by this origin (e.g. wrong machine on a LAN IP). */
+  /** Override descriptor returned by this origin (e.g. another server on the same port). */
   descriptorOverride: ExecutionEnvironmentDescriptor | null;
   /** Fail WebSocket open immediately with a close/error before entering OPEN. */
   failSocketOpen: boolean;
@@ -289,7 +289,7 @@ export interface FakeHostOptions {
   readonly label?: string;
   readonly httpBaseUrl: string;
   readonly wsBaseUrl?: string;
-  /** Additional HTTP/WS origins routed to this same host (e.g. LAN, tailnet, tunnel). */
+  /** Additional HTTP/WS origins routed to this same host (e.g. loopback and relay). */
   readonly aliasOrigins?: ReadonlyArray<string>;
   readonly serverVersion?: string;
   readonly orchestrationProtocolVersion?: number;

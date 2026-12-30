@@ -14,7 +14,7 @@ import {
   frontendProof,
   isDevProxiedPath,
 } from "@maevis/shared/devProxy";
-import { isPrivateNetworkHost, isWildcardHost } from "@maevis/shared/hostClassification";
+import { isLocalLoopbackHost } from "@maevis/shared/hostClassification";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as Schedule from "effect/Schedule";
@@ -85,8 +85,7 @@ const frontendRequest = {
 function frontendOrigin(value: string) {
   if (!/^https?:\/\/[^\s\\/?#@]+\/?$/i.test(value)) return;
   const url = URL.parse(value);
-  if (!url || url.port === "0" || isWildcardHost(url.hostname)) return;
-  if (!isPrivateNetworkHost(url.hostname) && !url.hostname.endsWith(".lan")) return;
+  if (!url || url.port === "0" || !isLocalLoopbackHost(url.hostname)) return;
   if (url.hostname === "localhost" && url.protocol === "http:") url.hostname = "127.0.0.1";
   return url;
 }

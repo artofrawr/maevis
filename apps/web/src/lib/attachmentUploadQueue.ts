@@ -20,7 +20,6 @@ import {
   verifyPersistedAttachmentUpload,
   type PersistedAttachmentVerification,
 } from "@maevis/client-runtime/state/attachments";
-import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
 import { create } from "zustand";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
@@ -149,7 +148,6 @@ interface UploadBytesInput {
   readonly mimeType: string;
   readonly signal: AbortSignal;
   readonly onProgress: (progress: number) => void;
-  readonly onTransportFailure: () => void;
 }
 
 /** XMLHttpRequest cannot use the encrypted channel, so progress is counted as chunks leave. */
@@ -164,18 +162,12 @@ async function uploadThroughRelay(input: UploadBytesInput): Promise<void> {
       },
     }),
   );
-  let response: Response;
-  try {
-    response = await fetch(input.url, {
-      method: "POST",
-      headers: { "content-type": input.mimeType, "content-length": String(input.file.size) },
-      body,
-      signal: input.signal,
-    });
-  } catch (error) {
-    if (!input.signal.aborted) input.onTransportFailure();
-    throw error;
-  }
+  const response = await fetch(input.url, {
+    method: "POST",
+    headers: { "content-type": input.mimeType, "content-length": String(input.file.size) },
+    body,
+    signal: input.signal,
+  });
   if (!response.ok) {
     throw new Error((await response.text()) || `Upload failed with status ${response.status}.`);
   }
@@ -205,11 +197,9 @@ function uploadBytes(input: UploadBytesInput): Promise<void> {
       }
     });
     xhr.addEventListener("error", () => {
-      input.onTransportFailure();
       reject(translatableError(msg("Upload failed")));
     });
     xhr.addEventListener("timeout", () => {
-      input.onTransportFailure();
       reject(translatableError(msg("Upload timed out")));
     });
     xhr.addEventListener("abort", () => reject(translatableError(msg("Upload cancelled"))));
@@ -309,7 +299,6 @@ const uploadJob = Effect.fn("WebAttachmentUploads.upload")(function* (job: Uploa
   }
 
   let lastStep = -1;
-  let transportFailed = false;
   const result = yield* runAttachmentUploadCycle({
     registry: appAtomRegistry,
     createUploadUrl: attachmentEnvironment.createUploadUrl,
@@ -334,9 +323,6 @@ const uploadJob = Effect.fn("WebAttachmentUploads.upload")(function* (job: Uploa
             file,
             mimeType,
             signal,
-            onTransportFailure: () => {
-              transportFailed = true;
-            },
             onProgress: (progress) => {
               const step = Math.floor(progress * 20);
               if (step === lastStep || signal.aborted) return;
@@ -377,19 +363,6 @@ const uploadJob = Effect.fn("WebAttachmentUploads.upload")(function* (job: Uploa
           ? msg`${{ reason: errorDisplayMessage(result.error, m) ?? result.error.message }}`
           : msg("Upload failed"),
     result.attachmentId ?? undefined,
-  ).pipe(
-    Effect.tapError(() =>
-      transportFailed
-        ? Effect.sync(() => {
-            void runAtomCommand(
-              appAtomRegistry,
-              environmentCatalog.checkHttpOrigin,
-              job.environmentId,
-              { reportFailure: false, reportDefect: false },
-            );
-          })
-        : Effect.void,
-    ),
   );
 });
 

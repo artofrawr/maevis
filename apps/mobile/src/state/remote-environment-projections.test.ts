@@ -36,7 +36,6 @@ function presentation(
     entry: { target: target(environmentId, endpoint), profile: Option.none(), enabled: true },
     connection: { phase: "connected", error: null, traceId: null },
     serverConfig,
-    refusedRouteIds: [],
   };
 }
 
@@ -98,8 +97,6 @@ describe("remote environment projections", () => {
     expect(harness.registry.get(secondConsumer)).toBe(initial);
     expect(initial).toMatchObject({
       environmentLabel: "Environment environment-1",
-      pairingUrl: "https://environment-1.example.test",
-      displayUrl: "https://environment-1.example.test",
       httpBaseUrl: "https://environment-1.example.test",
       wsBaseUrl: "wss://environment-1.example.test",
       bearerToken: null,
@@ -127,7 +124,6 @@ describe("remote environment projections", () => {
     );
 
     expect(harness.registry.get(firstConsumer)).toMatchObject({
-      displayUrl: "https://catalog-updated.example.test",
       httpBaseUrl: "https://catalog-updated.example.test",
       wsBaseUrl: "wss://catalog-updated.example.test",
       bearerToken: null,
@@ -170,7 +166,6 @@ describe("remote environment projections", () => {
               entry,
               connection: { phase: "connected", error: null, traceId: null },
               serverConfig: null,
-              refusedRouteIds: [],
             };
       }),
     );

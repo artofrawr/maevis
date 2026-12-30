@@ -215,10 +215,7 @@ function startServer() {
       noBrowser: true,
       port,
       maevisHome: home,
-      host: "127.0.0.1",
       desktopBootstrapToken: bootstrap,
-      tailscaleServeEnabled: false,
-      tailscaleServePort: 443,
     }),
   );
   const ready = Promise.withResolvers<void>();

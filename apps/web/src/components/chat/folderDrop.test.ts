@@ -1,4 +1,4 @@
-import { BearerConnectionTarget, SshConnectionTarget } from "@maevis/client-runtime/connection";
+import { BearerConnectionTarget } from "@maevis/client-runtime/connection";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -56,7 +56,7 @@ describe("folderDropTarget", () => {
       "remote",
     ],
     [
-      "a saved LAN server",
+      "a saved server elsewhere",
       { ...thinClient, connection: savedServer("http://192.168.1.20:3773") },
       "remote",
     ],
@@ -71,24 +71,13 @@ describe("folderDropTarget", () => {
       { wslBackendId: "wsl:Ubuntu" },
     ],
     [
-      "a saved LAN server matching the host environment id",
+      "a saved server matching the host environment id",
       {
         ...thinClient,
         hostEnvironmentId: environmentId,
         connection: savedServer("http://192.168.1.20:3773"),
       },
       "local",
-    ],
-    [
-      "an SSH forward on loopback",
-      {
-        ...thinClient,
-        connection: {
-          target: new SshConnectionTarget({ ...base, connectionId: "ssh-1" }),
-          httpBaseUrl: "http://127.0.0.1:41000",
-        },
-      },
-      "remote",
     ],
   ] as const)("targets %s", (_name, input, expected) => {
     expect(folderDropTarget(input)).toEqual(expected);

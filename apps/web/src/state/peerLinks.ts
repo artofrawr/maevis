@@ -6,20 +6,16 @@ import {
   offersLinkedEnvironments,
 } from "@maevis/client-runtime/link-request";
 import { linkBackOffer, type LinkBackOffer } from "@maevis/client-runtime/link-batch";
-import {
-  createPeerLinkEnvironmentAtoms,
-  linkThroughRoutes,
-} from "@maevis/client-runtime/state/peerLinks";
+import { createPeerLinkEnvironmentAtoms } from "@maevis/client-runtime/state/peerLinks";
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import * as DateTime from "effect/DateTime";
 import * as Atom from "effect/reactivity/Atom";
 import { useContext, useEffect } from "react";
 
-import { useNowMinute } from "../hooks/useNowMinute";
 import { connectionAtomRuntime } from "../connection/runtime";
 import { environmentAtomList, environmentIdsKey } from "./environmentAtomList";
 import { useEnvironmentIdentities, useEnvironmentLabel, useEnvironments } from "./environments";
+import { useOwnRelayAddress } from "./machineRelay";
 import { environmentPresentations } from "./presentation";
 import { useEnvironmentQuery } from "./query";
 import { useEnvironmentsWithScope } from "./session";
@@ -120,6 +116,7 @@ export function usePeerLinkHosts() {
  */
 export function useLinkableMachines(environmentId: EnvironmentId, enabled: boolean) {
   const { environments } = useEnvironments();
+  const own = useOwnRelayAddress();
   const links = useEnvironmentQuery(
     enabled ? peerLinkEnvironment.list({ environmentId, input: {} }) : null,
   );
@@ -127,36 +124,7 @@ export function useLinkableMachines(environmentId: EnvironmentId, enabled: boole
     environments,
     threadEnvironmentId: environmentId,
     links: links.data?.links ?? [],
-  });
-}
-
-/**
- * The machines `sourceId` can link to through another environment's full-access link, by
- * environment id. Reads those environments' links only while `enabled`: listing them asks every
- * linked machine whether it answers.
- */
-export function useLinkThroughRoutes(sourceId: EnvironmentId, enabled: boolean) {
-  const { environments } = useEnvironments();
-  const writable = useEnvironmentsWithScope(environments, AuthAccessWriteScope);
-  const nowMinute = useNowMinute();
-  const hosts = environments
-    .filter(
-      (environment) =>
-        enabled &&
-        environment.environmentId !== sourceId &&
-        environment.connection.phase === "connected" &&
-        offersLinkedEnvironments(environment.serverConfig) &&
-        writable.has(environment.environmentId),
-    )
-    .map((environment) => environment.environmentId);
-  const lists = useAtomValue(peerLinkListsAtom(environmentIdsKey(hosts)));
-  return linkThroughRoutes({
-    sourceEnvironmentId: sourceId,
-    hosts: hosts.map((environmentId, index) => {
-      const list = lists[index];
-      return { environmentId, links: list?._tag === "Success" ? list.value.links : [] };
-    }),
-    now: DateTime.makeUnsafe(nowMinute),
+    own,
   });
 }
 
@@ -174,10 +142,12 @@ export function useLinkBackOffers(
 ) {
   const { environments } = useEnvironments();
   const writable = useEnvironmentsWithScope(environments, AuthAccessWriteScope);
+  const own = useOwnRelayAddress();
   const source = linkableMachines({
     environments,
     threadEnvironmentId: null,
     links: [],
+    own,
   }).find((machine) => machine.environmentId === sourceId);
   const wanted = new Set(targetIds);
   const targets = environments.filter((environment) => wanted.has(environment.environmentId));

@@ -10,8 +10,8 @@ type EditorDefinition = {
   readonly commands: readonly [string, ...string[]] | null;
   readonly baseArgs?: readonly string[];
   readonly launchStyle: EditorLaunchStyle;
-  readonly remoteScheme?: string;
-  readonly jetbrainsProductCode?: string;
+  /** Opens a local file as `<scheme>://file/<absolute path>[:line[:col]]`. */
+  readonly fileLinkScheme?: string;
 };
 
 export const EDITORS = [
@@ -22,7 +22,7 @@ export const EDITORS = [
     // File and workspace opens must target the IDE even when the Agents Window is active.
     baseArgs: ["--classic"],
     launchStyle: "goto",
-    remoteScheme: "cursor",
+    fileLinkScheme: "cursor",
   },
   { id: "trae", label: "Trae", commands: ["trae"], launchStyle: "goto" },
   { id: "kiro", label: "Kiro", commands: ["kiro"], baseArgs: ["ide"], launchStyle: "goto" },
@@ -31,28 +31,27 @@ export const EDITORS = [
     label: "VS Code",
     commands: ["code"],
     launchStyle: "goto",
-    remoteScheme: "vscode",
+    fileLinkScheme: "vscode",
   },
   {
     id: "vscode-insiders",
     label: "VS Code Insiders",
     commands: ["code-insiders"],
     launchStyle: "goto",
-    remoteScheme: "vscode-insiders",
+    fileLinkScheme: "vscode-insiders",
   },
   {
     id: "vscodium",
     label: "VSCodium",
     commands: ["codium"],
     launchStyle: "goto",
-    remoteScheme: "vscodium",
+    fileLinkScheme: "vscodium",
   },
   {
     id: "zed",
     label: "Zed",
     commands: ["zed", "zeditor"],
     launchStyle: "direct-path",
-    remoteScheme: "zed",
   },
   {
     id: "antigravity",
@@ -66,84 +65,72 @@ export const EDITORS = [
     label: "IntelliJ IDEA",
     commands: ["idea"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "IU",
   },
   {
     id: "aqua",
     label: "Aqua",
     commands: ["aqua"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "QA",
   },
   {
     id: "clion",
     label: "CLion",
     commands: ["clion"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "CL",
   },
   {
     id: "datagrip",
     label: "DataGrip",
     commands: ["datagrip"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "DB",
   },
   {
     id: "dataspell",
     label: "DataSpell",
     commands: ["dataspell"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "DS",
   },
   {
     id: "goland",
     label: "GoLand",
     commands: ["goland"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "GO",
   },
   {
     id: "phpstorm",
     label: "PhpStorm",
     commands: ["phpstorm"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "PS",
   },
   {
     id: "pycharm",
     label: "PyCharm",
     commands: ["pycharm"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "PY",
   },
   {
     id: "rider",
     label: "Rider",
     commands: ["rider"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "RD",
   },
   {
     id: "rubymine",
     label: "RubyMine",
     commands: ["rubymine"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "RM",
   },
   {
     id: "rustrover",
     label: "RustRover",
     commands: ["rustrover"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "RR",
   },
   {
     id: "webstorm",
     label: "WebStorm",
     commands: ["webstorm"],
     launchStyle: "line-column",
-    jetbrainsProductCode: "WS",
   },
   { id: "file-manager", label: "File Manager", commands: null, launchStyle: "direct-path" },
   { id: "devin", label: "Devin", commands: ["devin-desktop"], launchStyle: "goto" },
@@ -173,22 +160,8 @@ export const LaunchEditorInput = Schema.Struct({
 });
 export type LaunchEditorInput = typeof LaunchEditorInput.Type;
 
-const remoteSchemeOf = (editor: EditorDefinition): string | undefined =>
-  editor.remoteScheme ?? (editor.jetbrainsProductCode === undefined ? undefined : "jetbrains");
-
-export const REMOTE_CAPABLE_EDITOR_IDS: ReadonlyArray<EditorId> = EDITORS.flatMap((editor) =>
-  remoteSchemeOf(editor) !== undefined ? [editor.id] : [],
-);
-
-export const remoteSchemeForEditor = (id: EditorId): string | undefined => {
-  const editor = EDITORS.find((candidate) => candidate.id === id);
-  return editor === undefined ? undefined : remoteSchemeOf(editor);
-};
-
-// `goto` editors share VS Code's `file:line:col` addressing, so their remote schemes also open
-// a local file as `<scheme>://file/<absolute path>[:line[:col]]`. Zed and JetBrains differ.
 export const LOCAL_FILE_LINK_SCHEMES: ReadonlyArray<string> = EDITORS.flatMap((editor) =>
-  editor.launchStyle === "goto" && "remoteScheme" in editor ? [editor.remoteScheme] : [],
+  "fileLinkScheme" in editor ? [editor.fileLinkScheme] : [],
 );
 
 export const isLocalEditorFileUrl = (url: URL): boolean =>
@@ -197,71 +170,6 @@ export const isLocalEditorFileUrl = (url: URL): boolean =>
   url.username.length === 0 &&
   url.password.length === 0 &&
   url.pathname.length > 1;
-
-export const buildRemoteOpenUrl = (input: {
-  readonly editor: EditorId;
-  readonly host: string;
-  readonly username?: string;
-  readonly absolutePath: string;
-  readonly isFile?: boolean;
-}): string | undefined => {
-  const scheme = remoteSchemeForEditor(input.editor);
-  if (scheme === undefined) {
-    return undefined;
-  }
-  const editor = EDITORS.find((candidate) => candidate.id === input.editor);
-  if (editor !== undefined && "jetbrainsProductCode" in editor) {
-    const params = new URLSearchParams({
-      h: input.host,
-      launchIde: "true",
-      ideHint: editor.jetbrainsProductCode,
-      projectHint: input.absolutePath.replaceAll("\\", "/"),
-    });
-    if (input.username !== undefined) {
-      params.set("u", input.username);
-    }
-    return `${scheme}://gateway/ssh/environment?${params.toString()}`;
-  }
-  // Windows server paths (`C:\...`) appear as `/C:/...` in vscode-remote URIs.
-  const posixPath = input.absolutePath.replaceAll("\\", "/");
-  const rootedPath = posixPath.startsWith("/") ? posixPath : `/${posixPath}`;
-  const encodedHost = encodeURIComponent(input.host);
-  if (input.editor === "zed") {
-    // Zed roots paths on the system drive, so omit the Windows drive prefix.
-    const zedPath = /^[Cc]:[\\/]/.test(input.absolutePath) ? rootedPath.slice(3) : rootedPath;
-    const encodedZedPath = zedPath.split("/").map(encodeURIComponent).join("/");
-    // Zed reads this segment as ssh URL userinfo, so the `@` stays literal.
-    const zedDestination =
-      input.username === undefined
-        ? encodedHost
-        : `${encodeURIComponent(input.username)}@${encodedHost}`;
-    return `${scheme}://ssh/${zedDestination}${encodedZedPath}`;
-  }
-  const encodedPath = rootedPath.split("/").map(encodeURIComponent).join("/");
-  const plainDestination =
-    input.username === undefined ? input.host : `${input.username}@${input.host}`;
-  // Remote-SSH splits the decoded authority on "+", so a destination containing one must use its
-  // hex-encoded JSON form instead.
-  const destination = plainDestination.includes("+")
-    ? Array.from(
-        new TextEncoder().encode(JSON.stringify({ hostName: input.host, user: input.username })),
-        (byte) => byte.toString(16).padStart(2, "0"),
-      ).join("")
-    : plainDestination;
-  // VS Code opens a bare vscode-remote path as a folder; a trailing position makes it open the file.
-  // Without windowId=_blank, a folder link replaces the user's last active window.
-  return `${scheme}://vscode-remote/ssh-remote+${encodeURIComponent(destination)}${encodedPath}${input.isFile ? ":1:1" : "?windowId=_blank"}`;
-};
-
-export const RemoteOpenTargetKind = Schema.Literals(["tailscale", "mdns"]);
-export type RemoteOpenTargetKind = typeof RemoteOpenTargetKind.Type;
-
-export const RemoteOpenTarget = Schema.Struct({
-  kind: RemoteOpenTargetKind,
-  host: TrimmedNonEmptyString,
-  username: Schema.optionalKey(TrimmedNonEmptyString),
-});
-export type RemoteOpenTarget = typeof RemoteOpenTarget.Type;
 
 export class ExternalLauncherUnknownEditorError extends Schema.TaggedError<ExternalLauncherUnknownEditorError>()(
   "ExternalLauncherUnknownEditorError",

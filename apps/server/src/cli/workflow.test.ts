@@ -47,7 +47,7 @@ const runCli = (args: ReadonlyArray<string>, call: McpToolSession["call"]) =>
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });

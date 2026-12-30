@@ -98,7 +98,6 @@ const rootConfigTestPackages = new Set([
   "packages/source-control-core",
   "packages/source-control-github",
   "packages/ssh",
-  "packages/tailscale",
 ]);
 
 // The request arrives as a file because Linux caps one environment string at 128 KiB, which the

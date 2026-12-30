@@ -8,15 +8,11 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { act, render as renderUi } from "../../../test/render";
 import { OwnerWindowContext } from "../../lib/ownerWindow";
-import type { RemoteOpenState } from "../../remoteOpen";
 
 const state = vi.hoisted(() => ({
   allowed: new Set<string>(),
-  remote: { mode: "local-exec" } as RemoteOpenState,
   run: vi.fn(),
-  openUrl: vi.fn(),
   setPreferred: vi.fn(),
-  markHintSeen: vi.fn(),
   listeners: new Set<() => void>(),
 }));
 
@@ -41,21 +37,6 @@ vi.mock(import("../../state/use-atom-command"), async (importOriginal) => ({
   ...(await importOriginal()),
   useAtomCommand: (() => state.run) as never,
 }));
-vi.mock(import("../../connection/catalog"), async (importOriginal) => {
-  const { Atom } = await import("effect/reactivity");
-  const actual = await importOriginal();
-  const catalogValueAtom = Atom.make({
-    isReady: true,
-    entries: new Map([[EnvironmentId.make("selected"), { target: { label: "Test host" } }]]),
-  });
-  return {
-    ...actual,
-    environmentCatalog: {
-      ...actual.environmentCatalog,
-      catalogValueAtom: catalogValueAtom as never,
-    },
-  };
-});
 vi.mock(import("../../editorPreferences"), async (importOriginal) => {
   const actual = await importOriginal();
   return {
@@ -70,14 +51,6 @@ vi.mock(import("../../editorPreferences"), async (importOriginal) => {
     },
   };
 });
-vi.mock(import("../../remoteOpen"), async (importOriginal) => ({
-  ...(await importOriginal()),
-  useRemoteOpenState: () => state.remote,
-  useRemoteCapableEditors: () => editors,
-  useRemoteOpenHint: () => [false, state.markHintSeen] as const,
-  openRemoteEditorUrl: state.openUrl,
-}));
-
 import { OpenInPicker } from "./OpenInPicker";
 import type { FileManagerAction } from "./OpenInPicker.logic";
 import {
@@ -91,11 +64,8 @@ const editors: readonly EditorId[] = ["vscode"];
 
 async function setup() {
   state.allowed.clear();
-  state.remote = { mode: "local-exec" };
   state.run.mockReset().mockResolvedValue(AsyncResult.success(undefined));
-  state.openUrl.mockReset().mockResolvedValue(true);
   state.setPreferred.mockReset();
-  state.markHintSeen.mockReset();
   state.listeners.clear();
   window.localStorage.clear();
 
@@ -278,7 +248,6 @@ describe("thread pop-out windows", () => {
                 openFavoriteEditorShortcutLabel={null}
                 availableEditors={editors}
                 openInCwd="/work/popout-file.ts"
-                openInCwdIsFile
                 displayMode="toolbar"
                 compact
               />

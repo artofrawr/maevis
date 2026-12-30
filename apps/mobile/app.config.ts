@@ -101,6 +101,10 @@ function resolveAppVariant(value: string | undefined): AppVariant {
 }
 
 const variant = VARIANT_CONFIG[APP_VARIANT];
+// A relay always has TLS. Only Metro and a test server on the developer's computer do not; store
+// screenshots use them with the production identity.
+const allowsLocalHttp =
+  APP_VARIANT !== "production" || process.env.MAEVIS_SHOWCASE_CAPTURE_BUILD === "1";
 const iosBundleIdentifier = isIosPersonalTeamBuild
   ? personalTeamBundleIdentifier!
   : variant.iosBundleIdentifier;
@@ -243,28 +247,29 @@ const config: ExpoConfig = {
         "UIInterfaceOrientationLandscapeLeft",
         "UIInterfaceOrientationLandscapeRight",
       ],
-      // Everything public needs TLS. A machine or relay at home or on a tailnet may not have it.
       NSAppTransportSecurity: {
         NSAllowsArbitraryLoads: false,
-        NSAllowsLocalNetworking: true,
-        NSExceptionDomains: Object.fromEntries(
-          [
-            "10.0.0.0/8",
-            "100.64.0.0/10",
-            "127.0.0.0/8",
-            "169.254.0.0/16",
-            "172.16.0.0/12",
-            "192.168.0.0/16",
-            "fc00::/7",
-            "ts.net",
-          ].map((domain) => [
-            domain,
-            { NSExceptionAllowsInsecureHTTPLoads: true, NSIncludesSubdomains: true },
-          ]),
-        ),
+        NSAllowsLocalNetworking: allowsLocalHttp,
+        ...(allowsLocalHttp
+          ? {
+              NSExceptionDomains: Object.fromEntries(
+                [
+                  "10.0.0.0/8",
+                  "127.0.0.0/8",
+                  "169.254.0.0/16",
+                  "172.16.0.0/12",
+                  "192.168.0.0/16",
+                  "fc00::/7",
+                ].map((domain) => [
+                  domain,
+                  { NSExceptionAllowsInsecureHTTPLoads: true, NSIncludesSubdomains: true },
+                ]),
+              ),
+            }
+          : {}),
       },
-      NSLocalNetworkUsageDescription:
-        "Allow maevis to connect to maevis servers on your local network or tailnet.",
+      // A relay can run at home, where iOS asks before the app may reach it.
+      NSLocalNetworkUsageDescription: "Allow maevis to reach a relay on your local network.",
       // Built with the iOS 27 SDK, only view controllers can hide or style the status bar.
       UIViewControllerBasedStatusBarAppearance: true,
       NSPhotoLibraryAddUsageDescription:
@@ -438,7 +443,7 @@ const config: ExpoConfig = {
     // Compile out the unused pedometer to avoid an iOS motion purpose string.
     ["expo-sensors", { motionPermission: false }],
     ...(!isIosPersonalTeamBuild ? [widgetsPlugin] : []),
-    "./plugins/withAndroidNetworkSecurityConfig.cjs",
+    ["./plugins/withAndroidNetworkSecurityConfig.cjs", { allowsLocalHttp }],
     "./plugins/withAndroidOptionalHardwareFeatures.cjs",
     "./plugins/withAndroidGradleHeap.cjs",
     "./plugins/withAndroidInputBackground.cjs",

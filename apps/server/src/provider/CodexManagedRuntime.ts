@@ -13,7 +13,6 @@ import * as Schema from "effect/Schema";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 import * as ServerConfig from "../config.ts";
-import { resolveLocalOrigin } from "../startupAccess.ts";
 import * as CodexManagedTokenBroker from "./CodexManagedTokenBroker.ts";
 import * as ServerEnvironment from "../environment/ServerEnvironment.ts";
 import { resolveSelfInvocation, selfInvocationArgs } from "@maevis/shared/nodeRuntime";
@@ -117,7 +116,7 @@ export const makeCodexManagedRuntime = Effect.fn("makeCodexManagedRuntime")(func
     instanceId: options.instanceId,
     defaultReturnUrl: new URL(
       "/welcome",
-      config.devUrl ?? resolveLocalOrigin(config.host, config.port),
+      config.devUrl ?? ServerConfig.resolveLocalOrigin(config.port),
     ).toString(),
   });
   const homeLayout = yield* resolveManagedCodexHomeLayout(

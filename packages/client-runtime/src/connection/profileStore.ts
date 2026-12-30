@@ -11,8 +11,6 @@ export class ConnectionProfileStore extends Context.Service<
     readonly get: (
       connectionId: string,
     ) => Effect.Effect<Option.Option<ConnectionProfile>, ConnectionAttemptError>;
-    readonly put: (profile: ConnectionProfile) => Effect.Effect<void, ConnectionAttemptError>;
-    readonly remove: (connectionId: string) => Effect.Effect<void, ConnectionAttemptError>;
   }
 >()("@maevis/client-runtime/connection/profileStore/ConnectionProfileStore") {}
 

@@ -3,7 +3,7 @@ import type { ProjectId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestListInput, PullRequestListResult } from "@maevis/contracts/pullRequest";
 import { expect } from "e2e";
 
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { makeState, test, WEB } from "./maevis.ts";
 
 test(
@@ -123,12 +123,7 @@ test(
       }, new URL(host).host);
 
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog");
-      await dialog.getByPlaceholder("backend.example.com").fill(host);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
-      await screen.getByRole("heading", "Backend added", { exact: true }).waitFor();
+      await addSecondComputer(browser, { host, token });
       await app.open("/pull-requests");
 
       await screen.getByText("Local pull request", { exact: true }).waitFor();

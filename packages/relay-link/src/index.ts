@@ -22,8 +22,10 @@ export {
   buildPairingLink,
   machineIdFromUrl,
   machineOrigin,
+  type JoinLink,
   PAIRING_PATH,
   type PairingLink,
+  readJoinLink,
   readPairingLink,
   relayOrigin,
 } from "./pairing.ts";

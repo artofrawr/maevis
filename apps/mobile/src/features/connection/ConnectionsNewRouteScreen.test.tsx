@@ -1,28 +1,14 @@
-import type { ReactNode } from "react";
-import { act } from "react";
+import { buildPairingLink } from "@maevis/relay-link";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import { expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 
-const { Children, harness } = vi.hoisted(() => ({
+const { Children, pairEnvironment } = vi.hoisted(() => ({
   Children: ({ children }: { children?: ReactNode }) => <>{children}</>,
-  harness: {
-    // The app-wide error slot other features (composer sends, branch refreshes) write to.
-    pendingConnectionError: null as string | null,
-    connectPress: vi.fn(),
-    isFocused: true,
-    navigation: {
-      canGoBack: () => true,
-      goBack: vi.fn(),
-      dispatch: vi.fn(),
-      isFocused: () => harness.isFocused,
-    },
-    leaveSettingsPage: vi.fn(),
-    haptics: vi.fn(async () => {}),
-  },
+  pairEnvironment: vi.fn(),
 }));
 
 vi.mock("react-native", () => ({
-  ActivityIndicator: () => null,
   View: Children,
   Pressable: Children,
   Linking: { openSettings: vi.fn() },
@@ -38,9 +24,8 @@ vi.mock("react-native-svg", () => ({
 vi.mock("react-native-safe-area-context", () => ({ useSafeAreaInsets: () => ({ bottom: 0 }) }));
 vi.mock("@react-navigation/native", () => ({
   StackActions: { replace: vi.fn() },
-  useIsFocused: () => harness.isFocused,
-  useNavigation: () => harness.navigation,
-  useRoute: () => ({ name: "ConnectionsNew" }),
+  useIsFocused: () => true,
+  useNavigation: () => ({ isFocused: () => true, canGoBack: () => true, dispatch: vi.fn() }),
 }));
 vi.mock("@effect/atom-react", () => ({ useAtomValue: () => null }));
 vi.mock("expo-camera", () => ({
@@ -48,84 +33,82 @@ vi.mock("expo-camera", () => ({
   useCameraPermissions: () => [null, vi.fn()],
 }));
 vi.mock("expo-haptics", () => ({
-  notificationAsync: harness.haptics,
+  notificationAsync: async () => {},
   NotificationFeedbackType: { Success: "success", Error: "error" },
 }));
 vi.mock("../../components/ui/Dialog", () => ({ alert: vi.fn() }));
 vi.mock("../../components/ui/ScreenScrollView", () => ({ ScreenScrollView: Children }));
 vi.mock("../../components/ui/AppText", () => ({
   AppText: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
-  AppTextInput: ({
-    accessibilityLabel,
-    value,
-    onChangeText,
-  }: {
-    accessibilityLabel: string;
-    value: string;
-    onChangeText: (value: string) => void;
-  }) => (
-    <input
-      aria-label={accessibilityLabel}
-      value={value}
-      onChange={(event) => onChangeText(event.currentTarget.value)}
-    />
-  ),
 }));
 vi.mock("../../components/ui/FrostedCutout", () => ({ FrostedCutout: () => null }));
 vi.mock("../../components/ui/AppSymbol", () => ({ SymbolView: () => null }));
-vi.mock("../../lib/useUniwindTheme", () => ({ useUniwindTheme: () => ({}) }));
+vi.mock("../../components/ui/Button", () => ({
+  Button: (props: { label: string; disabled?: boolean; onPress: () => void }) => (
+    <button disabled={props.disabled} onClick={props.onPress}>
+      {props.label}
+    </button>
+  ),
+}));
+vi.mock("../../components/ui/ListInputRow", () => ({
+  ListInputRow: (props: { value: string; onChangeText: (value: string) => void }) => (
+    <input value={props.value} onChange={(event) => props.onChangeText(event.target.value)} />
+  ),
+}));
 vi.mock("../settings/appearance/AppearancePreferencesProvider", () => ({
   useAppearancePreferences: () => ({ themeAppearance: "dark" }),
 }));
-vi.mock("../settings/components/SettingsScreen", () => ({
-  SettingsScreen: ({
-    children,
-    actions,
-  }: {
-    children?: ReactNode;
-    actions?: ReadonlyArray<{ disabled?: boolean; onPress?: () => void }>;
-  }) => (
+vi.mock("../settings/components/SettingsScreen", () => ({ SettingsScreen: Children }));
+vi.mock("../settings/components/SettingsSection", () => ({
+  SettingsSection: (props: { children?: ReactNode; problem?: string }) => (
     <>
-      <button
-        aria-label="submit"
-        disabled={actions?.[0]?.disabled}
-        onClick={actions?.[0]?.onPress}
-      />
-      {children}
+      {props.children}
+      {props.problem}
     </>
   ),
 }));
 vi.mock("../settings/settings-navigation", () => ({
-  leaveSettingsPage: harness.leaveSettingsPage,
+  leaveSettingsPage: vi.fn(),
   openSettings: vi.fn(),
 }));
 vi.mock("../layout/workspace/workspace-selection-store", () => ({
   workspaceHasColumns: () => false,
 }));
+vi.mock("../../state/atom-registry", () => ({ appAtomRegistry: { get: () => null } }));
+vi.mock("../../relay/relaySync", () => ({ syncRelays: async () => {} }));
 vi.mock("./devAutoConnect", () => ({
   autoConnectReport: () => ({ connecting: false, error: null }),
   devAutoConnectAttemptAtom: {},
-  pairingLinksAllowed: () => __DEV__,
+  // As in a store build.
+  pairingLinksAllowed: () => false,
 }));
-vi.mock("../../state/use-remote-environment-registry", () => ({
-  setPendingConnectionError: (message: string | null) => {
-    harness.pendingConnectionError = message;
-  },
-  useRemoteConnections: () => ({
-    connectionPairingUrl: "",
-    pairingConnectionError: harness.pendingConnectionError,
-    onChangeConnectionPairingUrl: vi.fn(),
-    onConnectPress: harness.connectPress,
-  }),
-}));
+vi.mock("../../state/use-remote-environment-registry", () => ({ pairEnvironment }));
 
-import { buildPairingLink } from "@maevis/relay-link";
 import { ConnectionsNewRouteScreen } from "./ConnectionsNewRouteScreen";
 
-it("fills in a relay link from outside the app, names its machine, and waits for Connect", () => {
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubGlobal("__DEV__", false);
-  harness.connectPress.mockReset().mockResolvedValue({ ok: false, error: null });
+  pairEnvironment.mockReset().mockResolvedValue({ ok: false, error: "The link was used." });
+  container = document.createElement("div");
+  root = createRoot(container);
+});
+afterEach(() => act(() => root.unmount()));
+
+const open = (pairingUrl?: string) =>
+  act(() =>
+    root.render(
+      <ConnectionsNewRouteScreen
+        route={{ params: pairingUrl === undefined ? undefined : { pairingUrl } }}
+      />,
+    ),
+  );
+const pressConnect = () =>
+  act(async () => container.querySelector<HTMLButtonElement>("button")!.click());
+
+it("names the computer of a link from outside the app and waits for Connect", async () => {
   const pairingUrl = buildPairingLink({
     relayUrl: "https://relay.example.com",
     machineId: "0123456789abcdef0123456789abcdef",
@@ -134,52 +117,33 @@ it("fills in a relay link from outside the app, names its machine, and waits for
     invite: "invite",
     secret: "secret",
   });
-  const container = document.createElement("div");
-  const root = createRoot(container);
-  try {
-    act(() => root.render(<ConnectionsNewRouteScreen route={{ params: { pairingUrl } }} />));
-    expect(container.textContent).toContain("studio through the relay at relay.example.com");
-    expect(harness.connectPress).not.toHaveBeenCalled();
-    act(() => container.querySelector<HTMLButtonElement>('[aria-label="submit"]')!.click());
-    expect(harness.connectPress).toHaveBeenCalledWith(pairingUrl, undefined);
-  } finally {
-    act(() => root.unmount());
-  }
+  open(pairingUrl);
+  expect(container.textContent).toContain("studio");
+  expect(container.textContent).toContain("relay.example.com");
+  expect(pairEnvironment).not.toHaveBeenCalled();
+  await pressConnect();
+  expect(pairEnvironment).toHaveBeenCalledWith(pairingUrl);
+  expect(container.textContent).toContain("The link was used.");
 });
 
-it("splits a pasted pairing link and preserves the code during address edits", () => {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
-  vi.stubGlobal("__DEV__", false);
-  harness.pendingConnectionError = null;
-  const container = document.createElement("div");
-  const root = createRoot(container);
+it("fills in nothing from a link that names its own host", () => {
+  open("http://127.0.0.1:3773/pair#token=code");
+  expect(container.querySelector("input")!.value).toBe("");
+});
 
-  try {
-    act(() => root.render(<ConnectionsNewRouteScreen route={{ params: undefined }} />));
-    const address = container.querySelector<HTMLInputElement>('input[aria-label="Address"]')!;
-    const code = container.querySelector<HTMLInputElement>('input[aria-label="Code"]')!;
-    const enter = (input: HTMLInputElement, value: string) => {
-      act(() => {
-        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
-          input,
-          value,
-        );
-        input.dispatchEvent(new Event("input", { bubbles: true }));
-      });
-    };
-
-    enter(code, "manual-code");
-    enter(address, "  http://100.82.53.91:3773/pair#token=test-pairing-code\n");
-    expect(address.value).toBe("http://100.82.53.91:3773");
-    expect(code.value).toBe("test-pairing-code");
-
-    enter(code, "replacement-code");
-    for (const value of ["", "100.82.53.92:3773", "http://100.82.53.92:3773/"]) {
-      enter(address, value);
-      expect(address.value).toBe(value);
-      expect(code.value).toBe("replacement-code");
-    }
-  } finally {
-    act(() => root.unmount());
-  }
+it("does not use up a link that is meant for a new computer", async () => {
+  open();
+  const input = container.querySelector("input")!;
+  const key = "A".repeat(43);
+  const link = `https://relay.example.com/join#i=invite&s=secret&l=1.${key}.${key}`;
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      input,
+      `maevis up '${link}'`,
+    );
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await pressConnect();
+  expect(pairEnvironment).not.toHaveBeenCalled();
+  expect(container.textContent).toContain("This link is for a computer.");
 });

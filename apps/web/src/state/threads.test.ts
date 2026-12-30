@@ -2,7 +2,6 @@ import {
   BearerConnectionProfile,
   BearerConnectionTarget,
   PrimaryConnectionTarget,
-  SshConnectionTarget,
   type ConnectionCatalogEntry,
 } from "@maevis/client-runtime/connection";
 import type { EnvironmentCatalogState } from "@maevis/client-runtime/state/connections";
@@ -46,7 +45,6 @@ const LOCAL = EnvironmentId.make("local");
 const WSL = EnvironmentId.make("local-wsl");
 const REMOTE = EnvironmentId.make("remote");
 const RELAY = EnvironmentId.make("relay");
-const SSH = EnvironmentId.make("ssh");
 const NOW = DateTime.makeUnsafe("2026-06-20T00:00:00.000Z");
 
 type Status = "running" | "starting" | "preparing" | "queued" | "waiting" | "idle";
@@ -193,21 +191,6 @@ function bearerEntry(
   ];
 }
 
-function sshEntry(environmentId: EnvironmentId): readonly [EnvironmentId, ConnectionCatalogEntry] {
-  return [
-    environmentId,
-    {
-      target: new SshConnectionTarget({
-        environmentId,
-        label: "SSH",
-        connectionId: "ssh-1",
-      }),
-      profile: Option.none(),
-      enabled: true,
-    },
-  ];
-}
-
 function makeHarness(environmentIdsAtom?: Atom.Atom<ReadonlyArray<EnvironmentId>>) {
   const tasks: Array<() => void> = [];
   const registry = AtomRegistry.make({
@@ -258,7 +241,7 @@ function makeHarness(environmentIdsAtom?: Atom.Atom<ReadonlyArray<EnvironmentId>
 }
 
 describe("localKeepAliveEnvironmentIds", () => {
-  it("selects only enabled desktop-local environments and excludes remote, relay, and ssh targets", () => {
+  it("selects only enabled desktop-local environments and excludes relay targets", () => {
     const disabledLocal = EnvironmentId.make("disabled-local");
     const unsupportedLocal = EnvironmentId.make("unsupported-local");
     const catalog = catalogState([
@@ -270,7 +253,6 @@ describe("localKeepAliveEnvironmentIds", () => {
       }),
       bearerEntry(REMOTE, "direct-remote", "https://remote.example.com"),
       bearerEntry(RELAY, "relay", "https://relay.example.com"),
-      sshEntry(SSH),
     ]);
 
     expect(localKeepAliveEnvironmentIds(catalog)).toEqual([LOCAL, WSL]);
@@ -288,11 +270,7 @@ describe("localKeepAliveEnvironmentIds", () => {
 
     registry.set(
       catalogAtom,
-      catalogState([
-        primaryEntry(LOCAL),
-        bearerEntry(RELAY, "relay", "https://relay.example.com"),
-        sshEntry(SSH),
-      ]),
+      catalogState([primaryEntry(LOCAL), bearerEntry(RELAY, "relay", "https://relay.example.com")]),
     );
     expect(registry.get(localIdsAtom)).toBe(first);
 
@@ -375,7 +353,6 @@ describe("createRunningThreadKeepAliveAtom", () => {
         bearerEntry(WSL, desktopLocalConnectionId("wsl-ubuntu"), "http://127.0.0.1:4100"),
         bearerEntry(REMOTE, "direct-remote", "https://remote.example.com"),
         bearerEntry(RELAY, "relay", "https://relay.example.com"),
-        sshEntry(SSH),
       ]),
     ).pipe(Atom.keepAlive);
     const h = makeHarness(createLocalKeepAliveEnvironmentIdsAtom(catalogAtom));
@@ -395,7 +372,6 @@ describe("createRunningThreadKeepAliveAtom", () => {
     h.registry.set(h.threads(WSL), [fullShell("wsl-run", "running")]);
     h.registry.set(h.threads(REMOTE), [fullShell("remote-run", "running"), remoteApprovalShell]);
     h.registry.set(h.threads(RELAY), [fullShell("relay-run", "running"), remoteInputShell]);
-    h.registry.set(h.threads(SSH), [fullShell("ssh-run", "running")]);
 
     // Only desktop-local environments mount background detail streams.
     expect(h.openStreams()).toEqual(["local-wsl:wsl-run", "local:local-run"]);

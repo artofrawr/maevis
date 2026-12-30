@@ -1,8 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import {
-  connectionCatalogAddress,
-  type EnvironmentPresentation as BaseEnvironmentPresentation,
-} from "@maevis/client-runtime/connection";
+import { type EnvironmentPresentation as BaseEnvironmentPresentation } from "@maevis/client-runtime/connection";
 import type { ComposerEnvironmentCandidate } from "@maevis/client-runtime/composerThreadItems";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
@@ -13,7 +10,6 @@ import { environmentPresentations } from "./presentation";
 export interface EnvironmentPresentation extends BaseEnvironmentPresentation {
   readonly environmentId: EnvironmentId;
   readonly label: string;
-  readonly displayUrl: string | null;
   readonly pinned: boolean;
 }
 
@@ -25,7 +21,6 @@ export function projectEnvironmentPresentation(
     ...presentation,
     environmentId,
     label: presentation.entry.target.label,
-    displayUrl: connectionCatalogAddress(presentation.entry),
     pinned: presentation.entry.pinned === true,
   };
 }

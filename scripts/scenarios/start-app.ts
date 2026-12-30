@@ -234,13 +234,12 @@ const startApp = Effect.fn("startApp")(function* (input: {
     return yield* Effect.raceAll([server.exitCode, web.exitCode, boundElsewhere]);
   }
 
-  // The device is another machine: the server listens on every interface, and Metro serves the
-  // dev client its JavaScript. Tests mint their own pairing links, so the startup one is dropped.
+  // Metro serves the dev client its JavaScript. Tests mint their own pairing links, so the startup one is dropped.
   const [serverPort = "", metroPort = "", host = ""] = input.ports;
   const server = yield* start({
     cwd: checkout,
     command: node,
-    args: devRunner("dev:server", ["--host", "0.0.0.0", "--port", serverPort]),
+    args: devRunner("dev:server", ["--port", serverPort]),
     env,
     onLine: (line) => (line.includes("pairingUrl:") ? Effect.void : Console.log(line)),
   });
@@ -272,9 +271,7 @@ const command = Command.make(
   "start-app",
   {
     surface: Argument.Literals("surface", ["web", "mobile"]).pipe(
-      Argument.withDescription(
-        "web: server and Vite. mobile: server on every interface and Metro.",
-      ),
+      Argument.withDescription("web: server and Vite. mobile: server and Metro."),
     ),
     home: Argument.String("maevis-home").pipe(Argument.withDescription("maevis home to recreate.")),
     ports: Argument.String("port").pipe(

@@ -1,50 +1,15 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { TimestampFormat } from "@maevis/contracts/settings";
 import { mSource, msg } from "gt-react";
 
-import { getPairingTokenFromUrl } from "@maevis/shared/remote";
 import type { MessageResolver } from "../../i18n/messages";
 import { formatDateTimeTimestamp } from "../../timestampFormat";
-import type { ServerAuthPolicy } from "@maevis/contracts/auth";
-import type {
-  DesktopBridge,
-  DesktopServerExposureState,
-  DesktopSshEnvironmentTarget,
-  DesktopUpdateState,
-  DesktopWslState,
-} from "@maevis/contracts/ipc";
-import type { AdvertisedEndpoint } from "@maevis/contracts/remoteAccess";
-import type { ServerDirectEndpoint } from "@maevis/contracts/server";
+import type { DesktopBridge, DesktopUpdateState, DesktopWslState } from "@maevis/contracts/ipc";
 import {
   getDesktopUpdateDownloadedVersion,
   resolveDesktopUpdateButtonAction,
 } from "../desktopUpdate.logic";
 
 type WslEnableBridge = Pick<DesktopBridge, "setWslBackendEnabled" | "setWslDistro" | "setWslOnly">;
-
-/** Desktop skips Tailscale probing until network/Serve is enabled to avoid macOS prompts; a missing
- * endpoint then means unchecked, not unavailable. */
-export function isTailscaleDetectionSkipped(
-  state: Pick<DesktopServerExposureState, "mode" | "tailscaleServeEnabled"> | null,
-): boolean {
-  return state !== null && state.mode !== "network-accessible" && !state.tailscaleServeEnabled;
-}
-
-export function resolveTailscaleServeBaseUrl(
-  endpoint: Pick<AdvertisedEndpoint, "httpBaseUrl"> | null,
-  port: number,
-  isPortValid: boolean,
-): string | null {
-  if (!endpoint) return null;
-  if (!isPortValid) return endpoint.httpBaseUrl;
-  try {
-    const url = new URL(endpoint.httpBaseUrl);
-    url.port = String(port);
-    return url.toString().replace(/\/$/u, "");
-  } catch {
-    return endpoint.httpBaseUrl;
-  }
-}
 
 export function isWslSettingsRowVisible(input: {
   readonly state: DesktopWslState | null;
@@ -110,146 +75,4 @@ export async function applyWslEnableSelection(input: {
 
 export function formatAccessTimestamp(value: string, timestampFormat: TimestampFormat): string {
   return formatDateTimeTimestamp(value, timestampFormat) || value;
-}
-
-function decodeSshUriUsername(value: string): string {
-  try {
-    return decodeURIComponent(value);
-  } catch {
-    return value;
-  }
-}
-
-export function parseManualDesktopSshTarget(
-  input: {
-    readonly host: string;
-    readonly username: string;
-    readonly port: string;
-  },
-  resolve: MessageResolver = mSource,
-): DesktopSshEnvironmentTarget {
-  const rawHost = input.host.trim();
-  if (rawHost.length === 0) {
-    throw new Error(resolve(msg("SSH host or alias is required.")));
-  }
-
-  // `ssh` also accepts its URI form, ssh://[user@]host[:port][/], with a percent-encoded user.
-  const sshUri = /^ssh:\/\/(.*?)\/?$/iu.exec(rawHost);
-  let hostname = sshUri ? sshUri[1]! : rawHost;
-  let username = input.username.trim() || null;
-  let port: number | null = null;
-
-  const atIndex = hostname.lastIndexOf("@");
-  if (atIndex > 0) {
-    const inlineUsername = hostname.slice(0, atIndex).trim();
-    hostname = hostname.slice(atIndex + 1).trim();
-    if (!username && inlineUsername.length > 0) {
-      username = sshUri ? decodeSshUriUsername(inlineUsername) : inlineUsername;
-    }
-  }
-
-  const bracketedHostMatch = /^\[([^\]]+)\](?::(\d+))?$/u.exec(hostname);
-  if (bracketedHostMatch) {
-    hostname = bracketedHostMatch[1]!.trim();
-    if (bracketedHostMatch[2]) {
-      port = Number.parseInt(bracketedHostMatch[2], 10);
-    }
-  } else {
-    const colonSegments = hostname.split(":");
-    if (colonSegments.length === 2 && /^\d+$/u.test(colonSegments[1] ?? "")) {
-      hostname = colonSegments[0]!.trim();
-      port = Number.parseInt(colonSegments[1]!, 10);
-    }
-  }
-
-  const rawPort = input.port.trim();
-  if (rawPort.length > 0) {
-    port = /^\d+$/u.test(rawPort) ? Number.parseInt(rawPort, 10) : Number.NaN;
-  }
-
-  if (hostname.length === 0) {
-    throw new Error(resolve(msg("SSH host or alias is required.")));
-  }
-
-  if (port !== null && (!Number.isInteger(port) || port <= 0 || port > 65_535)) {
-    throw new Error(resolve(msg("SSH port must be between 1 and 65535.")));
-  }
-
-  return {
-    alias: hostname,
-    hostname,
-    username,
-    port,
-  };
-}
-
-export function parsePairingUrlFields(
-  input: string,
-): { readonly host: string; readonly pairingCode: string } | null {
-  const trimmed = input.trim();
-  if (!trimmed) return null;
-
-  try {
-    const urlLikeInput =
-      /^[a-zA-Z][a-zA-Z\d+.-]*:\/\//u.test(trimmed) || trimmed.startsWith("//")
-        ? trimmed
-        : `https://${trimmed}`;
-    const url = new URL(urlLikeInput, window.location.origin);
-    const pairingCode = getPairingTokenFromUrl(url);
-    if (!pairingCode) return null;
-    return {
-      host: url.origin,
-      pairingCode,
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function parseRemotePairingFields(
-  input: {
-    readonly host: string;
-    readonly pairingCode: string;
-  },
-  resolve: MessageResolver = mSource,
-): {
-  readonly host: string;
-  readonly pairingCode: string;
-} {
-  const parsedPairingUrl = parsePairingUrlFields(input.host);
-  if (parsedPairingUrl) return parsedPairingUrl;
-
-  const host = input.host.trim();
-  const pairingCode = input.pairingCode.trim();
-  if (!host) {
-    throw new Error(resolve(msg("Enter a backend host.")));
-  }
-  if (!pairingCode) {
-    throw new Error(resolve(msg("Enter a pairing code.")));
-  }
-  return { host, pairingCode };
-}
-
-export function formatDesktopSshConnectionError(
-  error: unknown,
-  resolve: MessageResolver = mSource,
-): string {
-  const fallback = resolve(msg("Failed to connect SSH host."));
-  const rawMessage =
-    error instanceof Error ? (thrownErrorMessage(error, resolve) ?? error.message) : fallback;
-  const withoutIpcPrefix = rawMessage.replace(
-    /^Error invoking remote method 'desktop:ensure-ssh-environment':\s*/u,
-    "",
-  );
-  const withoutTaggedErrorPrefix = withoutIpcPrefix.replace(/^Ssh[A-Za-z]+Error:\s*/u, "");
-  return withoutTaggedErrorPrefix.trim() || fallback;
-}
-
-/** A loopback server advertises a direct endpoint only once its Tailscale Serve URL answers. */
-export function isServerNetworkAccessible(input: {
-  readonly authPolicy: ServerAuthPolicy | null;
-  readonly directEndpoints: ReadonlyArray<ServerDirectEndpoint> | undefined;
-}): boolean {
-  if (input.authPolicy === "remote-reachable") return true;
-  return input.authPolicy === "loopback-browser" && (input.directEndpoints?.length ?? 0) > 0;
 }

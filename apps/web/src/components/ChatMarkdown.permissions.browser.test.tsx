@@ -75,9 +75,9 @@ vi.mock(import("../state/entities"), async (original) => ({
   readThreadShell: (() => ({ pullRequests: state.pullRequests })) as never,
   useProjects: (() => [{ id: projectId, environmentId: threadRef.environmentId }]) as never,
 }));
-vi.mock(import("../remoteOpen"), async (original) => ({
+vi.mock(import("../thisComputer"), async (original) => ({
   ...(await original()),
-  useRemoteOpenResolution: () => ({ state: { mode: "local-exec" }, isResolved: true }) as never,
+  useRunsOnThisComputer: () => true,
 }));
 vi.mock(import("../hooks/useLocalStorage"), async (original) => ({
   ...(await original()),

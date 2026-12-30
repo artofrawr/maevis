@@ -475,12 +475,6 @@ importers:
       '@maevis/shared':
         specifier: workspace:*
         version: link:../../packages/shared
-      '@maevis/ssh':
-        specifier: workspace:*
-        version: link:../../packages/ssh
-      '@maevis/tailscale':
-        specifier: workspace:*
-        version: link:../../packages/tailscale
       dbus-next:
         specifier: 0.10.2
         version: 0.10.2(patch_hash=c11d079651929c8d5018833553fb23b0e31761219e8ff14a75975277afac01d7)
@@ -991,9 +985,6 @@ importers:
       '@maevis/ssh':
         specifier: workspace:*
         version: link:../../packages/ssh
-      '@maevis/tailscale':
-        specifier: workspace:*
-        version: link:../../packages/tailscale
       '@maevis/web':
         specifier: workspace:*
         version: link:../web
@@ -2044,9 +2035,6 @@ importers:
 
   packages/ssh:
     dependencies:
-      '@maevis/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@maevis/shared':
         specifier: workspace:*
         version: link:../shared
@@ -2057,28 +2045,6 @@ importers:
       '@effect/platform-node':
         specifier: 4.2.0
         version: 4.2.0(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(redis@6.2.1)
-      '@effect/vitest':
-        specifier: 4.2.0
-        version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.51.3)(typescript@6.0.3)(yaml@2.9.0)
-      '@types/node':
-        specifier: 24.12.4
-        version: 24.12.4
-      vite-plus:
-        specifier: 1.12.0
-        version: 1.12.0(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.51.3)(typescript@6.0.3)(yaml@2.9.0)
-
-  packages/tailscale:
-    dependencies:
-      '@maevis/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@maevis/shared':
-        specifier: workspace:*
-        version: link:../shared
-      effect:
-        specifier: 4.2.2
-        version: 4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453)
-    devDependencies:
       '@effect/vitest':
         specifier: 4.2.0
         version: 4.2.0(patch_hash=ad2db0b4df808cf52800fb8320afbf7b7a008b16c9c5e3d19c97c489581b20c0)(@types/node@24.12.4)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(effect@4.2.2(patch_hash=e1da98d4a21fddb18e560660e7d9cfb450961e1d793f208221c610750111f453))(esbuild@0.28.2)(jiti@2.7.0)(jsdom@30.1.0(@noble/hashes@1.8.0))(playwright@1.64.1)(terser@5.51.3)(typescript@6.0.3)(yaml@2.9.0)
@@ -2121,9 +2087,6 @@ importers:
       '@maevis/shared':
         specifier: workspace:*
         version: link:../packages/shared
-      '@maevis/tailscale':
-        specifier: workspace:*
-        version: link:../packages/tailscale
       agent-device:
         specifier: 0.22.0
         version: 0.22.0

@@ -1,4 +1,5 @@
 import { isDraftThreadRoute } from "./thread-route-state";
+import { openSettings } from "../settings/settings-navigation";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { msg, T, useGT, useMessages, plural, part } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
@@ -81,8 +82,8 @@ function deriveProjectEmptyState(
 
   if (!catalogState.hasConnections) {
     return {
-      title: resolve(msg("No environments connected")),
-      detail: resolve(msg("Add an environment before creating a task.")),
+      title: resolve(msg("No computer connected")),
+      detail: resolve(msg("Connect a computer before creating a task.")),
       loading: false,
     };
   }
@@ -98,14 +99,10 @@ function deriveProjectEmptyState(
       title:
         catalogState.connectionState === "unsupported"
           ? resolve(msg("Client not supported"))
-          : resolve(msg("Environment unavailable")),
+          : resolve(msg("Computer unavailable")),
       detail:
         runtimeConnectionErrorText(catalogState, resolve) ??
-        resolve(
-          msg(
-            "The saved environment is offline. Check the URL or start the environment, then retry.",
-          ),
-        ),
+        resolve(msg("Your computer is offline. Start maevis on it, then retry.")),
       loading: false,
     };
   }
@@ -475,13 +472,17 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
                   <View>
                     <Button
                       label={
-                        catalogState.hasReadyEnvironment ? gt`Add new project` : gt`Add environment`
+                        catalogState.hasReadyEnvironment
+                          ? gt`Add new project`
+                          : catalogState.hasConnections
+                            ? gt`Show computers`
+                            : gt`Connect a computer`
                       }
                       tone="primary"
                       onPress={() =>
                         catalogState.hasReadyEnvironment
                           ? navigation.dispatch(StackActions.push("AddProject"))
-                          : navigation.navigate("ConnectionsNew")
+                          : openSettings(navigation, "SettingsEnvironments")
                       }
                     />
                   </View>
@@ -498,9 +499,11 @@ export function NewTaskRouteScreen({ route }: StaticScreenProps<NewTaskRoutePara
               ) : !catalogState.hasReadyEnvironment ? (
                 <View className="mt-1">
                   <Button
-                    label={gt`Add environment`}
+                    label={
+                      catalogState.hasConnections ? gt`Show computers` : gt`Connect a computer`
+                    }
                     tone="primary"
-                    onPress={() => navigation.navigate("ConnectionsNew")}
+                    onPress={() => openSettings(navigation, "SettingsEnvironments")}
                   />
                 </View>
               ) : (

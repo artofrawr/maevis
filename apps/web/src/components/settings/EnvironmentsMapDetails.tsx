@@ -13,7 +13,6 @@ import { environmentCatalog } from "~/connection/catalog";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import type { EnvironmentPresentation } from "~/state/environments";
-import type { AddEnvironmentPrefill } from "~/state/linkedThreadView";
 import { peerLinkEnvironment } from "~/state/peerLinks";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useClientSettings } from "../../hooks/useSettings";
@@ -131,8 +130,6 @@ export interface FleetDetailsProps {
   readonly onToggleStack: (stackId: string) => void;
   /** The list's own row for a saved environment, or null where the list has none. */
   readonly renderSavedEnvironment: (environment: EnvironmentPresentation) => ReactNode;
-  /** Pairs with a machine seen only through a link, as that machine and at its address. */
-  readonly onAddEnvironment: (target: AddEnvironmentPrefill) => void;
 }
 
 const SECTION = "px-3 py-3 sm:px-4";
@@ -306,7 +303,7 @@ function LinkButton({
     <li>
       <button
         type="button"
-        className="grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:grid-cols-[auto_minmax(0,10rem)_minmax(0,10rem)_minmax(0,1fr)_auto]"
+        className="grid w-full cursor-pointer grid-cols-[auto_minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
         onClick={() => onSelect({ kind: "edge", id: edge.id })}
       >
         <AccessMeter access={edge.link.access} className="text-foreground/80" />
@@ -315,9 +312,6 @@ function LinkButton({
         </span>
         <span className="truncate text-foreground/80">
           {m(accessConfig[edge.link.access].label)}
-        </span>
-        <span className="hidden truncate font-mono text-2xs text-muted-foreground lg:block">
-          {edge.link.urls[0]}
         </span>
         <span
           className={cn(
@@ -348,7 +342,6 @@ interface StackMember {
   readonly label: string;
   /** What the row says about the machine: its link's access, or why it is not connected. */
   readonly detail: string;
-  readonly address: string | null;
   /** The link that most wants attention, for a machine known through links. */
   readonly worst: FleetLinkEdge | null;
 }
@@ -412,7 +405,6 @@ function StackDetails({
                     other: part`${n} links in`,
                   },
                 )}`,
-          address: node.address,
           worst: worst ?? null,
         },
       ];
@@ -423,7 +415,6 @@ function StackDetails({
         id,
         label: node.label,
         detail: environment === undefined ? gt`Not added` : savedBackendStatus(environment, m).text,
-        address: null,
         worst: null,
       },
     ];
@@ -549,16 +540,13 @@ function MemberButton({
     <button
       type="button"
       style={{ height: MEMBER_ROW_HEIGHT }}
-      className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset lg:grid-cols-[minmax(0,12rem)_minmax(0,10rem)_minmax(0,1fr)_auto]"
+      className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-center gap-x-3 rounded-md px-1.5 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       onClick={() => onSelect({ kind: "node", id: member.id })}
     >
       <span className="truncate font-medium text-foreground" dir={textDirection(member.label)}>
         {member.label}
       </span>
       <span className="truncate text-foreground/80">{member.detail}</span>
-      <span className="hidden truncate font-mono text-2xs text-muted-foreground lg:block">
-        {member.address}
-      </span>
       {worst === null ? (
         <span />
       ) : (
@@ -672,7 +660,6 @@ function NodeDetails({
   onSelect,
   onLinkFrom,
   renderSavedEnvironment,
-  onAddEnvironment,
 }: Omit<FleetDetailsProps, "selection" | "found" | "stacks" | "onToggleStack" | "onSelect"> & {
   readonly node: FleetNode;
   readonly links: ReadonlyArray<FleetLinkEdge>;
@@ -691,7 +678,7 @@ function NodeDetails({
           {node.label}
         </Heading>
         <p className="text-muted-foreground">
-          {gt`Each line from here is a saved route to an environment.`}
+          {gt`Each line from here is how this app reaches a computer.`}
         </p>
       </div>
     );
@@ -716,25 +703,9 @@ function NodeDetails({
   if (node.kind === "target") {
     return (
       <div className={SECTION}>
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <Heading detail={gt`Known only through a link`}>
-            <span dir={textDirection(node.label)}>{node.label}</span>
-          </Heading>
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() =>
-              onAddEnvironment({
-                environmentId: node.environmentId,
-                label: node.label,
-                host: node.address,
-              })
-            }
-          >
-            <PlusIcon className="size-3" />
-            {gt`Add environment`}
-          </Button>
-        </div>
+        <Heading detail={gt`Known only through a link`}>
+          <span dir={textDirection(node.label)}>{node.label}</span>
+        </Heading>
         {/* A machine known only through its links is its links, so each one is shown in full. */}
         <div className="space-y-4">
           {incoming.map((edge) => (
@@ -748,7 +719,7 @@ function NodeDetails({
           ))}
         </div>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          {gt`Not connected, so its links are not shown.`}
+          {gt`Not one of your computers in this app. To open it here, add it to your relay.`}
         </p>
       </div>
     );
@@ -898,14 +869,6 @@ function LinkDetails({
         </dd>
         <dt className={term}>{gt({ context: "label before the date a link expires" })`Expires`}</dt>
         <dd className="text-foreground">{when(link.expiresAt)}</dd>
-        <dt className={term}>{gt`Addresses`}</dt>
-        <dd className="min-w-0 font-mono text-2xs break-all text-foreground">
-          {link.urls.map((url) => (
-            <span key={url} className="block">
-              {url}
-            </span>
-          ))}
-        </dd>
         <dt className={term}>{gt({ context: "label before the date a link was made" })`Linked`}</dt>
         <dd className="text-foreground">{when(link.linkedAt)}</dd>
         {link.lastReachedAt ? (

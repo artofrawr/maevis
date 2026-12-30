@@ -82,8 +82,9 @@ arguments stored in `agent_device_command` and the Bash array
 
 It issues a fresh credential and opens maevis Dev's existing pairing route
 through AgentDevice. For a backend on the device host, use
-`http://127.0.0.1:<server-port>` on iOS or `http://10.0.2.2:<server-port>`
-on Android. For a remote backend, use its reachable origin.
+`http://127.0.0.1:<server-port>`. On Android, first run
+`adb reverse tcp:<server-port> tcp:<server-port>`. The server listens only on
+its own computer, so a device elsewhere needs a relay.
 
 Confirm the intended projects appear, exercise the affected flow, and capture
 evidence. Actually inspect the screenshots (`device_screenshot`) as a user using

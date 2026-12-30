@@ -8,7 +8,6 @@ const mocks = vi.hoisted(() => ({
   canOperate: true,
   fileExists: true,
   fileReadable: true,
-  checkHttpOrigin: Symbol("check-http-origin"),
   documentUri: "file:///documents",
   createAssetUrl: vi.fn(),
   createUploadUrl: Symbol("create-upload-url"),
@@ -71,7 +70,6 @@ vi.mock("../state/attachments", async () => {
           ),
       },
       remove: mocks.removeUpload,
-      checkHttpOrigin: mocks.checkHttpOrigin,
     },
   };
 });
@@ -562,12 +560,6 @@ describe("prepareTurnAttachments", () => {
       expect(failure.message).toContain(`Upload failed for 'report.pdf' (${status}).`);
       expect(shouldRetryThreadOutboxDelivery(failure)).toBe(retry);
       expect(removeCallsFor(MINTED_ID)).toBe(1);
-      expect(mocks.runAtomCommand).not.toHaveBeenCalledWith(
-        expect.anything(),
-        mocks.checkHttpOrigin,
-        expect.anything(),
-        expect.anything(),
-      );
     }),
   );
 });

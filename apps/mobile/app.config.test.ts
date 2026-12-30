@@ -35,3 +35,18 @@ it("takes no over-the-air code until an owner names their Expo project", async (
   expect(config.updates?.enabled).toBe(false);
   expect(config.updates?.url).toBeUndefined();
 });
+
+it.each([
+  ["development", true],
+  ["production", false],
+])("reaches Metro over plain http only in a developer's build: %s", async (variant, allowed) => {
+  const config = await loadConfig(variant);
+  expect(config.ios?.infoPlist?.NSAppTransportSecurity).toMatchObject({
+    NSAllowsArbitraryLoads: false,
+    NSAllowsLocalNetworking: allowed,
+  });
+  expect(config.plugins).toContainEqual([
+    "./plugins/withAndroidNetworkSecurityConfig.cjs",
+    { allowsLocalHttp: allowed },
+  ]);
+});

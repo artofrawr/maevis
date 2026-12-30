@@ -271,7 +271,7 @@ if ($binDir.Contains(";")) {
   if ($first -and [System.IO.Path]::GetFullPath($first.Source) -ne [System.IO.Path]::GetFullPath($shimPath)) {
     Write-Host "  Another maevis at $($first.Source) runs first, so run ${bold}& '$($shim.Replace("'", "''"))'$reset to use this one.`n"
   } elseif ($added) {
-    Write-Host "  Run ${bold}maevis$reset to get started. For new windows, add $binDir to your PATH.`n"
+    Write-Host "  Run ${bold}maevis up$reset to get started. For new windows, add $binDir to your PATH.`n"
   } else {
     Write-Host "  Run ${bold}maevis$reset to use maevis here, or ${bold}maevis up$reset to use it from your other devices.`n"
   }

@@ -1,7 +1,11 @@
 // A pairing link is shown by a machine, as text or a QR code. Everything after
 // `#` stays in the client: browsers never send it to the relay.
 
-import { fromBase64, toBase64, toBase64Url } from "./bytes.ts";
+import { hmac } from "@noble/hashes/hmac";
+import { sha256 } from "@noble/hashes/sha2";
+
+import { fromBase64, toBase64, toBase64Url, utf8 } from "./bytes.ts";
+import type { RosterHead } from "./roster.ts";
 
 export interface PairingLink {
   readonly relayUrl: string;
@@ -15,7 +19,21 @@ export interface PairingLink {
   readonly secret: string;
 }
 
+/**
+ * A join link is made on an approved device and used on a new computer. It works once: the
+ * computer learns which device list to trust, and the device recognises the computer by its proof.
+ */
+export interface JoinLink {
+  readonly relayUrl: string;
+  /** Lets one machine enroll with the relay. */
+  readonly invite: string;
+  /** Shared by the device and the new machine. The relay never learns it. */
+  readonly secret: string;
+  readonly head: RosterHead;
+}
+
 export const PAIRING_PATH = "/link";
+const JOIN_PATH = "/join";
 const HOST_SUFFIX = ".machine.invalid";
 
 export function relayOrigin(value: string): string {
@@ -73,6 +91,41 @@ export function readPairingLink(value: string): PairingLink | null {
     secret,
   };
 }
+
+export function buildJoinLink({ relayUrl, invite, secret, head }: JoinLink): string {
+  const url = (value: string) => toBase64Url(fromBase64(value));
+  const params = new URLSearchParams([
+    ["i", invite],
+    ["s", secret],
+    ["l", `${head.length}.${url(head.root)}.${url(head.hash)}`],
+  ]);
+  return `${relayOrigin(relayUrl)}${JOIN_PATH}#${params.toString()}`;
+}
+
+/** Null when `value` is not a join link. */
+export function readJoinLink(value: string): JoinLink | null {
+  try {
+    const url = new URL(value.trim());
+    if (url.pathname !== JOIN_PATH || !/^https?:$/.test(url.protocol)) return null;
+    const params = new URLSearchParams(url.hash.slice(1));
+    const invite = params.get("i") ?? "";
+    const secret = params.get("s") ?? "";
+    const [length = "", root = "", hash = ""] = (params.get("l") ?? "").split(".");
+    const head = {
+      length: Number(length),
+      root: toBase64(fromBase64(root)),
+      hash: toBase64(fromBase64(hash)),
+    };
+    if (!invite || !secret || !Number.isSafeInteger(head.length) || head.length < 1) return null;
+    return { relayUrl: url.origin, invite, secret, head };
+  } catch {
+    return null;
+  }
+}
+
+/** Shows the device that made a join link which machine used it, whatever the relay says. */
+export const machineProof = (secret: string, key: string, name: string): string =>
+  toBase64(hmac(sha256, utf8(secret), utf8(`maevis machine join v1\n${key}\n${name}`)));
 
 /**
  * The address a machine has inside the app. `.invalid` never resolves, so a

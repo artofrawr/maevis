@@ -6,15 +6,15 @@ See [Install maevis](./install.md#command-line) for installation (`curl -fsSL ht
 
 ## Running and connecting
 
-| Command                          | Description                                                                                                                |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `maevis [path]` / `maevis start` | Start a foreground server and open the web app (optionally in a project directory).                                        |
-| `maevis serve`                   | Start the server without opening a browser (`--lan`, `--tailscale-serve`, `--host`, `--port`, `--base-dir`).               |
-| `maevis app [path]`              | Open a directory as a project/thread in the running desktop app.                                                           |
-| `maevis up`                      | Interactive setup for LAN access plus background service (`--lan`, `--no-lan`, `--yes`).                                   |
-| `maevis relay`                   | Put this machine on a relay and link devices (`setup`, `link`, `status`, `leave`). See [Host your own relay](../relay.md). |
-| `maevis status`                  | Show how other devices can reach this host (`--json`).                                                                     |
-| `maevis pair`                    | Generate a one-time pairing URL / QR code (`--tailscale`, `--scope <scope>`).                                              |
+| Command                          | Description                                                                                                                                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `maevis [path]` / `maevis start` | Start a foreground server and open the web app (optionally in a project directory).                                                                                                                                |
+| `maevis serve`                   | Start the server without opening a browser (`--port`, `--base-dir`).                                                                                                                                               |
+| `maevis app [path]`              | Open a directory as a project/thread in the running desktop app.                                                                                                                                                   |
+| `maevis up`                      | Set up this computer: run maevis in the background, join your relay and show a QR code for your first device. Takes a relay address or a [join link](./remote-access.md#add-another-computer) (`--name`, `--yes`). |
+| `maevis relay`                   | Manage this computer's place on the relay (`setup`, `link`, `status`, `leave`). `maevis up` and `maevis pair` cover the usual cases. See [Host your own relay](../relay.md).                                       |
+| `maevis status`                  | Show the background service, the relay and the devices that can connect (`--json`).                                                                                                                                |
+| `maevis pair`                    | Show a link and a QR code that add one device through the relay.                                                                                                                                                   |
 
 ## Background service and updates
 
@@ -35,12 +35,12 @@ See [Install maevis](./install.md#command-line) for installation (`curl -fsSL ht
 
 ## Environments, auth, themes, and policy
 
-| Command              | Description                                                                                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `maevis environment` | Name this environment on every device (`maevis environment name "Big Box"`, `--reset`), or link peer environments (`link <addr> --pairing-code <code> --access <mode>`, `--from <file>`). |
-| `maevis auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                        |
-| `maevis theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                       |
-| `maevis policy`      | Validate, inspect, sign, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`, `sign`).                                   |
+| Command              | Description                                                                                                                                                                                   |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `maevis environment` | Name this environment on every device (`maevis environment name "Big Box"`, `--reset`), or link peer environments (`link <computer> --pairing-code <code> --access <mode>`, `--from <file>`). |
+| `maevis auth`        | Manage pairing codes and sessions (`pairing create`, `session list/revoke/issue`).                                                                                                            |
+| `maevis theme`       | Manage server-published themes (`set <id>`, `clear`, `show`). See [Appearance](./appearance.md#environment-themes).                                                                           |
+| `maevis policy`      | Validate, inspect, sign, and generate MDM/GPO templates for [managed policies](./managed-policy.md) (`check`, `show`, `settings`, `templates`, `sign`).                                       |
 
 ## Diagnostics and maintenance
 

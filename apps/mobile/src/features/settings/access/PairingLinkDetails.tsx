@@ -7,11 +7,7 @@ import {
 } from "@maevis/client-runtime/access-matrix";
 import { toServerClock } from "@maevis/client-runtime/clock";
 import { createdPairingLinksAtom } from "@maevis/client-runtime/created-pairing-links";
-import {
-  type AccessPairingLink,
-  selectPairingShareOption,
-} from "@maevis/client-runtime/environment-access";
-import { qrCodePath } from "@maevis/client-runtime/qr-code-path";
+import type { AccessPairingLink } from "@maevis/client-runtime/environment-access";
 import {
   isAtomCommandInterrupted,
   runAtomCommand,
@@ -21,8 +17,7 @@ import { AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
-import { Platform, Pressable, Share, View } from "react-native";
-import Svg, { Path } from "react-native-svg";
+import { View } from "react-native";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
 import { SymbolView } from "../../../components/ui/AppSymbol";
@@ -39,11 +34,11 @@ import { SettingsSection } from "../components/SettingsSection";
 import { SettingsSelectRow } from "../components/SettingsSelectRow";
 import { useForgetEndedPairingLinks } from "./accessClients";
 import { PermissionTable } from "./PermissionTable";
-import { useEnvironmentAccess, usePairingShareOptions } from "./useEnvironmentAccess";
+import { useEnvironmentAccess } from "./useEnvironmentAccess";
 
 /**
- * A pairing link nobody has used yet. On the device that made it, it comes with the QR code and the
- * code itself; the server never shows them again, so any other device has the rest.
+ * A pairing code nobody has used yet: for an agent on the computer itself, or to link another of the
+ * user's computers. Only the device that made it can show it; the server never sends it again.
  */
 export function PairingLinkDetails(props: {
   readonly environment: AccessEnvironment;
@@ -62,9 +57,6 @@ export function PairingLinkDetails(props: {
       (created) => created.environmentId === environmentId && created.id === link.id,
     )?.credential ?? null;
   const { connected, canRead, error } = useEnvironmentAccess(environmentId);
-  const options = usePairingShareOptions(environmentId, credential);
-  const [optionId, setOptionId] = useState<string | null>(null);
-  const option = credential === null ? null : selectPairingShareOption(options, optionId, null);
   const [showsPermissions, setShowsPermissions] = useState(false);
   const [revoking, setRevoking] = useState(false);
   const left = openLinkLeft(Date.parse(link.expiresAt) - toServerClock(environmentId, nowMs));
@@ -82,7 +74,7 @@ export function PairingLinkDetails(props: {
     if (result._tag === "Success") return props.onRevoked();
     if (isAtomCommandInterrupted(result)) return;
     Dialog.alert(
-      gt`Could not revoke pairing link`,
+      gt`Could not revoke the pairing code`,
       accessFailureMessage(squashAtomCommandFailure(result), environment.label, m) ??
         gt`The action could not be completed. Try again.`,
     );
@@ -91,37 +83,21 @@ export function PairingLinkDetails(props: {
   return (
     <>
       {credential === null ? null : (
-        <View className="items-center gap-3">
-          {option === null ? null : <PairingQrCode url={option.url} />}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={gt`Copy code`}
-            accessibilityValue={{ text: credential }}
-            hitSlop={8}
-            onPress={() => copyTextWithHaptic(credential, { target: "pairing code" })}
-            className="active:opacity-60"
-          >
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              className="text-center font-mono text-2xl tracking-widest text-foreground"
-            >
-              {credential}
-            </Text>
-          </Pressable>
-          {option === null ? (
-            <Text textRole="footnote" className="text-center text-foreground-muted">
-              {gt`No address to share. Enter this code instead.`}
-            </Text>
-          ) : null}
-        </View>
+        <Text
+          selectable
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          className="py-4 text-center font-mono text-2xl tracking-widest text-foreground"
+        >
+          {credential}
+        </Text>
       )}
       <SettingsSection
         separated
         footer={[
           credential === null
             ? gt`The code is only shown on the device that made it.`
-            : gt`Works once, for one device.`,
+            : gt`Works once. Paste it into an agent on this computer, or where another computer asks for it.`,
           ...(connected && canRead && error === null
             ? []
             : [gt`It may have been used already. This connection can't tell.`]),
@@ -163,47 +139,22 @@ export function PairingLinkDetails(props: {
           onPress={() => setShowsPermissions(!showsPermissions)}
         />
         <SettingsSelectRow label={gt`Expires`} value={m(left)} actions={[]} onSelect={() => {}} />
-        {option !== null && options.length > 1 ? (
-          <SettingsSelectRow
-            label={gt`Address`}
-            value={option.label}
-            actions={options.map((candidate) => ({
-              id: candidate.id,
-              title: candidate.label,
-              subtitle: candidate.detail,
-              state: candidate.id === option.id ? ("on" as const) : ("off" as const),
-            }))}
-            onSelect={setOptionId}
-          />
-        ) : null}
       </SettingsSection>
       {showsPermissions ? (
         <PermissionTable environments={[{ ...environment, online: true, scopes: link.scopes }]} />
       ) : null}
       <SettingsSection separated>
-        {option === null ? null : (
+        {credential === null ? null : (
           <ListActionRow
             icon="doc.on.doc"
-            label={gt`Copy link`}
-            onPress={() => copyTextWithHaptic(option.url, { target: "pairing link" })}
-          />
-        )}
-        {option === null ? null : (
-          <ListActionRow
-            icon="square.and.arrow.up"
-            label={gt({ context: "verb, opens the system share sheet" })`Share link`}
-            onPress={() => {
-              // Android ignores `url`. The rejection is dropped: it could repeat the link.
-              Share.share(
-                Platform.OS === "ios" ? { url: option.url } : { message: option.url },
-              ).catch(() => undefined);
-            }}
+            label={gt`Copy code`}
+            onPress={() => copyTextWithHaptic(credential, { target: "pairing code" })}
           />
         )}
         {credential === null && environment.online && environment.canCreateLink ? (
           <ListActionRow
             icon="plus"
-            label={gt`New pairing link`}
+            label={gt`New pairing code`}
             onPress={() => props.onCreateLink(environmentId)}
           />
         ) : null}
@@ -211,12 +162,12 @@ export function PairingLinkDetails(props: {
           <ListActionRow
             icon="xmark.circle"
             tone="danger"
-            label={revoking ? gt`Revoking…` : gt`Revoke link`}
+            label={revoking ? gt`Revoking…` : gt`Revoke code`}
             loading={revoking}
             onPress={() =>
               void Dialog.confirm({
-                title: gt`Revoke this pairing link?`,
-                message: gt`Nobody can pair with this link anymore.`,
+                title: gt`Revoke this pairing code?`,
+                message: gt`Nobody can use this code anymore.`,
                 confirmText: gt`Revoke`,
                 destructive: true,
                 onConfirm: () => void revoke(),
@@ -226,22 +177,5 @@ export function PairingLinkDetails(props: {
         ) : null}
       </SettingsSection>
     </>
-  );
-}
-
-function PairingQrCode({ url }: { readonly url: string }) {
-  const gt = useGT();
-  const { path, size } = qrCodePath(url, "M", 2);
-  return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={gt`Pairing link. Scan to open on another device`}
-      className="overflow-hidden rounded-2xl bg-white p-2"
-    >
-      <Svg width={232} height={232} viewBox={`0 0 ${size} ${size}`}>
-        <Path d={path} fill="#000" />
-      </Svg>
-    </View>
   );
 }

@@ -17,14 +17,14 @@ const LINK_BATCH_CONCURRENCY = 4;
 
 /**
  * Why a batch cannot link a machine: the client mints each pairing code there
- * with its own session, and sends it only to addresses it already has for it.
+ * with its own session, and the machines reach each other over the relay.
  */
 export type LinkBatchBlock =
   | "links_unknown"
   | "linked"
   | "not_connected"
   | "no_access"
-  | "no_address";
+  | "not_on_relay";
 
 /** Whether the linking environment's own links are known yet. */
 export type LinkListState = "loading" | "failed" | "loaded";
@@ -61,7 +61,7 @@ export const linkBatchCandidates = (
             : !writable.has(machine.environmentId)
               ? "no_access"
               : machine.urls.length === 0
-                ? "no_address"
+                ? "not_on_relay"
                 : null,
   }));
 
@@ -75,8 +75,8 @@ export const linkBatchBlockLabel = (blocked: LinkBatchBlock, resolve: M = mSourc
       return resolve(msg("This app is not connected to it"));
     case "no_access":
       return resolve(msg("Your session there cannot create pairing codes"));
-    case "no_address":
-      return resolve(msg("No address another machine can reach"));
+    case "not_on_relay":
+      return resolve(msg("Not on your relay"));
   }
 };
 
@@ -85,7 +85,7 @@ export type LinkBackBlock =
   | "target_links_off"
   | "target_no_access"
   | "source_no_access"
-  | "source_no_address";
+  | "source_not_on_relay";
 
 /**
  * `hidden`: the user would not expect it, so nothing is shown. `blocked`: both machines are
@@ -99,10 +99,10 @@ export type LinkBackOffer =
 /**
  * Whether linking `source` to `target` can also link `target` back with no pasted code. The
  * reverse is an ordinary link made on the target: the client creates it there and mints its
- * pairing code on the source, each with its own session, at an address it has for the source.
+ * pairing code on the source, each with its own session.
  */
 export const linkBackOffer = (input: {
-  /** Null for a machine the client has not saved, such as a typed address. */
+  /** Null for a machine the client has not saved. */
   readonly target: {
     readonly connected: boolean;
     /** Linked environments is supported and switched on there. */
@@ -133,7 +133,7 @@ export const linkBackOffer = (input: {
     return { kind: "hidden" };
   }
   if (!source.writable) return { kind: "blocked", reason: "source_no_access" };
-  if (source.urls.length === 0) return { kind: "blocked", reason: "source_no_address" };
+  if (source.urls.length === 0) return { kind: "blocked", reason: "source_not_on_relay" };
   // Unknown: offering it could replace a working token.
   if (target.links === null) return { kind: "hidden" };
   return { kind: "offered" };
@@ -157,9 +157,9 @@ export const linkBackBlockLabel = (
       return resolve(
         msg`${{ target: names.target }} cannot link back: your session on ${{ source: names.source }} cannot create pairing codes.`,
       );
-    case "source_no_address":
+    case "source_not_on_relay":
       return resolve(
-        msg`${{ target: names.target }} cannot link back: this app has no address for ${{ source: names.source }} it can reach.`,
+        msg`${{ target: names.target }} cannot link back: ${{ source: names.source }} is not on your relay.`,
       );
   }
 };
@@ -219,7 +219,7 @@ type MintPairingCode = (
 
 /**
  * One link to `machine`: a one-use code minted there with the client's session, handed to
- * `link` with the addresses the client has for it. The code stays in this call.
+ * `link` with its relay address. The code stays in this call.
  */
 export async function linkWithMintedCode(input: {
   readonly machine: BatchMachine;
@@ -228,14 +228,13 @@ export async function linkWithMintedCode(input: {
   readonly link: (input: PeerLinkCreateInput) => Promise<Result.Result<unknown, unknown>>;
 }): Promise<LinkAttemptOutcome> {
   const { machine } = input;
-  const [url, ...alternateUrls] = machine.urls;
+  const [url] = machine.urls;
   if (url === undefined) return { kind: "failed", failure: "unreachable", detail: null };
   try {
     const minted = await input.mint(machine.environmentId, input.access);
     if (Result.isFailure(minted)) return { kind: "failed", failure: "no_code", detail: null };
     const linked = await input.link({
       url,
-      ...(alternateUrls.length > 0 ? { alternateUrls } : {}),
       expectedEnvironmentId: machine.environmentId,
       expectedLabel: machine.label,
       pairingCode: minted.success,
@@ -250,8 +249,7 @@ export async function linkWithMintedCode(input: {
 /**
  * Links each machine as a single link is made: a one-use code minted on that
  * machine with the client's session there, then handed to the linking
- * environment with the addresses the client has for it. A failure stops only
- * its own machine. Codes stay in this call and are never reported.
+ * environment with its relay address. A failure stops only its own machine. Codes stay in this call and are never reported.
  */
 export async function runLinkBatch(input: {
   readonly machines: ReadonlyArray<BatchMachine>;

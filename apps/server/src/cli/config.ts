@@ -1,5 +1,4 @@
 import * as NetService from "@maevis/shared/Net";
-import { isWildcardHost, normalizeHostname } from "@maevis/shared/hostClassification";
 import {
   OtlpHeadersFromString,
   OtlpProtocol,
@@ -24,7 +23,6 @@ import * as SchemaTransformation from "effect/SchemaTransformation";
 import * as CliError from "effect/cli/CliError";
 
 import { readBootstrapEnvelope } from "../bootstrap.ts";
-import { resolveServiceLauncherMode } from "../cloud/serviceLauncherClient.ts";
 import * as ServerConfig from "../config.ts";
 import { expandHomePath, resolveBaseDir } from "../os-jank.ts";
 import { isProcessAlive, readPersistedServerRuntimeState } from "../serverRuntimeState.ts";
@@ -102,7 +100,6 @@ const EnvServerConfig = Config.all({
     Config.map(Option.getOrUndefined),
   ),
   port: Config.Port("MAEVIS_PORT").pipe(Config.option, Config.map(Option.getOrUndefined)),
-  host: Config.String("MAEVIS_HOST").pipe(Config.option, Config.map(Option.getOrUndefined)),
   maevisHome: Config.String("MAEVIS_HOME").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devUrl: Config.URL("VITE_DEV_SERVER_URL").pipe(Config.option, Config.map(Option.getOrUndefined)),
   devAllowedOrigins: Config.String("MAEVIS_DEV_ALLOWED_ORIGINS").pipe(
@@ -130,15 +127,6 @@ const EnvServerConfig = Config.all({
     Config.option,
     Config.map(Option.getOrUndefined),
   ),
-  tailscaleServeEnabled: Config.Boolean("MAEVIS_TAILSCALE_SERVE").pipe(
-    Config.option,
-    Config.map(Option.getOrUndefined),
-  ),
-  tailscaleServePort: Config.Port("MAEVIS_TAILSCALE_SERVE_PORT").pipe(
-    Config.option,
-    Config.map(Option.getOrUndefined),
-  ),
-  lan: Config.Boolean("MAEVIS_LAN").pipe(Config.option, Config.map(Option.getOrUndefined)),
 });
 
 const DevAuthTokenConfig = Config.Redacted("MAEVIS_DEV_AUTH_TOKEN").pipe(
@@ -164,7 +152,6 @@ const DevAuthTokenConfig = Config.Redacted("MAEVIS_DEV_AUTH_TOKEN").pipe(
 export interface CliServerFlags {
   readonly mode: Option.Option<ServerConfig.RuntimeMode>;
   readonly port: Option.Option<number>;
-  readonly host: Option.Option<string>;
   readonly baseDir: Option.Option<string>;
   readonly cwd: Option.Option<string>;
   readonly devUrl: Option.Option<URL>;
@@ -172,9 +159,6 @@ export interface CliServerFlags {
   readonly bootstrapFd: Option.Option<number>;
   readonly autoBootstrapProjectFromCwd: Option.Option<boolean>;
   readonly logWebSocketEvents: Option.Option<boolean>;
-  readonly tailscaleServeEnabled: Option.Option<boolean>;
-  readonly tailscaleServePort: Option.Option<number>;
-  readonly lan: Option.Option<boolean>;
 }
 
 export interface CliAuthLocationFlags {
@@ -226,19 +210,19 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     readonly prepareDirectories?: boolean;
     readonly selectAutomaticPort?: (
       preferred: number,
-      host: string | undefined,
     ) => Effect.Effect<number, NetService.NetError | CliError.UserError>;
   },
 ) {
   const { findAvailablePort } = yield* NetService.NetService;
-  const selectAutomaticPort = options?.selectAutomaticPort ?? findAvailablePort;
+  const selectAutomaticPort =
+    options?.selectAutomaticPort ??
+    ((preferred) => findAvailablePort(preferred, ServerConfig.LOOPBACK_HOST));
   const path = yield* Path.Path;
   const fs = yield* FileSystem.FileSystem;
   const env = yield* EnvServerConfig;
   const normalizedFlags = {
     mode: flags.mode ?? Option.none(),
     port: flags.port ?? Option.none(),
-    host: flags.host ?? Option.none(),
     baseDir: flags.baseDir ?? Option.none(),
     cwd: flags.cwd ?? Option.none(),
     devUrl: flags.devUrl ?? Option.none(),
@@ -246,9 +230,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     bootstrapFd: flags.bootstrapFd ?? Option.none(),
     autoBootstrapProjectFromCwd: flags.autoBootstrapProjectFromCwd ?? Option.none(),
     logWebSocketEvents: flags.logWebSocketEvents ?? Option.none(),
-    tailscaleServeEnabled: flags.tailscaleServeEnabled ?? Option.none(),
-    tailscaleServePort: flags.tailscaleServePort ?? Option.none(),
-    lan: flags.lan ?? Option.none(),
   } satisfies CliServerFlags;
   const bootstrapFd = Option.getOrUndefined(normalizedFlags.bootstrapFd) ?? env.bootstrapFd;
   const bootstrapEnvelope =
@@ -302,13 +283,16 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
       (runtime.value.ownerId === undefined ||
         isServerOwnershipHeld(derivedPaths.serverRuntimeStatePath))
     ) {
-      // Bare `maevis pair` prefers a linked worktree's `.maevis`, so always name this home.
-      const { command: pairCommand } = yield* resolveHostCliCommand("pair", [
+      const { command: pairCommand } = yield* resolveHostCliCommand("auth", [
+        "pairing",
+        "create",
         "--base-dir",
         baseDir,
+        "--base-url",
+        runtime.value.devUrl ?? runtime.value.origin,
       ]);
       return yield* new CliError.UserError({
-        cause: `A maevis server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the pairing URL it prints. To start another server, stop this one first or use a different --base-dir.`,
+        cause: `A maevis server is already running for ${baseDir} (pid ${runtime.value.pid}, ${runtime.value.origin}). To open it, run \`${pairCommand}\` and open the URL it prints. To start another server, stop this one first or use a different --base-dir.`,
       });
     }
   }
@@ -356,51 +340,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     ),
     () => Boolean(devUrl),
   );
-  const tailscaleServeEnabled = Option.getOrElse(
-    resolveOptionPrecedence(
-      normalizedFlags.tailscaleServeEnabled,
-      Option.fromUndefinedOr(env.tailscaleServeEnabled),
-      Option.fromUndefinedOr(bootstrap?.tailscaleServeEnabled),
-    ),
-    () => false,
-  );
-  const tailscaleServePort = Option.getOrElse(
-    resolveOptionPrecedence(
-      normalizedFlags.tailscaleServePort,
-      Option.fromUndefinedOr(env.tailscaleServePort),
-      Option.fromUndefinedOr(bootstrap?.tailscaleServePort),
-    ),
-    () => 443,
-  );
   const staticDir = devUrl ? undefined : yield* ServerConfig.resolveStaticDir();
-  const explicitHost = resolveOptionPrecedence(
-    normalizedFlags.host,
-    Option.fromUndefinedOr(env.host),
-    Option.fromUndefinedOr(bootstrap?.host),
-  ).pipe(
-    Option.map((rawHost) => {
-      const host = NetService.unwrapBracketedIpv6Host(rawHost);
-      if (isWildcardHost(host)) return normalizeHostname(host);
-      // `localhost` resolves to either loopback family, and another OS account can hold this
-      // port on the other one. Bind and announce one address so pairing URLs reach this server.
-      return normalizeHostname(host) === "localhost" ? "127.0.0.1" : host;
-    }),
-  );
-  // Private networks only, so clients learn a LAN address. `maevis service install` writes MAEVIS_LAN=false for a new
-  // service; one installed before MAEVIS_LAN existed keeps listening.
-  const lan = resolveOptionPrecedence(normalizedFlags.lan, Option.fromUndefinedOr(env.lan));
-  const privateNetworkOnly =
-    Option.isNone(explicitHost) &&
-    mode === "web" &&
-    (Option.isSome(lan)
-      ? lan.value
-      : yield* resolveServiceLauncherMode().pipe(
-          Effect.map((launcher) => launcher.managed),
-          Effect.orElseSucceed(() => false),
-        ));
-  const host = Option.getOrElse(explicitHost, () =>
-    privateNetworkOnly ? "0.0.0.0" : mode === "desktop" ? "127.0.0.1" : undefined,
-  );
   const port = yield* Option.match(
     resolveOptionPrecedence(
       normalizedFlags.port,
@@ -413,7 +353,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
         if (mode === "desktop") {
           return Effect.succeed(ServerConfig.DEFAULT_PORT);
         }
-        return selectAutomaticPort(ServerConfig.DEFAULT_PORT, host);
+        return selectAutomaticPort(ServerConfig.DEFAULT_PORT);
       },
     },
   );
@@ -480,8 +420,7 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     baseDir,
     ...derivedPaths,
     serverTracePath,
-    host,
-    ...(privateNetworkOnly ? { privateNetworkOnly } : {}),
+    ...(bootstrap?.wslHostAccess === true ? { wslHostAccess: true } : {}),
     staticDir,
     devUrl,
     ...(devAuthToken === undefined ? {} : { devAuthToken }),
@@ -498,8 +437,6 @@ export const resolveServerConfig = Effect.fn("config.resolveServerConfig")(funct
     resourceMonitorPath,
     autoBootstrapProjectFromCwd,
     logWebSocketEvents,
-    tailscaleServeEnabled,
-    tailscaleServePort,
   };
 
   return config;
@@ -514,7 +451,6 @@ export const resolveCliAuthConfig = (
     {
       mode: Option.none(),
       port: Option.none(),
-      host: Option.none(),
       baseDir: flags.baseDir,
       cwd: Option.none(),
       devUrl: flags.devUrl ?? Option.none(),
@@ -522,9 +458,6 @@ export const resolveCliAuthConfig = (
       bootstrapFd: Option.none(),
       autoBootstrapProjectFromCwd: Option.none(),
       logWebSocketEvents: Option.none(),
-      tailscaleServeEnabled: Option.none(),
-      tailscaleServePort: Option.none(),
-      lan: Option.none(),
     },
     cliLogLevel,
     options,

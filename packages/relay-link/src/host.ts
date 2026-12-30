@@ -7,10 +7,11 @@ import { sha256 } from "@noble/hashes/sha2";
 
 import { RelayApi, RelayRequestError } from "./api.ts";
 import { fromBase64, random, text, toBase64, toBase64Url, utf8 } from "./bytes.ts";
+import type { RelayState } from "./client.ts";
 import type { Hello, Welcome } from "./hello.ts";
 import { type HttpOpen, LinkError, Mux, type MuxStream, type WsOpen } from "./mux.ts";
 import { prologue, publicKey, Responder } from "./noise.ts";
-import { buildPairingLink } from "./pairing.ts";
+import { buildPairingLink, type JoinLink, machineProof } from "./pairing.ts";
 import {
   extendRoster,
   emptyRoster,
@@ -18,6 +19,7 @@ import {
   removedKeys,
   type Roster,
   type RosterEntry,
+  type RosterMachine,
   rosterHead,
 } from "./roster.ts";
 import { encryptNotification, type PushKeys } from "./webPush.ts";
@@ -47,11 +49,18 @@ export interface HostState {
 export interface HostDevice {
   readonly key: string;
   readonly name: string;
+  /**
+   * Another machine on the device list. It may only connect: unlike a device, it gets no access of
+   * its own, so its requests must carry a credential this machine issued.
+   */
+  readonly machine?: true;
 }
 
 export interface HostHandlers {
   readonly onHttp: (open: HttpOpen, stream: MuxStream, device: HostDevice) => void;
   readonly onWs: (open: WsOpen, stream: MuxStream, device: HostDevice) => void;
+  /** The machines on the device list changed. */
+  readonly onMachines?: () => void;
   /** The device may no longer connect; its channels are already closed. */
   readonly onRemoved?: (device: HostDevice) => void;
   readonly onStatus?: (status: HostStatus) => void;
@@ -90,18 +99,37 @@ const MAX_BACKOFF_MS = 30_000;
 /** Enrolls this machine and returns the state to store. Reuses `key` so devices still know it. */
 export async function enrollMachine(input: {
   readonly relayUrl: string;
-  readonly ownerToken: string;
+  /** The relay's owner token, or a join link from an approved device. */
+  readonly access: string | JoinLink;
   readonly name: string;
   readonly previous: HostState | null;
   readonly fetch: typeof globalThis.fetch;
 }): Promise<HostState> {
   const key = input.previous === null ? random(32) : fromBase64(input.previous.key);
+  const { access } = input;
+  const join = typeof access === "string" ? null : access;
+  const publicKey64 = toBase64(publicKey(key));
   const { machine, token } = await new RelayApi(
     input.relayUrl,
-    input.ownerToken,
+    typeof access === "string" ? access : access.invite,
     input.fetch,
-  ).enroll(input.name, toBase64(publicKey(key)));
-  const same = input.previous !== null && input.previous.relayUrl === input.relayUrl;
+  ).enroll(
+    input.name,
+    publicKey64,
+    join === null ? undefined : machineProof(join.secret, publicKey64, input.name),
+  );
+  // The link names the list to trust, so this machine needs no device to introduce one.
+  const joined =
+    join === null
+      ? null
+      : readRoster(await new RelayApi(input.relayUrl, token, input.fetch).roster(), join.head)
+          .entries;
+  const same =
+    input.previous !== null &&
+    input.previous.relayUrl === input.relayUrl &&
+    (joined === null ||
+      input.previous.entries.length === 0 ||
+      input.previous.entries[0]!.body === joined[0]?.body);
   return {
     v: 1,
     relayUrl: input.relayUrl,
@@ -110,7 +138,37 @@ export async function enrollMachine(input: {
     machineName: input.name,
     key: toBase64(key),
     paired: same ? input.previous.paired : [],
-    entries: same ? input.previous.entries : [],
+    entries: joined ?? (same ? input.previous.entries : []),
+  };
+}
+
+/**
+ * The other machines on the device list. Empty while this machine itself is not on it, so a machine
+ * someone removed reaches none and lets none in.
+ */
+const otherMachines = ({ machineId }: HostState, roster: Roster): ReadonlyArray<RosterMachine> =>
+  roster.machines.has(machineId)
+    ? [...roster.machines.values()].filter((machine) => machine.id !== machineId)
+    : [];
+
+/** What a `RelayClient` needs to open channels to the other machines with this machine's key. */
+export function peerState(state: HostState): RelayState {
+  return {
+    v: 1,
+    key: state.key,
+    // Registered nowhere: a machine can't sign the device list.
+    signKey: toBase64(random(32)),
+    relays: [
+      {
+        url: state.relayUrl,
+        token: state.token,
+        deviceId: state.machineId,
+        paired: otherMachines(state, readRoster(state.entries, null)),
+        entries: [],
+        added: [],
+        head: null,
+      },
+    ],
   };
 }
 
@@ -211,9 +269,15 @@ export class RelayHost {
   }
 
   private admitted(key: string): HostDevice | null {
-    return (
-      this.roster.devices.get(key) ?? this.state.paired.find((device) => device.key === key) ?? null
-    );
+    const device =
+      this.roster.devices.get(key) ?? this.state.paired.find((paired) => paired.key === key);
+    if (device !== undefined) return device;
+    const machine = this.machines().find((other) => other.key === key);
+    return machine === undefined ? null : { key, name: machine.name, machine: true };
+  }
+
+  private machines(): ReadonlyArray<RosterMachine> {
+    return otherMachines(this.state, this.roster);
   }
 
   private dial() {
@@ -400,7 +464,9 @@ export class RelayHost {
       send: (sealed) => this.send(OP.data, id, sealed),
       onHttp: (open, stream) => this.options.handlers.onHttp(open, stream, device),
       onWs: (open, stream) => this.options.handlers.onWs(open, stream, device),
-      onRoster: (entries) => void this.offered(key, entries),
+      onRoster: (entries) => {
+        if (device.machine !== true) void this.offered(key, entries);
+      },
       onClosed: (error) => this.dropChannel(id, error.message, true),
     });
     this.options.log?.("device connected", { device: device.name });
@@ -468,6 +534,12 @@ export class RelayHost {
     // The removed device may hold a pairing link that still works.
     if (removed.size > 0) this.secrets.clear();
     await this.save({ entries: roster.entries, paired });
+    for (const [id, { device }] of this.channels) {
+      if (device?.machine === true && this.admitted(device.key)?.machine !== true) {
+        this.dropChannel(id, "machine removed", true);
+      }
+    }
+    this.options.handlers.onMachines?.();
   }
 
   private expel(device: HostDevice) {

@@ -627,7 +627,7 @@ export function IssuesScreen(
                             ? gt`Environment offline`
                             : environments.length > 0
                               ? gt`Issues unavailable`
-                              : gt`Connect an environment`
+                              : gt`Connect a computer`
                 }
                 detail={
                   list.error ??
@@ -641,7 +641,7 @@ export function IssuesScreen(
                           ? gt`Reconnect to load issues.`
                           : environments.length > 0
                             ? gt`Update the environment's maevis server to browse issues.`
-                            : gt`Add an environment in Settings to browse its issues.`)
+                            : gt`Connect a computer in Settings to see its issues.`)
                 }
                 variant="plain"
               />

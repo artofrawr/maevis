@@ -103,7 +103,7 @@ const orphanedEntries = new Map<string, PromptStashEntry>();
 
 // A Web Lock is released when its tab closes or crashes, so other tabs can tell an image that
 // is still being encoded from one whose encoder is gone. The lock is requested asynchronously,
-// so a tab that gets it first, or has no locks (plain-HTTP LAN origins), asks over a channel
+// so a tab that gets it first, or has no locks (plain-HTTP origins), asks over a channel
 // and takes silence as the encoder being gone.
 const encodingLocks = typeof navigator === "undefined" ? undefined : navigator.locks;
 const encodingLockName = (entryId: string) => `${PROMPT_STASH_STORAGE_KEY}:encoding:${entryId}`;

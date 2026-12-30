@@ -49,26 +49,6 @@ const EMPTY_ENVIRONMENT_CATALOG_STATE: EnvironmentCatalogState = Object.freeze({
   entries: new Map(),
 });
 
-export function createCheckHttpOriginCommand<R, E>(
-  runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, E>,
-) {
-  return createRuntimeCommand(runtime, {
-    label: "environment-catalog:check-http-origin",
-    execute: (environmentId: EnvironmentIdType) =>
-      EnvironmentRegistry.EnvironmentRegistry.pipe(
-        Effect.flatMap((registry) =>
-          registry.run(
-            environmentId,
-            EnvironmentSupervisor.EnvironmentSupervisor.pipe(
-              Effect.flatMap((supervisor) => supervisor.checkHttpOrigin ?? Effect.void),
-            ),
-          ),
-        ),
-        Effect.catchTags({ EnvironmentNotRegisteredError: () => Effect.void }),
-      ),
-  });
-}
-
 export function createEnvironmentCatalogAtoms<R, E>(
   runtime: Atom.AtomRuntime<EnvironmentRegistry.EnvironmentRegistry | R, E>,
 ) {
@@ -190,27 +170,6 @@ export function createEnvironmentCatalogAtoms<R, E>(
         Effect.flatMap((registry) => registry.setPinned(input.environmentId, input.pinned)),
       ),
   });
-  const removeRoute = createRuntimeCommand(runtime, {
-    label: "environment-catalog:remove-route",
-    scheduler: commandScheduler,
-    concurrency: serial,
-    execute: (input: { readonly environmentId: EnvironmentIdType; readonly routeId: string }) =>
-      EnvironmentRegistry.EnvironmentRegistry.pipe(
-        Effect.flatMap((registry) => registry.removeRoute(input.environmentId, input.routeId)),
-      ),
-  });
-  const reorderRoutes = createRuntimeCommand(runtime, {
-    label: "environment-catalog:reorder-routes",
-    scheduler: commandScheduler,
-    concurrency: serial,
-    execute: (input: {
-      readonly environmentId: EnvironmentIdType;
-      readonly routeIds: ReadonlyArray<string>;
-    }) =>
-      EnvironmentRegistry.EnvironmentRegistry.pipe(
-        Effect.flatMap((registry) => registry.reorderRoutes(input.environmentId, input.routeIds)),
-      ),
-  });
   const retryNow = createRuntimeCommand(runtime, {
     label: "environment-catalog:retry-now",
     scheduler: commandScheduler,
@@ -220,7 +179,6 @@ export function createEnvironmentCatalogAtoms<R, E>(
         Effect.flatMap((registry) => registry.retryNow(environmentId)),
       ),
   });
-  const checkHttpOrigin = createCheckHttpOriginCommand(runtime);
 
   return {
     catalogAtom,
@@ -233,10 +191,7 @@ export function createEnvironmentCatalogAtoms<R, E>(
     sessionGenerationAtom,
     register,
     remove,
-    removeRoute,
-    reorderRoutes,
     retryNow,
-    checkHttpOrigin,
     setEnabled,
     setPinned,
   };

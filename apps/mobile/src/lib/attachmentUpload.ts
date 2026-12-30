@@ -207,7 +207,6 @@ async function composerImageAttachmentDataUrl(
   }
 }
 
-const UPLOAD_STALL_CHECK_MS = 10_000;
 const RETRYABLE_UPLOAD_STATUSES = new Set([408, 429, 500, 502, 503, 504]);
 
 async function uploadFileBytes(
@@ -216,7 +215,6 @@ async function uploadFileBytes(
   url: string,
   signal: AbortSignal,
   onProgress?: (progress: number) => void,
-  onTransportFailure?: () => void,
 ): Promise<void> {
   const { File, FileMode, Paths, UploadType } = await import("expo-file-system");
   if (signal.aborted) throw new Error("Upload cancelled.");
@@ -239,19 +237,8 @@ async function uploadFileBytes(
         encoding: "base64",
       });
     }
-    // Native uploads to an origin that stopped accepting connections can hang without rejecting.
-    let stallTimer: ReturnType<typeof setTimeout> | undefined;
-    const armStallCheck = () => {
-      clearTimeout(stallTimer);
-      stallTimer = setTimeout(() => {
-        onTransportFailure?.();
-        armStallCheck();
-      }, UPLOAD_STALL_CHECK_MS);
-    };
-    armStallCheck();
     const headers = { "Content-Type": composerAttachmentWireMimeType(attachment) };
     const reportProgress = (sent: { readonly bytesSent: number; readonly totalBytes: number }) => {
-      armStallCheck();
       // Native events carry Int64 counts, which expo-modules-jsi delivers as BigInt despite the `number` type.
       const total = Number(sent.totalBytes);
       if (total > 0) onProgress?.(Number(sent.bytesSent) / total);
@@ -280,14 +267,11 @@ async function uploadFileBytes(
       } catch {
         throw cause;
       }
-      onTransportFailure?.();
       // Expo reports network failures in localized text. Keep the send at the head of the outbox.
       throw new ConnectionTransientError({
         reason: "transport",
         detail: cause instanceof Error ? cause.message : String(cause),
       });
-    } finally {
-      clearTimeout(stallTimer);
     }
     if (result.status < 200 || result.status >= 300) {
       const detail = msg`Upload failed for '${{ name: attachment.name }}' (${{ status: String(result.status) }}).`;
@@ -353,12 +337,6 @@ export const uploadComposerAttachment = Effect.fn("uploadComposerAttachment")(fu
       translatableError(msg("The environment is not connected.")),
     );
   }
-  const checkHttpOrigin = () => {
-    void runAtomCommand(appAtomRegistry, attachmentEnvironment.checkHttpOrigin, environmentId, {
-      reportFailure: false,
-      reportDefect: false,
-    });
-  };
   const result = yield* runAttachmentUploadCycle({
     registry: appAtomRegistry,
     createUploadUrl: attachmentEnvironment.createUploadUrl,
@@ -377,8 +355,7 @@ export const uploadComposerAttachment = Effect.fn("uploadComposerAttachment")(fu
     },
     transport: (url) =>
       Effect.tryPromise({
-        try: (signal) =>
-          uploadFileBytes(environmentId, attachment, url, signal, onProgress, checkHttpOrigin),
+        try: (signal) => uploadFileBytes(environmentId, attachment, url, signal, onProgress),
         catch: attachmentUploadError,
       }),
   });

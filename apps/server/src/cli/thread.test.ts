@@ -50,7 +50,7 @@ const listKeepsDelegatedThreads = (knowsFilter: boolean, expectedCalls: number) 
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -168,7 +168,7 @@ it.effect("list --json lists every pull request linked to a thread, not the 5-en
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -277,7 +277,7 @@ it.effect("list shows that a thread is waiting for an answer, not only that it i
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -359,7 +359,7 @@ it.effect("send answers the question a thread waits on instead of queuing behind
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -505,7 +505,7 @@ it.effect("list resolves external tracked folders without overriding registered 
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -635,7 +635,7 @@ it.effect(
       yield* persistServerRuntimeState({
         path: path.join(baseDir, "userdata", "server-runtime.json"),
         state: yield* makePersistedServerRuntimeState({
-          config: { host: "127.0.0.1", devUrl: undefined },
+          config: { devUrl: undefined },
           port: 3_773,
         }),
       });
@@ -919,7 +919,7 @@ it.effect("start --local asks for the project folder and rejects worktree flags"
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -988,7 +988,7 @@ it.effect("configure sets the model, then prints what the thread now uses", () =
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });
@@ -1057,7 +1057,7 @@ it.effect("settle and unsettle organize the named thread and report its new stat
     yield* persistServerRuntimeState({
       path: path.join(baseDir, "userdata", "server-runtime.json"),
       state: yield* makePersistedServerRuntimeState({
-        config: { host: "127.0.0.1", devUrl: undefined },
+        config: { devUrl: undefined },
         port: 3_773,
       }),
     });

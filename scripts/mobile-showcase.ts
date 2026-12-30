@@ -42,7 +42,6 @@ const APP_SCHEME = "maevis";
 // Manifest flags update expo-dev-launcher preferences before loading, hiding dev chrome in captures.
 const DEV_CLIENT_LAUNCH_FLAGS = "disableOnboarding=1&disableFab=1&disableAutoLaunch=1";
 const IOS_READY_FILENAME = "MaevisShowcaseReadyScene";
-const SERVER_HOST = "0.0.0.0";
 const IOS_SIMULATOR_ARCH = NodeProcess.arch === "arm64" ? "arm64" : "x86_64";
 const IOS_APP_PATH = NodePath.join(
   MOBILE_ROOT,
@@ -109,31 +108,6 @@ interface AndroidCaptureCleanup {
   readonly device: ShowcaseAndroidDevice;
   readonly serial: string;
   readonly startedByRunner: boolean;
-}
-
-interface NetworkAddress {
-  readonly address: string;
-  readonly family: string;
-  readonly internal: boolean;
-}
-
-export function selectLanIpv4Address(addresses: ReadonlyArray<NetworkAddress>): string | null {
-  return (
-    addresses.find(
-      ({ address, family, internal }) =>
-        family === "IPv4" && !internal && !address.startsWith("169.254."),
-    )?.address ?? null
-  );
-}
-
-function lanIpv4Address(): string {
-  const address = selectLanIpv4Address(
-    Object.values(NodeOS.networkInterfaces()).flatMap((addresses) => addresses ?? []),
-  );
-  if (!address) {
-    throw new Error("No LAN IPv4 address is available for the iOS Simulator to reach Metro.");
-  }
-  return address;
 }
 
 export interface PngMetadata {
@@ -628,8 +602,6 @@ function startShowcaseServer(
     [
       "apps/server/src/bin.ts",
       "serve",
-      "--host",
-      SERVER_HOST,
       "--port",
       String(port),
       "--base-dir",
@@ -730,8 +702,8 @@ export async function issuePairingCredential(baseDir: string): Promise<string> {
   return parsePairingCredentialOutput(output);
 }
 
-export function buildShowcasePairingUrl(host: string, port: number, credential: string): string {
-  const url = new URL(`http://${host}:${port}/`);
+export function buildShowcasePairingUrl(port: number, credential: string): string {
+  const url = new URL(`http://127.0.0.1:${port}/`);
   url.hash = new URLSearchParams([["token", credential]]).toString();
   return url.toString();
 }
@@ -743,7 +715,7 @@ export function encodeAndroidPairingUrls(pairingUrls: ReadonlyArray<string>): st
 function startMetro(config: ShowcaseConfig): NodeChildProcess.ChildProcess {
   return spawnProcess(
     "pnpm",
-    ["exec", "expo", "start", "--dev-client", "--port", String(config.metroPort)],
+    ["exec", "expo", "start", "--dev-client", "--localhost", "--port", String(config.metroPort)],
     {
       cwd: MOBILE_ROOT,
       env: {
@@ -756,10 +728,9 @@ function startMetro(config: ShowcaseConfig): NodeChildProcess.ChildProcess {
 
 async function warmMetroBundle(
   platform: ShowcaseDevice["platform"],
-  host: string,
   config: ShowcaseConfig,
 ): Promise<void> {
-  const url = `http://${host}:${config.metroPort}/apps/mobile/index.bundle?platform=${platform}&dev=true&minify=false`;
+  const url = `http://127.0.0.1:${config.metroPort}/apps/mobile/index.bundle?platform=${platform}&dev=true&minify=false`;
   await runCommand("curl", ["--fail", "--silent", "--show-error", "--output", "/dev/null", url]);
 }
 
@@ -1010,7 +981,6 @@ async function captureIos(
   appPath: string | null,
   outputDirectory: string,
   config: ShowcaseConfig,
-  metroHost: string,
   pairingUrls: ReadonlyArray<string>,
   registerCleanup: (cleanup: IosCaptureCleanup) => void,
 ): Promise<void> {
@@ -1051,7 +1021,7 @@ async function captureIos(
     await runCommand("xcrun", ["simctl", "install", simulator.udid, appPath]);
   }
 
-  const metroUrl = `http://${metroHost}:${config.metroPort}?${DEV_CLIENT_LAUNCH_FLAGS}`;
+  const metroUrl = `http://127.0.0.1:${config.metroPort}?${DEV_CLIENT_LAUNCH_FLAGS}`;
   const scenePath = NodePath.join(
     await iosAppContainer(simulator.udid),
     "Library/Caches/MaevisShowcaseScene",
@@ -1327,7 +1297,9 @@ async function captureAndroid(
     "android.permission.POST_NOTIFICATIONS",
   ]);
   await prepareAndroidShowcaseApp(serial);
-  await runAdb(serial, ["reverse", `tcp:${config.metroPort}`, `tcp:${config.metroPort}`]);
+  for (const port of [config.metroPort, ...pairingUrls.map((url) => new URL(url).port)]) {
+    await runAdb(serial, ["reverse", `tcp:${port}`, `tcp:${port}`]);
+  }
   const metroUrl = encodeURIComponent(`http://127.0.0.1:${config.metroPort}?disableOnboarding=1`);
   const firstScene = capture.scenes[0] ?? "threads";
   await runAdb(serial, [
@@ -1415,7 +1387,6 @@ async function main(): Promise<void> {
   }
   const hasIos = captures.some((capture) => capture.device.platform === "ios");
   const hasAndroid = captures.some((capture) => capture.device.platform === "android");
-  const metroHost = hasIos ? lanIpv4Address() : "127.0.0.1";
   await NodeFSP.mkdir(outputDirectory, { recursive: true });
   for (const capture of captures) {
     const directory = showcaseCaptureDirectory(outputDirectory, capture);
@@ -1443,8 +1414,8 @@ async function main(): Promise<void> {
       metro = startMetro(showcaseConfig);
       await waitForPort(showcaseConfig.metroPort, "Metro");
       await Promise.all([
-        hasIos ? warmMetroBundle("ios", metroHost, showcaseConfig) : Promise.resolve(),
-        hasAndroid ? warmMetroBundle("android", "127.0.0.1", showcaseConfig) : Promise.resolve(),
+        hasIos ? warmMetroBundle("ios", showcaseConfig) : Promise.resolve(),
+        hasAndroid ? warmMetroBundle("android", showcaseConfig) : Promise.resolve(),
       ]);
     }
 
@@ -1463,11 +1434,10 @@ async function main(): Promise<void> {
       : null;
 
     for (const capture of captures) {
-      const pairingHost = capture.device.platform === "ios" ? "127.0.0.1" : "10.0.2.2";
       const pairingUrls = await Promise.all(
         showcaseEnvironments.map(async (environment) => {
           const credential = await issuePairingCredential(environment.baseDir);
-          return buildShowcasePairingUrl(pairingHost, environment.port, credential);
+          return buildShowcasePairingUrl(environment.port, credential);
         }),
       );
       if (capture.device.platform === "ios") {
@@ -1476,7 +1446,6 @@ async function main(): Promise<void> {
           iosAppPath,
           outputDirectory,
           showcaseConfig,
-          metroHost,
           pairingUrls,
           (cleanup) => iosCleanups.push(cleanup),
         );

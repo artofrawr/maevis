@@ -2,7 +2,6 @@ import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import * as NodeDgram from "node:dgram";
-import * as NodeDns from "node:dns";
 import * as NodeOS from "node:os";
 import * as NodeSea from "node:sea";
 
@@ -59,16 +58,6 @@ export const Hostname = Context.Reference<string>("@maevis/shared/HostProcess/Ho
   defaultValue: () => NodeOS.hostname(),
 });
 
-export const Username = Context.Reference<string | null>("@maevis/shared/HostProcess/Username", {
-  defaultValue: () => {
-    try {
-      return NodeOS.userInfo().username.trim() || null;
-    } catch {
-      return null;
-    }
-  },
-});
-
 export const HomeDirectory = Context.Reference<string>("@maevis/shared/HostProcess/HomeDirectory", {
   defaultValue: () => NodeOS.homedir(),
 });
@@ -118,49 +107,6 @@ export class HostnameLookupError extends Schema.TaggedError<HostnameLookupError>
     return `Could not resolve ${this.hostname}.`;
   }
 }
-
-/** Includes hostname-resolved addresses absent from interfaces, such as Debian's 127.0.1.1 used by Firefox locks. */
-export const Addresses = Context.Reference<Effect.Effect<ReadonlySet<string>>>(
-  "@maevis/shared/HostProcess/Addresses",
-  {
-    // The enclosing operation owns the span for this inline handler.
-    defaultValue: Effect.fnUntraced(function* () {
-      const interfaces = Object.values(NodeOS.networkInterfaces())
-        .flat()
-        .flatMap((entry) => (entry ? [entry.address] : []));
-      const hostname = NodeOS.hostname();
-      const resolved = yield* Effect.tryPromise({
-        try: () => NodeDns.promises.lookup(hostname, { all: true }),
-        catch: (cause) => new HostnameLookupError({ hostname, cause }),
-      }).pipe(
-        Effect.map((entries) => entries.map((entry) => entry.address)),
-        Effect.orElseSucceed(() => [] as ReadonlyArray<string>),
-      );
-      return new Set([...interfaces, ...resolved]);
-    }),
-  },
-);
-
-/**
- * Addresses on interfaces with no link-layer address: VPN and other tunnels
- * (macOS utun, WireGuard, tun), which no LAN peer reaches.
- */
-export const TunnelAddresses = Context.Reference<Effect.Effect<ReadonlySet<string>>>(
-  "@maevis/shared/HostProcess/TunnelAddresses",
-  {
-    defaultValue: () =>
-      Effect.sync(
-        () =>
-          new Set(
-            Object.values(NodeOS.networkInterfaces())
-              .flat()
-              .flatMap((entry) =>
-                entry && entry.mac === "00:00:00:00:00:00" ? [entry.address] : [],
-              ),
-          ),
-      ),
-  },
-);
 
 export const NetworkInterfaces = Context.Reference<
   () => ReturnType<typeof NodeOS.networkInterfaces>

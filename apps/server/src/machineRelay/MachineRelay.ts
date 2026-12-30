@@ -4,7 +4,7 @@ import type {
   MachineRelaySetupInput,
   MachineRelayStatus,
 } from "@maevis/contracts/environmentHttp";
-import { machineOrigin, relayOrigin, RelayRequestError } from "@maevis/relay-link";
+import { machineOrigin, readJoinLink, relayOrigin, RelayRequestError } from "@maevis/relay-link";
 import { enrollMachine, type HostDevice, type HostState, RelayHost } from "@maevis/relay-link/host";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -22,6 +22,8 @@ import * as InProcessConnections from "../environment/InProcessConnections.ts";
 import * as ManagedLimits from "../policy/managedLimits.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 import * as ServerActivation from "../serverActivation.ts";
+import * as PeerTransport from "../peer/PeerTransport.ts";
+import { HOST_STATE_SECRET, readHostState } from "./hostState.ts";
 import { forwardHttp, forwardWebSocket, type Tunnel } from "./nodeTunnel.ts";
 
 export class MachineRelayError extends Schema.TaggedError<MachineRelayError>()(
@@ -50,28 +52,11 @@ export class MachineRelay extends Context.Service<
   }
 >()("maevis/machineRelay/MachineRelay") {}
 
-const SECRET_NAME = "machine-relay";
 /** The subject of a relay device's session is this and the device's key. */
 export const SUBJECT_PREFIX = "relay-device:";
 // Sessions last longer than this, so a server that runs for months never uses an expired one.
 const SESSION_REUSE = Duration.days(7);
 const SESSION_TTL = Duration.days(14);
-
-const HostStateJson = Schema.fromJsonString(
-  Schema.Struct({
-    v: Schema.Literal(1),
-    relayUrl: Schema.String,
-    token: Schema.String,
-    machineId: Schema.String,
-    machineName: Schema.String,
-    key: Schema.String,
-    paired: Schema.Array(
-      Schema.Struct({ key: Schema.String, signKey: Schema.String, name: Schema.String }),
-    ),
-    entries: Schema.Array(Schema.Struct({ body: Schema.String, sig: Schema.String })),
-  }),
-);
-const decodeHostState = Schema.decodeEffect(HostStateJson);
 
 const fail = (message: string) => (cause: unknown) => new MachineRelayError({ message, cause });
 const messageOf = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
@@ -81,6 +66,7 @@ const layerMachineRelay = Effect.gen(function* () {
   const secrets = yield* ServerSecretStore.ServerSecretStore;
   const connections = yield* InProcessConnections.InProcessConnections;
   const policy = yield* ManagedPolicy.ManagedPolicy;
+  const peers = yield* PeerTransport.PeerTransport;
   const context = yield* Effect.context<never>();
   const runPromise = Effect.runPromiseWith(context);
   const runFork = Effect.runForkWith(context);
@@ -92,7 +78,9 @@ const layerMachineRelay = Effect.gen(function* () {
 
   const save = (next: HostState) => {
     state = next;
-    return runPromise(secrets.set(SECRET_NAME, new TextEncoder().encode(JSON.stringify(next))));
+    return runPromise(
+      secrets.set(HOST_STATE_SECRET, new TextEncoder().encode(JSON.stringify(next))),
+    );
   };
 
   // A device's session token never leaves this process: its channel is the credential.
@@ -100,6 +88,9 @@ const layerMachineRelay = Effect.gen(function* () {
     string,
     { readonly issuedAt: number; readonly session: Promise<{ token: string; id: AuthSessionId }> }
   >();
+  const tokenFor = async (device: HostDevice) =>
+    // Another machine brings its own credential, or gets nothing.
+    device.machine === true ? null : (await sessionFor(device)).token;
   const sessionFor = (device: HostDevice) => {
     const existing = sessions.get(device.key);
     if (existing !== undefined && now() - existing.issuedAt < Duration.toMillis(SESSION_REUSE)) {
@@ -147,15 +138,16 @@ const layerMachineRelay = Effect.gen(function* () {
       },
       handlers: {
         onHttp: (open, stream, device) =>
-          void sessionFor(device)
-            .then(({ token }) => forwardHttp(tunnel, token, open, stream))
+          void tokenFor(device)
+            .then((token) => forwardHttp(tunnel, token, open, stream))
             // Also covers a request Node refuses to build, such as one with a malformed header.
             .catch(() => stream.reset("the machine could not take the request")),
         onWs: (open, stream, device) =>
-          void sessionFor(device)
-            .then(({ token }) => forwardWebSocket(tunnel, token, open, stream))
+          void tokenFor(device)
+            .then((token) => forwardWebSocket(tunnel, token, open, stream))
             // Also covers a request Node refuses to build, such as one with a malformed header.
             .catch(() => stream.reset("the machine could not take the request")),
+        onMachines: () => void runFork(peers.reload),
         onRemoved: (device) => {
           sessions.delete(device.key);
           runFork(
@@ -190,7 +182,7 @@ const layerMachineRelay = Effect.gen(function* () {
     host === null
       ? Effect.fail(
           new MachineRelayError({
-            message: "This machine is not on a relay yet. Set it up with `maevis relay setup`.",
+            message: "This computer is not on a relay yet. Set it up with `maevis up`.",
           }),
         )
       : Effect.succeed(host),
@@ -208,11 +200,15 @@ const layerMachineRelay = Effect.gen(function* () {
       try: () => relayOrigin(input.relayUrl),
       catch: fail("That is not a relay address."),
     });
+    const access = readJoinLink(input.relayUrl) ?? input.ownerToken;
+    if (access === undefined) {
+      return yield* new MachineRelayError({ message: "Enter the relay's owner token." });
+    }
     const next = yield* Effect.tryPromise({
       try: () =>
         enrollMachine({
           relayUrl,
-          ownerToken: input.ownerToken.trim(),
+          access,
           name: input.name,
           previous: input.reset === true ? null : state,
           fetch: globalThis.fetch,
@@ -221,7 +217,9 @@ const layerMachineRelay = Effect.gen(function* () {
         new MachineRelayError({
           message:
             cause instanceof RelayRequestError && cause.status === 401
-              ? "The relay did not accept that owner token."
+              ? typeof access === "string"
+                ? "The relay did not accept that owner token."
+                : "This link was used or has expired. Make a new one on your device."
               : `Could not join the relay: ${messageOf(cause)}`,
           cause,
         }),
@@ -232,6 +230,7 @@ const layerMachineRelay = Effect.gen(function* () {
     });
     host?.stop();
     start(next);
+    yield* peers.reload;
     return yield* status;
   }, lock.withPermits(1));
 
@@ -241,7 +240,8 @@ const layerMachineRelay = Effect.gen(function* () {
     host = null;
     state = null;
     sessions.clear();
-    yield* secrets.remove(SECRET_NAME);
+    yield* secrets.remove(HOST_STATE_SECRET);
+    yield* peers.reload;
     yield* endSessions((subject) => subject.startsWith(SUBJECT_PREFIX));
   }).pipe(
     Effect.catchIf(
@@ -256,9 +256,9 @@ const layerMachineRelay = Effect.gen(function* () {
   yield* ServerActivation.forkParked(
     Effect.gen(function* () {
       yield* endSessions((subject) => subject.startsWith(SUBJECT_PREFIX));
-      const stored = yield* secrets.get(SECRET_NAME);
+      const stored = yield* readHostState(secrets);
       if (Option.isNone(stored) || !ManagedLimits.allowsRemoteClients(policy)) return;
-      start(yield* decodeHostState(new TextDecoder().decode(stored.value)));
+      start(stored.value);
     }).pipe(
       lock.withPermits(1),
       Effect.catchCause((cause) => Effect.logError("Could not start the relay link", { cause })),

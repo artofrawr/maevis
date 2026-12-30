@@ -3,14 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./auth": "./src/auth.ts",
     "./command": "./src/command.ts",
-    "./config": "./src/config.ts",
-    "./errors": "./src/errors.ts",
-    "./tunnel": "./src/tunnel.ts"
+    "./errors": "./src/errors.ts"
   },
   "dependencies": {
-    "@maevis/contracts": "workspace:*",
     "@maevis/shared": "workspace:*",
     "effect": "catalog:"
   },

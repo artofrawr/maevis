@@ -39,23 +39,18 @@ const explicitHost = runnerHost && inheritedHost !== runnerHost ? undefined : in
 const host = runnerHost || explicitHost || "127.0.0.1";
 const configuredWsUrl = isSingleOriginDev ? undefined : process.env.VITE_WS_URL?.trim();
 const configuredHttpUrl = isSingleOriginDev ? undefined : process.env.VITE_HTTP_URL?.trim();
-const configuredReleaseChannel =
-  process.env.MAEVIS_BUILT_DEV === "1" ? "dev" : process.env.VITE_RELEASE_CHANNEL?.trim() || "";
+const configuredReleaseChannel = process.env.VITE_RELEASE_CHANNEL?.trim() || "";
 const configuredDesktopUpdateRepository =
   process.env.MAEVIS_DESKTOP_UPDATE_REPOSITORY?.trim() ||
   process.env.GITHUB_REPOSITORY?.trim() ||
   "";
 const sourcemapEnv = process.env.MAEVIS_WEB_SOURCEMAP?.trim().toLowerCase();
 
-// `vp run dev --share --built` rebuilds on every change. The license manifest
-// is about 2 s of each build, and nothing in that mode reads it.
-const builtDev = process.env.MAEVIS_BUILT_DEV === "1";
-
 const bundledDevEnv = process.env.MAEVIS_BUNDLED_DEV?.trim().toLowerCase();
 const bundledDev = bundledDevEnv === "1" || bundledDevEnv === "true";
 
-// Bundled dev and `build --watch` pass Rolldown `exclude` but not Vite's default `ignored`, so
-// they watch node_modules. Those files are pnpm-store hardlinks shared by every worktree, so each
+// Bundled dev passes Rolldown `exclude` but not Vite's default `ignored`, so it
+// watches node_modules. Those files are pnpm-store hardlinks shared by every worktree, so each
 // `vp i` or worktree removal elsewhere rebuilds every long-running server and leaks native memory.
 const rolldownWatchExclude = [/[\\/]node_modules[\\/]/];
 
@@ -174,16 +169,12 @@ const browserTestProject = {
 
 function resolveDevProxyTarget(
   backendPort: string | undefined,
-  backendHost: string | undefined,
   wsUrl: string | undefined,
 ): string | undefined {
   const port = Number(backendPort?.trim());
   if (Number.isInteger(port) && port > 0) {
     // Numeric: a `localhost` target can reach another account's listener on the other family.
-    const normalized = backendHost?.trim().replace(/^\[|\]$/gu, "");
-    // A `::` wildcard can be IPv6-only (bindv6only), but it always answers on ::1.
-    const loopback = normalized === "::1" || normalized === "::" ? "[::1]" : "127.0.0.1";
-    return `http://${loopback}:${port}/`;
+    return `http://127.0.0.1:${port}/`;
   }
 
   // dev:desktop connects directly to the backend; derive its target from the explicit WebSocket URL.
@@ -207,11 +198,7 @@ function resolveDevProxyTarget(
   }
 }
 
-const devProxyTarget = resolveDevProxyTarget(
-  process.env.MAEVIS_PORT,
-  process.env.MAEVIS_HOST,
-  configuredWsUrl,
-);
+const devProxyTarget = resolveDevProxyTarget(process.env.MAEVIS_PORT, configuredWsUrl);
 
 // Brotli quality 5 encodes in hundreds of ms; default quality 11 would replace transfer stalls with encode stalls.
 function devCompressionPlugin(): Plugin {
@@ -376,19 +363,17 @@ function bootstrapTitlePlugin(): Plugin {
   };
 }
 
-// Allow Tailnet hosts for sharing; Tailscale-controlled DNS prevents attacker rebinding.
-const configuredAllowedHosts = (process.env.MAEVIS_DEV_ALLOWED_HOSTS ?? "")
+const allowedHosts = (process.env.MAEVIS_DEV_ALLOWED_HOSTS ?? "")
   .split(",")
   .map((entry) => entry.trim())
   .filter((entry) => entry.length > 0);
-const allowedHosts = [".ts.net", ...configuredAllowedHosts];
 
 export default defineConfig(({ command, mode }) => {
-  // `vp dev` and `--built` dev pair this client with a server run from source, which reports the
+  // `vp dev` pairs this client with a server run from source, which reports the
   // manifest version. Only a production build is paired with a packed server.
   const configuredAppVersion =
     process.env.APP_VERSION?.trim() ||
-    (command === "build" && !builtDev
+    (command === "build"
       ? resolveTaggedSourceVersion(`${import.meta.dirname}/../..`, pkg.version)
       : pkg.version);
   return {
@@ -417,17 +402,15 @@ export default defineConfig(({ command, mode }) => {
       chunkCycleGuardPlugin(),
       dropUnreferencedAssetsPlugin(),
       wholeCjkFontsOnlyPlugin(),
-      builtDev
-        ? undefined
-        : thirdPartyLicensesPlugin({
-            bundleName: "web",
-            configFile: new URL("../../third-party-licenses.config.json", import.meta.url),
-            packageManifests: [
-              { bundle: "web", path: new URL("./package.json", import.meta.url) },
-              { bundle: "server", path: new URL("../server/package.json", import.meta.url) },
-              { bundle: "desktop", path: new URL("../desktop/package.json", import.meta.url) },
-            ],
-          }),
+      thirdPartyLicensesPlugin({
+        bundleName: "web",
+        configFile: new URL("../../third-party-licenses.config.json", import.meta.url),
+        packageManifests: [
+          { bundle: "web", path: new URL("./package.json", import.meta.url) },
+          { bundle: "server", path: new URL("../server/package.json", import.meta.url) },
+          { bundle: "desktop", path: new URL("../desktop/package.json", import.meta.url) },
+        ],
+      }),
       tanstackRouter({ autoCodeSplitting: true }),
       // Precompute before React Compiler, without loading GT's compiler in dev or tests (generaltranslation/gt#3093).
       command === "build"
@@ -478,7 +461,7 @@ export default defineConfig(({ command, mode }) => {
       port,
       strictPort: true,
       allowedHosts,
-      // Warm the module graph before first request to avoid serial import transforms over tailnet.
+      // Warm the module graph before first request to avoid serial import transforms.
       // Bundled dev ignores this; warmBundledDevPlugin handles it there.
       warmup: {
         clientFiles: ["./src/main.tsx"],
@@ -502,7 +485,7 @@ export default defineConfig(({ command, mode }) => {
             ),
           }
         : {}),
-      // Electron needs an explicit HMR host; elsewhere derive it from page origin for Tailscale/LAN.
+      // Electron needs an explicit HMR host; elsewhere derive it from the page origin.
       ...(explicitHost
         ? {
             hmr: {
@@ -522,7 +505,6 @@ export default defineConfig(({ command, mode }) => {
       emptyOutDir: true,
       manifest: true,
       sourcemap: buildSourcemap,
-      ...(builtDev ? { watch: { exclude: rolldownWatchExclude } } : {}),
       rolldownOptions: {
         input: ["index.html", "epub-preview.html"],
         output: {

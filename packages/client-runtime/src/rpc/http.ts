@@ -231,7 +231,7 @@ const REMOTE_REQUEST_HEDGE_DELAY = Duration.seconds(2);
 
 /**
  * Starts one identical attempt if an idempotent request has not settled after
- * `REMOTE_REQUEST_HEDGE_DELAY`: Tailscale can black-hole the first connection after a wake.
+ * `REMOTE_REQUEST_HEDGE_DELAY`: the first connection after a wake can stall.
  * Once both run, the first success wins; it fails only when both attempts fail.
  */
 export const hedgeIdempotentRequest = <A, E, R>(

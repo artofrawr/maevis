@@ -22,6 +22,7 @@ declare global {
     maevisDev?: {
       readonly replayScenarios: () => ReadonlyArray<string>;
       readonly replay: (scenario?: string) => Promise<ThreadId>;
+      readonly addComputer: (pairingUrl: string) => Promise<void>;
     };
   }
 }

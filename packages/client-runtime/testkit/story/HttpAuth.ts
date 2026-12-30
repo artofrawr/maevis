@@ -34,7 +34,6 @@ import {
   type PreparedConnection,
   type PreparedHttpAuthorization,
 } from "../../src/connection/model.ts";
-import * as Persistence from "../../src/platform/persistence.ts";
 import * as RpcHttp from "../../src/rpc/http.ts";
 import { fetchEnvironmentBoundedThreadSnapshot } from "../../src/state/boundedThreadSnapshotHttp.ts";
 import { resolveDeviceHubAccess } from "../../src/state/deviceHubAccess.ts";
@@ -51,7 +50,7 @@ import * as ThreadSnapshotLoader from "../../src/state/threadSnapshotHttp.ts";
 import { fetchEnvironmentThreadTranscript } from "../../src/state/threadTranscriptHttp.ts";
 import type { FakeHost, FakeHostOptions, RecordedHostHttpRequest } from "../FakeHost.ts";
 import type { RecordedDpopProof } from "../FakeDpopSigner.ts";
-import { Client, Host, doStep, expectStep } from "./Actors.ts";
+import { Host, doStep, expectStep } from "./Actors.ts";
 import { createStoryStore, type ClientStoryState, type HostRef, type StoryStep } from "./Runner.ts";
 
 const encodeBoundedSnapshot = Schema.encodeSync(
@@ -80,7 +79,7 @@ const TRANSCRIPT = {
 
 const FIXTURES = {
   CURRENT_ORIGIN: "https://current.example.test",
-  DIRECT_ORIGIN: "https://direct.example.test",
+  DIRECT_ORIGIN: "http://127.0.0.1:4120",
   DIFF_RESULT: { patch: "diff --git a/file.ts b/file.ts", truncated: false, nextCursor: null },
   SESSION: {
     authenticated: true,
@@ -750,44 +749,6 @@ export const HttpAuth = {
         );
       }),
     ),
-
-  holdRegistryLock: (host: HostRef): StoryStep =>
-    step(`hold EnvironmentRegistry lock via ${host.environmentId}`, (state, ctx) =>
-      Effect.gen(function* () {
-        const current = yield* state.currentPrepared(host.environmentId);
-        if (current !== undefined) ctx.capturedPrepared.set(host.environmentId, current);
-        const lockEntered = yield* Deferred.make<void>();
-        const releaseLock = yield* Deferred.make<void>();
-        const lockErr = new Persistence.ConnectionPersistenceError({
-          operation: "register-connection",
-          message: "release test lease lock",
-        });
-        state.storage.beforeRegister = () =>
-          Deferred.succeed(lockEntered, undefined).pipe(
-            Effect.andThen(Deferred.await(releaseLock)),
-            Effect.andThen(Effect.fail(lockErr)),
-          );
-        const holder = yield* Client.registerBearer(host)
-          .run(state)
-          .pipe(Effect.exit, Effect.forkScoped({ startImmediately: true }));
-        yield* Deferred.await(lockEntered);
-        const release = Effect.gen(function* () {
-          if (ctx.registryLock === undefined) return;
-          ctx.registryLock = undefined;
-          state.storage.beforeRegister = undefined;
-          yield* Deferred.succeed(releaseLock, undefined);
-          yield* Fiber.await(holder);
-        });
-        ctx.registryLock = { release };
-        yield* Effect.addFinalizer(() => release);
-      }),
-    ),
-
-  releaseRegistryLock: (): StoryStep =>
-    step("release EnvironmentRegistry lock", (_state, ctx) => {
-      if (ctx.registryLock === undefined) throw new Error("HttpAuth: no registry lock held");
-      return ctx.registryLock.release;
-    }),
 
   markDescriptors: (host: HostRef): StoryStep =>
     step("mark descriptor baseline", (state, ctx) => {

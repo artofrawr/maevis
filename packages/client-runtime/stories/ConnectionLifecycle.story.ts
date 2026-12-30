@@ -196,142 +196,31 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
   );
 
   it.effect(
-    "switches from silent LAN HTTP origin to answering tailnet route on checkHttpOrigin",
+    "reaches a server on this computer directly, and over the relay when that fails",
     () => {
-      const box = Story.Host.define("env-http-switch", {
-        label: "Workstation",
-        httpBaseUrl: "http://192.168.1.20:3773",
-        aliasOrigins: ["http://100.101.102.20:3773"],
-      });
-
-      return Story.make({ name: "silent-http-origin-route-switch", hosts: [box] })(
-        Story.Client.registerBearer(box, {
-          httpBaseUrl: "http://192.168.1.20:3773",
-          connectionId: "bearer:lan",
-        }),
-        Story.Client.registerBearer(box, {
-          httpBaseUrl: "http://100.101.102.20:3773",
-          connectionId: "bearer:tailnet",
-        }),
-        Story.Client.awaitConnected(box, { minGeneration: 1 }),
-
-        Connection.setEndpoint(box, { origin: "http://192.168.1.20:3773", httpSilent: true }),
-        Story.Client.expectConnected(box),
-        Connection.checkHttpOrigin(box),
-        Story.settle(),
-        Story.advance("2600 millis"),
-        Story.advance("2600 millis"),
-        Story.advance("500 millis"),
-        Story.Client.awaitConnected(box, { minGeneration: 2 }),
-        Connection.expectState(box, { prepared: { httpBaseUrl: "http://100.101.102.20:3773" } }),
-      );
-    },
-  );
-
-  it.effect(
-    "races LAN vs a public address, tracks refused preferred routes, restores on auth recovery, and saves learned tailnet endpoints",
-    () => {
+      const local = "http://127.0.0.1:3773";
+      const relay = "https://two-ways.machine.invalid";
       const box = Story.Host.define("env-routes", {
-        label: "Multi-route Box",
-        httpBaseUrl: "http://192.168.1.50:3773",
-        aliasOrigins: ["https://tunnel-routes.example.test", "http://100.101.102.50:3773"],
+        label: "Two Ways Box",
+        httpBaseUrl: relay,
+        aliasOrigins: [local],
       });
 
-      return Story.make({
-        name: "multi-route-racing-refusal-and-learning",
-        hosts: [box],
-      })(
-        // Slow LAN (>500ms head-start) yields to the public address.
-        Connection.setEndpoint(box, {
-          origin: "http://192.168.1.50:3773",
-          httpDelay: "2500 millis",
-        }),
-        Story.Client.registerBearer(box, {
-          httpBaseUrl: "http://192.168.1.50:3773",
-          connectionId: "bearer:lan-routes",
-        }),
-        Story.Client.registerBearer(box, { httpBaseUrl: "https://tunnel-routes.example.test" }),
-        Story.advance("600 millis"),
+      return Story.make({ name: "loopback-before-relay", hosts: [box] })(
+        Story.Client.registerBearer(box, { httpBaseUrl: local, connectionId: "bearer:local" }),
+        Story.Client.registerBearer(box, { httpBaseUrl: relay, connectionId: "bearer:relay" }),
         Story.Client.awaitConnected(box, { minGeneration: 1 }),
-        Connection.expectState(box, {
-          prepared: { httpBaseUrl: "https://tunnel-routes.example.test" },
-        }),
+        Connection.expectState(box, { prepared: { httpBaseUrl: local } }),
 
-        // Fast LAN refusing auth keeps the public address active and records refusedRouteIds.
-        Connection.setEndpoint(box, { origin: "http://192.168.1.50:3773", httpDelay: null }),
-        Auth.setHostFault(box, {
-          wsTicket: {
-            status: 401,
-            credentialFailureReason: "session_revoked",
-            traceId: "trace-lan-refused",
-          },
+        Connection.setEndpoint(box, { origin: local, httpSilent: true, socketSilent: true }),
+        Story.Host.dropSockets(box),
+        Connection.stepUntil(box, {
+          step: "1 second",
+          maxSteps: 10,
+          preparedUrl: relay,
+          connected: true,
         }),
-        Story.Network.wakeup("network-changed"),
-        Story.advance("1 second"),
-        Connection.expectState(box, {
-          phase: "connected",
-          generation: 1,
-          hasRefusedRoutes: true,
-          prepared: { httpBaseUrl: "https://tunnel-routes.example.test" },
-        }),
-
-        // Restored LAN auth switches back to preferred LAN and clears refusedRouteIds.
-        Auth.setHostFault(box, { wsTicket: null }),
-        Story.Network.wakeup("network-changed"),
-        Story.advance("1 second"),
-        Story.Client.awaitConnected(box, { minGeneration: 2 }),
-        Connection.expectState(box, {
-          hasRefusedRoutes: false,
-          prepared: { httpBaseUrl: "http://192.168.1.50:3773" },
-        }),
-
-        // Learned tailnet endpoint from discoveryUpdated is saved without churning active session.
-        Connection.pushDiscovery(box, {
-          directEndpoints: [{ httpBaseUrl: "http://100.101.102.50:3773", kind: "tailnet" }],
-        }),
-        Story.settle(12),
-        Connection.expectStorage(box, {
-          learnedProfile: {
-            httpBaseUrlPrefix: "http://100.101.102.50:3773",
-            network: "tailscale",
-          },
-        }),
-        Story.Client.expectConnected(box, { generation: 2 }),
-      );
-    },
-  );
-
-  it.effect(
-    "honors routeOrder: saved across restarts instead of racing to a public address after 500ms",
-    () => {
-      const box = Story.Host.define("env-route-order", {
-        label: "Route Order Box",
-        httpBaseUrl: "http://192.168.1.50:3773",
-        aliasOrigins: ["https://tunnel-routes.example.test"],
-      });
-
-      return Story.make({
-        name: "saved-route-order-across-restart",
-        connection: { routeOrder: "saved" },
-        hosts: [box],
-      })(
-        Story.Client.registerBearer(box, {
-          httpBaseUrl: "http://192.168.1.50:3773",
-          connectionId: "bearer:lan-routes",
-        }),
-        Story.Client.registerBearer(box, { httpBaseUrl: "https://tunnel-routes.example.test" }),
-        Story.Client.awaitConnected(box, { minGeneration: 1 }),
-
-        Connection.setEndpoint(box, {
-          origin: "http://192.168.1.50:3773",
-          httpDelay: "600 millis",
-        }),
-        Story.Client.restart(),
-        Story.advance("700 millis"),
-        Story.advance("700 millis"),
-        Story.advance("700 millis"),
-        Story.Client.awaitConnected(box, { minGeneration: 1 }),
-        Connection.expectState(box, { prepared: { httpBaseUrl: "http://192.168.1.50:3773" } }),
+        Connection.expectState(box, { prepared: { httpBaseUrl: relay } }),
       );
     },
   );
@@ -455,53 +344,49 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
   );
 
   it.effect(
-    "surfaces answered direct auth refusal over silent alternate route and removes environment only on last route",
+    "is blocked when every route refuses, and removes the environment only with its last route",
     () => {
-      const dualDirect = Story.Host.define("env-dual-direct", {
-        label: "Dual Direct",
-        httpBaseUrl: "http://192.168.1.51:3773",
-        aliasOrigins: ["http://192.168.1.52:3773"],
+      const twoWays = Story.Host.define("env-two-ways", {
+        label: "Two Ways",
+        httpBaseUrl: "http://127.0.0.1:3751",
+        aliasOrigins: ["https://dual-direct.machine.invalid"],
       });
-      const dualRoute1 = `bearer:${dualDirect.environmentId}:1`;
-      const dualRoute2 = `bearer:${dualDirect.environmentId}:2`;
+      const localRoute = `bearer:${twoWays.environmentId}:1`;
+      const relayRoute = `bearer:${twoWays.environmentId}:2`;
 
-      return Story.make({ name: "direct-refusal-priority-and-route-removal", hosts: [dualDirect] })(
-        Auth.setHostFault(dualDirect, {
+      return Story.make({ name: "refusal-priority-and-route-removal", hosts: [twoWays] })(
+        Auth.setHostFault(twoWays, {
           wsTicket: { status: 401, credentialFailureReason: "session_revoked" },
         }),
-        Connection.setEndpoint(dualDirect, {
-          origin: "http://192.168.1.52:3773",
-          httpSilent: true,
-        }),
-        Story.Client.registerBearer(dualDirect, {
-          connectionId: dualRoute1,
-          httpBaseUrl: "http://192.168.1.51:3773",
+        Story.Client.registerBearer(twoWays, {
+          connectionId: localRoute,
+          httpBaseUrl: "http://127.0.0.1:3751",
           bearerToken: "revoked",
         }),
-        Story.Client.registerBearer(dualDirect, {
-          connectionId: dualRoute2,
-          httpBaseUrl: "http://192.168.1.52:3773",
+        Story.Client.registerBearer(twoWays, {
+          connectionId: relayRoute,
+          httpBaseUrl: "https://dual-direct.machine.invalid",
           bearerToken: "revoked",
         }),
-        Connection.stepUntil(dualDirect, { step: "1 second", maxSteps: 6, phase: "blocked" }),
-        Story.Client.awaitPhase(dualDirect, "blocked"),
-        Connection.expectState(dualDirect, {
+        Connection.stepUntil(twoWays, { step: "1 second", maxSteps: 6, phase: "blocked" }),
+        Story.Client.awaitPhase(twoWays, "blocked"),
+        Connection.expectState(twoWays, {
           failure: { tag: "ConnectionBlockedError", reason: "authentication" },
         }),
 
-        Connection.seedServerConfigCache(dualDirect),
-        Connection.removeRoute(dualDirect, dualRoute2),
-        Connection.expectEntry(dualDirect, { present: true }),
-        Connection.expectStorage(dualDirect, { hasServerConfigCache: true }),
-        Connection.removeRoute(dualDirect, dualRoute1),
-        Connection.expectEntry(dualDirect, { present: false }),
-        Connection.expectStorage(dualDirect, { hasServerConfigCache: false }),
+        Connection.seedServerConfigCache(twoWays),
+        Connection.removeRoute(twoWays, relayRoute),
+        Connection.expectEntry(twoWays, { present: true }),
+        Connection.expectStorage(twoWays, { hasServerConfigCache: true }),
+        Connection.removeRoute(twoWays, localRoute),
+        Connection.expectEntry(twoWays, { present: false }),
+        Connection.expectStorage(twoWays, { hasServerConfigCache: false }),
       );
     },
   );
 
   it.effect(
-    "keeps followStream alive across in-place updates and route replacement while preserving PR consent on reorder",
+    "keeps followStream alive across in-place updates and route replacement, and drops PR consent with a new route",
     () => {
       const followBox = Story.Host.define("env-follow", {
         label: "Follow Box",
@@ -511,7 +396,7 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
       const followRoute1 = `bearer:${followBox.environmentId}:first`;
       const followRoute2 = `bearer:${followBox.environmentId}:second`;
 
-      return Story.make({ name: "followstream-and-route-reorder-pr-consent", hosts: [followBox] })(
+      return Story.make({ name: "followstream-and-route-replacement", hosts: [followBox] })(
         Story.Client.registerBearer(followBox, {
           connectionId: followRoute1,
           bearerToken: "tok-1",
@@ -531,10 +416,6 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
           bearerToken: "tok-2",
         }),
         Connection.expectEntry(followBox, { prRoutingPermission: "off" }),
-
-        Connection.setPrRoutingPermission(followBox, "read"),
-        Connection.reverseRoutes(followBox),
-        Connection.expectEntry(followBox, { prRoutingPermission: "read" }),
 
         Connection.removeRoute(followBox, followRoute1),
         Story.Client.awaitConnected(followBox),
@@ -607,7 +488,7 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
     () => {
       const mobileBox = Story.Host.define("env-mobile-deep", {
         label: "Mobile Deep",
-        httpBaseUrl: "http://192.168.1.60:3773",
+        httpBaseUrl: "https://mobile-deep.machine.invalid",
       });
 
       return Story.make({ name: "supervisor-liveness-probe-and-stall", hosts: [mobileBox] })(
@@ -649,133 +530,11 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
   );
 
   it.effect(
-    "upgrades to learned LAN, switches back on dead LAN, and manages learned routes from discovery",
-    () => {
-      const box = Story.Host.define("env-learned-lan", {
-        label: "Learned LAN",
-        httpBaseUrl: "http://learned-lan.example.test",
-        aliasOrigins: ["http://192.168.1.61:3773"],
-        dpopEnabled: true,
-      });
-
-      return Story.make({
-        name: "learned-lan-upgrade-fallback-and-learned-routes",
-        hosts: [box],
-      })(
-        Story.Client.pair(box),
-        Story.Client.awaitConnected(box, { minGeneration: 1 }),
-
-        Connection.pushDiscovery(box, {
-          directEndpoints: [{ httpBaseUrl: "http://192.168.1.61:3773", kind: "lan" }],
-        }),
-        Connection.stepUntil(box, {
-          step: "100 millis",
-          maxSteps: 10,
-          preparedUrlIncludes: "http://192.168.1.61:3773",
-        }),
-        Connection.expectState(box, {
-          prepared: { httpBaseUrlContains: "http://192.168.1.61:3773" },
-        }),
-
-        // Omitted directEndpoints preserves learned route.
-        Connection.pushDiscovery(box, { availableEditors: ["zed"] }),
-        Story.settle(2),
-        Connection.expectEntry(box, { hasLearnedBearerRoute: true }),
-
-        // Silent LAN switches back to the paired address.
-        Connection.setEndpoint(box, {
-          origin: "http://192.168.1.61:3773",
-          httpSilent: true,
-          socketSilent: true,
-        }),
-        Story.Network.wakeup("network-changed"),
-        Connection.stepUntil(box, {
-          step: "1 second",
-          maxSteps: 6,
-          preparedUrl: "http://learned-lan.example.test/",
-          connected: true,
-        }),
-        Connection.expectState(box, {
-          phase: "connected",
-          prepared: { httpBaseUrl: "http://learned-lan.example.test/" },
-        }),
-
-        // Explicit empty directEndpoints clears learned route.
-        Connection.pushDiscovery(box, { directEndpoints: [] }),
-        Story.settle(2),
-        Connection.expectEntry(box, { hasLearnedBearerRoute: false }),
-      );
-    },
-  );
-
-  it.effect(
-    "keeps the session until a better LAN has connected, and reconnects over the last route",
-    () => {
-      const lan = "http://192.168.1.62:3773";
-      const paired = "http://lan-upgrade.example.test/";
-      const box = Story.Host.define("env-lan-upgrade", {
-        label: "LAN Upgrade",
-        httpBaseUrl: "http://lan-upgrade.example.test",
-        aliasOrigins: [lan],
-        dpopEnabled: true,
-      });
-
-      return Story.make({
-        name: "keeps-session-until-lan-connects",
-        hosts: [box],
-      })(
-        Story.Client.pair(box),
-        Story.Client.awaitConnected(box, { minGeneration: 1 }),
-
-        Story.do("the app is left", (state) => state.platform.appState.set("background")),
-        Story.advance("31 seconds"),
-        // The LAN answers its check, but its socket never opens.
-        Connection.setEndpoint(box, { origin: lan, failSocketOpen: true }),
-        Connection.watchPhases(box),
-        Connection.pushDiscovery(box, { directEndpoints: [{ httpBaseUrl: lan, kind: "lan" }] }),
-        Connection.stepUntil(box, { step: "100 millis", maxSteps: 20, preparedUrl: lan }),
-        Connection.expectEntry(box, { hasLearnedBearerRoute: true }),
-        Connection.expectState(box, { generation: 1, prepared: { httpBaseUrl: paired } }),
-
-        // Once it opens, the session moves without passing through a reconnect, even while the
-        // app is closed.
-        Connection.setEndpoint(box, { origin: lan, failSocketOpen: false }),
-        Connection.stepUntil(box, { step: "30 seconds", maxSteps: 20, preparedUrlIncludes: lan }),
-        Connection.expectState(box, { generation: 2, prepared: { httpBaseUrlContains: lan } }),
-        Connection.expectWatchedPhases(box, { all: "connected" }),
-        Story.do("the app is opened", (state) => state.platform.appState.set("active")),
-
-        // Away from home, only the first reconnect waits for the LAN to answer.
-        Connection.setEndpoint(box, { origin: lan, httpSilent: true, socketSilent: true }),
-        Story.Host.dropSockets(box),
-        Story.Client.awaitPhase(box, "backoff"),
-        Connection.stepUntil(box, {
-          step: "100 millis",
-          maxSteps: 20,
-          preparedUrl: paired,
-          connected: true,
-        }),
-        Connection.expectState(box, { generation: 3, prepared: { httpBaseUrl: paired } }),
-        Story.advance("31 seconds"),
-        Story.Host.dropSockets(box),
-        Story.Client.awaitPhase(box, "backoff"),
-        Connection.stepUntil(box, {
-          step: "100 millis",
-          maxSteps: 4,
-          preparedUrl: paired,
-          connected: true,
-        }),
-        Connection.expectState(box, { generation: 4, prepared: { httpBaseUrl: paired } }),
-      );
-    },
-  );
-
-  it.effect(
     "ignores in-flight wakeups during hung setup, times out at 15s, and cancels cleanly on offline",
     () => {
       const setupTimeoutBox = Story.Host.define("env-setup-timeout", {
         label: "Setup Timeout",
-        httpBaseUrl: "https://setup-timeout.example.test",
+        httpBaseUrl: "http://127.0.0.1:4110",
         dpopEnabled: true,
       });
 
@@ -825,7 +584,7 @@ describe("Spec: Connection Lifecycle, Routing, Wakeups, and Registry", () => {
     () => {
       const box = Story.Host.define("env-wake-socket-opening", {
         label: "Workstation",
-        httpBaseUrl: "https://wake-socket-opening.example.test",
+        httpBaseUrl: "http://127.0.0.1:4111",
         dpopEnabled: true,
       });
       const holdSocketOpen = (hold: boolean) =>

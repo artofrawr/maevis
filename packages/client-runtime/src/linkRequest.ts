@@ -9,14 +9,13 @@ import type {
   PeerLinkSummary,
 } from "@maevis/contracts/peerLink";
 import { resolveEnvironmentMachineKind, type ServerConfig } from "@maevis/contracts/server";
-import { isLocalLoopbackHost } from "@maevis/shared/hostClassification";
 
 import {
   connectionErrorText,
   type EnvironmentConnectionPresentation,
   type EnvironmentPresentation,
 } from "./connection/presentation.ts";
-import { connectionRoutes, routeHttpBaseUrl } from "./connection/routes.ts";
+import { addressKind, relayAddress } from "./connection/routes.ts";
 import { mSource, msg } from "gt-i18n";
 import type { M } from "gt-i18n";
 
@@ -82,14 +81,15 @@ const originOf = (url: string) => {
   return parsed?.protocol === "http:" || parsed?.protocol === "https:" ? parsed.origin : undefined;
 };
 
-/** Where a link to `address` sends its pairing code, which a username or path in it can hide. */
-export const linkDestination = (address: string): string => originOf(address) ?? address.trim();
+/** The address a request named, unless it is one inside the relay, which says nothing to a reader. */
+const requestedAddress = (url: string | undefined): string | undefined =>
+  url === undefined || addressKind(url) === "relay" ? undefined : (originOf(url) ?? url.trim());
 
-/** What the card calls the other environment: where the address asked for leads, never a name it answers with. */
+/** What the card calls the other environment until a machine is picked. */
 export const linkRequestTargetName = (
   item: Pick<LinkRequestItem, "url">,
   resolve: M = mSource,
-): string => (item.url === undefined ? resolve(msg("a machine")) : linkDestination(item.url));
+): string => requestedAddress(item.url) ?? resolve(msg("a machine"));
 
 /** A machine the user could link a thread's environment to. */
 export interface LinkableMachine {
@@ -99,24 +99,25 @@ export interface LinkableMachine {
   readonly connected: boolean;
   /** Whether the thread's environment already has a link to it. */
   readonly linked: boolean;
-  /** This client's saved connection to it; null when it has none (link-through). */
+  /** This client's saved connection to it. */
   readonly saved: {
     readonly enabled: boolean;
     readonly connection: EnvironmentConnectionPresentation;
-  } | null;
-  /**
-   * Where the client knows it answers, most preferred first: the addresses it
-   * reports, then its saved routes. The server keeps only those that answer as this machine. Empty for a machine reached
-   * only over SSH or loopback, which name this client's device.
-   */
+  };
+  /** Its address on the relay, the only one other machines reach; empty when it is on none. */
   readonly urls: ReadonlyArray<string>;
 }
 
-/** A loopback address names whichever machine opens it: the linking server, not this one. */
-const isLoopbackUrl = (url: string) => {
-  const hostname = parsedUrl(url)?.hostname;
-  return hostname !== undefined && isLocalLoopbackHost(hostname);
-};
+/** Why no other machine can be linked to this one, or null when one can. */
+export const linkBlockedReason = (
+  machine: Pick<LinkableMachine, "label" | "urls">,
+  resolve: M = mSource,
+): string | null =>
+  machine.urls.length > 0
+    ? null
+    : resolve(
+        msg`${{ label: machine.label }} is not on your relay, so no other machine can reach it. Run maevis up there first.`,
+      );
 
 /**
  * The catalog's machines other than the thread's own, in catalog order. `links` are the thread
@@ -129,6 +130,8 @@ export function linkableMachines(input: {
   /** Null lists every machine, for a view that is not about one environment. */
   readonly threadEnvironmentId: EnvironmentId | null;
   readonly links: ReadonlyArray<Pick<PeerLinkSummary, "environmentId" | "status">>;
+  /** The app's own computer, which it reaches directly, so the catalog lacks its relay address. */
+  readonly own?: { readonly environmentId: EnvironmentId; readonly url: string } | null;
 }): ReadonlyArray<LinkableMachine> {
   const linkedIds = new Set(
     input.links.flatMap((link) => (link.status === "expired" ? [] : [link.environmentId])),
@@ -136,13 +139,10 @@ export function linkableMachines(input: {
   return input.environments
     .filter((environment) => environment.environmentId !== input.threadEnvironmentId)
     .map((environment) => {
-      const reported = (environment.serverConfig?.directEndpoints ?? []).map(
-        (endpoint) => endpoint.httpBaseUrl,
-      );
-      const routes = connectionRoutes(environment.entry).flatMap((route) => {
-        const url = routeHttpBaseUrl(route);
-        return url === null ? [] : [url];
-      });
+      const address =
+        input.own?.environmentId === environment.environmentId
+          ? input.own.url
+          : relayAddress(environment.entry);
       return {
         environmentId: environment.environmentId,
         label: environment.entry.target.label,
@@ -150,7 +150,7 @@ export function linkableMachines(input: {
         connected: environment.connection.phase === "connected",
         linked: linkedIds.has(environment.environmentId),
         saved: { enabled: environment.entry.enabled, connection: environment.connection },
-        urls: [...new Set([...reported, ...routes])].filter((url) => !isLoopbackUrl(url)),
+        urls: address === null ? [] : [address],
       };
     });
 }
@@ -206,54 +206,39 @@ export function linkRequestInitialMachine(
     : null;
 }
 
-/** The machine choice for linking by an address typed in. */
-export const ANOTHER_ADDRESS = "another-address";
-
-/**
- * What a link request links: a machine from the client's catalog, or an address.
- * `urls` is empty when the client knows no direct address for the machine,
- * so the user types one.
- */
+/** What a link request links: one of the user's machines, once one is picked. */
 export type LinkRequestTarget =
   | { readonly kind: "none" }
   | {
       readonly kind: "machine";
       readonly environmentId: EnvironmentId;
       readonly label: string;
+      /** Empty when it is not on the relay; `linkBlockedReason` says so. */
       readonly urls: ReadonlyArray<string>;
       readonly linked: boolean;
-    }
-  | { readonly kind: "address" };
+    };
 
 /**
- * Anything can answer at an address as any machine, so an address the agent
- * gave is a machine only where this client already reaches that machine. Its
- * pairing code is minted for, and sent to, the client's own addresses alone.
+ * An address the agent gave picks the machine this client already reaches there. Any other
+ * address picks nothing: anything can answer at one, so the user chooses the machine.
  */
 export function linkRequestTarget(
   item: Pick<LinkRequestItem, "environmentId" | "url">,
   machines: ReadonlyArray<LinkableMachine>,
-  choice: string | null,
+  choice: EnvironmentId | null,
   resolve: M = mSource,
 ): LinkRequestTarget {
   const asked = item.url === undefined ? undefined : originOf(item.url);
-  // Two machines on separate networks can share a private address.
-  const [reached, ...others] =
+  const reached =
     asked === undefined
-      ? []
-      : machines.filter((machine) => machine.urls.some((url) => originOf(url) === asked));
-  const chosen =
-    item.url === undefined
-      ? (item.environmentId ?? choice)
-      : reached !== undefined && others.length === 0
-        ? reached.environmentId
-        : ANOTHER_ADDRESS;
+      ? undefined
+      : machines.find((machine) => machine.urls.some((url) => originOf(url) === asked));
+  const chosen = reached?.environmentId ?? item.environmentId ?? choice;
   if (chosen === null) return { kind: "none" };
-  if (chosen === ANOTHER_ADDRESS) return { kind: "address" };
   const machine = machines.find((candidate) => candidate.environmentId === chosen);
   return {
     kind: "machine",
-    environmentId: machine?.environmentId ?? (chosen as EnvironmentId),
+    environmentId: chosen,
     label: machine?.label ?? linkRequestTargetName(item, resolve),
     urls: machine?.urls ?? [],
     linked: machine?.linked ?? false,
@@ -279,9 +264,8 @@ export type LinkPairing =
 
 /** What decides how a link gets its pairing code. */
 export interface LinkPairingInput {
-  /** The picked machine, or undefined for an address or a machine not in the list. */
+  /** The picked machine, or undefined for one not in the list. */
   readonly machine: Pick<LinkableMachine, "saved"> | undefined;
-  readonly needsAddress: boolean;
   readonly prepared: boolean;
   readonly access: LinkMintAccess;
   /** Creating a code failed while connected; ignored while the machine is unavailable. */
@@ -293,9 +277,7 @@ export interface LinkPairingInput {
 }
 
 /**
- * Codes are created only on a saved machine at this client's own addresses: anything can
- * answer as that machine at an address typed in, so that one gets a code the user fetched.
- * A code typed for the target is always used; asking to paste one counts only until minting can.
+ * Codes are created on the picked machine with this client's session there. A code typed for the target is always used; asking to paste one counts only until minting can.
  */
 export function linkPairing(input: LinkPairingInput): LinkPairing {
   const pairing = automaticPairing(input);
@@ -321,11 +303,9 @@ export function staleLinkChoices(input: LinkPairingInput): {
   };
 }
 
-// A saved machine's outage shows even without an address for it; once connected, a typed
-// address still gets a pasted code.
 const automaticPairing = (input: LinkPairingInput): LinkPairing => {
-  const saved = input.machine?.saved ?? null;
-  if (saved === null) return { kind: "manual", denied: false };
+  const saved = input.machine?.saved;
+  if (saved === undefined) return { kind: "manual", denied: false };
   if (!saved.enabled) return { kind: "unavailable", reason: "disabled" };
   const { connection } = saved;
   if (connection.phase !== "connected") {
@@ -339,7 +319,7 @@ const automaticPairing = (input: LinkPairingInput): LinkPairing => {
             : "offline",
     };
   }
-  if (input.needsAddress || input.mintFailed) return { kind: "manual", denied: false };
+  if (input.mintFailed) return { kind: "manual", denied: false };
   if (!input.prepared || input.access === "pending") return { kind: "checking" };
   return input.access === "granted" ? { kind: "mint" } : { kind: "manual", denied: true };
 };
@@ -351,8 +331,7 @@ export function linkPairingNotice(
   resolve: M = mSource,
 ): { readonly title: string; readonly detail: string | null; readonly reconnect: boolean } {
   const target = machine.label;
-  const error =
-    machine.saved === null ? null : connectionErrorText(machine.saved.connection, resolve);
+  const error = connectionErrorText(machine.saved.connection, resolve);
   if (pairing.kind === "checking") {
     return {
       title: resolve(msg`Checking access on ${{ target }}…`),
@@ -414,8 +393,7 @@ export function linkRequestDisplay(
             label: resolve(msg("Waiting for an answer in the original thread")),
           };
     case "linked": {
-      const target =
-        item.linkedLabel ?? (item.url === undefined ? undefined : linkDestination(item.url));
+      const target = item.linkedLabel ?? requestedAddress(item.url);
       const access = item.linkedAccess === undefined ? undefined : accessLabel(item.linkedAccess);
       return {
         kind: "answered",
@@ -448,17 +426,15 @@ export function linkRequestDisplay(
 
 /**
  * Builds the RPC payload for an answer. A link with a blank code returns null,
- * since the server rejects it; callers keep Link disabled instead.
+ * since the server rejects it, and so does one to a machine that is not on
+ * the relay; callers keep Link disabled instead.
  */
 export function linkRequestAnswerInput(
   item: Pick<LinkRequestItem, "id" | "threadId">,
   answer:
     | {
         readonly type: "link";
-        /** The machine picked, or an address typed in its place. */
-        readonly target:
-          | Pick<LinkableMachine, "environmentId" | "label" | "urls">
-          | { readonly url: string };
+        readonly target: Pick<LinkableMachine, "environmentId" | "label" | "urls">;
         readonly access: AuthMcpClientAccess;
         readonly pairingCode: string;
       }
@@ -470,20 +446,15 @@ export function linkRequestAnswerInput(
   const pairingCode = answer.pairingCode.trim();
   if (pairingCode.length === 0) return null;
   const { target } = answer;
-  if ("url" in target) {
-    const url = target.url.trim();
-    if (url.length === 0) return null;
-    return { ...base, answer: { type: "link", urls: [url], access: answer.access, pairingCode } };
-  }
-  const [first, ...rest] = target.urls;
-  if (first === undefined) return null;
+  const [url] = target.urls;
+  if (url === undefined) return null;
   return {
     ...base,
     answer: {
       type: "link",
       environmentId: target.environmentId,
       label: target.label,
-      urls: [first, ...rest],
+      urls: [url],
       access: answer.access,
       pairingCode,
     },

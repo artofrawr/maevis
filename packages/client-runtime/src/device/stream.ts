@@ -171,7 +171,7 @@ const IOS_TAG_INPUT_ADMITTED = 0x83;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
-/** serve-sim requires a v4 UUID; `crypto.randomUUID` is missing over plain-HTTP LAN origins. */
+/** serve-sim requires a v4 UUID; `crypto.randomUUID` is missing on plain HTTP pages. */
 function webRtcSessionId(): string {
   const bytes = globalThis.crypto.getRandomValues(new Uint8Array(16));
   bytes[6] = (bytes[6]! & 0x0f) | 0x40;

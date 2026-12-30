@@ -12,7 +12,7 @@ import {
 } from "./environmentHttpAuth.ts";
 
 // The deadline covers the body download, and a page of a long thread over a slow
-// Tailscale or relay link can take far longer than the server needs to build it.
+// relay link can take far longer than the server needs to build it.
 const DEFAULT_THREAD_HISTORY_TIMEOUT_MS = 60_000;
 
 export const fetchEnvironmentThreadHistoryPage = Effect.fn(

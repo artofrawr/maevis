@@ -5,8 +5,6 @@ import {
   connectionRoutes,
 } from "@maevis/client-runtime/connection";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
-import type { DesktopSshEnvironmentTarget } from "@maevis/contracts/ipc";
-import * as Option from "effect/Option";
 import { mSource, msg, useMessages } from "gt-react";
 import type { ReactNode } from "react";
 
@@ -18,41 +16,20 @@ import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import type { MessageResolver } from "../../i18n/messages";
 import { textDirection } from "~/textDirection";
 
-export function formatDesktopSshTarget(target: DesktopSshEnvironmentTarget): string {
-  const host =
-    target.port && target.hostname.includes(":") ? `[${target.hostname}]` : target.hostname;
-  const authority = target.username ? `${target.username}@${host}` : host;
-  return target.port ? `${authority}:${target.port}` : authority;
-}
-
 export function environmentTransportLabel(
   environment: EnvironmentPresentation,
   activeTarget: ConnectionTarget | null = null,
   resolve: MessageResolver = mSource,
 ): string {
   const { entry } = environment;
-  if (entry.target._tag === "PrimaryConnectionTarget") return resolve(msg("This machine"));
-  const routes = connectionRoutes(entry);
-  if (routes.length > 1) {
-    const active =
-      activeTarget === null
-        ? undefined
-        : routes.find(
-            (route) => connectionRouteId(route.target) === connectionRouteId(activeTarget),
-          );
-    return active === undefined
-      ? connectionRouteLabelText(routes[0]!, resolve)
-      : resolve(msg`via ${{ route: connectionRouteLabelText(active, resolve) }}`);
-  }
+  if (entry.target._tag === "PrimaryConnectionTarget") return resolve(msg("This computer"));
   if (isDesktopLocalConnectionTarget(entry.target)) return "WSL";
-  if (
-    entry.target._tag === "SshConnectionTarget" &&
-    Option.isSome(entry.profile) &&
-    entry.profile.value._tag === "SshConnectionProfile"
-  ) {
-    return `SSH ${formatDesktopSshTarget(entry.profile.value.target)}`;
-  }
-  return environment.displayUrl ?? resolve(msg("Remote link"));
+  const routes = connectionRoutes(entry);
+  const active =
+    activeTarget === null
+      ? undefined
+      : routes.find((route) => connectionRouteId(route.target) === connectionRouteId(activeTarget));
+  return connectionRouteLabelText(active ?? routes[0]!, resolve);
 }
 
 function useEnvironmentTransportLabel(environment: EnvironmentPresentation): string {

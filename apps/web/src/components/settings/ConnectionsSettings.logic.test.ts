@@ -1,20 +1,6 @@
 import type { DesktopUpdateState } from "@maevis/contracts/ipc";
 import { describe, expect, it } from "vite-plus/test";
-import {
-  isServerNetworkAccessible,
-  resolveLocalVersionStatusLabel,
-} from "./ConnectionsSettings.logic";
-
-describe("isServerNetworkAccessible", () => {
-  const served = [{ kind: "tailnet", httpBaseUrl: "https://host.example.ts.net:8443/" }] as const;
-  it.each([
-    { authPolicy: "remote-reachable", directEndpoints: undefined, expected: true },
-    { authPolicy: "loopback-browser", directEndpoints: undefined, expected: false },
-    { authPolicy: "loopback-browser", directEndpoints: served, expected: true },
-  ] as const)("$authPolicy with $directEndpoints.length endpoints", (row) => {
-    expect(isServerNetworkAccessible(row)).toBe(row.expected);
-  });
-});
+import { resolveLocalVersionStatusLabel } from "./ConnectionsSettings.logic";
 
 describe("resolveLocalVersionStatusLabel", () => {
   const baseState: DesktopUpdateState = {

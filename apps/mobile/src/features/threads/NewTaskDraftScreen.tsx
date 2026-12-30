@@ -2,6 +2,7 @@ import { createWorktreeWhileTyping } from "@maevis/client-runtime/state/vcs";
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { DraftEnvironmentControl } from "./DraftEnvironmentControl";
+import { openSettings } from "../settings/settings-navigation";
 import { NativeScrollEdgeEffectsContext } from "../../native/NativeScrollViewMarker";
 import { DraftThreadHeader } from "./DraftThreadHeader";
 import { useComposerAttachmentActions } from "../../state/use-composer-attachment-actions";
@@ -1206,7 +1207,7 @@ export function NewTaskDraftScreen(props: {
         dispatchingMessageId={null}
         serverConfig={selectedEnvironmentServerConfig}
         usesAutomaticContentInsets
-        onOpenConnectionEditor={() => navigation.navigate("Connections")}
+        onOpenConnectionEditor={() => openSettings(navigation, "SettingsEnvironments")}
         onChangeDraftMessage={changeDraft}
         onPickDraftMedia={handlePickMedia}
         onPickDraftFiles={handlePickFiles}

@@ -32,21 +32,6 @@ const REPO_ROOT = NodePath.resolve(NodePath.dirname(NodeURL.fileURLToPath(import
 
 const log = (scope: string, message: string) => NodeProcess.stderr.write(`[${scope}] ${message}\n`);
 
-/** This machine's Tailscale address, which pool devices reach it on. */
-async function tailnetAddress(): Promise<string> {
-  // Other VPNs share 100.64.0.0/10, so ask Tailscale instead of matching interface ranges.
-  // The macOS app bundles its CLI without putting a launcher on PATH.
-  for (const cli of ["tailscale", "/Applications/Tailscale.app/Contents/MacOS/Tailscale"]) {
-    const stdout = await run(cli, ["ip", "-4"]).then(
-      (result) => result.stdout,
-      () => "",
-    );
-    const address = stdout.trim().split("\n")[0];
-    if (address) return address;
-  }
-  throw new Error("No Tailscale IPv4 address: pool devices reach Metro and the fixture over it.");
-}
-
 async function mapConcurrent<T, R>(
   items: ReadonlyArray<T>,
   limit: number,
@@ -65,10 +50,7 @@ async function mapConcurrent<T, R>(
   return results;
 }
 
-async function issuePairUrl(
-  environment: { readonly baseDir: string; readonly port: number },
-  host: string,
-) {
+async function issuePairUrl(environment: { readonly baseDir: string; readonly port: number }) {
   const { stdout } = await run(
     NodeProcess.execPath,
     [
@@ -79,7 +61,7 @@ async function issuePairUrl(
       "--base-dir",
       environment.baseDir,
       "--base-url",
-      `http://${host}:${environment.port}`,
+      `http://127.0.0.1:${environment.port}`,
       "--ttl",
       "15m",
       "--json",
@@ -101,6 +83,7 @@ async function runPose(
   runId: string,
   outputDirectory: string,
   metroUrl: string,
+  serverUrl: string,
   pair: () => Promise<string>,
 ): Promise<PoseResult> {
   const directory = NodePath.join(outputDirectory, pose.id);
@@ -113,6 +96,7 @@ async function runPose(
     log(pose.id, "installing the dev client");
     await device.install();
     await device.prepare();
+    if (pose.platform === "android") await device.forward([metroUrl, serverUrl]);
     await device.launch(metroUrl);
     log(pose.id, "pairing and walking the app");
     await runJourney(device, directory, pair, steps);
@@ -176,7 +160,6 @@ async function main() {
     throw new Error(
       "Set SIMLOCK_AGENT_DEVICE_URL (<gateway>/v1/agent-device) and AGENT_DEVICE_DAEMON_AUTH_TOKEN (a Simlock agent token) to run on the device pool.",
     );
-  const host = await tailnetAddress();
 
   const runId = new Date().toISOString().replaceAll(/[:.]/g, "-");
   const outputDirectory = NodePath.join(REPO_ROOT, "artifacts/mobile-e2e", runId);
@@ -221,7 +204,7 @@ async function main() {
         "--dev-client",
         "--scheme",
         "maevis-dev",
-        "--lan",
+        "--localhost",
         "--port",
         String(metroPort),
       ],
@@ -260,8 +243,14 @@ async function main() {
     }
 
     const attempt = (pose: Pose, session: string) =>
-      runPose(pose, pool, session, outputDirectory, `http://${host}:${metroPort}`, () =>
-        issuePairUrl(environment, host),
+      runPose(
+        pose,
+        pool,
+        session,
+        outputDirectory,
+        `http://127.0.0.1:${metroPort}`,
+        `http://127.0.0.1:${environment.port}`,
+        () => issuePairUrl(environment),
       );
     const runOne = async (pose: Pose) => {
       let result = await attempt(pose, runId);

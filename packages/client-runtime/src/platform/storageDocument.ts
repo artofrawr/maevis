@@ -1,6 +1,8 @@
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import * as SchemaTransformation from "effect/SchemaTransformation";
 
 import {
   type ConnectionRegistration,
@@ -8,8 +10,11 @@ import {
   ConnectionProfile,
 } from "../connection/catalog.ts";
 import { type ConnectionTarget, PersistedConnectionTarget } from "../connection/model.ts";
-import { connectionRouteId } from "../connection/routes.ts";
-import { StoredPullRequestRoutingPermission } from "../connection/pullRequestRoutingPermissions.ts";
+import { entryWithRoutes, isSavableAddress } from "../connection/routes.ts";
+import {
+  pullRequestRoutingConnectionKey,
+  StoredPullRequestRoutingPermission,
+} from "../connection/pullRequestRoutingPermissions.ts";
 
 export const StoredConnectionCredential = Schema.Struct({
   connectionId: Schema.String,
@@ -17,13 +22,7 @@ export const StoredConnectionCredential = Schema.Struct({
 });
 export type StoredConnectionCredential = typeof StoredConnectionCredential.Type;
 
-export const StoredLastConnectedRoute = Schema.Struct({
-  environmentId: EnvironmentId,
-  routeId: Schema.String,
-});
-export type StoredLastConnectedRoute = typeof StoredLastConnectedRoute.Type;
-
-export const ConnectionCatalogDocument = Schema.Struct({
+const CurrentCatalogDocument = Schema.Struct({
   schemaVersion: Schema.Literal(1),
   targets: Schema.Array(PersistedConnectionTarget),
   profiles: Schema.Array(ConnectionProfile),
@@ -39,8 +38,155 @@ export const ConnectionCatalogDocument = Schema.Struct({
   pinnedEnvironmentIds: Schema.Array(EnvironmentId).pipe(
     Schema.withDecodingDefaultKey(Effect.succeed([])),
   ),
-  lastConnectedRoutes: Schema.optionalKey(Schema.Array(StoredLastConnectedRoute)),
 });
+
+const SavedCatalogDocument = Schema.Struct({
+  schemaVersion: Schema.Literal(1),
+  targets: Schema.Array(Schema.Unknown),
+  profiles: Schema.Array(Schema.Unknown),
+  credentials: Schema.Array(Schema.Unknown),
+  remoteDpopTokens: Schema.Array(Schema.Unknown),
+  githubRoutingPermissions: Schema.optionalKey(Schema.Array(Schema.Unknown)),
+  disabledEnvironmentIds: Schema.optionalKey(Schema.Array(Schema.String)),
+  pinnedEnvironmentIds: Schema.optionalKey(Schema.Array(Schema.String)),
+});
+
+const savedRouteOwner = Schema.decodeUnknownOption(
+  Schema.Struct({ environmentId: Schema.String, connectionId: Schema.String }),
+);
+
+/** What only earlier versions saved. */
+const REMOVED_KINDS = new Set(["SshConnectionTarget", "SshConnectionProfile"]);
+
+/** Whether `values` hold something this version never knew, such as what a newer one saved. */
+function holdsUnknown<A, I>(schema: Schema.Codec<A, I>, values: ReadonlyArray<unknown>): boolean {
+  const isKnown = Schema.decodeUnknownOption(schema);
+  return values.some(
+    (value) =>
+      !REMOVED_KINDS.has(String((value as { readonly _tag?: unknown } | null)?._tag)) &&
+      Option.isNone(isKnown(value)),
+  );
+}
+
+/** Keeps the values that still decode, as they were saved. */
+function readable<A, I>(
+  schema: Schema.Codec<A, I>,
+  values: ReadonlyArray<unknown>,
+): ReadonlyArray<{ readonly saved: I; readonly value: A }> {
+  const decode = Schema.decodeUnknownOption(schema);
+  return values.flatMap((saved) =>
+    Option.match(decode(saved), {
+      onNone: () => [],
+      onSome: (value) => [{ saved: saved as I, value }],
+    }),
+  );
+}
+
+/** The keys inside a routing key, which is one route's key or a list of them. */
+function routingKeyParts(connectionKey: string): ReadonlyArray<string> {
+  try {
+    const parts: unknown = JSON.parse(connectionKey);
+    return Array.isArray(parts) && parts.every((part) => String(part).startsWith("["))
+      ? parts.map(String)
+      : [connectionKey];
+  } catch {
+    return [connectionKey];
+  }
+}
+
+/**
+ * Earlier versions also saved SSH hosts and direct addresses, some learned from the server. Those
+ * routes go, and an environment left without a route goes with everything saved about it.
+ */
+function dropRemovedRoutes(
+  saved: typeof SavedCatalogDocument.Type,
+): typeof CurrentCatalogDocument.Encoded {
+  // Left as it is, the document fails to decode. The caller then keeps a copy instead of losing it.
+  if (
+    holdsUnknown(PersistedConnectionTarget, saved.targets) ||
+    holdsUnknown(ConnectionProfile, saved.profiles) ||
+    holdsUnknown(StoredConnectionCredential, saved.credentials)
+  ) {
+    return saved as typeof CurrentCatalogDocument.Encoded;
+  }
+  const profiles = readable(ConnectionProfile, saved.profiles);
+  const profileOf = new Map(profiles.map(({ value }) => [value.connectionId, value]));
+  const targets = readable(PersistedConnectionTarget, saved.targets).filter(({ value }) => {
+    const profile = profileOf.get(value.connectionId);
+    return (
+      profile !== undefined &&
+      isSavableAddress(profile.httpBaseUrl) &&
+      !value.connectionId.startsWith("learned:")
+    );
+  });
+  const keptIds = new Set(targets.map(({ value }) => value.connectionId));
+  const keptEnvironments = new Set<string>(targets.map(({ value }) => value.environmentId));
+  // Credentials without a target belong to backends the desktop app registers itself.
+  const droppedIds = new Set<string>();
+  const changed = new Set<string>();
+  for (const target of saved.targets) {
+    const owner = Option.getOrNull(savedRouteOwner(target));
+    if (owner === null || keptIds.has(owner.connectionId)) continue;
+    droppedIds.add(owner.connectionId);
+    changed.add(owner.environmentId);
+  }
+  const isGone = (environmentId: string) =>
+    changed.has(environmentId) && !keptEnvironments.has(environmentId);
+  const ofKeptRoutes = <A extends { readonly value: { readonly connectionId: string } }>(
+    records: ReadonlyArray<A>,
+  ) => records.filter(({ value }) => !droppedIds.has(value.connectionId));
+
+  // Trust covers all of an environment's addresses, so it still covers the ones that are left.
+  const permissions = readable(
+    StoredPullRequestRoutingPermission,
+    saved.githubRoutingPermissions ?? [],
+  ).flatMap(({ saved: permission }) => {
+    const { environmentId, connectionKey } = permission;
+    if (isGone(environmentId)) return [];
+    if (!changed.has(environmentId)) return [permission];
+    const routes = targets
+      .filter(({ value }) => value.environmentId === environmentId)
+      .map(({ value }) => ({
+        target: value,
+        profile: Option.fromUndefinedOr(profileOf.get(value.connectionId)),
+      }));
+    const next = pullRequestRoutingConnectionKey(
+      entryWithRoutes({ ...routes[0]!, enabled: true }, routes),
+    );
+    const trusted = new Set(routingKeyParts(connectionKey));
+    return next !== null && routingKeyParts(next).every((key) => trusted.has(key))
+      ? [{ ...permission, connectionKey: next }]
+      : [];
+  });
+
+  return {
+    schemaVersion: 1,
+    targets: targets.map((target) => target.saved),
+    profiles: ofKeptRoutes(profiles).map((profile) => profile.saved),
+    credentials: ofKeptRoutes(readable(StoredConnectionCredential, saved.credentials)).map(
+      (credential) => credential.saved,
+    ),
+    remoteDpopTokens: saved.remoteDpopTokens,
+    ...(saved.githubRoutingPermissions === undefined
+      ? {}
+      : { githubRoutingPermissions: permissions }),
+    disabledEnvironmentIds: (saved.disabledEnvironmentIds ?? []).filter((id) => !isGone(id)),
+    pinnedEnvironmentIds: (saved.pinnedEnvironmentIds ?? []).filter((id) => !isGone(id)),
+  };
+}
+
+export const ConnectionCatalogDocument = SavedCatalogDocument.pipe(
+  Schema.decodeTo(
+    CurrentCatalogDocument,
+    SchemaTransformation.transform<
+      typeof CurrentCatalogDocument.Encoded,
+      typeof SavedCatalogDocument.Type
+    >({
+      decode: dropRemovedRoutes,
+      encode: (document) => document,
+    }),
+  ),
+);
 export type ConnectionCatalogDocument = typeof ConnectionCatalogDocument.Type;
 
 export const EMPTY_CONNECTION_CATALOG_DOCUMENT: ConnectionCatalogDocument = Object.freeze({
@@ -75,7 +221,6 @@ function connectionIdOf(target: ConnectionTarget): string | null {
     case "PrimaryConnectionTarget":
       return null;
     case "BearerConnectionTarget":
-    case "SshConnectionTarget":
       return target.connectionId;
   }
 }
@@ -124,17 +269,9 @@ export function setRoutesInCatalog(
       ? others.length
       : document.targets.slice(0, firstIndex).filter((t) => t.environmentId !== environmentId)
           .length;
-  const keptRouteIds = new Set(routes.map(connectionRouteId));
-  const lastConnectedRoutes =
-    document.lastConnectedRoutes === undefined
-      ? undefined
-      : document.lastConnectedRoutes.filter(
-          (entry) => entry.environmentId !== environmentId || keptRouteIds.has(entry.routeId),
-        );
   return {
     ...removeRouteMetadata(document, dropped),
     targets: [...others.slice(0, insertAt), ...routes, ...others.slice(insertAt)],
-    ...(lastConnectedRoutes === undefined ? {} : { lastConnectedRoutes }),
   };
 }
 
@@ -219,44 +356,5 @@ export function setConnectionPinnedInCatalog(
   return {
     ...document,
     pinnedEnvironmentIds: pinned ? [...without, environmentId] : without,
-  };
-}
-
-export function lastConnectedRoutesFromCatalog(
-  document: ConnectionCatalogDocument,
-): ReadonlyMap<EnvironmentId, string> {
-  return new Map(
-    (document.lastConnectedRoutes ?? []).map((entry) => [entry.environmentId, entry.routeId]),
-  );
-}
-
-export function setLastConnectedRouteInCatalog(
-  document: ConnectionCatalogDocument,
-  environmentId: EnvironmentId,
-  routeId: string | null,
-): ConnectionCatalogDocument {
-  const existing = document.lastConnectedRoutes ?? [];
-  const current = existing.find((entry) => entry.environmentId === environmentId)?.routeId ?? null;
-  if (current === routeId) return document;
-  if (routeId === null) {
-    return {
-      ...document,
-      lastConnectedRoutes: removeCatalogValue(
-        existing,
-        (value) => value.environmentId,
-        environmentId,
-      ),
-    };
-  }
-  const hasRoute = document.targets.some(
-    (target) => target.environmentId === environmentId && connectionRouteId(target) === routeId,
-  );
-  if (!hasRoute) return document;
-  return {
-    ...document,
-    lastConnectedRoutes: replaceCatalogValue(existing, (value) => value.environmentId, {
-      environmentId,
-      routeId,
-    }),
   };
 }

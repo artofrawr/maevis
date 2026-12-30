@@ -16,7 +16,6 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/dev.ts",
-    "dev:built": "vp run dev",
     "build:bundle": "vp pack",
     "build:exe": "node scripts/cli.ts build-exe",
     "start": "node dist/bin.mjs",
@@ -89,7 +88,6 @@
     "@maevis/shared": "workspace:*",
     "@maevis/source-control-testing": "workspace:*",
     "@maevis/ssh": "workspace:*",
-    "@maevis/tailscale": "workspace:*",
     "@maevis/web": "workspace:*",
     "@opencode-ai/sdk": "^1.3.15",
     "@types/node": "catalog:",

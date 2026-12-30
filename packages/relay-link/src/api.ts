@@ -13,6 +13,8 @@ export interface RelayMachine {
   readonly createdAt: number;
   readonly lastSeen: number;
   readonly online: boolean;
+  /** From `machineProof`, when the machine enrolled with a join link. */
+  readonly proof?: string;
 }
 
 export interface RelayDevice {
@@ -86,11 +88,16 @@ export class RelayApi {
     return parsed as T;
   }
 
-  enroll(name: string, publicKey: string) {
+  /** Lets one new machine enroll without the owner token. */
+  inviteMachine() {
+    return this.call<{ readonly code: string }>("POST", "/v1/machine-invites");
+  }
+
+  enroll(name: string, publicKey: string, proof?: string) {
     return this.call<{ readonly machine: RelayMachine; readonly token: string }>(
       "POST",
       "/v1/machines",
-      { name, publicKey },
+      { name, publicKey, ...(proof === undefined ? {} : { proof }) },
     );
   }
 

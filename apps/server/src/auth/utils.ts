@@ -6,74 +6,27 @@ import type {
 import type * as HttpServerRequest from "effect/http/HttpServerRequest";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- Effect's Digest is effectful; the cookie name stays a plain function.
 import * as NodeCrypto from "node:crypto";
-import * as NodeNet from "node:net";
-import {
-  isPrivateNetworkHost,
-  isSharedAddressSpaceHost,
-  isTailnetHost,
-  normalizeHostname,
-} from "@maevis/shared/hostClassification";
 import * as Mac from "effect/crypto/Mac";
 import * as Base64Url from "effect/encoding/Base64Url";
 import * as Result from "effect/Result";
 
 const SESSION_COOKIE_NAME = "maevis_session";
 
-/** Cookies span ports; use separate names for servers sharing a hostname. */
+/** Cookies span ports, and every server on this machine shares 127.0.0.1, so each has its own name. */
 export function resolveSessionCookieName(input: {
   readonly mode: "web" | "desktop";
   readonly port: number;
-  readonly host: string | undefined;
   readonly instanceKey: string;
-  readonly environmentId: string;
-  readonly development: boolean;
 }): string {
   if (input.mode === "desktop") {
     return `${SESSION_COOKIE_NAME}_${input.port}`;
   }
-
   const instanceHash = NodeCrypto.createHash("sha256")
-    .update(
-      !input.development && isRemoteReachableHost(input.host)
-        ? input.environmentId
-        : input.instanceKey,
-    )
+    .update(input.instanceKey)
     .digest("hex")
     .slice(0, 12);
-
-  if (!input.development && isRemoteReachableHost(input.host)) {
-    return `${SESSION_COOKIE_NAME}_${instanceHash}`;
-  }
-
   return `${SESSION_COOKIE_NAME}_${input.port}_${instanceHash}`;
 }
-
-export function resolveLegacySessionCookieName(input: {
-  readonly mode: "web" | "desktop";
-  readonly host: string | undefined;
-  readonly development: boolean;
-}): string | undefined {
-  return input.mode === "web" && !input.development && isRemoteReachableHost(input.host)
-    ? SESSION_COOKIE_NAME
-    : undefined;
-}
-
-/**
- * The loopback address a server given `host` listens on, or undefined when it may listen beyond
- * this machine. Unset means 127.0.0.1. Only a loopback literal or `localhost` counts: Node listens
- * on every interface for an empty host, and any other name resolves through DNS.
- */
-export function loopbackBindAddress(host: string | undefined): string | undefined {
-  if (host === undefined) return "127.0.0.1";
-  const address = normalizeHostname(host);
-  if (address === "localhost") return "127.0.0.1";
-  return (NodeNet.isIPv4(address) && address.startsWith("127.")) || address === "::1"
-    ? address
-    : undefined;
-}
-
-export const isRemoteReachableHost = (host: string | undefined): boolean =>
-  loopbackBindAddress(host) === undefined;
 
 export function base64UrlEncode(input: string | Uint8Array): string {
   return typeof input === "string"
@@ -173,47 +126,17 @@ function readRemoteAddressFromSource(source: unknown): string | undefined {
   return normalizeIpAddress(candidate.socket?.remoteAddress ?? candidate.remoteAddress);
 }
 
-const isLoopbackIpAddress = (address: string): boolean =>
-  (NodeNet.isIPv4(address) && address.startsWith("127.")) || address === "::1";
-
-// A loopback peer is a local reverse proxy (Tailscale Serve); trust only the entry it appended.
-function resolveClientIpAddress(request: HttpServerRequest.HttpServerRequest): string | undefined {
-  const peer = readRemoteAddressFromSource(request.source);
-  if (!peer || !isLoopbackIpAddress(peer)) {
-    return peer;
-  }
-  const forwarded = normalizeIpAddress(request.headers["x-forwarded-for"]?.split(",").at(-1));
-  return forwarded && NodeNet.isIP(forwarded) !== 0 ? forwarded : peer;
-}
-
-function isForwarded(request: HttpServerRequest.HttpServerRequest): boolean {
-  return (
-    request.headers["x-forwarded-for"] !== undefined || request.headers["forwarded"] !== undefined
-  );
-}
-
-export function isDirectRouteRequest(request: HttpServerRequest.HttpServerRequest): boolean {
-  // Cloudflare tunnels can look like loopback even with no forwarded address.
-  if (request.headers["cf-ray"] !== undefined) return false;
-  const address = resolveClientIpAddress(request);
-  if (address === undefined || NodeNet.isIP(address) === 0) return false;
-  // A proxy can carry public traffic even on loopback. Tailscale Serve forwards a tailnet IP.
-  if (isForwarded(request)) {
-    return isTailnetHost(address) || isSharedAddressSpaceHost(address);
-  }
-  return isPrivateNetworkHost(address);
-}
-
 /**
- * Whether the peer itself has a Tailscale address and nothing forwarded the request. The client
- * is then on a direct Tailscale route whatever host name it dialed, such as a short MagicDNS name.
+ * Whether the request came over this machine's own network stack. Relay connections run in this
+ * process and have no remote address. A proxy in front can add its own body limits.
  */
-export function isTailscalePeerRequest(request: HttpServerRequest.HttpServerRequest): boolean {
-  const peer = readRemoteAddressFromSource(request.source);
+export function isDirectRouteRequest(request: HttpServerRequest.HttpServerRequest): boolean {
   return (
-    peer !== undefined &&
-    (isTailnetHost(peer) || isSharedAddressSpaceHost(peer)) &&
-    !isForwarded(request)
+    readRemoteAddressFromSource(request.source) !== undefined &&
+    // A Cloudflare tunnel can hide that it forwarded the request.
+    request.headers["cf-ray"] === undefined &&
+    request.headers["x-forwarded-for"] === undefined &&
+    request.headers["forwarded"] === undefined
   );
 }
 
@@ -222,7 +145,7 @@ export function deriveAuthClientMetadata(input: {
   readonly presented?: AuthClientPresentationMetadata;
 }): AuthClientMetadata {
   const userAgent = normalizeNonEmptyString(input.request.headers["user-agent"]);
-  const ipAddress = resolveClientIpAddress(input.request);
+  const ipAddress = readRemoteAddressFromSource(input.request.source);
   const os = input.presented?.os ?? inferOs(userAgent);
   const browser = inferBrowser(userAgent);
   return {

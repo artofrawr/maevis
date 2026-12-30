@@ -18,20 +18,6 @@ export const xdgBaseDirectory = (name: string) =>
 const optionalBoolean = (name: string) =>
   Config.Boolean(name).pipe(Config.option, Config.map(Option.getOrElse(() => false)));
 
-const commaSeparatedStrings = (name: string) =>
-  trimmedString(name).pipe(
-    Config.map(
-      Option.match({
-        onNone: () => [],
-        onSome: (value) =>
-          value
-            .split(",")
-            .map((entry) => entry.trim())
-            .filter((entry) => entry.length > 0),
-      }),
-    ),
-  );
-
 const compactEnv = (env: Readonly<Record<string, string | undefined>>): Record<string, string> =>
   Object.fromEntries(
     Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined),
@@ -46,11 +32,8 @@ export const DesktopConfig = Config.all({
   /** Development only: its own profile, so side-by-side dev windows don't share one or its lock. */
   userDataDirectoryOverride: trimmedString("MAEVIS_DESKTOP_USER_DATA_DIR"),
   appUserModelIdOverride: trimmedString("MAEVIS_DESKTOP_APP_USER_MODEL_ID"),
-  devRemoteMaevisServerEntryPath: trimmedString("MAEVIS_DEV_REMOTE_MAEVIS_SERVER_ENTRY_PATH"),
   configuredBackendPort: Config.Port("MAEVIS_PORT").pipe(Config.option),
   commitHashOverride: trimmedString("MAEVIS_COMMIT_HASH"),
-  desktopLanHostOverride: trimmedString("MAEVIS_DESKTOP_LAN_HOST"),
-  desktopHttpsEndpointUrls: commaSeparatedStrings("MAEVIS_DESKTOP_HTTPS_ENDPOINTS"),
   otlpTracesUrl: trimmedString("MAEVIS_OTLP_TRACES_URL"),
   otlpMetricsUrl: trimmedString("MAEVIS_OTLP_METRICS_URL"),
   otlpLogsUrl: trimmedString("MAEVIS_OTLP_LOGS_URL"),

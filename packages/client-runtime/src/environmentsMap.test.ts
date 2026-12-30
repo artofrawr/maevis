@@ -27,7 +27,7 @@ const node = (value: string) => fleetEnvironmentNodeId(id(value));
 const link = (target: string, overrides: Partial<PeerLinkSummary> = {}): PeerLinkSummary => ({
   environmentId: id(target),
   label: target,
-  urls: [`https://${target}.example.ts.net`],
+  urls: [`https://${target}.machine.invalid`],
   access: "approval-required",
   linkedAt: DateTime.makeUnsafe("2026-11-01T00:00:00.000Z"),
   expiresAt: DateTime.makeUnsafe("2027-01-01T00:00:00.000Z"),
@@ -47,12 +47,11 @@ const environment = (
   machine: "server",
   phase: "connected",
   enabled: true,
-  routes: [{ id: "tailnet", kind: "tailnet" }],
-  activeRouteId: "tailnet",
-  refusedRouteIds: [],
+  routes: [{ id: "relay", kind: "relay" }],
+  activeRouteId: "relay",
   offersLinks: true,
   canWriteAccess: true,
-  hasLinkAddress: true,
+  onRelay: true,
   outgoing:
     typeof links !== "string"
       ? { state: "loaded", links }
@@ -86,8 +85,7 @@ const largeSetup = () =>
       [...vms(40, "fs", { access: "full-access" }), link("ci"), link("cups", { access: "auto" })],
       {
         routes: [
-          { id: "tailnet", kind: "tailnet" },
-          { id: "lan", kind: "lan" },
+          { id: "local", kind: "loopback" },
           { id: "relay", kind: "relay" },
         ],
       },
@@ -136,30 +134,21 @@ function expectNoOverlap(layout: FleetLayout, members: ReadonlyMap<string, strin
 describe("buildFleetGraph", () => {
   it("draws each saved route as its own edge and reads its state from what the client knows", () => {
     const routes = [
-      { id: "tailnet", kind: "tailnet" as const },
-      { id: "lan", kind: "lan" as const },
+      { id: "local", kind: "loopback" as const },
       { id: "relay", kind: "relay" as const },
     ];
     const graph = build([
-      environment("up", [], { routes, activeRouteId: "lan", refusedRouteIds: ["relay"] }),
+      environment("up", [], { routes, activeRouteId: "local" }),
       environment("dialling", "unknown", { routes, phase: "connecting", activeRouteId: null }),
       environment("gone", "unknown", { routes, phase: "error", activeRouteId: null }),
       environment("off", "unknown", { routes, enabled: false, phase: "available" }),
       environment("old", "unknown", { routes, phase: "unsupported" }),
     ]);
-    expect(routeStates(graph, "up")).toEqual({
-      tailnet: "standby",
-      lan: "in-use",
-      relay: "refused",
-    });
-    expect(routeStates(graph, "dialling")).toEqual({
-      tailnet: "trying",
-      lan: "trying",
-      relay: "trying",
-    });
-    expect(routeStates(graph, "gone")).toEqual({ tailnet: "down", lan: "down", relay: "down" });
-    expect(routeStates(graph, "off")).toEqual({ tailnet: "idle", lan: "idle", relay: "idle" });
-    expect(routeStates(graph, "old")).toEqual({ tailnet: "idle", lan: "idle", relay: "idle" });
+    expect(routeStates(graph, "up")).toEqual({ local: "in-use", relay: "standby" });
+    expect(routeStates(graph, "dialling")).toEqual({ local: "trying", relay: "trying" });
+    expect(routeStates(graph, "gone")).toEqual({ local: "down", relay: "down" });
+    expect(routeStates(graph, "off")).toEqual({ local: "idle", relay: "idle" });
+    expect(routeStates(graph, "old")).toEqual({ local: "idle", relay: "idle" });
   });
 
   it("keeps unknown, off, loading and failed link lists apart from an empty one", () => {
@@ -220,7 +209,7 @@ describe("fleetLinkOffer", () => {
     environment("nucbox"),
     environment("guest", [], { canWriteAccess: false }),
     environment("nolabs", "off", { offersLinks: false }),
-    environment("ssh-only", [], { hasLinkAddress: false }),
+    environment("local-only", [], { onRelay: false }),
     environment("asleep", "unknown", { phase: "offline" }),
   ]);
   const offer = (source: string, target: string) =>
@@ -232,99 +221,25 @@ describe("fleetLinkOffer", () => {
       sourceEnvironmentId: id("nucbox"),
       path: "code-less",
       renews: false,
-      target: { kind: "machine", environmentId: id("cups") },
+      targetEnvironmentId: id("cups"),
     });
     expect(offer("cups", "nucbox")).toMatchObject({ path: "code-less", renews: true });
-    for (const target of ["guest", "ssh-only", "asleep"]) {
+    for (const target of ["guest", "asleep"]) {
       expect(offer("cups", target), target).toMatchObject({
         path: "pairing-code",
-        target: { kind: "machine", environmentId: id(target) },
+        targetEnvironmentId: id(target),
       });
     }
   });
 
-  it("links again at every address the source saved, not one another host reports", () => {
-    const own = ["https://vm.example.ts.net", "https://vm.lan"];
-    const target = (cups: Partial<PeerLinkSummary>) => {
-      const result = fleetLinkOffer(
-        build([
-          environment("nucbox", [link("vm", { urls: ["https://vm.other.example"] })]),
-          environment("cups", [link("vm", { urls: own, ...cups })]),
-        ]),
-        node("cups"),
-        node("vm"),
-      );
-      return result.kind === "link" ? [result.renews, result.target] : result.kind;
-    };
-    expect(target({})).toEqual([
-      true,
-      {
-        kind: "address",
-        addresses: own,
-        saved: true,
-        expected: { environmentId: id("vm"), label: "vm" },
-      },
-    ]);
-    // The client's clock can run ahead of the source's: a link it thinks expired keeps its addresses.
-    expect(target({ status: "expired" })).toMatchObject([false, { addresses: own, saved: true }]);
-    // A link with no address of its own links again only at an address the user gives.
-    const [, empty] = target({ urls: [] }) as [boolean, object];
-    expect(empty).toMatchObject({ addresses: [], saved: false });
-    expect(empty).not.toHaveProperty("expected");
-  });
-
-  it("names no machine at another host's address while the source's links are unknown", () => {
-    for (const state of ["loading", "error", "unknown"] as const) {
-      const result = fleetLinkOffer(
-        build([
-          environment("nucbox", [link("vm", { access: "full-access" })]),
-          environment("cups", state),
-        ]),
-        node("cups"),
-        node("vm"),
-      );
-      expect(result, state).toMatchObject({
-        path: "pairing-code",
-        target: { addresses: ["https://vm.example.ts.net"], saved: false },
-      });
-      expect(result.kind === "link" && result.target, state).not.toHaveProperty("expected");
-    }
-  });
-
-  it("links through a machine that holds a full-access link there and whose access the client manages", () => {
-    const through = (hosts: ReadonlyArray<FleetEnvironmentInput>) => {
-      const result = fleetLinkOffer(build(hosts), node("mbp"), node("vm"));
-      return result.kind === "link" ? [result.path, result.target] : result.kind;
-    };
-    const full = link("vm", { access: "full-access" });
-    expect(through([environment("mbp"), environment("nucbox", [full])])).toEqual([
-      "through-link",
-      {
-        kind: "address",
-        addresses: ["https://vm.example.ts.net"],
-        saved: false,
-        expected: { environmentId: id("vm"), label: "vm" },
-        through: { viaEnvironmentId: id("nucbox"), environmentId: id("vm"), label: "vm" },
-      },
-    ]);
-    for (const [why, nucbox] of [
-      ["a lower link", environment("nucbox", [link("vm")])],
-      ["an expired link", environment("nucbox", [{ ...full, status: "expired" }])],
-      ["a link that does not answer", environment("nucbox", [{ ...full, status: "unreachable" }])],
-      ["no access management", environment("nucbox", [full], { canWriteAccess: false })],
-    ] as const) {
-      expect(through([environment("mbp"), nucbox]), why).toMatchObject(["pairing-code", {}]);
-    }
-    // Its own link is not a way to a new one.
-    expect(through([environment("mbp", [full])])).toMatchObject(["pairing-code", {}]);
-    // A link it has gets its code through the other machine, and stays at its own address.
-    const own = link("vm", { urls: ["https://vm.lan"] });
-    expect(
-      through([
-        environment("nucbox", [{ ...full, urls: ["https://vm.other.example"] }]),
-        environment("mbp", [own]),
-      ]),
-    ).toMatchObject(["through-link", { addresses: ["https://vm.lan"], saved: true }]);
+  it("says what keeps a machine from being linked", () => {
+    expect(offer("cups", "local-only")).toEqual({
+      kind: "unavailable",
+      reason: "target-not-on-relay",
+    });
+    // Known only from another machine's link, so this client has nothing to link it by.
+    expect(offer("nucbox", "vm")).toEqual({ kind: "unavailable", reason: "target-not-in-app" });
+    expect(offer("nolabs", "cups")).toEqual({ kind: "unavailable", reason: "source-off" });
   });
 });
 
@@ -382,7 +297,7 @@ describe("layoutFleetGraph", () => {
     // Forty machines cost one node: 6 environments, the client, 5 targets.
     expect(layout.nodes.size).toBe(12);
     expect(layout.stacks.size).toBe(1);
-    expect(layout.routes.size).toBe(8);
+    expect(layout.routes.size).toBe(7);
     expect(layout.columns.map((column) => column.id)).toEqual([
       "client",
       "environments",

@@ -7,7 +7,7 @@ import * as Stream from "effect/Stream";
 
 import { MAEVIS_HOME } from "../e2e.config.ts";
 import { stubIssueDetail } from "./issue-link-picker-fixture.ts";
-import { SECOND_HOME, startSecondServer } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME, startSecondServer } from "./second-server.ts";
 import { environmentId, makeState, rpcClient, runPromise, test, WEB } from "./maevis.ts";
 
 const olderTitle = "Older deployment notes";
@@ -84,12 +84,7 @@ test(
 
       await stubIssueDetail(browser);
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "List", { exact: true }).tap();
-      await screen.getByRole("button", "Add environment").tap();
-      const pairing = screen.getByRole("dialog");
-      await pairing.getByPlaceholder("backend.example.com").fill(host);
-      await pairing.getByPlaceholder("PAIRCODE").fill(token);
-      await pairing.getByRole("button", "Add environment").tap();
+      await addSecondComputer(browser, { host, token });
       await screen.getByRole("button", "More actions for Scenario").waitFor({ timeout: 60_000 });
 
       await maevis.open(

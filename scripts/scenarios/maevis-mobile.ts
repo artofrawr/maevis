@@ -74,7 +74,7 @@ export const test = base.extend<{ maevis: MobileMaevis }>({
         );
         // The first load bundles the app; the pairing link only works once it is on screen.
         if (paired) return;
-        await expect(screen.getByRole("button", "Add environment")).toBeVisible({
+        await expect(screen.getByRole("button", "Connect a computer")).toBeVisible({
           timeout: 240_000,
         });
         const query = new URLSearchParams({

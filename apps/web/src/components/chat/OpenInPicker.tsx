@@ -1,8 +1,7 @@
-import { useAtomValue } from "@effect/atom-react";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { buildRemoteOpenUrl, EditorId } from "@maevis/contracts/editor";
+import type { EditorId } from "@maevis/contracts/editor";
 import { T, useGT, useMessages } from "gt-react";
 import { memo, use, useRef, useState } from "react";
 import { BackgroundThreadContext } from "./backgroundThread";
@@ -11,13 +10,6 @@ import { OPEN_FAVORITE_EDITOR_ATTRIBUTE } from "./OpenInPickerShortcut";
 import { usePreferredEditor } from "../../editorPreferences";
 import { editorLabelForPlatform } from "../../editorLabels";
 import type { MessageResolver } from "../../i18n/messages";
-import {
-  openRemoteEditorUrl,
-  useRemoteCapableEditors,
-  useRemoteOpenHint,
-  useRemoteOpenState,
-} from "../../remoteOpen";
-import { environmentCatalog } from "../../connection/catalog";
 import { ChevronDownIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import { Group, GroupSeparator } from "../ui/group";
@@ -65,7 +57,6 @@ export const OpenInPicker = memo(function OpenInPicker({
   openFavoriteEditorShortcutLabel,
   availableEditors,
   openInCwd,
-  openInCwdIsFile = false,
   compact = false,
   enableShortcut = true,
   displayMode = "toolbar",
@@ -75,7 +66,6 @@ export const OpenInPicker = memo(function OpenInPicker({
   openFavoriteEditorShortcutLabel: string | null;
   availableEditors: ReadonlyArray<EditorId>;
   openInCwd: string | null;
-  openInCwdIsFile?: boolean;
   compact?: boolean;
   enableShortcut?: boolean;
   displayMode?: "toolbar" | "panel";
@@ -87,20 +77,9 @@ export const OpenInPicker = memo(function OpenInPicker({
   const ActionGroup = isPanel ? "div" : Group;
   const panelAnchorRef = useRef<HTMLDivElement | null>(null);
   const openInEditorMutation = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
-  const remote = useRemoteOpenState(environmentId);
-  const canOperateHost = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
-  const isHostEditorDenied = remote.mode === "local-exec" && !canOperateHost;
-  const canOpenEditor = remote.mode !== "remote-unavailable" && !isHostEditorDenied;
-  const [menuOpen, setMenuOpen] = useComposerMenuState(isHostEditorDenied);
-  const remoteCapableEditors = useRemoteCapableEditors();
-  const [remoteHintSeen, markRemoteHintSeen] = useRemoteOpenHint();
-  const environmentLabel = useAtomValue(
-    environmentCatalog.catalogValueAtom,
-    (catalog) => catalog.entries.get(environmentId)?.target.label ?? null,
-  );
-  // Remote editors run on the viewing machine; only desktop can probe that PATH.
-  const effectiveEditors = remote.mode === "local-exec" ? availableEditors : remoteCapableEditors;
-  const [preferredEditor, setPreferredEditor] = usePreferredEditor(effectiveEditors);
+  const canOpenEditor = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const [menuOpen, setMenuOpen] = useComposerMenuState(!canOpenEditor);
+  const [preferredEditor, setPreferredEditor] = usePreferredEditor(availableEditors);
   const isEditorUnavailable = (editor: EditorId | null) =>
     editor === "file-manager" && fileManagerAction === "unavailable";
 
@@ -108,23 +87,6 @@ export const OpenInPicker = memo(function OpenInPicker({
     if (!openInCwd) return false;
     const editor = editorId ?? preferredEditor;
     if (!editor || isEditorUnavailable(editor)) return false;
-    if (remote.mode === "remote-unavailable") return false;
-    if (remote.mode === "remote-links") {
-      const url = buildRemoteOpenUrl({
-        editor,
-        ...remote.host,
-        absolutePath: openInCwd,
-        isFile: openInCwdIsFile,
-      });
-      if (url === undefined) return false;
-      // Only record hint-seen/preferred when the shell actually accepted
-      // the URL (an older desktop build can refuse the editor scheme).
-      const opened = await openRemoteEditorUrl(url);
-      if (!opened) return false;
-      markRemoteHintSeen();
-      setPreferredEditor(editor);
-      return true;
-    }
     if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return false;
     const result = openInEditorMutation({
       environmentId,
@@ -143,9 +105,9 @@ export const OpenInPicker = memo(function OpenInPicker({
   const [hovered, setHovered] = useState(false);
   const [keyboardFocused, setKeyboardFocused] = useState(false);
   const shiftHeld = useShiftHeld(
-    (hovered || keyboardFocused || menuOpen) && effectiveEditors.includes("cursor"),
+    (hovered || keyboardFocused || menuOpen) && availableEditors.includes("cursor"),
   );
-  const options = resolveOpenInOptions(navigator.platform, effectiveEditors, messages, shiftHeld);
+  const options = resolveOpenInOptions(navigator.platform, availableEditors, messages, shiftHeld);
   const primaryOption = options.find(({ value }) => value === preferredEditor) ?? null;
   const primaryLabel = isPanel
     ? primaryOption
@@ -153,50 +115,26 @@ export const OpenInPicker = memo(function OpenInPicker({
       : gt`Open in editor`
     : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
 
-  const unavailableReason =
-    remote.mode === "remote-unavailable"
-      ? environmentLabel !== null
-        ? gt`No SSH route to ${{ environment: environmentLabel }}`
-        : gt`No SSH route to this machine`
-      : remote.mode === "remote-links" && options.length === 0
-        ? environmentLabel !== null
-          ? gt`Open from a computer to edit on ${{ environment: environmentLabel }}`
-          : gt`Open from a computer to edit on this machine`
-        : null;
-
   const editorItems = (
     <>
-      {unavailableReason !== null ? (
-        <MenuItem disabled>{unavailableReason}</MenuItem>
-      ) : (
-        <>
-          {options.length === 0 && (
-            <MenuItem disabled>
-              <T>No installed editors found</T>
-            </MenuItem>
-          )}
-          {options.map(({ label, Icon, value, kind }) => (
-            <MenuItem
-              disabled={!openInCwd || !canOpenEditor}
-              key={value}
-              onClick={() => setPreferredEditor(value)}
-            >
-              <Icon aria-hidden="true" className={getOpenInIconClass(kind)} />
-              <MenuItemLabel>{label}</MenuItemLabel>
-              {value === preferredEditor && openFavoriteEditorShortcutLabel && (
-                <MenuShortcut>{openFavoriteEditorShortcutLabel}</MenuShortcut>
-              )}
-            </MenuItem>
-          ))}
-          {remote.mode === "remote-links" && !remoteHintSeen && (
-            <MenuItem disabled>
-              {environmentLabel !== null
-                ? gt`Opens over SSH. Needs your key on ${{ environment: environmentLabel }}`
-                : gt`Opens over SSH. Needs your key on this machine`}
-            </MenuItem>
-          )}
-        </>
+      {options.length === 0 && (
+        <MenuItem disabled>
+          <T>No installed editors found</T>
+        </MenuItem>
       )}
+      {options.map(({ label, Icon, value, kind }) => (
+        <MenuItem
+          disabled={!openInCwd || !canOpenEditor}
+          key={value}
+          onClick={() => setPreferredEditor(value)}
+        >
+          <Icon aria-hidden="true" className={getOpenInIconClass(kind)} />
+          <MenuItemLabel>{label}</MenuItemLabel>
+          {value === preferredEditor && openFavoriteEditorShortcutLabel && (
+            <MenuShortcut>{openFavoriteEditorShortcutLabel}</MenuShortcut>
+          )}
+        </MenuItem>
+      ))}
     </>
   );
 
@@ -272,7 +210,7 @@ export const OpenInPicker = memo(function OpenInPicker({
         <SharedTooltipTrigger
           render={
             <MenuTrigger
-              disabled={isHostEditorDenied}
+              disabled={!canOpenEditor}
               render={
                 <ThreadDetailsControl
                   aria-label={gt`Choose editor`}

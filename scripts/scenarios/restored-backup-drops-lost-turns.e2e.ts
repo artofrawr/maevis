@@ -8,7 +8,7 @@ import * as Fiber from "effect/Fiber";
 import * as Path from "effect/Path";
 
 import { APP_DIR } from "../e2e.config.ts";
-import { SECOND_HOME } from "./second-server.ts";
+import { addSecondComputer, SECOND_HOME } from "./second-server.ts";
 import { run } from "./shell.ts";
 import { prepareHome, SCENARIO_MACHINE_ENV, start } from "./start-app.ts";
 import { environmentId, makeState, runPromise, test, WEB } from "./maevis.ts";
@@ -35,8 +35,6 @@ const boot = (devUrl: string, port: number) => {
         args: [
           "apps/server/src/bin.ts",
           "serve",
-          "--host",
-          "127.0.0.1",
           "--port",
           String(port),
           "--base-dir",
@@ -51,7 +49,7 @@ const boot = (devUrl: string, port: number) => {
           ...SCENARIO_MACHINE_ENV,
         },
         onLine: (line) => {
-          const value = /^Token:\s*(\S+)/.exec(line)?.[1];
+          const value = /^Open on this computer: \S+#token=(\S+)/.exec(line)?.[1];
           return value === undefined ? Effect.void : Effect.asVoid(Deferred.succeed(token, value));
         },
       });
@@ -65,7 +63,7 @@ const boot = (devUrl: string, port: number) => {
 test(
   "Restoring an older backup removes the turns it does not have",
   WEB,
-  async ({ maevis, app, screen }) => {
+  async ({ maevis, app, screen, browser }) => {
     await maevis.project("local-demo");
     const devUrl = app.baseUrl ?? "";
     const machine = makeState(SECOND_HOME);
@@ -88,12 +86,7 @@ test(
       const id = await runPromise(environmentId(`http://127.0.0.1:${port}`));
 
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const dialog = screen.getByRole("dialog");
-      await dialog.getByPlaceholder("backend.example.com").fill(`http://127.0.0.1:${port}`);
-      await dialog.getByPlaceholder("PAIRCODE").fill(token);
-      await dialog.getByRole("button", "Add environment").tap();
-      await screen.getByRole("dialog", { name: "Backend added" }).waitFor();
+      await addSecondComputer(browser, { host: `http://127.0.0.1:${port}`, token });
 
       // The nightly backup.
       await server.stop();

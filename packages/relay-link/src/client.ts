@@ -5,8 +5,8 @@
 
 import { ed25519 } from "@noble/curves/ed25519";
 
-import { RelayApi, RelayRequestError } from "./api.ts";
-import { fromBase64, random, text, toBase64, utf8 } from "./bytes.ts";
+import { RelayApi, type RelayMachine, RelayRequestError } from "./api.ts";
+import { fromBase64, random, text, toBase64, toBase64Url, utf8 } from "./bytes.ts";
 import type { Hello, Welcome } from "./hello.ts";
 import {
   type CloseInfo,
@@ -18,7 +18,7 @@ import {
   type MuxStream,
 } from "./mux.ts";
 import { Initiator, prologue, publicKey } from "./noise.ts";
-import { machineIdFromUrl, type PairingLink } from "./pairing.ts";
+import { buildJoinLink, machineIdFromUrl, machineProof, type PairingLink } from "./pairing.ts";
 import {
   deviceCode,
   extendRoster,
@@ -52,6 +52,8 @@ interface StoredRelay {
   readonly added: ReadonlyArray<string>;
   /** A list a paired machine vouched for, before this device has read it. */
   readonly head: RosterHead | null;
+  /** Join links made here whose machine has not arrived yet. Absent in older stored state. */
+  readonly joins?: ReadonlyArray<{ readonly secret: string; readonly expiresAt: number }>;
 }
 
 /** Holds private keys and tokens; store it like a password. */
@@ -116,6 +118,8 @@ interface Link {
   lastHeard: number;
 }
 
+/** The relay takes a join link for 15 minutes; this device may be asleep when it is used. */
+const JOIN_REMEMBERED_MS = 24 * 60 * 60_000;
 const HANDSHAKE_TIMEOUT_MS = 20_000;
 const PING_EVERY_MS = 20_000;
 const PING_TIMEOUT_MS = 10_000;
@@ -140,6 +144,19 @@ const defaultMakeResponse: NonNullable<RelayClientOptions["makeResponse"]> = (bo
   return response;
 };
 
+/**
+ * What puts a machine on the list. The relay hands out the ids, so it could give a new machine the
+ * id of a listed one; signing that would replace the listed machine's key.
+ */
+const addMachine = (roster: Roster, machine: StoredMachine): ReadonlyArray<RosterAction> => {
+  const key = roster.machines.get(machine.id)?.key;
+  if (key === machine.key) return [];
+  if (key !== undefined) {
+    throw new LinkError("conflict", "The relay gave this machine another machine's place.");
+  }
+  return [{ type: "add-machine", ...machine }];
+};
+
 export class RelayClient {
   private readonly options: RelayClientOptions;
   private state: RelayState | null = null;
@@ -159,7 +176,8 @@ export class RelayClient {
     return () => this.listeners.delete(listener);
   }
 
-  private async ready(): Promise<RelayState> {
+  /** Loads what is stored, once until `reload`. */
+  async ready(): Promise<RelayState> {
     if (this.state !== null) return this.state;
     this.loading ??= (async () => {
       const stored = await this.options.store.load();
@@ -366,16 +384,18 @@ export class RelayClient {
     self: Extract<RosterAction, { readonly type: "add-device" }>,
   ): Promise<Roster | null> {
     const relay = await this.relay(url);
-    const addMachine: RosterAction = { type: "add-machine", ...machine };
-    const listed = (roster: Roster) => roster.machines.get(machine.id)?.key === machine.key;
     if (relay.entries.length === 0 && relay.head === null) {
       const published = await this.api(relay).roster();
       // Someone else's list: this device can use the machine it paired with, and
       // the others once an approved device adds it.
       if (published.length > 0) return null;
-      return await this.publish(url, () => [self, addMachine], emptyRoster);
+      return await this.publish(
+        url,
+        (current) => [self, ...addMachine(current, machine)],
+        emptyRoster,
+      );
     }
-    let roster = await this.syncRoster(url).catch(async (error: unknown) => {
+    const roster = await this.syncRoster(url).catch(async (error: unknown) => {
       // The relay lost its data: give the list back.
       const known = this.roster(await this.relay(url));
       if (known.length === 0 || (await this.api(relay).roster()).length > 0) throw error;
@@ -385,10 +405,7 @@ export class RelayClient {
       return known;
     });
     if (roster === null || !roster.devices.has(self.key)) return null;
-    if (!listed(roster)) {
-      roster = await this.publish(url, (current) => (listed(current) ? [] : [addMachine]));
-    }
-    return roster;
+    return await this.publish(url, (current) => addMachine(current, machine), roster);
   }
 
   /** What this device can see on each relay. Never fails; problems are in the result. */
@@ -403,8 +420,10 @@ export class RelayClient {
         let roster = this.roster(await this.relay(url));
         try {
           const api = this.api(await this.relay(url));
-          online = new Map((await api.machines()).map((machine) => [machine.id, machine.online]));
+          const machines = await api.machines();
+          online = new Map(machines.map((machine) => [machine.id, machine.online]));
           roster = (await this.syncRoster(url)) ?? roster;
+          roster = (await this.admitJoined(url, machines)) ?? roster;
           devices = (await api.devices()).map((device) => ({
             id: device.id,
             name: device.name,
@@ -427,6 +446,55 @@ export class RelayClient {
         return { url, machines, devices, approved: roster.devices.has(self), problem };
       }),
     );
+  }
+
+  /** A link that adds one computer to a relay, for use there. Needs an approved device. */
+  async createJoinLink(url: string): Promise<string> {
+    const roster = await this.syncRoster(url);
+    if (roster === null || !(await this.listed(url))) {
+      throw new LinkError("not-approved", "This device is not approved yet.");
+    }
+    const { code } = await this.api(await this.relay(url))
+      .inviteMachine()
+      .catch((error: unknown) => {
+        throw error instanceof RelayRequestError && (error.status === 404 || error.status === 405)
+          ? new LinkError("outdated", "Update your relay to add computers this way.")
+          : error;
+      });
+    const secret = toBase64Url(random(24));
+    const now = this.options.now();
+    await this.updateRelay(url, (relay) => ({
+      ...relay,
+      joins: [
+        ...(relay.joins ?? []).filter((join) => join.expiresAt > now),
+        { secret, expiresAt: now + JOIN_REMEMBERED_MS },
+      ],
+    }));
+    return buildJoinLink({ relayUrl: url, invite: code, secret, head: rosterHead(roster) });
+  }
+
+  /** Signs machines onto the list that used a join link made here. */
+  private async admitJoined(
+    url: string,
+    machines: ReadonlyArray<RelayMachine>,
+  ): Promise<Roster | null> {
+    const now = this.options.now();
+    const joins = ((await this.relay(url)).joins ?? []).filter((join) => join.expiresAt > now);
+    let admitted: Roster | null = null;
+    for (const { secret } of joins) {
+      const machine = machines.find(
+        ({ proof, publicKey: key, name }) =>
+          proof !== undefined && proof === machineProof(secret, key, name),
+      );
+      if (machine === undefined) continue;
+      const { id, name, publicKey: key } = machine;
+      admitted = await this.publish(url, (current) => addMachine(current, { id, key, name }));
+      await this.updateRelay(url, (relay) => ({
+        ...relay,
+        joins: (relay.joins ?? []).filter((join) => join.secret !== secret),
+      }));
+    }
+    return admitted;
   }
 
   /** The key to subscribe to for notifications from the machines on a relay. */
@@ -542,7 +610,8 @@ export class RelayClient {
     await this.save({ ...state, relays: state.relays.filter((other) => other.url !== url) });
   }
 
-  private dropLink(id: string) {
+  /** Closes the channel to a machine, if one is open. */
+  dropLink(id: string) {
     const link = this.links.get(id);
     this.links.delete(id);
     void link?.then((opened) => opened.close()).catch(() => {});
@@ -739,7 +808,7 @@ export class RelayClient {
   private async tunnel(
     machine: string,
     url: string,
-    input: RequestInfo | URL,
+    input: Parameters<typeof globalThis.fetch>[0],
     init: RequestInit | undefined,
   ): Promise<Response> {
     const request = typeof input === "object" && "headers" in input ? input : null;
@@ -845,7 +914,7 @@ const networkError = (error: unknown): TypeError =>
   });
 
 async function requestBody(
-  body: BodyInit | null | undefined,
+  body: RequestInit["body"],
   headers: Headers,
 ): Promise<Uint8Array | ReadableStream<Uint8Array> | null> {
   if (body === null || body === undefined) return null;

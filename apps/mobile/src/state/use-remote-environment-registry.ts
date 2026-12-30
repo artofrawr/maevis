@@ -8,7 +8,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
 
-import { useConnectionController } from "../features/connection/useConnectionController";
 import { useRetryEnvironment } from "../features/connection/useRetryEnvironment";
 import { environmentPresentations } from "./presentation";
 import { useWorkspaceConnectionState, useWorkspaceEnvironments } from "./workspace";
@@ -21,13 +20,9 @@ import {
   createRemoteEnvironmentProjectionAtoms,
   createSavedEnvironmentLabelsAtom,
 } from "./remote-environment-projections";
+import { useAtomCommand } from "./use-atom-command";
 import { serverEnvironment } from "./server";
 import { connectPairingUrl as connectPairingUrlCommand } from "../connection/onboarding";
-
-const connectionPairingUrlAtom = Atom.make("").pipe(
-  Atom.keepAlive,
-  Atom.withLabel("mobile:connection-pairing-url"),
-);
 
 type PendingConnectionError = string | { readonly resolve: (m: M) => string } | null;
 const pendingConnectionErrorAtom = Atom.make<PendingConnectionError>(null).pipe(
@@ -45,24 +40,18 @@ export interface PairingOutcome {
   readonly error: string | null;
 }
 
-/** Pairs with the environment behind a pairing link and saves it. */
-export async function pairEnvironment(
-  pairingUrl: string,
-  expectedEnvironmentId?: EnvironmentId,
-): Promise<PairingOutcome> {
+/** Connects to the computer that made a pairing link and saves it. */
+export async function pairEnvironment(pairingUrl: string): Promise<PairingOutcome> {
   const m = await getMessages();
   const result = await runAtomCommand(
     appAtomRegistry,
     connectPairingUrlCommand,
-    { pairingUrl, ...(expectedEnvironmentId === undefined ? {} : { expectedEnvironmentId }) },
+    { pairingUrl },
     { reportFailure: false },
   );
-  if (AsyncResult.isSuccess(result)) {
-    appAtomRegistry.set(connectionPairingUrlAtom, "");
-    return { ok: true, error: null };
-  }
+  if (AsyncResult.isSuccess(result)) return { ok: true, error: null };
   const error = Cause.squash(result.cause);
-  const message = errorDisplayMessage(error, m) ?? m(msg("Failed to pair with the environment."));
+  const message = errorDisplayMessage(error, m) ?? m(msg("Could not connect. Try a new link."));
   if (
     error !== null &&
     typeof error === "object" &&
@@ -161,63 +150,15 @@ export function useRemoteConnectionStatus() {
 }
 
 export function useRemoteConnections() {
-  const m = useMessages();
-  const controller = useConnectionController();
-  const connectionPairingUrl = useAtomValue(connectionPairingUrlAtom);
-  const { connectedEnvironments, connectionError, connectionState } = useRemoteConnectionStatus();
-
-  const onChangeConnectionPairingUrl = (pairingUrl: string) => {
-    appAtomRegistry.set(connectionPairingUrlAtom, pairingUrl);
-  };
-
-  const onConnectPress = (pairingUrl?: string, expectedEnvironmentId?: EnvironmentId) =>
-    pairEnvironment(pairingUrl ?? connectionPairingUrl, expectedEnvironmentId);
-
-  const onReconnectEnvironment = useRetryEnvironment();
-  const onSetEnvironmentEnabled = (environmentId: EnvironmentId, enabled: boolean) =>
-    controller.setEnvironmentEnabled(environmentId, enabled);
-  const onSetEnvironmentPinned = (environmentId: EnvironmentId, pinned: boolean) =>
-    controller.setEnvironmentPinned(environmentId, pinned);
-  const onUpdateEnvironment = (
-    environmentId: EnvironmentId,
-    updates: { readonly displayUrl: string },
-  ) => controller.updateEnvironment(environmentId, updates);
-
-  const onRemoveEnvironmentPress = (environmentId: EnvironmentId) => {
-    const environment = connectedEnvironments.find(
-      (candidate) => candidate.environmentId === environmentId,
-    );
-    if (!environment) {
-      return;
-    }
-    const remove = {
-      text: m(msg("Remove")),
-      style: "destructive",
-      onPress: () => {
-        void controller.removeEnvironment(environmentId);
-      },
-    } as const;
-    Dialog.alert(
-      m(msg("Remove from this device?")),
-      m(
-        msg`Forget ${{ name: environment.environmentLabel }} and its cached threads on this device. Switch it off instead to keep it saved.`,
-      ),
-      [{ text: m(msg("Cancel")), style: "cancel" }, remove],
-    );
-  };
-
+  const { connectedEnvironments } = useRemoteConnectionStatus();
+  const setEnabled = useAtomCommand(environmentCatalog.setEnabled, "environment toggle");
+  const setPinned = useAtomCommand(environmentCatalog.setPinned, "environment pin");
   return {
-    connectionPairingUrl,
-    connectionState,
-    connectionError,
     connectedEnvironments,
-    connectedEnvironmentCount: connectedEnvironments.length,
-    onChangeConnectionPairingUrl,
-    onConnectPress,
-    onReconnectEnvironment,
-    onSetEnvironmentEnabled,
-    onSetEnvironmentPinned,
-    onUpdateEnvironment,
-    onRemoveEnvironmentPress,
+    onReconnectEnvironment: useRetryEnvironment(),
+    onSetEnvironmentEnabled: (environmentId: EnvironmentId, enabled: boolean) =>
+      setEnabled({ environmentId, enabled }),
+    onSetEnvironmentPinned: (environmentId: EnvironmentId, pinned: boolean) =>
+      setPinned({ environmentId, pinned }),
   };
 }

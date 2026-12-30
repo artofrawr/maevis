@@ -24,7 +24,6 @@ export interface PersistedUiState {
   collapsedProjectCwds?: string[];
   expandedProjectCwds?: string[];
   projectOrderCwds?: string[];
-  defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
   sidebarExcludedEnvironmentIds?: string[];
@@ -42,9 +41,7 @@ export interface UiThreadState {
   threadLastVisitedAtById: Record<string, string>;
 }
 
-export interface UiEndpointState {
-  defaultAdvertisedEndpointKey: string | null;
-}
+export interface UiEndpointState {}
 
 export interface UiPullRequestState {
   pullRequestMergeMethod: PullRequestMergeMethod;
@@ -59,7 +56,6 @@ const initialState: UiState = {
   sidebarProjectScopeKeys: [],
   sidebarExcludedEnvironmentIds: [],
   threadLastVisitedAtById: {},
-  defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
 };
 
@@ -91,10 +87,6 @@ function sanitizeBooleanRecord(value: unknown): Record<string, boolean> {
       (entry): entry is [string, boolean] => entry[0].length > 0 && typeof entry[1] === "boolean",
     ),
   );
-}
-
-function sanitizeOptionalKey(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
 }
 
 const isPullRequestMergeMethod = Schema.is(PullRequestMergeMethod);
@@ -142,7 +134,6 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     projectExpandedById,
     projectOrder,
     threadLastVisitedAtById: sanitizeTimestampRecord(parsed.threadLastVisitedAtById),
-    defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarExcludedEnvironmentIds: sanitizeStringArray(parsed.sidebarExcludedEnvironmentIds).filter(
       isEnvironmentId,
     ),
@@ -216,7 +207,6 @@ export function persistState(state: UiState): boolean {
         projectExpandedById: state.projectExpandedById,
         projectOrder: state.projectOrder,
         threadLastVisitedAtById: state.threadLastVisitedAtById,
-        defaultAdvertisedEndpointKey: state.defaultAdvertisedEndpointKey,
         sidebarProjectScopeKeys: state.sidebarProjectScopeKeys,
         sidebarExcludedEnvironmentIds: state.sidebarExcludedEnvironmentIds,
         // Older clients read only this field.
@@ -282,17 +272,6 @@ export function markThreadUnread(
       ...state.threadLastVisitedAtById,
       [threadId]: unreadVisitedAt,
     },
-  };
-}
-
-function setDefaultAdvertisedEndpointKey(state: UiState, key: string | null): UiState {
-  const nextKey = key && key.length > 0 ? key : null;
-  if (state.defaultAdvertisedEndpointKey === nextKey) {
-    return state;
-  }
-  return {
-    ...state,
-    defaultAdvertisedEndpointKey: nextKey,
   };
 }
 
@@ -386,7 +365,6 @@ export function reorderProjects(
 interface UiStateStore extends UiState {
   markThreadVisited: (threadId: string, visitedAt: string) => void;
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
-  setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
@@ -440,8 +418,6 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
       if (next !== state) pendingVisits.set(threadId, "unread");
       return next;
     }),
-  setDefaultAdvertisedEndpointKey: (key) =>
-    set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
@@ -466,9 +442,6 @@ useUiStateStore.subscribe((state, previous) => {
   if (state.sidebarProjectScopeKeys !== previous.sidebarProjectScopeKeys) {
     pendingPreferences.sidebarProjectScopeKeys = state.sidebarProjectScopeKeys;
     writeTabProjectScope(state.sidebarProjectScopeKeys);
-  }
-  if (state.defaultAdvertisedEndpointKey !== previous.defaultAdvertisedEndpointKey) {
-    pendingPreferences.defaultAdvertisedEndpointKey = state.defaultAdvertisedEndpointKey;
   }
   if (state.pullRequestMergeMethod !== previous.pullRequestMergeMethod) {
     pendingPreferences.pullRequestMergeMethod = state.pullRequestMergeMethod;

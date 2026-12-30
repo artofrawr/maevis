@@ -1,7 +1,7 @@
 import * as Function from "effect/Function";
 import { useAtomValue } from "@effect/atom-react";
 import {
-  ANOTHER_ADDRESS,
+  linkBlockedReason,
   type LinkableMachine,
   linkRequestAnswerInput,
   linkRequestDefaultAccess,
@@ -41,14 +41,9 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { accessConfig } from "../auth/ConnectAgentSurface";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
 import { LinkAccessPicker } from "../settings/LinkAccessPicker";
-import {
-  LinkAddressWarning,
-  LinkMachineBadge,
-  LinkPairingWait,
-} from "../settings/LinkMachineSelect";
+import { LinkCodeField, LinkMachineBadge, LinkPairingWait } from "../settings/LinkMachineSelect";
 import { Button } from "../ui/button";
 import { Dialog } from "../ui/dialog";
-import { Input } from "../ui/input";
 import { Radio, RadioGroup } from "../ui/radio-group";
 import { WizardFooter, WizardHeader, WizardPanel, WizardPopup, WizardSteps } from "../ui/wizard";
 import { WorkLogRow } from "./WorkLog";
@@ -201,13 +196,15 @@ function LinkRequestDialog(props: {
   const listed = useLinkableMachines(props.environmentId, props.open);
   const machines = rankMachinesByHint(listed, item.hint);
   // Null until the user picks; until then the hint's best match is picked.
-  const [choice, setChoice] = useState<string | null>(null);
-  const [address, setAddress] = useState(item.url ?? "");
+  const [choice, setChoice] = useState<EnvironmentId | null>(null);
   const [access, setAccess] = useState<AuthMcpClientAccess>(() => linkRequestDefaultAccess(item));
-  // Kept with the target it was pasted for, so it never goes to another machine or address.
-  const [pasted, setPasted] = useState({ key: "", code: "" });
-  // The target the user chose to paste a code for while this app could not create one.
-  const [manualFor, setManualFor] = useState<string | null>(null);
+  // Kept with the machine it was pasted for, so it never goes to another one.
+  const [pasted, setPasted] = useState<{
+    readonly for: EnvironmentId | null;
+    readonly code: string;
+  }>({ for: null, code: "" });
+  // The machine the user chose to paste a code for while this app could not create one.
+  const [manualFor, setManualFor] = useState<EnvironmentId | null>(null);
   const [step, setStep] = useState<LinkStep>("machine");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -236,20 +233,18 @@ function LinkRequestDialog(props: {
   const prepared = usePreparedConnection(targetId);
   const mayMint = useEnvironmentScope(targetId, AuthAccessWriteScope);
   const mintDenied = useEnvironmentScopeDenied(targetId, AuthAccessWriteScope);
-  const needsAddress =
-    target.kind === "address" || (target.kind === "machine" && target.urls.length === 0);
   const machine = machines.find((candidate) => candidate.environmentId === targetId);
-  const targetKey = `${targetId ?? target.kind}\n${needsAddress ? address.trim() : ""}`;
-  const pairingCode = pasted.key === targetKey ? pasted.code : "";
+  const blocked =
+    target.kind === "machine" && !target.linked ? linkBlockedReason(target, messages) : null;
+  const pairingCode = targetId !== null && pasted.for === targetId ? pasted.code : "";
   const failedHere = targetId !== null && mintFailed.has(targetId);
   const pairingInput = {
     machine,
-    needsAddress,
     prepared: Option.isSome(prepared),
     access: mayMint ? "granted" : mintDenied ? "denied" : "pending",
     mintFailed: failedHere,
     pasted: pairingCode.trim().length > 0,
-    pasteChosen: manualFor === targetKey,
+    pasteChosen: targetId !== null && manualFor === targetId,
   } satisfies LinkPairingInput;
   const pairing = linkPairing(pairingInput);
   // Dropped during render, keyed off the machine's own state rather than the form shown.
@@ -261,22 +256,18 @@ function LinkRequestDialog(props: {
   if (stale.pasteChosen) setManualFor(null);
   const canMint = pairing.kind === "mint";
   const waiting = pairing.kind === "checking" || pairing.kind === "unavailable" ? pairing : null;
-  // An address the agent gave is already filled in; only one the user must type is asked for.
-  const asksAddress = needsAddress && item.url === undefined;
   const useExisting = target.kind === "machine" && target.linked;
-  // A named machine with an address it answers at has nothing to choose before access.
+  // A machine the agent named leaves only the access to choose.
   const steps: ReadonlyArray<LinkStep> =
-    pickMachine || asksAddress ? ["machine", "access"] : ["access"];
+    pickMachine || target.kind === "none" ? ["machine", "access"] : ["access"];
   const current: LinkStep = steps.includes(step) ? step : "access";
-  const machineReady =
-    target.kind !== "none" && (useExisting || !needsAddress || address.trim().length > 0);
+  const machineReady = target.kind !== "none" && blocked === null;
   const ready = machineReady && (useExisting || canMint || pairingCode.trim().length > 0);
 
   const reset = () => {
     setChoice(null);
-    setAddress(item.url ?? "");
     setAccess(linkRequestDefaultAccess(item));
-    setPasted({ key: "", code: "" });
+    setPasted({ for: null, code: "" });
     setManualFor(null);
     setMintFailed(new Set());
     setStep("machine");
@@ -310,7 +301,7 @@ function LinkRequestDialog(props: {
     }
     return linkRequestAnswerInput(item, {
       type: "link",
-      target: target.kind === "machine" && target.urls.length > 0 ? target : { url: address },
+      target,
       access,
       pairingCode: code,
     });
@@ -387,7 +378,7 @@ function LinkRequestDialog(props: {
           >
             {current === "machine" ? (
               <>
-                {pickMachine ? (
+                {steps.length > 1 ? (
                   <MachinePicker
                     machines={machines}
                     value={selected}
@@ -398,100 +389,33 @@ function LinkRequestDialog(props: {
                     }}
                   />
                 ) : null}
-                {asksAddress ? (
-                  <label className="block space-y-1.5">
-                    <span className="block text-xs font-medium text-foreground">
-                      <T>Address</T>
-                    </span>
-                    <Input
-                      value={address}
-                      onChange={(event) => setAddress(event.target.value)}
-                      placeholder="https://machine.tailnet.ts.net"
-                      disabled={busy}
-                      nativeInput
-                      spellCheck={false}
-                    />
-                    {target.kind === "machine" ? (
-                      <span className="block text-xs text-muted-foreground">
-                        {unnamed ? (
-                          <T>
-                            This app has no address for a machine that another machine can reach.
-                            Enter its https or Tailscale address.
-                          </T>
-                        ) : (
-                          <T>
-                            This app has no address for <Var>{target.label}</Var> that another
-                            machine can reach. Enter its https or Tailscale address.
-                          </T>
-                        )}
-                      </span>
-                    ) : null}
-                  </label>
-                ) : null}
-                {/* Reconnecting may find an address, so it is offered before one is asked for. */}
-                {asksAddress && !machineReady && waiting !== null && machine !== undefined ? (
-                  <LinkPairingWait machine={machine} pairing={waiting} disabled={busy} />
-                ) : null}
               </>
             ) : (
               <>
-                {item.url !== undefined && target.kind === "machine" ? (
-                  <p className="truncate text-xs text-muted-foreground">{item.url}</p>
-                ) : null}
-                {useExisting ? null : (
+                {useExisting || blocked !== null ? null : (
                   <>
-                    {needsAddress ? <LinkAddressWarning address={address} /> : null}
                     {canMint ? null : waiting !== null && machine !== undefined ? (
                       <LinkPairingWait
                         machine={machine}
                         pairing={waiting}
                         disabled={busy}
-                        onUseCode={() => setManualFor(targetKey)}
+                        onUseCode={() => setManualFor(targetId)}
                       />
                     ) : (
-                      <label className="block space-y-1.5">
-                        <span className="block text-xs font-medium text-foreground">
-                          <T>Pairing code</T>
-                        </span>
-                        <Input
-                          data-broadcast-field
-                          value={pairingCode}
-                          onChange={(event) =>
-                            setPasted({ key: targetKey, code: event.target.value })
-                          }
-                          placeholder={gt`Paste the code`}
-                          disabled={busy}
-                          autoComplete="one-time-code"
-                          nativeInput
-                          spellCheck={false}
-                        />
-                        {pairing.kind === "manual" && pairing.denied ? (
-                          <span className="block text-xs text-muted-foreground">
-                            <T>
-                              Your session on <Var>{targetName}</Var> cannot create pairing codes.
-                            </T>
-                          </span>
-                        ) : null}
-                        <span className="block text-xs text-muted-foreground">
-                          {unnamed ? (
-                            <T>
-                              Create a link on a machine: Settings → Sharing & access → Clients →
-                              Create link, then paste its code here.
-                            </T>
-                          ) : (
-                            <T>
-                              Create a link on <Var>{targetName}</Var>: Settings → Sharing & access
-                              → Clients → Create link, then paste its code here.
-                            </T>
-                          )}
-                        </span>
-                      </label>
+                      <LinkCodeField
+                        machineName={targetName}
+                        denied={pairing.kind === "manual" && pairing.denied}
+                        value={pairingCode}
+                        disabled={busy}
+                        onChange={(code) => setPasted({ for: targetId, code })}
+                      />
                     )}
                     <LinkAccessPicker value={access} onChange={setAccess} disabled={busy} />
                   </>
                 )}
               </>
             )}
+            {blocked === null ? null : <p className="text-xs text-muted-foreground">{blocked}</p>}
             {useExisting ? (
               <p className="text-xs text-muted-foreground">
                 <T>
@@ -544,17 +468,22 @@ function LinkRequestDialog(props: {
   );
 }
 
-/** The user's other machines, best match for the agent's hint first, then an address. */
+/** The user's other machines, best match for the agent's hint first. */
 function MachinePicker(props: {
   readonly machines: ReadonlyArray<LinkableMachine>;
-  readonly value: string | null;
+  readonly value: EnvironmentId | null;
   readonly disabled: boolean;
-  readonly onChange: (value: string) => void;
+  readonly onChange: (value: EnvironmentId) => void;
 }) {
   const gt = useGT();
   const labelId = useId();
   return (
     <div className="space-y-2">
+      {props.machines.length === 0 ? (
+        <p className="text-xs text-muted-foreground">
+          <T>Add another computer to your relay first. Then you can link to it here.</T>
+        </p>
+      ) : null}
       <span id={labelId} className="block text-xs font-medium">
         {gt({ context: "label for a list of machines to choose from" })`Machine`}
       </span>
@@ -562,7 +491,7 @@ function MachinePicker(props: {
         aria-labelledby={labelId}
         value={props.value}
         disabled={props.disabled}
-        onValueChange={(next) => props.onChange(next as string)}
+        onValueChange={(next) => props.onChange(next as EnvironmentId)}
       >
         {props.machines.map((machine) => (
           <label
@@ -580,12 +509,6 @@ function MachinePicker(props: {
             <LinkMachineBadge machine={machine} />
           </label>
         ))}
-        <label className="flex cursor-pointer items-center gap-2.5 rounded-lg border px-3 py-2 text-sm">
-          <Radio value={ANOTHER_ADDRESS} />
-          <span className="min-w-0 flex-1 font-medium">
-            <T>Another address…</T>
-          </span>
-        </label>
       </RadioGroup>
     </div>
   );

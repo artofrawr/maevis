@@ -326,8 +326,6 @@ describe("applyServerConfigProjection discoveryUpdated", () => {
         providers,
         settings,
         availableEditors: [],
-        remoteOpenTargets: [],
-        directEndpoints: [{ kind: "lan", httpBaseUrl: "http://192.168.1.10:3773/" }],
       } as unknown as ServerConfig,
       latestEvent: {} as ServerConfigStreamEvent,
       source: "live" as const,
@@ -349,32 +347,18 @@ describe("applyServerConfigProjection discoveryUpdated", () => {
     expect(afterEditors.providers).toBe(providers);
     expect(afterEditors.settings).toBe(settings);
 
-    const withEndpoints = applyServerConfigProjection(withEditors, {
+    const repeated = applyServerConfigProjection(withEditors, {
       version: 1,
       type: "discoveryUpdated",
       payload: {
-        remoteOpenTargets: [{ kind: "mdns", host: "box.local" }],
-        directEndpoints: [{ kind: "tailnet", httpBaseUrl: "https://box.ts.net/" }],
+        availableEditors: ["file-manager", "zed"],
+        shellRevealInFileManager: true,
+        shellRevealInFileManagerKind: "file-explorer",
       },
     });
-    const afterEndpoints = Option.getOrThrow(withEndpoints).config;
-    expect(afterEndpoints.availableEditors).toBe(afterEditors.availableEditors);
-    expect(afterEndpoints.shellRevealInFileManagerKind).toBe("file-explorer");
-    expect(afterEndpoints.remoteOpenTargets).toEqual([{ kind: "mdns", host: "box.local" }]);
-    expect(afterEndpoints.directEndpoints).toEqual([
-      { kind: "tailnet", httpBaseUrl: "https://box.ts.net/" },
-    ]);
+    expect(Option.getOrThrow(repeated).config).toBe(afterEditors);
 
-    const repeated = applyServerConfigProjection(withEndpoints, {
-      version: 1,
-      type: "discoveryUpdated",
-      payload: {
-        directEndpoints: [{ kind: "tailnet", httpBaseUrl: "https://box.ts.net/" }],
-      },
-    });
-    expect(Option.getOrThrow(repeated).config).toBe(afterEndpoints);
-
-    const withoutFileManager = applyServerConfigProjection(withEndpoints, {
+    const withoutFileManager = applyServerConfigProjection(withEditors, {
       version: 1,
       type: "discoveryUpdated",
       payload: { availableEditors: ["zed"] },
@@ -383,15 +367,14 @@ describe("applyServerConfigProjection discoveryUpdated", () => {
     expect(afterClear.availableEditors).toEqual(["zed"]);
     expect(afterClear.shellRevealInFileManager).toBeUndefined();
     expect(afterClear.shellRevealInFileManagerKind).toBeUndefined();
-    expect(afterClear.directEndpoints).toBe(afterEndpoints.directEndpoints);
 
     const refusedUpdates = [{ targetVersion: "1.1.0", reason: "old launcher" }];
-    const withRefusal = applyServerConfigProjection(withEndpoints, {
+    const withRefusal = applyServerConfigProjection(withEditors, {
       version: 1,
       type: "discoveryUpdated",
       payload: { refusedUpdates },
     });
-    expect(Option.getOrThrow(withRefusal).config).toEqual({ ...afterEndpoints, refusedUpdates });
+    expect(Option.getOrThrow(withRefusal).config).toEqual({ ...afterEditors, refusedUpdates });
   });
 });
 

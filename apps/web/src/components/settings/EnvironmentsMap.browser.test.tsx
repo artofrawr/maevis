@@ -4,7 +4,6 @@ import { PrimaryConnectionTarget } from "@maevis/client-runtime/connection";
 import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import { describe, expect, it, vi } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
 
 import "~/index.css";
 import { render } from "../../../test/render";
@@ -39,7 +38,6 @@ vi.mock(import("../../state/environments"), async (original) => ({
           enabled: true,
         },
         connection: { phase: "connected", error: null, traceId: null },
-        refusedRouteIds: [],
         serverConfig: null,
       },
     ],
@@ -67,31 +65,26 @@ const hub: FleetEnvironmentInput = {
   enabled: true,
   routes: [],
   activeRouteId: null,
-  refusedRouteIds: [],
   offersLinks: true,
   canWriteAccess: true,
-  hasLinkAddress: true,
+  onRelay: true,
   outgoing: { state: "loaded", links: hubLinks },
 };
 
 describe("EnvironmentsMap", () => {
-  it("adds a machine known only through a link as that machine, at its address", async () => {
+  it("says how to open a machine known only through a link", async () => {
     const vm = EnvironmentId.make("vm-1");
     const graph = buildFleetGraph({
       clientLabel: "This browser",
       environments: [
         {
           ...hub,
-          outgoing: {
-            state: "loaded",
-            links: [{ ...hubLinks[0]!, urls: ["https://vm.example.ts.net"] }],
-          },
+          outgoing: { state: "loaded", links: [hubLinks[0]!] },
         },
       ],
       now: linkedAt,
     });
-    const onAddEnvironment = vi.fn();
-    await using _screen = await render(
+    await using screen = await render(
       <FleetDetails
         graph={graph}
         stacks={fleetStacks(graph, new Set())}
@@ -103,17 +96,9 @@ describe("EnvironmentsMap", () => {
         onLinkBack={() => {}}
         onToggleStack={() => {}}
         renderSavedEnvironment={() => null}
-        onAddEnvironment={onAddEnvironment}
       />,
     );
 
-    await page.getByRole("button", { name: "Add environment" }).click();
-
-    // The pairing code goes only to an address that still answers as this machine.
-    expect(onAddEnvironment).toHaveBeenCalledWith({
-      environmentId: vm,
-      label: "vm-1",
-      host: "https://vm.example.ts.net",
-    });
+    await expect.element(screen.getByText("add it to your relay", { exact: false })).toBeVisible();
   });
 });

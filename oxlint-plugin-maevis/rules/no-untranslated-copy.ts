@@ -133,7 +133,6 @@ const PROPER_NOUNS = [
   "OpenAI",
   "OpenRouter",
   "Anthropic",
-  "Tailscale",
   "Simlock",
   "macOS",
   "Windows",

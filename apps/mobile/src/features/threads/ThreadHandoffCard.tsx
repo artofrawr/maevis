@@ -17,13 +17,9 @@ import * as Dialog from "../../components/ui/Dialog";
 import { environmentCatalog } from "../../connection/catalog";
 import { cn } from "../../lib/cn";
 import { useEnvironments } from "../../state/environments";
-import { useConnectLinkedEnvironment } from "../../state/linkedThread";
 import { threadHandoffEnvironment, useCanMoveThreads } from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOpenLinkedThread, useOpenLinkedThreadRead } from "./useOpenLinkedThread";
-
-/** Machines an unasked connect was tried for; a failed one leaves the card's button after that. */
-const followTried = new Set<string>();
 
 /**
  * A thread that was moved here over a link below full access: its agent stays limited to what
@@ -73,8 +69,8 @@ function AdoptMovedThread(props: {
 /**
  * A thread's move to a linked machine: asked for by its agent, waiting for its turn to end (with a way to keep it here),
  * under way, or failed (with a way to try again). A moved thread is followed to where it
- * continues, pairing with that machine first when needed, so it reads as one thread; the card
- * stays only when this device cannot reach the machine.
+ * continues, so it reads as one thread; the card stays only when this device cannot reach the
+ * machine.
  */
 export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThreadShell }) {
   const gt = useGT();
@@ -96,36 +92,24 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
   const movedId = moved?.handoffId;
   const connectedThere =
     moved !== null && presentationById.get(moved.environmentId)?.connection.phase === "connected";
-  const connection = useConnectLinkedEnvironment({
-    viaEnvironmentId: thread.environmentId,
-    environmentId: moved?.environmentId ?? thread.environmentId,
-    threadId: moved?.threadId ?? thread.id,
-    label: moved?.label ?? "",
-    title: thread.title,
-  });
   const screenFocused = useIsFocused();
   // A machine the user switched off is not followed; this copy stays.
   const turnedOff = moved !== null && environmentTurnedOff(catalog, moved.environmentId);
-  const follow = useEffectEvent((reachable: boolean, focused: boolean, off: boolean) => {
-    // Another screen the user opened on top is theirs to keep; coming back follows then.
-    if (moved === null || !focused || off) return;
-    if (reachable) {
-      navigation.dispatch(
-        StackActions.replace("Thread", {
-          environmentId: moved.environmentId,
-          threadId: moved.threadId,
-        }),
-      );
-      return;
-    }
-    if (followTried.has(moved.environmentId)) return;
-    followTried.add(moved.environmentId);
-    void connection.connect();
+  const follow = useEffectEvent(() => {
+    if (moved === null) return;
+    navigation.dispatch(
+      StackActions.replace("Thread", {
+        environmentId: moved.environmentId,
+        threadId: moved.threadId,
+      }),
+    );
   });
-  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- a move the server reports takes the screen to the thread it continues as, pairing over the network first
+  // Another screen the user opened on top is theirs to keep; coming back follows then.
+  const followed = connectedThere && screenFocused && !turnedOff ? movedId : undefined;
+  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- a move the server reports takes the screen to the thread it continues as
   useEffect(() => {
-    if (movedId !== undefined) follow(connectedThere, screenFocused, turnedOff);
-  }, [movedId, connectedThere, screenFocused, turnedOff]);
+    if (followed !== undefined) follow();
+  }, [followed]);
   if (handoff === null && threadAwaitsAdoption(thread)) {
     return <AdoptMovedThread thread={thread} canAdopt={canAdopt} />;
   }
@@ -169,9 +153,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
       : handoff.state === "departing"
         ? gt`Moving to ${{ machine }}…`
         : handoff.state === "departed"
-          ? connection.state.phase === "connecting"
-            ? gt`Connecting to ${{ machine }}…`
-            : gt`This thread continues on ${{ machine }}`
+          ? gt`This thread continues on ${{ machine }}`
           : gt`Could not move to ${{ machine }}`;
   const detail =
     handoff.state === "pending"

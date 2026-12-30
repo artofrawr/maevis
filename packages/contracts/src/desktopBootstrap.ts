@@ -15,7 +15,9 @@ export const DesktopBackendBootstrap = Schema.Struct({
   port: PortSchema,
   // Omit in WSL to use the Linux home instead of the mapped Windows directory.
   maevisHome: Schema.optional(Schema.String),
-  host: Schema.String,
+  // Only for a WSL2 distro with its own network address: Windows reaches the backend there, so it
+  // must listen on that address as well as on the distro's loopback.
+  wslHostAccess: Schema.optionalKey(Schema.Boolean),
   desktopBootstrapToken: Schema.String,
   // Derives rotating tokens instead of trusting desktopBootstrapToken indefinitely; see @maevis/shared/desktopBootstrapToken.
   desktopBootstrapSecret: Schema.optionalKey(Schema.String),
@@ -23,8 +25,6 @@ export const DesktopBackendBootstrap = Schema.Struct({
   desktopReadinessSecret: Schema.optionalKey(Schema.String),
   // Absent means the backend must hydrate PATH, as WSL and older desktops require.
   shellEnvironmentPrepared: Schema.optionalKey(Schema.Boolean),
-  tailscaleServeEnabled: Schema.Boolean,
-  tailscaleServePort: PortSchema,
   otlpTracesUrl: Schema.optional(Schema.String),
   otlpMetricsUrl: Schema.optional(Schema.String),
   otlpLogsUrl: Schema.optional(Schema.String),

@@ -4,10 +4,10 @@ maevis supports running parallel agents—either spawned natively by a provider 
 
 ## Two kinds of subagents
 
-| Type                          | How it starts                                                                                                                                                        | Interactive?                                | Where approvals go                                       |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------- |
-| **maevis-delegated subagent** | Agent calls `delegate_task` (supports choosing another provider/model, an isolated git worktree, or a [linked machine](./remote-access.md#link-another-environment)) | Yes—has its own composer                    | In the child thread (and surfaced via parent)            |
-| **Provider-native subagent**  | Spawned internally by Claude or Codex                                                                                                                                | Read-only—message the parent thread instead | Bubbles up to the parent thread with the subagent's name |
+| Type                          | How it starts                                                                                                                                              | Interactive?                                | Where approvals go                                       |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- | -------------------------------------------------------- |
+| **maevis-delegated subagent** | Agent calls `delegate_task` (supports choosing another provider/model, an isolated git worktree, or a [linked machine](./remote-access.md#link-computers)) | Yes—has its own composer                    | In the child thread (and surfaced via parent)            |
+| **Provider-native subagent**  | Spawned internally by Claude or Codex                                                                                                                      | Read-only—message the parent thread instead | Bubbles up to the parent thread with the subagent's name |
 
 > Tip: Type `@` and part of a model name (such as `@opus` or `@opus:opencode`) in your prompt to tell the agent which model to delegate to without changing the current thread's model.
 
@@ -20,4 +20,4 @@ maevis supports running parallel agents—either spawned natively by a provider 
 - **Deleting**: On web and desktop, open the subagent in the main view and choose **Delete** from its title menu. On mobile, touch and hold a finished subagent in **Agents** and choose **Delete**.
 - **Permissions**: A delegated subagent can never exceed its parent thread's [permission mode](./permission-modes.md).
 - **PR watching**: Subagents cannot watch pull requests—the parent thread watches PRs instead.
-- **Linked machines**: Delegating to a linked machine runs a regular thread on that host and wakes the parent when done; you can watch it live (read-only) without pairing directly ([Read a linked machine's threads](./remote-access.md#read-a-linked-machines-threads)).
+- **Linked machines**: Delegating to a linked machine runs a regular thread on that host and wakes the parent when done; you can watch it live, read-only ([Read a linked machine's threads](./remote-access.md#read-a-linked-machines-threads)).

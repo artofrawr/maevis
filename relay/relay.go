@@ -105,6 +105,7 @@ func (s *Server) Handler() http.Handler {
 	api.HandleFunc("GET /v1/machines", s.member(s.listMachines))
 	api.HandleFunc("DELETE /v1/machines/{id}", s.member(s.removeMachine))
 	api.HandleFunc("POST /v1/invites", s.invite)
+	api.HandleFunc("POST /v1/machine-invites", s.member(s.inviteMachine))
 	api.HandleFunc("POST /v1/devices", s.join)
 	api.HandleFunc("GET /v1/devices", s.member(s.listDevices))
 	api.HandleFunc("DELETE /v1/devices/{id}", s.member(s.removeDevice))
@@ -239,23 +240,32 @@ func (s *Server) member(next func(http.ResponseWriter, *http.Request, caller)) h
 	}
 }
 
+// enroll takes the owner token, or a machine invite, which works once.
 func (s *Server) enroll(w http.ResponseWriter, r *http.Request) {
-	account, err := s.store.accountByToken(r.Context(), bearer(r))
-	if err != nil {
-		if s.guard(w, r) {
-			fail(w, http.StatusUnauthorized, "wrong owner token")
-		}
+	var in struct{ Name, PublicKey, Proof string }
+	// Anyone can send this one, so it reads little.
+	if !bodyUpTo(w, r, &in, 8<<10) {
 		return
 	}
-	var in struct{ Name, PublicKey string }
-	if !body(w, r, &in) {
-		return
-	}
-	if !validName(in.Name) || !validKey(in.PublicKey) {
+	if !validName(in.Name) || !validKey(in.PublicKey) || len(in.Proof) > 100 {
 		fail(w, http.StatusBadRequest, "name and publicKey are required")
 		return
 	}
-	m, token, err := s.store.addMachine(r.Context(), account, in.Name, in.PublicKey)
+	account, err := s.store.accountByToken(r.Context(), bearer(r))
+	if err != nil {
+		account, err = s.store.redeemMachineInvite(r.Context(), bearer(r))
+	}
+	if err != nil {
+		if s.guard(w, r) {
+			msg := "wrong owner token"
+			if strings.HasPrefix(bearer(r), machineInvitePrefix) {
+				msg = "this link was used or has expired; make a new one"
+			}
+			fail(w, http.StatusUnauthorized, msg)
+		}
+		return
+	}
+	m, token, err := s.store.addMachine(r.Context(), account, in.Name, in.PublicKey, in.Proof)
 	if err != nil {
 		s.oops(w, err)
 		return
@@ -291,6 +301,7 @@ func (s *Server) removeMachine(w http.ResponseWriter, r *http.Request, c caller)
 		return
 	}
 	s.hub.dropMachine(id)
+	s.hub.dropDevice(machineCaller(Machine{ID: id}).ID)
 	w.WriteHeader(http.StatusNoContent)
 }
 
@@ -303,6 +314,24 @@ func (s *Server) invite(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	code, exp, err := s.store.addInvite(r.Context(), m.account, 15*time.Minute)
+	if err != nil {
+		s.oops(w, err)
+		return
+	}
+	reply(w, map[string]any{"code": code, "expiresAt": exp})
+}
+
+// inviteMachine lets an approved device add a computer. The machine still gets
+// on the device list only when a device signs it.
+func (s *Server) inviteMachine(w http.ResponseWriter, r *http.Request, c caller) {
+	if c.machine != "" {
+		fail(w, http.StatusForbidden, "only a device can add machines")
+		return
+	}
+	if !s.approved(w, r, c) {
+		return
+	}
+	code, exp, err := s.store.addMachineInvite(r.Context(), c.account, 15*time.Minute)
 	if err != nil {
 		s.oops(w, err)
 		return
@@ -445,9 +474,19 @@ func (s *Server) hostSocket(w http.ResponseWriter, r *http.Request) {
 	s.cfg.Log.Info("machine disconnected", "machine", m.ID, "err", err)
 }
 
+func machineCaller(m Machine) Device { return Device{ID: "machine:" + m.ID, account: m.account} }
+
 func (s *Server) deviceSocket(w http.ResponseWriter, r *http.Request) {
 	d, err := s.store.deviceByToken(r.Context(), socketToken(r))
 	if err != nil {
+		// A machine can open a channel to another one. The other machine decides
+		// whether it knows the key.
+		if m, err := s.store.machineByToken(r.Context(), socketToken(r)); err == nil {
+			if ws, ok := accept(w, r); ok {
+				s.hub.serveDevice(s.ctx, machineCaller(m), r.URL.Query().Get("machine"), ws)
+			}
+			return
+		}
 		if !s.guard(w, r) {
 			return
 		}

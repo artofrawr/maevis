@@ -7,6 +7,7 @@ import * as References from "effect/References";
 import * as Runtime from "effect/Runtime";
 import * as Schema from "effect/Schema";
 import * as Command from "effect/cli/Command";
+import * as Flag from "effect/cli/Flag";
 import * as GlobalFlag from "effect/cli/GlobalFlag";
 import * as CliError from "effect/cli/CliError";
 
@@ -116,10 +117,21 @@ export const startCommand = Command.make("start", { ...sharedServerCommandFlags 
 // Serve never bootstraps a project, so it does not offer the flag that asks for one.
 const { autoBootstrapProjectFromCwd: _, ...serveCommandFlags } = sharedServerCommandFlags;
 
-export const serveCommand = Command.make("serve", serveCommandFlags).pipe(
+/** Ignored: a service file written before the server became loopback-only may still pass these. */
+const retiredServeFlags = {
+  retiredHost: Flag.String("host").pipe(Flag.optional, Flag.withHidden),
+  retiredLan: Flag.Boolean("lan").pipe(Flag.optional, Flag.withHidden),
+  retiredTailscale: Flag.Boolean("tailscale-serve").pipe(Flag.optional, Flag.withHidden),
+  retiredTailscalePort: Flag.String("tailscale-serve-port").pipe(Flag.optional, Flag.withHidden),
+};
+
+export const serveCommand = Command.make("serve", {
+  ...serveCommandFlags,
+  ...retiredServeFlags,
+}).pipe(
   Command.withShortDescription("Run maevis in this terminal, with no browser."),
   Command.withDescription(
-    "Run maevis in this terminal without opening a browser, and print pairing details. The background service runs this too, without printing them: pair with `maevis pair`. To set up access from your other devices, run `maevis up`.",
+    "Run maevis in this terminal without opening a browser, and print its address on this computer. The background service runs this too. To reach maevis from your other devices, run `maevis up`.",
   ),
   Command.withHandler((flags) =>
     runServerCommand(

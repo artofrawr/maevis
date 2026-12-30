@@ -1,28 +1,18 @@
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { SessionPermissions } from "./SessionPermissions";
-import {
-  ChevronRightIcon,
-  ChevronsLeftRightEllipsisIcon,
-  EllipsisIcon,
-  PencilIcon,
-  PinIcon,
-  PinOffIcon,
-  RouteIcon,
-} from "lucide-react";
+import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import {
-  connectionRoutes,
-  hasSavedBearerRoute,
   connectionErrorText,
   connectionStatusText,
   environmentMcpUrl,
   localEnvironmentMcpUrl,
   type ConnectionCatalogEntry,
 } from "@maevis/client-runtime/connection";
-import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import type { MessageResolver } from "../../i18n/messages";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -30,7 +20,6 @@ import { cn } from "../../lib/utils";
 import { SettingsRow } from "./settingsLayout";
 import { useSearchableSetting } from "./settingsSearch";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
-import { EnvironmentRoutesList } from "./EnvironmentRoutesList";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import {
   ConnectionDiagnosisPanel,
@@ -45,14 +34,12 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Button } from "../ui/button";
-import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
 import {
   resolveServerConfigVersionMismatch,
   resolveServerSelfUpdateCapability,
   supportsDesktopAppUpdate,
 } from "~/versionSkew";
 import { environmentCatalog } from "~/connection/catalog";
-import { isLoopbackHostname } from "~/environments/primary/target";
 import type { EnvironmentPresentation } from "~/state/environments";
 import { APP_VERSION } from "~/branding";
 import { useAtomCommand } from "../../state/use-atom-command";
@@ -69,9 +56,6 @@ type SavedBackendListRowProps = {
   onSetEnabled: (environmentId: EnvironmentId, enabled: boolean) => void;
   onSetPinned: (environmentId: EnvironmentId, pinned: boolean) => void;
   onRemove: (environment: EnvironmentPresentation) => void;
-  onAddRoute: (environment: EnvironmentPresentation) => void;
-  /** The map's details open on a machine's routes; the list keeps them folded. */
-  initialRoutesOpen?: boolean;
 };
 
 export function savedBackendStatus(
@@ -145,18 +129,14 @@ export function SavedBackendListRow({
   onSetEnabled,
   onSetPinned,
   onRemove,
-  onAddRoute,
-  initialRoutesOpen = false,
 }: SavedBackendListRowProps) {
   const messages = useMessages();
   const gt = useGT();
-  const [routesOpen, setRoutesOpen] = useState(initialRoutesOpen);
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
   const environmentId = environment.environmentId;
   const unsupported = environment.connection.phase === "unsupported";
-  const blocked = unsupported && !hasSavedBearerRoute(environment.entry);
   const enabled = environment.entry.enabled && !unsupported;
   const isConnected = environment.connection.phase === "connected";
   const isRemoving = removingEnvironmentId === environmentId;
@@ -193,18 +173,17 @@ export function SavedBackendListRow({
   const diagnosis = resumingServerUpdate ? null : currentDiagnosis;
   const prepared = usePreparedConnection(environmentId);
   const connectedTarget = isConnected && prepared._tag === "Some" ? prepared.value.target : null;
-  const mcpUrl = environmentMcpUrl({
-    entry: environment.entry,
-    connectedTarget,
-  });
+  const mcpUrl = environmentMcpUrl({ entry: environment.entry });
   const machineKind = resolveEnvironmentMachineKind(environment.serverConfig);
-  const routeCount = connectionRoutes(environment.entry).length;
   const lastKnownVersion =
     serverVersion === null ? null : gt`Last known host version ${{ version: serverVersion }}`;
   const subtitleText = [
-    environmentTransportLabel(environment, connectedTarget, messages),
     // The headline below names the failure in full.
-    diagnosis ? null : resumingServerUpdate ? gt`Restarting` : status.text,
+    diagnosis
+      ? environmentTransportLabel(environment, connectedTarget, messages)
+      : resumingServerUpdate
+        ? gt`Restarting`
+        : status.text,
     enabled && versionMismatch ? (isConnected ? serverVersion : lastKnownVersion) : null,
   ]
     .filter((value): value is string => value !== null)
@@ -265,32 +244,6 @@ export function SavedBackendListRow({
           </span>
           <button
             type="button"
-            aria-expanded={routesOpen}
-            onClick={() => setRoutesOpen((open) => !open)}
-            className="inline-flex shrink-0 items-center gap-0.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
-          >
-            {routeCount === 1
-              ? gt`Routes`
-              : gt`${plural(
-                  { count: routeCount },
-                  {
-                    one: part`${{ count: routeCount }} route`,
-                    other: part`${{ count: routeCount }} routes`,
-                  },
-                )}`}
-            <ChevronRightIcon
-              aria-hidden
-              className={cn(
-                "size-3 shrink-0 transition-transform duration-150 motion-reduce:transition-none",
-                routesOpen && "rotate-90",
-              )}
-            />
-          </button>
-          <span aria-hidden className="shrink-0">
-            ·
-          </span>
-          <button
-            type="button"
             aria-expanded={permissionsOpen}
             aria-controls={`remote-permissions-${environmentId}`}
             onClick={() => setPermissionsOpen((open) => !open)}
@@ -334,12 +287,6 @@ export function SavedBackendListRow({
               onRetry={() => void retryNow(environmentId)}
             />
           ) : null}
-          {routesOpen && (
-            <EnvironmentRoutesList
-              environment={environment}
-              onAddRoute={() => onAddRoute(environment)}
-            />
-          )}
           {permissionsOpen && (
             <div
               id={`remote-permissions-${environmentId}`}
@@ -420,7 +367,7 @@ export function SavedBackendListRow({
           <Switch
             size="sm"
             checked={enabled}
-            disabled={isRemoving || blocked}
+            disabled={isRemoving}
             aria-label={
               enabled
                 ? gt`Switch off ${{ label: environment.label }}`
@@ -429,7 +376,7 @@ export function SavedBackendListRow({
             onCheckedChange={(checked) => onSetEnabled(environmentId, checked)}
           />
         }
-        label={blocked ? gt`Client not supported` : enabled ? gt`Switch off` : gt`Switch on`}
+        label={enabled ? gt`Switch off` : gt`Switch on`}
       />
       <Menu>
         <MenuTrigger
@@ -460,10 +407,6 @@ export function SavedBackendListRow({
             <PencilIcon />
             <T>Rename…</T>
           </MenuItem>
-          <MenuItem onClick={() => setRoutesOpen((open) => !open)}>
-            <RouteIcon />
-            {routesOpen ? gt`Hide routes` : gt`Routes`}
-          </MenuItem>
           {mcpUrl ? (
             <MenuItem onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
               <T>Copy MCP URL</T>
@@ -476,7 +419,7 @@ export function SavedBackendListRow({
           ) : null}
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => onRemove(environment)}>
-            {isRemoving ? gt`Removing…` : gt`Remove from this device…`}
+            {isRemoving ? gt`Removing…` : gt`Remove…`}
           </MenuItem>
         </MenuPopup>
       </Menu>
@@ -493,46 +436,22 @@ export function SavedBackendListRow({
   );
 }
 
-/** Copying the host's own MCP address, for hosted agents or agents on this machine. */
+/** Copying the host's own MCP address, for agents on this computer. */
 export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: ConnectionCatalogEntry }) {
   const setting = useSearchableSetting();
   const gt = useGT();
   const { copyToClipboard: copyMcpUrl } = useCopyMcpUrl();
   const mcpUrl = localEnvironmentMcpUrl({ entry });
   if (mcpUrl === null) return null;
-  const loopback = isLoopbackHostname(new URL(mcpUrl).hostname);
   return (
     <SettingsRow
       {...setting("mcp-url")}
-      description={
-        loopback
-          ? gt`Give this URL to an agent running on this machine: ${{ url: mcpUrl }}`
-          : gt`Give this URL to an agent that can reach this environment: ${{ url: mcpUrl }}`
-      }
+      description={gt`Give this URL to an agent running on this computer: ${{ url: mcpUrl }}`}
       control={
         <Button size="sm" variant="outline" onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
           <T>Copy</T>
         </Button>
       }
     />
-  );
-}
-
-export function EmptyRemoteEnvironments() {
-  const gt = useGT();
-  return (
-    <Empty className="min-h-52">
-      <EmptyMedia variant="icon">
-        <ChevronsLeftRightEllipsisIcon />
-      </EmptyMedia>
-      <EmptyHeader>
-        <EmptyTitle>
-          <T>No saved remote environments</T>
-        </EmptyTitle>
-        <EmptyDescription>
-          {gt`Click “Add environment” to pair another environment.`}
-        </EmptyDescription>
-      </EmptyHeader>
-    </Empty>
   );
 }

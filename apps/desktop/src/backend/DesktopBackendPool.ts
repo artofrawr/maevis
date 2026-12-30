@@ -166,8 +166,8 @@ export const layer = Layer.effect(
       DESKTOP_UPDATE_IN_PROGRESS_MARKER_FILE,
     );
     const serverRuntimePath = environment.path.join(environment.stateDir, "server-runtime.json");
-    // The server publishes its runtime after HTTP readiness. Until then an SSH launcher
-    // finds nothing to adopt, so dropping the marker earlier lets it start a competing server.
+    // The server publishes its runtime after HTTP readiness. Until then the CLI finds
+    // no running server, so dropping the marker earlier lets it start a competing one.
     const releaseUpdateMarker = Effect.fn("desktop.backendPool.releaseUpdateMarker")(function* (
       httpBaseUrl: URL,
       pid: number,

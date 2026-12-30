@@ -1,8 +1,9 @@
 # Remote architecture
 
-Each connection joins a client to one environment over HTTP and WebSocket. Direct access, Tailscale,
-SSH, and a relay change how the client reaches the server; they do not introduce a different
-execution model.
+Each connection joins a client to one environment over HTTP and WebSocket. There are two routes:
+loopback on the same computer, and the [relay](../PROTOCOL.md) for everything else. The server
+listens only on loopback. The route changes how the client reaches the server, not the execution
+model.
 
 ## Identity is independent of the route
 
@@ -13,9 +14,9 @@ execution model.
   atomically and retains repair state so concurrent initializers choose the same winner; do not
   sweep that recovery state as temp cleanup.
 - **Routes are untrusted hints.** Only the connecting client can prove reachability. Never fall back
-  to loopback when a shareable endpoint is unavailable (loopback names the client's own machine).
-  Verify a direct or learned route answers as the expected environment before sending credentials,
-  and never let a token paired over HTTPS downgrade to plain HTTP.
+  to loopback when the relay is unavailable (loopback names the client's own machine), and verify
+  that a loopback route answers as the expected environment before sending credentials: another
+  server can hold the port.
 - Pull request routing trust covers the saved route set: adding or changing a route revokes trust;
   reordering does not.
 
@@ -24,6 +25,18 @@ execution model.
 A [peer link](../../apps/server/src/peer/PeerLinks.ts) lets one environment's agents work in another
 by signing in to the target's `/mcp` as an ordinary OAuth client (`maevis-peer-link`). The receiving
 side lists and revokes it in Sharing & access like any other session, and owns its expiry/renewal.
+
+- **Links go over the relay.** [`PeerTransport`](../../apps/server/src/peer/PeerTransport.ts) opens
+  a channel to `https://<machine id>.machine.invalid` with this machine's own key. The only other
+  address a link may have is loopback, for a second server on this computer. It never follows a
+  redirect: the pairing code and the link's token would travel with it.
+- **The channel is not a credential.** A device's channel gets a session attached; another machine's
+  gets none, and its `Authorization` header is kept and judged. Being on the device list says who may
+  knock, and the link's token says what they may do. Keep the two apart: giving machines a session
+  would let one compromised machine drive all of them.
+- **One stored state, two readers.** `PeerTransport` derives everything from what `MachineRelay`
+  stores and saves nothing itself, so the CLI can link without a running server. Whatever changes
+  the relay or the device list must call its `reload`.
 
 - **Mode ceilings always narrow.** Forwarded calls carry the calling agent's modes in
   `Maevis-Mode-Limit`, which the receiving `/mcp` can only intersect downward with the link's approved
@@ -66,9 +79,7 @@ The desktop app forwards a local port to a remote environment's loopback through
 
 ## Access and process ownership are separate
 
-- Tailscale supplies an endpoint for normal pairing; auth remains the environment's responsibility.
-- [SSH cleanup](../../packages/ssh/src/tunnel.ts) stops a remote server only if the launcher started
-  it; a server discovered already running must survive client disconnect.
+- The relay supplies a route; auth remains the environment's responsibility.
 - Remote servers outlive client releases. Clients negotiate features via advertised capabilities
   rather than assuming version parity. Process replacement uses the
   [update protocol](./07_server-updates.md).

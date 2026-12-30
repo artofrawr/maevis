@@ -8,6 +8,7 @@ import {
 } from "@maevis/client-runtime/state/server";
 import { T, useGT, useMessages, Var } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
+import { hostFreezeNotice } from "@maevis/client-runtime/connection";
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { AuthProvidersManageScope, AuthOrchestrationReadScope } from "@maevis/contracts/auth";
@@ -32,9 +33,19 @@ import { environmentPresentations } from "../../state/presentation";
 import { serverEnvironment } from "../../state/server";
 import { environmentSession, useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
+import type { ConnectedEnvironmentSummary } from "../../state/remote-runtime-types";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
-import { ConnectionEnvironmentRow } from "../connection/ConnectionEnvironmentRow";
-import { EnvironmentRoutesSection } from "./EnvironmentRoutesSection";
+import {
+  ConnectionDiagnosisDetails,
+  useConnectionDiagnosis,
+} from "../connection/ConnectionDiagnosisDetails";
+import { ConnectionTraceId } from "../connection/ConnectionTraceId";
+import { computerStatusText } from "../connection/environmentStatusText";
+import { LinkedEnvironmentsSection } from "../connection/LinkedEnvironmentsSection";
+import { LinkSeveralEnvironmentsAction } from "../connection/LinkSeveralEnvironments";
+import { useRemoveComputer } from "../connection/useRelayComputers";
+import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
+import { SessionPermissions } from "./access/SessionPermissions";
 import { OutdatedServerUpdateSection } from "./OutdatedServerUpdateSection";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { ListRow } from "../../components/ui/ListRow";
@@ -46,6 +57,7 @@ import {
   canUpdateEnvironmentProvider,
   supportsEnvironmentUpdate,
 } from "./environment-maintenance";
+import { leaveSettingsPage } from "./settings-navigation";
 import { environmentReleaseCheckAtom, releaseCheckValue } from "./environmentUpdateCheck";
 
 export function SettingsEnvironmentDetailRouteScreen({
@@ -66,10 +78,9 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
   const messages = useMessages();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const connections = useRemoteConnections();
-  const environment = connections.connectedEnvironments.find(
-    (entry) => entry.environmentId === environmentId,
-  );
+  const removal = useRemoveComputer();
+  const { connectedEnvironments } = useRemoteConnections();
+  const environment = connectedEnvironments.find((entry) => entry.environmentId === environmentId);
   const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const session = useAtomValue(environmentSession.sessionStateValueAtom(environmentId));
   const sessionResult = useAtomValue(environmentSession.sessionStateAtom(environmentId));
@@ -80,7 +91,6 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
   const updateServer = useAtomCommand(serverEnvironment.updateServer);
   const updateProvider = useAtomCommand(serverEnvironment.updateProvider);
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders);
-  const [connectionExpanded, setConnectionExpanded] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const [updatingProviders, setUpdatingProviders] = useState<
@@ -221,7 +231,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
   }
 
   return (
-    <SettingsScreen title={environment?.environmentLabel ?? gt`Environment`}>
+    <SettingsScreen title={environment?.environmentLabel ?? gt`Computer`}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
@@ -230,43 +240,16 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
       >
         {!environment ? (
           <Text className="text-base text-foreground-muted">
-            <T>This environment is no longer saved on this device.</T>
+            <T>This computer is no longer in this app.</T>
           </Text>
         ) : (
           <>
-            <SettingsSection title={gt`Connection`}>
-              <ConnectionEnvironmentRow
-                environment={environment}
-                expanded={connectionExpanded}
-                onToggle={() => setConnectionExpanded((value) => !value)}
-                onReconnect={connections.onReconnectEnvironment}
-                onRemove={connections.onRemoveEnvironmentPress}
-                onSetEnabled={connections.onSetEnvironmentEnabled}
-                onSetPinned={connections.onSetEnvironmentPinned}
-                onUpdate={connections.onUpdateEnvironment}
-              />
-              <SettingsSwitchRow
-                icon="pin"
-                label={gt({ context: "verb, keep the environment at the top" })`Pin`}
-                subtitle={gt`Pinned environments come first in environment pickers.`}
-                value={environment.isPinned}
-                onValueChange={(pinned) =>
-                  void connections.onSetEnvironmentPinned(environmentId, pinned)
-                }
-              />
-            </SettingsSection>
-            <EnvironmentRoutesSection
-              environmentId={environmentId}
-              connected={connected}
-              onAddRoute={() =>
-                navigation.navigate("SettingsEnvironmentNew", { routeFor: environmentId })
-              }
-            />
+            <ConnectionSection environment={environment} />
             <SettingsSection>
               <ListRow
                 icon="person.2"
                 label={gt`Sharing & access`}
-                description={gt`Clients and pairing links`}
+                description={gt`Clients and pairing codes`}
                 onPress={() => navigation.navigate("SettingsAccess", { scope: environmentId })}
               />
             </SettingsSection>
@@ -277,7 +260,7 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
               />
             ) : !connected ? (
               <Text className="px-2 text-sm text-foreground-muted">
-                <T>Connect this environment to manage it.</T>
+                <T>Connect to this computer to manage it.</T>
               </Text>
             ) : !allowed ? (
               <Text className="px-2 text-sm text-foreground-muted">
@@ -525,9 +508,112 @@ function EnvironmentDetail({ environmentId }: { readonly environmentId: Environm
                 </SettingsSection>
               </>
             ) : null}
+            {connected ? (
+              <>
+                <LinkedEnvironmentsSection
+                  environmentId={environmentId}
+                  environmentLabel={environment.environmentLabel}
+                />
+                <LinkSeveralEnvironmentsAction
+                  environmentId={environmentId}
+                  environmentLabel={environment.environmentLabel}
+                />
+              </>
+            ) : null}
+            <SettingsSection>
+              <SettingsActionRow
+                icon="trash"
+                tone="danger"
+                label={gt`Remove computer`}
+                loading={removal.busy}
+                onPress={() =>
+                  removal.remove({
+                    name: environment.environmentLabel,
+                    environmentId,
+                    onRemoved: () => {
+                      if (!navigation.isFocused()) return;
+                      leaveSettingsPage(navigation, workspaceHasColumns(), "SettingsEnvironments");
+                    },
+                  })
+                }
+              />
+            </SettingsSection>
           </>
         )}
       </ScreenScrollView>
     </SettingsScreen>
+  );
+}
+
+/** Whether this device uses the computer, how it is doing, and what to try when it does not answer. */
+function ConnectionSection(props: { readonly environment: ConnectedEnvironmentSummary }) {
+  const { environment } = props;
+  const { environmentId } = environment;
+  const gt = useGT();
+  const m = useMessages();
+  const { onReconnectEnvironment, onSetEnvironmentEnabled, onSetEnvironmentPinned } =
+    useRemoteConnections();
+  const config = useAtomValue(serverEnvironment.configValueAtom(environmentId));
+  const presentation = useAtomValue(environmentPresentations.presentationAtom(environmentId));
+  const { diagnosis } = useConnectionDiagnosis(environmentId, presentation);
+  const enabled = environment.isEnabled;
+  const connected = enabled && environment.connectionState === "connected";
+  const freeze = enabled
+    ? hostFreezeNotice(environment.environmentLabel, config?.lastEventLoopStall, m)
+    : null;
+  const failed = enabled && environment.connectionError !== null;
+  return (
+    <SettingsSection title={gt`Connection`} separated>
+      <SettingsSwitchRow
+        icon="bolt.horizontal.circle"
+        label={gt`Use this computer`}
+        subtitle={computerStatusText(environment, m)}
+        value={enabled}
+        onValueChange={(next) => void onSetEnvironmentEnabled(environmentId, next)}
+      />
+      {diagnosis !== null || freeze !== null ? (
+        <View className="gap-3 px-4 py-4">
+          {diagnosis === null ? null : (
+            <>
+              <Text className="text-base text-danger-foreground">{diagnosis.headline}</Text>
+              {diagnosis.retryAttempt === null ? null : (
+                <Text className="text-sm text-foreground-muted">
+                  {gt`Retrying · attempt ${{ attempt: diagnosis.retryAttempt }}`}
+                </Text>
+              )}
+              <ConnectionDiagnosisDetails
+                hostLabel={environment.environmentLabel}
+                diagnosis={diagnosis}
+              />
+              {failed && environment.connectionErrorTraceId ? (
+                <Text className="text-sm text-foreground-muted">
+                  <ConnectionTraceId traceId={environment.connectionErrorTraceId} />
+                </Text>
+              ) : null}
+            </>
+          )}
+          {freeze === null ? null : (
+            <Text className="text-sm text-warning-foreground">
+              {`${freeze.title}. ${freeze.description}`}
+            </Text>
+          )}
+        </View>
+      ) : null}
+      {enabled && !connected ? (
+        <SettingsActionRow
+          icon="arrow.clockwise"
+          label={gt`Reconnect`}
+          onPress={() => void onReconnectEnvironment(environmentId)}
+        />
+      ) : null}
+      <SettingsSwitchRow
+        icon="pin"
+        label={gt({ context: "verb, keep the environment at the top" })`Pin`}
+        subtitle={gt`Pinned computers come first in lists.`}
+        value={environment.isPinned}
+        onValueChange={(pinned) => void onSetEnvironmentPinned(environmentId, pinned)}
+      />
+      <SessionPermissions environmentId={environmentId} connected={connected} />
+    </SettingsSection>
   );
 }

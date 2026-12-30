@@ -2,7 +2,7 @@ import type { NavigationState, PartialState } from "@react-navigation/native";
 import { CommonActions, StackActions } from "@react-navigation/native";
 import * as Atom from "effect/reactivity/Atom";
 
-import { findLinkedRoute, updateLinkedRoute } from "../../lib/appLinking";
+import { findLinkedRoute } from "../../lib/appLinking";
 import { rootNavigationRef, whenRootNavigationReady } from "../../lib/rootNavigation";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { leaveSettingsPage } from "../settings/settings-navigation";
@@ -64,28 +64,14 @@ async function connect(pairingUrl: string) {
     const current = rootNavigationRef.getCurrentRoute()?.name;
     if (current === undefined || !PAIRING_FORM_ROUTES.includes(current)) return;
     // Same exit as the form's own Connect: return to the opener, and on columns show the
-    // new environment on Environments instead of an empty detail.
+    // new computer on Environments instead of an empty detail.
     if (!rootNavigationRef.canGoBack()) rootNavigationRef.dispatch(StackActions.replace("Home"));
     else leaveSettingsPage(rootNavigationRef, workspaceHasColumns(), "SettingsEnvironments");
   });
 }
 
 /**
- * `routeFor` makes a pairing an "Add route" to a saved environment, which skips the guard against
- * a pairing taking over that environment's id. Only in-app navigation may set it, never a link.
- */
-export function withoutPairingTarget(
-  state: PartialState<NavigationState> | undefined,
-): PartialState<NavigationState> | undefined {
-  return updateLinkedRoute(state, PAIRING_FORM_ROUTES, (route) => {
-    if (route.params === undefined || !("routeFor" in route.params)) return route;
-    const { routeFor: _routeFor, ...params } = route.params as { readonly routeFor?: unknown };
-    return { ...route, params };
-  });
-}
-
-/**
- * Pairing links prefill and auto-connect only in development and in mobile:metrics' release
+ * Links to a server on this computer prefill and auto-connect only in development and in mobile:metrics' release
  * bundles, the one production bundle built with the probe flag; store builds never set it.
  */
 export const pairingLinksAllowed = () =>

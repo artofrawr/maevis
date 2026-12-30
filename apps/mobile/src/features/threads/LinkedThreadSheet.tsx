@@ -1,11 +1,7 @@
-import {
-  StackActions,
-  useIsFocused,
-  useNavigation,
-  type StaticScreenProps,
-} from "@react-navigation/native";
+import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import {
   isLinkedThreadWorking,
+  linkedThreadConnection,
   linkedThreadFailure,
   type LinkedThreadFailure,
   type LinkedThreadTarget,
@@ -41,7 +37,7 @@ import {
   type ThreadFeedActivity,
   type ThreadFeedEntry,
 } from "@maevis/client-runtime/work-log/thread-feed";
-import { useConnectLinkedEnvironment, useLinkedThreadView } from "../../state/linkedThread";
+import { useLinkedThreadView } from "../../state/linkedThread";
 import { peerLinkEnvironment } from "../../state/peerLinks";
 import { useEnvironmentQuery } from "../../state/query";
 import { useMarkdownPreviewStyles } from "../files/FileMarkdownPreview";
@@ -286,10 +282,10 @@ export function LinkedThreadView(props: {
   const presentation = props.presentation ?? { onClose: () => navigation.goBack() };
   const inInspector = "onMaximize" in presentation;
   const insets = useSafeAreaInsets();
+  const { environments, presentationById } = useEnvironments();
   const via =
-    useEnvironments().environments.find(
-      (environment) => environment.environmentId === target.viaEnvironmentId,
-    )?.label ?? gt`this environment`;
+    environments.find((environment) => environment.environmentId === target.viaEnvironmentId)
+      ?.label ?? gt`this environment`;
   // The stream runs only while this screen is the one being looked at.
   const focused = useIsFocused();
   const appActive = useSyncExternalStore(subscribeAppState, appIsActive);
@@ -423,35 +419,26 @@ export function LinkedThreadView(props: {
     [historyHasMore, historyLeadingItemId, historyLoading, linkedThreadKey, showHistoryError],
   );
   const working = projection !== null && isLinkedThreadWorking(projection);
-  const connection = useConnectLinkedEnvironment(target);
-  const connectState = connection.state;
+  const own = presentationById.get(target.environmentId);
+  const connection = linkedThreadConnection(
+    { label, own: own && { connected: own.connection.phase === "connected" } },
+    m,
+  );
   const openThread = useOpenLinkedThread();
-  const shown = useRef(true);
-  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- records unmount, so a connect that resolves after the view is gone navigates nowhere
-  useEffect(() => {
-    shown.current = true;
-    return () => {
-      shown.current = false;
+  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- cancels a scheduled history step when the view goes away
+  useEffect(
+    () => () => {
       if (autoLoadSettleFrameRef.current !== null) {
         cancelAnimationFrame(autoLoadSettleFrameRef.current);
         autoLoadSettleFrameRef.current = null;
       }
-    };
-  }, []);
-  const connect = async () => {
-    const outcome = await connection.connect();
-    if (outcome.type === "unreachable" || !shown.current) return;
-    // The read-only view gives way either way: the thread opens where the app is now connected,
-    // or the add-environment screen takes its place. In the inspector the thread replaces it there.
-    if (outcome.type === "connected") {
-      if (!inInspector) navigation.goBack();
-      openThread({ environmentId: target.environmentId, threadId: target.threadId });
-      return;
-    }
-    if (inInspector) navigation.navigate("ConnectionsNew", { linked: target.environmentId });
-    else {
-      navigation.dispatch(StackActions.replace("ConnectionsNew", { linked: target.environmentId }));
-    }
+    },
+    [],
+  );
+  const openHere = () => {
+    // The read-only view gives way to the thread itself; in the inspector the thread replaces it.
+    if (!inInspector) navigation.goBack();
+    openThread({ environmentId: target.environmentId, threadId: target.threadId });
   };
   return (
     <View collapsable={false} className={inInspector ? "flex-1 bg-screen" : "flex-1 bg-sheet"}>
@@ -615,37 +602,16 @@ export function LinkedThreadView(props: {
             via={via}
             working={working}
             action={
-              <Button
-                tone="secondary"
-                label={gt`Connect to interact`}
-                loading={connectState.phase === "connecting"}
-                onPress={() => void connect()}
-              />
+              connection.kind === "connected" ? (
+                <Button tone="secondary" label={gt`Open thread`} onPress={openHere} />
+              ) : null
             }
             notice={
-              connectState.phase === "connecting" ? (
-                <Text
-                  accessibilityLiveRegion="polite"
-                  className="px-2 text-xs text-foreground-muted"
-                >
-                  {gt`Connecting to ${{ environment: label }}...`}
+              connection.kind === "connected" ? null : (
+                <Text textRole="footnote" className="px-2 text-foreground-muted">
+                  {`${connection.title}. ${connection.detail}`}
                 </Text>
-              ) : connectState.phase === "unreachable" ? (
-                <View
-                  accessibilityLiveRegion="polite"
-                  className="gap-1 rounded-2xl border border-danger-border bg-danger px-3.5 py-3"
-                >
-                  <Text className="font-maevis-medium text-sm text-danger-foreground">
-                    {gt`${{ label: connectState.label }} is not reachable from this device`}
-                  </Text>
-                  <Text className="text-sm text-danger-foreground">
-                    <T>
-                      Join a network it is on, such as its Tailscale network, and try again. You can
-                      keep reading here.
-                    </T>
-                  </Text>
-                </View>
-              ) : null
+              )
             }
           />
         </View>

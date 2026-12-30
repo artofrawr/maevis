@@ -52,8 +52,8 @@ export function LocalEnvironmentSetting() {
         {...searchableSetting("local-environment")}
         description={
           enabled
-            ? gt`Run agents on this computer. Turn off to use maevis only with remote environments.`
-            : gt`Turned off. Agents only run in remote environments.`
+            ? gt`Run agents on this computer. Turn off to use maevis only with your other computers.`
+            : gt`Turned off. Agents run only on your other computers.`
         }
         control={
           <Switch
@@ -79,7 +79,7 @@ export function LocalEnvironmentSetting() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               {enabled
-                ? gt`maevis will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and remote environments are unaffected.`
+                ? gt`maevis will restart without running a server on this computer. Any agents and terminals running here will stop, and other devices will no longer be able to connect to this computer. Your projects, history, and other computers are unaffected.`
                 : gt`maevis will restart and start running a server on this computer again.`}
             </AlertDialogDescription>
           </AlertDialogHeader>

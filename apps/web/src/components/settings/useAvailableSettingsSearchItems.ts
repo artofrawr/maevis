@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { relayViewsAtom } from "@maevis/client-runtime/state/relay-setup";
 import { useMessages } from "gt-react";
 import { hasFeatureFlag } from "@maevis/client-runtime/state/server";
 import { AuthEnvironmentMaintainScope } from "@maevis/contracts/auth";
@@ -67,6 +69,7 @@ export function useAvailableSettingsSearchItems() {
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const canMaintain = useEnvironmentScope(primaryEnvironmentId, AuthEnvironmentMaintainScope);
   const hasPeerLinkHost = usePeerLinkHosts().length > 0;
+  const onRelay = (useAtomValue(relayViewsAtom) ?? []).length > 0;
   const localEnvironmentDisabled = isLocalEnvironmentDisabled() === true;
   const canManageLocalBackend = !localEnvironmentDisabled && canMaintain;
   const desktopWsl = useEnvironmentQuery(
@@ -84,6 +87,7 @@ export function useAvailableSettingsSearchItems() {
     isWslSettingsRowVisible: wslSettingsRowVisible,
     hasThreadAutoSettlement,
     hasPeerLinkHost,
+    onRelay,
     hasFastWorktreeCheckoutEnvironment,
     hasDeleteOldToolCallsEnvironment,
     hasAgentFeedbackEnvironment,

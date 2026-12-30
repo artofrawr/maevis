@@ -5,6 +5,7 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import { promptLinkAppPath } from "@maevis/shared/promptLinks";
+import { readPairingLink } from "@maevis/relay-link";
 import { readPairingAppLink, resolveRemotePairingTarget } from "@maevis/shared/remote";
 import { useRouter } from "@tanstack/react-router";
 import { useMessages, useGT } from "gt-react";
@@ -29,7 +30,7 @@ export function DesktopWebLinkCoordinator() {
   // A sync IPC read; the setting only changes across a relaunch.
   const [localEnvironmentDisabled] = useState(isLocalEnvironmentDisabled);
   // With Local environment disabled there is no primary to wait for, so links run against the
-  // saved remote environments instead of waiting forever.
+  // saved computers instead of waiting forever.
   const ready =
     webLinks !== undefined &&
     (localEnvironmentDisabled ||
@@ -40,24 +41,33 @@ export function DesktopWebLinkCoordinator() {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Could not add backend`,
-        description: thrownErrorMessage(error, m) ?? gt`Failed to add backend.`,
+        title: gt`Could not connect`,
+        description: thrownErrorMessage(error, m) ?? gt`Make a new link and try again.`,
       }),
     );
 
-  // Any page can open a pairing link, so the user confirms the host before its one-time token is spent.
+  // Any page can open a pairing link, so the user confirms the computer before its one-time token is spent.
   const pairFromLink = async (pairingUrl: string) => {
     // A repeated click would only ask again and then fail on the spent one-time token.
     if (pairedUrlsRef.current.has(pairingUrl)) return;
-    // The origin keeps the scheme visible, so a plain HTTP backend is not mistaken for HTTPS.
-    let origin: string;
-    try {
-      origin = new URL(resolveRemotePairingTarget({ pairingUrl }).httpBaseUrl).origin;
-    } catch (error) {
-      reportPairingFailure(error);
-      return;
+    const relayLink = readPairingLink(pairingUrl);
+    let computer: string;
+    if (relayLink !== null) {
+      computer = relayLink.machineName;
+    } else {
+      try {
+        computer = new URL(resolveRemotePairingTarget({ pairingUrl }).httpBaseUrl).origin;
+      } catch (error) {
+        reportPairingFailure(error);
+        return;
+      }
     }
-    const confirmed = (await requestConfirmDialog(gt`Add the backend at ${{ origin }}?`)) ?? false;
+    const confirmed =
+      (await requestConfirmDialog(
+        relayLink === null
+          ? gt`Connect to ${{ computer }}?`
+          : gt`Connect to ${{ computer }} through ${{ relay: new URL(relayLink.relayUrl).host }}?`,
+      )) ?? false;
     if (!confirmed) return;
     const result = await connectPairingEnvironment({ pairingUrl });
     if (result._tag === "Failure") {
@@ -67,8 +77,8 @@ export function DesktopWebLinkCoordinator() {
     pairedUrlsRef.current.add(pairingUrl);
     toastManager.add({
       type: "success",
-      title: gt`Backend added`,
-      description: gt`The environment is saved and will reconnect on app startup.`,
+      title: gt`Connected`,
+      description: gt`Maevis will reconnect on its own from now on.`,
     });
   };
 

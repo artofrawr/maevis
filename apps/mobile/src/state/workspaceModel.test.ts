@@ -17,7 +17,6 @@ function environment(
   return {
     environmentId: ENVIRONMENT_ID,
     label: "Jordan's MacBook Pro",
-    displayUrl: "https://environment.example.test",
     pinned: false,
     entry: {
       target: new BearerConnectionTarget({
@@ -42,7 +41,6 @@ function environment(
       traceId: phase === "error" ? "trace-1" : null,
     },
     serverConfig: null,
-    refusedRouteIds: [],
   };
 }
 

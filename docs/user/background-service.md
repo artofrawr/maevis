@@ -8,8 +8,8 @@ Install the `maevis` CLI first ([Command line](./install.md#command-line)), then
 
 | Task                                    | Command                                                           |
 | --------------------------------------- | ----------------------------------------------------------------- |
-| Set up access from other devices        | `maevis up`                                                       |
-| Check how other devices reach it        | `maevis status`                                                   |
+| Set up the service and the relay        | `maevis up`                                                       |
+| Check the service and the relay         | `maevis status`                                                   |
 | Install and start (or repair)           | `maevis service install`                                          |
 | Check status and log path               | `maevis service status`                                           |
 | Update to a newer release               | `maevis update`                                                   |
@@ -17,18 +17,14 @@ Install the `maevis` CLI first ([Command line](./install.md#command-line)), then
 | Stop and remove from startup            | `maevis service uninstall`                                        |
 | Remove service, launcher, and downloads | `maevis uninstall` (keeps `~/.maevis/userdata` and `service.env`) |
 
-- Pairing codes are never written to logs; run `maevis pair` or `maevis up` on the host to connect a device.
+- Links and codes are never written to logs. Run `maevis pair` on the host to add a device through your [relay](./remote-access.md).
 - `maevis update` asks before restarting (pass `--yes` in scripts). Pin a version with `maevis update 0.0.42`, switch tracks with `--channel nightly`, or downgrade with `--allow-downgrade`.
 
 ## Use the desktop app on the same computer
 
 Only one server can use a maevis home at a time. If the service is already running when you open the desktop app, choose **Turn off and open**. This turns off **Settings → Environments → Local environment** and leaves the service running.
 
-If your projects don't appear, run `maevis pair` and add the link in **Settings → Environments**. To go back to the app's own server, run `maevis service uninstall`, then turn **Local environment** back on.
-
-## Local network access
-
-To pair devices over your LAN or tailnet, run `maevis up --lan` (sets `MAEVIS_LAN=true` in `service.env`), or `maevis up --no-lan` to stop. `MAEVIS_HOST` overrides `MAEVIS_LAN`. Direct connections use plain HTTP, so use a [relay](./remote-access.md) on a network you don't trust.
+If your projects don't appear, put the service on your relay with `maevis up`. Then run `maevis pair` and add the link in **Settings → Environments**. To go back to the app's own server, run `maevis service uninstall`, then turn **Local environment** back on.
 
 ## Configure the service environment
 
@@ -36,7 +32,6 @@ Add `KEY=VALUE` entries to `service.env` in your maevis home directory (`~/.maev
 
 ```dotenv
 MAEVIS_PORT=3773
-MAEVIS_HOST=127.0.0.1
 ```
 
 - `PATH`, `MAEVIS_HOME`, `MAEVIS_BOOT_SERVICE_UNIT`, and `MAEVIS_SERVICE_LAUNCHER_CONTEXT` cannot be overridden here.
@@ -56,7 +51,7 @@ On Linux, agents run at lower priority than the server, but heavy memory use can
 maevis service protect
 ```
 
-It previews system changes, asks for confirmation and `sudo`, and optionally protects Tailscale and SSH too. Run `maevis service restart` for OOM-killer protection to take effect, or `maevis service protect --undo` to remove it.
+It previews system changes, asks for confirmation and `sudo`, and optionally protects SSH too. Run `maevis service restart` for OOM-killer protection to take effect, or `maevis service protect --undo` to remove it.
 
 When the host is in trouble, the sidebar (or a pill at the bottom of the thread
 list on mobile) says so: **Low on memory** (this can happen before

@@ -82,7 +82,7 @@ describe("isEntrypoint", () => {
         ].join("\n"),
       );
 
-      const cliArgs = ["serve", "--host", "127.0.0.1", "--port", "3773", "--help"];
+      const cliArgs = ["serve", "--port", "3773", "--help"];
       const result = NodeChildProcess.spawnSync(
         process.execPath,
         ["--import", NodeURL.pathToFileURL(probePath).href, binPath, ...cliArgs],
@@ -102,7 +102,7 @@ describe("isEntrypoint", () => {
       };
       expect(proc.comm).toBe("maevis");
       expect(proc.cmdline.slice(-cliArgs.length - 1)).toEqual([binPath, ...cliArgs]);
-      expect(proc.cmdline.join(" ")).toMatch(/ serve --host 127\.0\.0\.1 --port \d+/);
+      expect(proc.cmdline.join(" ")).toMatch(/ serve --port \d+/);
     },
   );
 });

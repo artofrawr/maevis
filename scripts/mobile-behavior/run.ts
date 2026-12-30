@@ -20,7 +20,7 @@ import { CASES, type MobileBehaviorCase } from "./cases.ts";
 import { DeviceError } from "./device.ts";
 import { blockingResults, checkFails, resultsFor, summarize, type SampleRow } from "./grade.ts";
 import { SCENARIOS, type Pose, type ScenarioContext } from "./scenarios.ts";
-import { reachableHost, startSession } from "./session.ts";
+import { startSession } from "./session.ts";
 
 const REPO_ROOT = NodePath.resolve(import.meta.dirname, "../..");
 const POSES = ["phone", "duo-closed", "duo-open", "ipad"] as const satisfies ReadonlyArray<Pose>;
@@ -78,12 +78,6 @@ const command = Command.make(
       ),
       Flag.withDefault(false),
     ),
-    host: Flag.String("host").pipe(
-      Flag.withDescription(
-        "Address the simulator uses to reach this machine; defaults to the tailnet IP.",
-      ),
-      Flag.optional,
-    ),
   },
   Effect.fn("mobileBehavior.main")(function* (flags) {
     const out = NodePath.resolve(flags.out);
@@ -104,12 +98,10 @@ const command = Command.make(
     if (unknown.length > 0)
       return yield* new DeviceError({ message: `Unknown case id(s): ${unknown.join(", ")}.` });
     if (selected.length === 0) return yield* new DeviceError({ message: "No cases match." });
-    const host = Option.getOrElse(flags.host, reachableHost);
     const startedAt = yield* Clock.currentTimeMillis;
 
     const { env, device, longThread, seeded } = yield* startSession({
       out,
-      host,
       agentDevice: flags.agentDevice,
       targetArgs: [
         "--platform",

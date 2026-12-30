@@ -153,22 +153,18 @@ const smokeCliArchive = Effect.fn("smokeCliArchive")(function* (input: {
   const port = yield* net.findAvailablePort(47700);
   const home = path.join(scratch, "home");
   const server = yield* spawner.spawn(
-    ChildProcess.make(
-      executable,
-      ["serve", "--host", "127.0.0.1", "--port", String(port), "--no-browser"],
-      {
-        cwd: contentDir,
-        env: {
-          PATH: "",
-          HOME: home,
-          USERPROFILE: home,
-          TMPDIR: scratch,
-          TEMP: scratch,
-          MAEVIS_HOME: home,
-        },
-        extendEnv: false,
+    ChildProcess.make(executable, ["serve", "--port", String(port), "--no-browser"], {
+      cwd: contentDir,
+      env: {
+        PATH: "",
+        HOME: home,
+        USERPROFILE: home,
+        TMPDIR: scratch,
+        TEMP: scratch,
+        MAEVIS_HOME: home,
       },
-    ),
+      extendEnv: false,
+    }),
   );
   const output = yield* Effect.forkScoped(
     Effect.all([collect(server.stdout), collect(server.stderr)]),

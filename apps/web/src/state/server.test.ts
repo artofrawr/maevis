@@ -317,7 +317,7 @@ describe("web server config subscription options", () => {
     });
     const bearerTarget = new BearerConnectionTarget({
       environmentId: A,
-      label: "Remote LAN",
+      label: "Remote",
       connectionId: "bearer:remote",
     });
 

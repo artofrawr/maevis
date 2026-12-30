@@ -3,7 +3,7 @@
 import * as NodeHttp from "node:http";
 import { expect } from "e2e";
 
-import { startSecondServer } from "./second-server.ts";
+import { addSecondComputer, startSecondServer } from "./second-server.ts";
 import { test, WEB } from "./maevis.ts";
 
 test(
@@ -81,12 +81,7 @@ test(
       const { host, token } = await second.ready;
       await browser.setViewport({ width: 1920, height: 1000 });
       await maevis.open("/settings/connections");
-      await screen.getByRole("button", "Add environment").tap();
-      const pairing = screen.getByRole("dialog");
-      await pairing.getByPlaceholder("backend.example.com").fill(host);
-      await pairing.getByPlaceholder("PAIRCODE").fill(token);
-      await pairing.getByRole("button", "Add environment").tap();
-      await screen.getByRole("button", "List", { exact: true }).tap();
+      await addSecondComputer(browser, { host, token });
       await screen.getByRole("button", "More actions for Scenario").waitFor();
 
       await app.open("/");

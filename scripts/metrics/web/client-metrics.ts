@@ -269,19 +269,15 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
   };
   const port = yield* freePort;
   const child = yield* spawner.spawn(
-    ChildProcess.make(
-      node,
-      ["src/bin.ts", "serve", "--base-dir", baseDir, "--port", `${port}`, "--host", "127.0.0.1"],
-      {
-        cwd: serverDir,
-        env,
-        extendEnv: false,
-        forceKillAfter: Duration.seconds(10),
-        stdin: "ignore",
-        stdout: "ignore",
-        stderr: "pipe",
-      },
-    ),
+    ChildProcess.make(node, ["src/bin.ts", "serve", "--base-dir", baseDir, "--port", `${port}`], {
+      cwd: serverDir,
+      env,
+      extendEnv: false,
+      forceKillAfter: Duration.seconds(10),
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "pipe",
+    }),
   );
   const pid = Number(child.pid);
   const stderr = yield* Ref.make("");
@@ -417,7 +413,15 @@ const startSeededApp = Effect.fn("clientMetrics.startSeededApp")(function* (
   ]).pipe(Effect.flatMap(({ stdout }) => threadIdOf(stdout)));
   const threads = Object.fromEntries([...ids, ["working", working]]) as Record<ThreadName, string>;
   // Its output carries a pairing token, so errors name only its exit and length.
-  const pair = yield* cli(["pair", "--label", "client-metrics"]).pipe(
+  const pair = yield* cli([
+    "auth",
+    "pairing",
+    "create",
+    "--label",
+    "client-metrics",
+    "--base-url",
+    origin,
+  ]).pipe(
     Effect.mapError(
       (error) => new MetricsError({ message: "pair failed", cause: error.cause ?? error }),
     ),

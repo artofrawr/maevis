@@ -1126,10 +1126,6 @@ export const OrchestratorMcpEnvironmentLinkInput = Schema.Struct({
     description:
       "The machine, when known, e.g. from a mentioned machine. Otherwise the user picks it in the card.",
   }),
-  url: Schema.optional(TrimmedNonEmptyString).annotate({
-    description:
-      "Only an address the user gave: https, Tailscale, LAN or loopback. Never guess one.",
-  }),
   hint: Schema.optional(TrimmedNonEmptyString).annotate({
     description: 'The user\'s words for the machine, e.g. "vps". Preselects it in the card.',
   }),

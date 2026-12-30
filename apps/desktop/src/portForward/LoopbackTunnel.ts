@@ -48,8 +48,8 @@ const isLoopbackName = (typed: string) => {
   );
 };
 
-// Over an SSH forward the environment's own origin is a loopback port here. That port is the
-// environment, not one of its loopback servers.
+// An environment on this computer has a loopback origin. That port is the environment, not one of
+// its loopback servers.
 const tunnelEndpoint = (tunnelUrl: string) => {
   const url = new URL(tunnelUrl);
   return {

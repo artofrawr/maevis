@@ -6,7 +6,7 @@ import {
   sessionPermissionsUnavailableMessage,
 } from "@maevis/shared/authScopeOptions";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { T, useGT, useMessages } from "gt-react-native";
+import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -18,11 +18,9 @@ import { environmentSession } from "../../../state/session";
 export function SessionPermissions({
   environmentId,
   connected,
-  routeContext = false,
 }: {
   readonly environmentId: EnvironmentId;
   readonly connected: boolean;
-  readonly routeContext?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -41,14 +39,6 @@ export function SessionPermissions({
         <View className="gap-2 px-4 py-3">
           {connected && !failed && !sessionResult.waiting && session?.authenticated ? (
             <>
-              {routeContext ? (
-                <Text className="text-sm text-foreground-muted">
-                  <T>
-                    Applies to the route marked In use. Other routes may have different permissions
-                    and have not been checked.
-                  </T>
-                </Text>
-              ) : null}
               {AUTH_SCOPE_OPTIONS.map(({ scope, title }) => (
                 <Text key={scope} className="text-sm text-foreground">
                   {sessionGrantsScope(session, scope)

@@ -32,14 +32,14 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("renderPrivileg
           remoteAccessUnits,
           systemUnitDir,
         });
-      const remy = plan(1000, ["tailscaled.service", "ssh.service"]);
+      const remy = plan(1000, ["sshd.service", "ssh.service"]);
       expect(remy.system.find((dropIn) => dropIn.unit === "user@1000.service")?.contents).toBe(
         "[Service]\nMemoryLow=2G\nOOMScoreAdjust=-900\n",
       );
       expect(remy.managerDefaults.path).toBe(
         "/home/remy/.config/systemd/user.conf.d/90-maevis-protect.conf",
       );
-      expect(remy.oomUnits).toEqual(["user@1000.service", "tailscaled.service", "ssh.service"]);
+      expect(remy.oomUnits).toEqual(["user@1000.service", "sshd.service", "ssh.service"]);
 
       const unrelated = NodePath.join(systemUnitDir, "ssh.service.d", "50-admin.conf");
       NodeFS.mkdirSync(NodePath.dirname(unrelated), { recursive: true });
@@ -92,9 +92,9 @@ describe.skipIf(HostProcess.Platform.defaultValue() !== "linux")("renderPrivileg
       const undo = (uid: number) => plan(uid, ServiceProtection.REMOTE_ACCESS_UNITS);
       runScript(undo(1000), "undo");
       expect(["user-1000.slice", "user@1000.service"].some(exists)).toBe(false);
-      expect(
-        ["user.slice", "system.slice", "tailscaled.service", "ssh.service"].every(exists),
-      ).toBe(true);
+      expect(["user.slice", "system.slice", "sshd.service", "ssh.service"].every(exists)).toBe(
+        true,
+      );
 
       runScript(undo(1001), "undo");
       for (const { path } of undo(1001).system) expect(NodeFS.existsSync(path)).toBe(false);

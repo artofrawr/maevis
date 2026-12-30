@@ -25,16 +25,9 @@ import * as OtelEnvironment from "@maevis/shared/otelEnvironment";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@maevis/shared/HostProcess";
-import packageJson from "../../package.json" with { type: "json" };
-import { ServiceLauncherHostProcess } from "../cloud/serviceLauncherClient.ts";
-import {
-  SERVICE_LAUNCHER_CONTEXT_ENV,
-  SERVICE_LAUNCHER_PROTOCOL,
-} from "../cloud/serviceProtocol.ts";
 import { deriveServerPaths } from "../config.ts";
 import * as ProcessRunner from "../processRunner.ts";
 import { acquireServerOwnership } from "../serverOwnership.ts";
-import { resolveLocalOrigin } from "../startupAccess.ts";
 import { resolveServerConfig } from "./config.ts";
 
 const deriveExplicitServerPaths = (baseDir: string, devUrl: URL | undefined) =>
@@ -50,10 +43,7 @@ const makeDesktopBootstrap = (
   noBrowser: true,
   port: 4888,
   maevisHome: "/tmp/maevis-bootstrap-home",
-  host: "127.0.0.1",
   desktopBootstrapToken: "desktop-bootstrap-token",
-  tailscaleServeEnabled: false,
-  tailscaleServePort: 443,
   ...overrides,
 });
 
@@ -247,7 +237,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       const flags = {
         mode: Option.some("web" as const),
         port: Option.some(8788),
-        host: Option.none<string>(),
         baseDir: Option.some(baseDir),
         cwd: Option.none<string>(),
         devUrl: Option.some(new URL("http://127.0.0.1:5173")),
@@ -255,9 +244,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         bootstrapFd: Option.none<number>(),
         autoBootstrapProjectFromCwd: Option.none<boolean>(),
         logWebSocketEvents: Option.none<boolean>(),
-        tailscaleServeEnabled: Option.none<boolean>(),
-        tailscaleServePort: Option.none<number>(),
-        lan: Option.none<boolean>(),
       };
       const layerConfig = ConfigProvider.layer(
         ConfigProvider.fromEnv({ env: { MAEVIS_DEV_AUTH_TOKEN: secret } }),
@@ -290,12 +276,9 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       const fd = yield* openBootstrapFd(
         makeDesktopBootstrap({
           port: 4888,
-          host: "127.0.0.2",
           maevisHome: "/tmp/maevis-bootstrap-home",
           noBrowser: false,
           desktopBootstrapToken: "desktop-token",
-          tailscaleServeEnabled: false,
-          tailscaleServePort: 443,
         }),
       );
       const derivedPaths = yield* deriveExplicitServerPaths(
@@ -307,7 +290,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         {
           mode: Option.none(),
           port: Option.some(8788),
-          host: Option.some("127.0.0.1"),
           baseDir: Option.none(),
           cwd: Option.none(),
           devUrl: Option.some(new URL("http://127.0.0.1:4173")),
@@ -315,9 +297,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           bootstrapFd: Option.none(),
           autoBootstrapProjectFromCwd: Option.none(),
           logWebSocketEvents: Option.none(),
-          tailscaleServeEnabled: Option.none(),
-          tailscaleServePort: Option.none(),
-          lan: Option.none(),
         },
         Option.some("Debug"),
       ).pipe(
@@ -348,7 +327,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         cwd: process.cwd(),
         baseDir,
         ...derivedPaths,
-        host: "127.0.0.1",
         staticDir: undefined,
         devUrl: new URL("http://127.0.0.1:4173"),
         noBrowser: true,
@@ -356,8 +334,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         desktopBootstrapToken: "desktop-token",
         autoBootstrapProjectFromCwd: true,
         logWebSocketEvents: true,
-        tailscaleServeEnabled: false,
-        tailscaleServePort: 443,
       });
     }),
   );
@@ -372,7 +348,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         {
           mode: Option.some("web"),
           port: Option.some(3773),
-          host: Option.none(),
           baseDir: Option.some(NodePath.join(NodeOS.tmpdir(), "maevis-cli-config-trailing-base")),
           cwd: Option.none(),
           devUrl: Option.none(),
@@ -380,9 +355,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           bootstrapFd: Option.none(),
           autoBootstrapProjectFromCwd: Option.none(),
           logWebSocketEvents: Option.none(),
-          tailscaleServeEnabled: Option.none(),
-          tailscaleServePort: Option.none(),
-          lan: Option.none(),
         },
         Option.none(),
       ).pipe(
@@ -408,7 +380,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         {
           mode: Option.some("web"),
           port: Option.some(3773),
-          host: Option.none(),
           baseDir: Option.some(baseDir),
           cwd: Option.none(),
           devUrl: Option.none(),
@@ -416,9 +387,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           bootstrapFd: Option.none(),
           autoBootstrapProjectFromCwd: Option.none(),
           logWebSocketEvents: Option.none(),
-          tailscaleServeEnabled: Option.none(),
-          tailscaleServePort: Option.none(),
-          lan: Option.none(),
         },
         Option.none(),
         {
@@ -448,7 +416,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         cwd: process.cwd(),
         baseDir,
         ...derivedPaths,
-        host: undefined,
         staticDir: resolved.staticDir,
         devUrl: undefined,
         noBrowser: true,
@@ -456,8 +423,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         desktopBootstrapToken: undefined,
         autoBootstrapProjectFromCwd: false,
         logWebSocketEvents: false,
-        tailscaleServeEnabled: false,
-        tailscaleServePort: 443,
       });
     }),
   );
@@ -465,7 +430,6 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
   const minimalWebFlags = (baseDir: string) => ({
     mode: Option.some("web" as const),
     port: Option.some(3773),
-    host: Option.none<string>(),
     baseDir: Option.some(baseDir),
     cwd: Option.none<string>(),
     devUrl: Option.none<URL>(),
@@ -473,76 +437,8 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
     bootstrapFd: Option.none<number>(),
     autoBootstrapProjectFromCwd: Option.none<boolean>(),
     logWebSocketEvents: Option.none<boolean>(),
-    tailscaleServeEnabled: Option.none<boolean>(),
-    tailscaleServePort: Option.none<number>(),
-    lan: Option.none<boolean>(),
   });
 
-  it.effect("binds, selects a port for and announces 127.0.0.1 when the host is localhost", () =>
-    Effect.gen(function* () {
-      const baseDir = yield* FileSystem.FileSystem.pipe(
-        Effect.flatMap((fs) =>
-          fs.makeTempDirectoryScoped({ prefix: "maevis-cli-localhost-host-" }),
-        ),
-      );
-      const selected: Array<string | undefined> = [];
-      const config = yield* resolveServerConfig(
-        { ...minimalWebFlags(baseDir), port: Option.none(), host: Option.some("localhost") },
-        Option.none(),
-        {
-          selectAutomaticPort: (_preferred, host) =>
-            Effect.sync(() => {
-              selected.push(host);
-              return 50_123;
-            }),
-        },
-      ).pipe(
-        Effect.provide(
-          Layer.merge(NetService.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} }))),
-        ),
-      );
-
-      expect(config.host).toBe("127.0.0.1");
-      expect(selected).toEqual(["127.0.0.1"]);
-      expect(resolveLocalOrigin(config.host, config.port)).toBe("http://127.0.0.1:50123");
-    }),
-  );
-
-  it.effect("binds, selects a port for and announces an unwrapped bracketed IPv6 host", () =>
-    Effect.gen(function* () {
-      const baseDir = yield* FileSystem.FileSystem.pipe(
-        Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "maevis-cli-ipv6-host-" })),
-      );
-      const cases: ReadonlyArray<readonly [string, string]> = [
-        ["[::1]", "::1"],
-        ["[::]", "::"],
-      ];
-      for (const [input, expected] of cases) {
-        const selected: Array<string | undefined> = [];
-        const config = yield* resolveServerConfig(
-          { ...minimalWebFlags(baseDir), port: Option.none(), host: Option.some(input) },
-          Option.none(),
-          {
-            selectAutomaticPort: (_preferred, host) =>
-              Effect.sync(() => {
-                selected.push(host);
-                return 50_123;
-              }),
-          },
-        ).pipe(
-          Effect.provide(
-            Layer.merge(
-              NetService.layer,
-              ConfigProvider.layer(ConfigProvider.fromEnv({ env: {} })),
-            ),
-          ),
-        );
-        expect(config.host).toBe(expected);
-        expect(selected).toEqual([expected]);
-      }
-      expect(resolveLocalOrigin("::1", 50_123)).toBe("http://[::1]:50123");
-    }),
-  );
   it.effect("reads env log levels in the spellings --log-level accepts", () =>
     Effect.gen(function* () {
       const baseDir = yield* FileSystem.FileSystem.pipe(
@@ -578,16 +474,15 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       const baseDir = yield* FileSystem.FileSystem.pipe(
         Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "maevis-cli-auto-port-" })),
       );
-      const selected: Array<readonly [number, string | undefined]> = [];
-      const selectAutomaticPort = (preferred: number, host: string | undefined) =>
+      const selected: Array<number> = [];
+      const selectAutomaticPort = (preferred: number) =>
         Effect.sync(() => {
-          selected.push([preferred, host]);
+          selected.push(preferred);
           return 50_123;
         });
       const resolvePort = (flags: {
         readonly mode?: Option.Option<"web" | "desktop">;
         readonly port: Option.Option<number>;
-        readonly host?: Option.Option<string>;
       }) =>
         resolveServerConfig({ ...minimalWebFlags(baseDir), ...flags }, Option.none(), {
           selectAutomaticPort,
@@ -602,18 +497,12 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         );
 
       expect(yield* resolvePort({ port: Option.none() })).toBe(50_123);
-      expect(yield* resolvePort({ port: Option.none(), host: Option.some("100.64.0.7") })).toBe(
-        50_123,
-      );
-      expect(selected).toEqual([
-        [3773, undefined],
-        [3773, "100.64.0.7"],
-      ]);
+      expect(selected).toEqual([3773]);
       expect(yield* resolvePort({ port: Option.some(8788) })).toBe(8788);
       expect(
         yield* resolvePort({ mode: Option.some("desktop" as const), port: Option.none() }),
       ).toBe(3773);
-      expect(selected).toHaveLength(2);
+      expect(selected).toHaveLength(1);
     }),
   );
 
@@ -685,63 +574,19 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       }),
   );
 
-  it.effect("listens on private networks per MAEVIS_LAN, else under the service launcher", () =>
+  it.effect("starts despite MAEVIS_LAN and MAEVIS_HOST in an earlier version's service.env", () =>
     Effect.gen(function* () {
-      const { join } = yield* Path.Path;
-      const baseDir = join(NodeOS.tmpdir(), "maevis-cli-config-service-host");
-      const resolveHost = (input: {
-        readonly connected: boolean;
-        readonly env?: Record<string, string>;
-      }) =>
-        resolveServerConfig(minimalWebFlags(baseDir), Option.none()).pipe(
-          Effect.map(({ host, privateNetworkOnly }) => ({
-            host,
-            privateNetworkOnly,
-          })),
-          Effect.provide(
-            Layer.mergeAll(
-              ConfigProvider.layer(ConfigProvider.fromEnv({ env: input.env ?? {} })),
-              NetService.layer,
-            ),
-          ),
-          Effect.provideService(HostProcess.Environment, {
-            [SERVICE_LAUNCHER_CONTEXT_ENV]: JSON.stringify({
-              protocol: SERVICE_LAUNCHER_PROTOCOL,
-              childVersion: packageJson.version,
-            }),
-          }),
-          Effect.provideService(ServiceLauncherHostProcess, {
-            connected: input.connected,
-            send: () => false,
-            on: () => undefined,
-            off: () => undefined,
-          }),
-        );
-
-      // A service installed before MAEVIS_LAN existed.
-      expect(yield* resolveHost({ connected: true })).toEqual({
-        host: "0.0.0.0",
-        privateNetworkOnly: true,
-      });
-      // `service.env` reaches the server as its environment.
-      expect(yield* resolveHost({ connected: true, env: { MAEVIS_HOST: "127.0.0.1" } })).toEqual({
-        host: "127.0.0.1",
-        privateNetworkOnly: undefined,
-      });
-      expect(yield* resolveHost({ connected: true, env: { MAEVIS_LAN: "false" } })).toEqual({
-        host: undefined,
-        privateNetworkOnly: undefined,
-      });
-      expect(yield* resolveHost({ connected: false, env: { MAEVIS_LAN: "true" } })).toEqual({
-        host: "0.0.0.0",
-        privateNetworkOnly: true,
-      });
-      // Without the launcher's IPC channel the context was inherited, e.g. by
-      // `maevis serve` started from an agent inside the service.
-      expect(yield* resolveHost({ connected: false })).toEqual({
-        host: undefined,
-        privateNetworkOnly: undefined,
-      });
+      const baseDir = yield* FileSystem.FileSystem.pipe(
+        Effect.flatMap((fs) => fs.makeTempDirectoryScoped({ prefix: "maevis-cli-old-env-" })),
+      );
+      const env = { MAEVIS_LAN: "sometimes", MAEVIS_HOST: "0.0.0.0" };
+      const config = yield* resolveServerConfig(minimalWebFlags(baseDir), Option.none()).pipe(
+        Effect.provide(
+          Layer.merge(NetService.layer, ConfigProvider.layer(ConfigProvider.fromEnv({ env }))),
+        ),
+      );
+      // The only setting that opens a listener beyond loopback.
+      expect(config.wslHostAccess).toBeUndefined();
     }),
   );
 });
