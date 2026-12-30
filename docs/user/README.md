@@ -45,7 +45,7 @@ maevis is an open-source control plane for coding agents. It gives the coding ag
 
 - [Install maevis](./install.md) — Desktop app, `maevis` CLI, mobile app, WSL, and provider setup.
 - [Welcome page](./welcome-page.md) — First-run setup and importing existing Claude and Codex sessions.
-- [FAQ](./faq.md) — Common questions on pricing, subscriptions, privacy, limits, and troubleshooting.
+- [FAQ](./faq.md) — Common questions on subscriptions, hosting, privacy, limits, and troubleshooting.
 - [Threads from older maevis versions](./thread-migration.md) — V1 → V2 database migration and recovery backups.
 
 ### Everyday workflow

@@ -6,7 +6,8 @@ An open-source, phone-first workspace for coding agents: threads, worktrees, dif
 
 - **Seeded once, not a fork.** The code started from the MIT project credited in [NOTICE](NOTICE) and is its own product: don't track or merge upstream, and don't reintroduce its branding or names. Keep its MIT notice, `LICENSE-T3CODE`. Names that belong to its own repositories, such as the files in its `audio.cpp` releases, keep their real spelling.
 - **Apache-2.0**, with a DCO sign-off on contributions. "maevis" is protected by [TRADEMARK.md](TRADEMARK.md).
-- **Self-hosting is a first-class way to use maevis.** The relay must work on its own, without any hosted service. Code that only a hosted service needs doesn't belong in this repo.
+- **Fully open source, and self-hosted.** Everyone runs their own relay. There is no hosted service, account or paid version, so don't add code, copy or defaults that assume one.
+- **Built for its maintainer's own daily work**, and as a case study. That decides priorities.
 
 ## Repo map
 

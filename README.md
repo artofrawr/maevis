@@ -11,7 +11,7 @@ maevis runs Claude Code and Codex on the computers you already have and gives yo
 - **Asks first.** Agents start supervised: they ask before they change files or run commands.
 
 > [!NOTE]
-> maevis is pre-release.
+> maevis is pre-release. I build it for my own daily work and share all of it. There is no hosted version and no paid one: you run your own relay.
 
 ## Try it on one machine
 

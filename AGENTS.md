@@ -2,12 +2,12 @@
 
 maevis is an open-source, phone-first workspace for coding agents. A server on each machine drives Claude Code and Codex and serves web, desktop and mobile clients. Clients reach every machine through an end-to-end-encrypted relay that anyone can host.
 
-What to build, and why, is in the PRD linked from [CLAUDE.md](CLAUDE.md).
+It is a personal project, open to everyone: its maintainer builds it for their own daily work, and as a case study of how it is made. When two designs compete, prefer the one that makes that daily work faster over the one that serves imagined users. What to build, and why, is in the PRD linked from [CLAUDE.md](CLAUDE.md).
 
 ## What we don't compromise on
 
 1. **The relay learns nothing.** It routes ciphertext. Machines and devices never trust it for keys, device lists or names. Read [docs/SECURITY.md](docs/SECURITY.md) before you touch `relay/`, `packages/relay-link` or `apps/server/src/machineRelay`.
-2. **Self-hosting is the whole product.** The open relay and server work without maevis Cloud. Cloud-only code lives in a separate private repository.
+2. **Everything is open, and users host it themselves.** There is no hosted service, account or paid version, and nothing in the product may need one.
 3. **Phone first.** A feature that only works on a desktop is not finished.
 4. **Performance.** Watch how much crosses the wire, how lists render, and animations that keep the GPU busy.
 

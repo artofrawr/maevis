@@ -14,15 +14,15 @@ You can add a second one, such as work and personal: see [Codex](./providers-cod
 
 ## Does my code go through your servers?
 
-There are no maevis servers in the open-source version. Your machine talks to your provider directly. When you use a relay, it only passes on traffic it can't read. See [how maevis protects your machines](../SECURITY.md).
+No. Your machine talks to your provider directly. The relay is one you host yourself, and it only passes on traffic it can't read. See [how maevis protects your machines](../SECURITY.md).
 
 ## Does maevis collect usage data?
 
 No.
 
-## What does it cost?
+## Is there a hosted relay or a paid version?
 
-The software is free, and so is hosting your own relay. You pay for your agents.
+No. maevis is fully open source, and you [host the relay yourself](../relay.md). On one computer you don't need a relay.
 
 ## Can I fork it?
 
