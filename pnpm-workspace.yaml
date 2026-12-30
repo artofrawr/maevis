@@ -219,17 +219,25 @@ overrides:
 
   # Transitive dependencies held below a security fix by the packages that need them.
   "cross-spawn@^7": 7.1.2
+  # Reads the styles of SVG images in chat on phones. 7.x is the first on fixed css-what and domutils.
+  "css-select@^5": 7.0.0
   "dbus-next>xml2js": 0.5.0
+  "glob@^13": 14.0.9
   "hast-util-raw>parse5": 8.1.1
   "http-cache-semantics@^4": 4.3.0
   "hono@^4": 4.13.26
+  "katex@^0.16": 0.18.10
+  "minimatch@^9": 11.0.29
+  "minimatch@^10": 11.0.29
   "node-forge@^1": 1.6.0
   "parse5@^8": 8.1.1
   "semver@^5": 5.7.3
   "semver@^6": 6.3.2
   "semver@^7": 7.8.6
-  "tar@^7": 7.5.24
+  # 7.x gets no more fixes. Only the desktop build uses it; the server has 8.x of its own.
+  "tar@^7": 8.2.3
   "terser@^5": 5.51.3
+  "ua-parser-js@^0.7": 0.7.42
   "ws@^7": 7.5.14
 
 packageExtensions:
