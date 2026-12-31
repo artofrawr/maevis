@@ -1,6 +1,8 @@
 # Releasing
 
-Tag the commit to release and build it on a Mac with Apple silicon:
+First describe the release in [CHANGELOG.md](../../CHANGELOG.md), under a heading such as `## 0.2.0 - 2027-01-15`, and commit it. Write for people who use maevis: what they can do now, what changed and what they must do. The headings are Breaking, Added, Changed, Removed and Fixed; leave out the ones you don't need. Without this section the release doesn't start. It also becomes the text of the GitHub release.
+
+Then tag the commit to release and build it on a Mac with Apple silicon:
 
 ```sh
 git tag v0.2.0 && scripts/release-local.sh 0.2.0
@@ -38,6 +40,10 @@ security add-generic-password -a maevis -s maevis-dl-token -w
 The last three are uploaded last, so a failed release is never offered to anyone.
 
 To withdraw a release, upload a `releases.json` without it, plus the previous `latest-mac.yml` and `latest`, with `scripts/dl-upload.sh . <file>`. Computers that already updated stay on it until a newer release.
+
+## The changelog
+
+maevis.ai/changelog shows a copy of `CHANGELOG.md`. After a release, a maintainer copies it to the website's repo.
 
 ## The installer
 
