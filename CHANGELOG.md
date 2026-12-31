@@ -13,6 +13,10 @@ Set up an MCP server once and use it on all your computers.
 
 Secrets you saved stay on their computer, so enter them again when you add a server to another one.
 
+### Removed
+
+- **The Language setting is gone.** maevis is in English only, in the browser, the Mac app and the iPhone app. You can still dictate in other languages.
+
 ### Fixed
 
 - The terminal in the iPhone app shows Nerd Font icons.
