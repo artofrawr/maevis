@@ -17,7 +17,6 @@ import {
 } from "@maevis/contracts/baseSchemas";
 import type { VcsRef } from "@maevis/contracts/git";
 import type { ContextMenuItem } from "@maevis/contracts/ipc";
-import { msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
 import { GitBranchIcon } from "lucide-react";
 import {
   useEffect,
@@ -53,7 +52,6 @@ import { ThreadDetailsThreadPrRows } from "./chat/ThreadDetailsPrRows";
 import { ThreadDetailsThreadIssueRows } from "./chat/ThreadDetailsIssueRows";
 import { parsePullRequestReference } from "@maevis/client-runtime/pull-request-link-input";
 import { getSourceControlPresentation } from "../sourceControlPresentation";
-import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import { resolveDefaultWorktreeBaseBranch } from "@maevis/client-runtime/state/vcs";
 import { useComposerMenuProps } from "./chat/composerEventScope";
 import {
@@ -111,7 +109,7 @@ interface BranchToolbarBranchSelectorProps {
   composerTarget?: ComposerThreadTarget | undefined;
 }
 
-const WORKTREE_CHANGE_BLOCKED_MESSAGE = msg("Stop the current turn to switch worktrees.");
+const WORKTREE_CHANGE_BLOCKED_MESSAGE = "Stop the current turn to switch worktrees.";
 
 // Both branch pickers for a draft share the latest selection.
 const latestDraftPicks = new Map<DraftId, { token: symbol; stop: () => void }>();
@@ -140,8 +138,6 @@ export function BranchToolbarBranchSelector({
   onComposerFocusRequest,
   composerTarget,
 }: BranchToolbarBranchSelectorProps) {
-  const gt = useGT();
-  const messages = useMessages();
   const composerFloatingLayerProps = useComposerMenuProps();
   const canWriteSourceControl = useEnvironmentScope(environmentId, AuthSourceControlWriteScope);
   const canOperateThread = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -211,8 +207,8 @@ export function BranchToolbarBranchSelector({
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Failed to switch ref.`,
-        description: toBranchActionErrorMessage(squashAtomCommandFailure(result), messages),
+        title: "Failed to switch ref.",
+        description: toBranchActionErrorMessage(squashAtomCommandFailure(result)),
       }),
     );
   };
@@ -255,7 +251,7 @@ export function BranchToolbarBranchSelector({
       })
     ) {
       toastManager.add(
-        stackedThreadToast({ type: "warning", title: messages(WORKTREE_CHANGE_BLOCKED_MESSAGE) }),
+        stackedThreadToast({ type: "warning", title: WORKTREE_CHANGE_BLOCKED_MESSAGE }),
       );
       return false;
     }
@@ -318,16 +314,13 @@ export function BranchToolbarBranchSelector({
   );
   const activeProjectCheckoutRoot = projectStatusQuery.data?.workingTree.rootPath;
   const trimmedBranchQuery = trimAsciiWhitespace(branchQuery);
-  const branchRefState = usePaginatedBranches(
-    {
-      environmentId,
-      cwd: shouldLoadBranches ? branchCwd : null,
-      // Substring search needs sanitized names to detect new-branch collisions; refs cannot contain ASCII
-      // spaces.
-      query: sanitizeNewRefName(trimmedBranchQuery),
-    },
-    messages,
-  );
+  const branchRefState = usePaginatedBranches({
+    environmentId,
+    cwd: shouldLoadBranches ? branchCwd : null,
+    // Substring search needs sanitized names to detect new-branch collisions; refs cannot contain ASCII
+    // spaces.
+    query: sanitizeNewRefName(trimmedBranchQuery),
+  });
   const refs = branchRefState.refs;
   const branchByName = new Map(refs.map((refName) => [refName.name, refName] as const));
   const normalizedBranchQuery = trimmedBranchQuery.toLowerCase();
@@ -440,26 +433,20 @@ export function BranchToolbarBranchSelector({
   const [isBranchActionPending, startBranchActionTransition] = useTransition();
   const totalBranchCount = branchRefState.data?.totalCount ?? 0;
   const branchStatusText = hasNextPage
-    ? gt`${plural(
-        { total: totalBranchCount },
-        {
-          one: part`Showing ${{ shown: refs.length }} of ${{ total: totalBranchCount }} refs`,
-          other: part`Showing ${{ shown: refs.length }} of ${{ total: totalBranchCount }} refs`,
-        },
-      )}`
+    ? `Showing ${refs.length} of ${totalBranchCount} refs`
     : null;
 
   const copyBranchName = (branchName: string) => {
     void writeTextToClipboard(branchName, {
       target: "branch name",
-      unavailableMessage: msg("Clipboard API is unavailable while copying branch name."),
-      failureMessage: msg("Failed to copy branch name to the clipboard."),
+      unavailableMessage: "Clipboard API is unavailable while copying branch name.",
+      failureMessage: "Failed to copy branch name to the clipboard.",
     }).then(undefined, (error: unknown) => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Failed to copy branch name`,
-          description: toBranchActionErrorMessage(error, messages),
+          title: "Failed to copy branch name",
+          description: toBranchActionErrorMessage(error),
         }),
       );
     });
@@ -472,7 +459,7 @@ export function BranchToolbarBranchSelector({
     event.preventDefault();
     event.stopPropagation();
     const items: ContextMenuItem<"copy-branch-name">[] = [
-      { id: "copy-branch-name", label: gt`Copy branch name`, icon: "copy" },
+      { id: "copy-branch-name", label: "Copy branch name", icon: "copy" },
     ];
     void api.contextMenu
       .show(items, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event))
@@ -489,8 +476,8 @@ export function BranchToolbarBranchSelector({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Action unavailable`,
-          description: gt`This connection cannot change the thread's branch.`,
+          title: "Action unavailable",
+          description: "This connection cannot change the thread's branch.",
         }),
       );
       return;
@@ -705,11 +692,8 @@ export function BranchToolbarBranchSelector({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Failed to create and switch ref.`,
-            description: toBranchActionErrorMessage(
-              squashAtomCommandFailure(createBranchResult),
-              messages,
-            ),
+            title: "Failed to create and switch ref.",
+            description: toBranchActionErrorMessage(squashAtomCommandFailure(createBranchResult)),
           }),
         );
       }
@@ -797,16 +781,13 @@ export function BranchToolbarBranchSelector({
     [handleOpenChange, isBranchActionPending, isBranchMenuOpen, isInitialBranchesLoadPending],
   );
 
-  const triggerLabel = resolveBranchTriggerLabel(
-    {
-      activeWorktreePath,
-      effectiveEnvMode,
-      resolvedActiveBranch,
-      resolvedActiveBranchIsRemote,
-      startFromOrigin,
-    },
-    messages,
-  );
+  const triggerLabel = resolveBranchTriggerLabel({
+    activeWorktreePath,
+    effectiveEnvMode,
+    resolvedActiveBranch,
+    resolvedActiveBranchIsRemote,
+    startFromOrigin,
+  });
 
   const branchPrBranch = resolveBranchToolbarPrBranch({
     activeThreadBranch,
@@ -869,14 +850,7 @@ export function BranchToolbarBranchSelector({
             icon={<SourceControlIcon className="size-3.5 shrink-0 text-muted-foreground" />}
             title={
               <span className="truncate font-medium">
-                {gt`Checkout ${select(
-                  { term: changeRequestTermKind(sourceControlPresentation.terminology) },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )}`}
+                {`Checkout ${sourceControlPresentation.terminology.singular}`}
               </span>
             }
             description={
@@ -895,11 +869,7 @@ export function BranchToolbarBranchSelector({
           value={itemValue}
           onClick={() => selectPickerItem(itemValue)}
         >
-          <span className="truncate">
-            <T>
-              Create new ref &quot;<Var>{newRefName}</Var>&quot;
-            </T>
-          </span>
+          <span className="truncate">Create new ref &quot;{newRefName}&quot;</span>
         </ComboboxItem>
       );
     }
@@ -949,7 +919,7 @@ export function BranchToolbarBranchSelector({
       isLoadingRefs={branchRefState.isLoadingFirstPage}
       notice={
         refs.some((refName) => isWorktreeChangeBlockedForRef(refName))
-          ? messages(WORKTREE_CHANGE_BLOCKED_MESSAGE)
+          ? WORKTREE_CHANGE_BLOCKED_MESSAGE
           : null
       }
       renderItem={renderPickerItem}
@@ -1024,7 +994,7 @@ export function BranchToolbarBranchSelector({
             className="min-w-0 max-w-full active:scale-100"
             disabled={isInitialBranchesLoadPending || isBranchActionPending}
             // NVDA browse mode re-reads a combobox when its attributes change, not when its text does.
-            aria-label={gt`Branch: ${{ branch: triggerLabel }}`}
+            aria-label={`Branch: ${triggerLabel}`}
           >
             <GitBranchIcon
               className={cn(

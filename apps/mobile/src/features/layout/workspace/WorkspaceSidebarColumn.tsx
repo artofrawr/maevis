@@ -1,4 +1,3 @@
-import { useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -11,10 +10,9 @@ export function WorkspaceSidebarColumn(props: {
   readonly width: number;
   readonly children: ReactNode;
 }) {
-  const m = useMessages();
   const options = {
     ...pageRoute(),
-    ...getCompactBrandHeaderOptions({ fontSize: 18, fontWeight: "800" }, m),
+    ...getCompactBrandHeaderOptions({ fontSize: 18, fontWeight: "800" }),
   };
   return (
     <View

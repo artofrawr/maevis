@@ -12,7 +12,6 @@ import {
 } from "@maevis/contracts/baseSchemas";
 import { OrchestrationDispatchCommandError } from "@maevis/contracts/orchestrationDispatch";
 import { ProviderInstanceId } from "@maevis/contracts/providerInstance";
-import { mSource } from "gt-react-native";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as RpcClientError from "effect/rpc/RpcClientError";
 import * as Socket from "effect/socket/Socket";
@@ -445,7 +444,7 @@ describe("thread outbox", () => {
       fileAttachments: [{ name: "report.pdf", sizeBytes: 42 }],
       serverConfig: { maxFileUploadBytes: undefined },
     });
-    expect(unsupported.step === "restore" && unsupported.reason(mSource)).toBe(
+    expect(unsupported.step === "restore" && unsupported.reason()).toBe(
       "This server does not support file attachments.",
     );
     const oversized = resolveThreadOutboxDispatchStep({
@@ -453,7 +452,7 @@ describe("thread outbox", () => {
       fileAttachments: [{ name: "big.zip", sizeBytes: 2 * 1024 * 1024 }],
       serverConfig: { maxFileUploadBytes: 1024 * 1024 },
     });
-    expect(oversized.step === "restore" && oversized.reason(mSource)).toBe(
+    expect(oversized.step === "restore" && oversized.reason()).toBe(
       "'big.zip' exceeds the 1 MB attachment limit.",
     );
     expect(

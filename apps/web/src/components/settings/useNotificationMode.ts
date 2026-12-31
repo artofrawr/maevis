@@ -1,6 +1,5 @@
 import { settlePromise } from "@maevis/client-runtime/state/runtime";
 import type { ClientSettings } from "@maevis/contracts/settings";
-import { useGT } from "gt-react";
 import { useState } from "react";
 
 import {
@@ -15,7 +14,6 @@ import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings"
  * and leaves the setting alone when it is refused, with the reason in `permissionMessage`.
  */
 export function useNotificationMode() {
-  const gt = useGT();
   const mode = useScopedSettings((settings) => settings.notificationMode);
   const updateSettings = useUpdateScopedSettings();
   const [permissionMessage, setPermissionMessage] = useState<string | null>(null);
@@ -27,7 +25,7 @@ export function useNotificationMode() {
     if (hasDesktopNotifications(value)) {
       if (typeof Notification === "undefined" || !window.isSecureContext) {
         setPermissionMessage(
-          gt`Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.`,
+          "Notifications need a supported browser over HTTPS, or the desktop app. Sound only is still available.",
         );
         return;
       }
@@ -36,13 +34,13 @@ export function useNotificationMode() {
       setRequesting(false);
       if (permission._tag === "Failure") {
         setPermissionMessage(
-          gt`Notifications are unavailable in this browser. Sound only is still available.`,
+          "Notifications are unavailable in this browser. Sound only is still available.",
         );
         return;
       }
       if (permission.value !== "granted") {
         setPermissionMessage(
-          gt`Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.`,
+          "Allow notifications in your browser or system settings, then choose this option again. Sound only is still available.",
         );
         return;
       }

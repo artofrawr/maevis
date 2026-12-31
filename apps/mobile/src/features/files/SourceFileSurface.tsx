@@ -1,5 +1,4 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
-import { useGT } from "gt-react-native";
 import { settlePromise } from "@maevis/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -74,7 +73,6 @@ const HighlightedSourceLine = function HighlightedSourceLine(props: {
   readonly onPress?: () => void;
   readonly onLongPress?: () => void;
 }) {
-  const gt = useGT();
   const selectable = props.onPress === undefined && props.onLongPress === undefined;
   const row = (
     <View
@@ -147,8 +145,8 @@ const HighlightedSourceLine = function HighlightedSourceLine(props: {
       onPress={onPress}
       onLongPress={onLongPress}
       accessibilityActions={[
-        ...(onPress ? [{ name: "activate", label: gt`Select line` }] : []),
-        ...(onLongPress ? [{ name: "longpress", label: gt`Select line range` }] : []),
+        ...(onPress ? [{ name: "activate", label: "Select line" }] : []),
+        ...(onLongPress ? [{ name: "longpress", label: "Select line range" }] : []),
       ]}
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "activate") onPress?.();
@@ -187,7 +185,6 @@ function useSourceFileModel(props: SourceFileSurfaceProps) {
 }
 
 function SourceHighlightStatusView(props: { readonly status: SourceHighlightStatus }) {
-  const gt = useGT();
   if (props.status === "highlighting") {
     return <LoadingStrip />;
   }
@@ -195,7 +192,7 @@ function SourceHighlightStatusView(props: { readonly status: SourceHighlightStat
     return (
       <View className="border-b border-border bg-card px-4 py-2">
         <Text className="text-2xs font-maevis-medium text-foreground-muted">
-          {gt`Plain text`.toUpperCase()}
+          {"Plain text".toUpperCase()}
         </Text>
       </View>
     );
@@ -279,7 +276,6 @@ function NativeSourceFileSurface(
 }
 
 function JavaScriptSourceFileSurface(props: SourceFileSurfaceProps) {
-  const gt = useGT();
   const usesAutomaticInsets = Platform.OS === "ios" && !props.embedded;
   const unadjustedBottomInset = useUnadjustedBottomInset();
   const bottomInset = props.embedded ? 0 : unadjustedBottomInset;
@@ -395,7 +391,8 @@ function JavaScriptSourceFileSurface(props: SourceFileSurfaceProps) {
           fontSize: codeSurface.fontSize,
           rowHeight: codeSurface.rowHeight,
           wordBreak: codeWordBreak,
-          longLineNote: gt`This line is too long for screen readers. Disable line wrapping to read it.`,
+          longLineNote:
+            "This line is too long for screen readers. Disable line wrapping to read it.",
         }),
       }}
       originWhitelist={["*"]}

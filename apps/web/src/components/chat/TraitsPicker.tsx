@@ -18,7 +18,6 @@ import {
   isClaudeUltrathinkPrompt,
   resolveSelectableModel,
 } from "@maevis/shared/model";
-import { type M, mSource, msg, T, useMessages, type Msg } from "gt-react";
 import { memo } from "react";
 import { GaugeIcon } from "lucide-react";
 import {
@@ -32,7 +31,6 @@ import {
 } from "../ui/menu";
 import { useComposerDraftStore, DraftId } from "../../composerDraftStore";
 import { getProviderModelCapabilities, keepsUnavailableModelOptions } from "../../providerModels";
-import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { Badge } from "../ui/badge";
 import { ComposerControl, ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
@@ -52,17 +50,17 @@ export function readPromptUltrathink(prompt: string): PromptUltrathink {
   return isClaudeUltrathinkPrompt(prompt.replace(/^Ultrathink:\s*/i, "")) ? "body" : "prefix";
 }
 
-const SAVED_OPTION_LABELS: Readonly<Record<string, string | Msg>> = {
-  agent: msg({ context: "model option name" })`Agent`,
-  effort: msg({ context: "model option name" })`Effort`,
-  reasoningEffort: msg("Reasoning effort"),
-  variant: msg({ context: "model option name" })`Reasoning`,
+const SAVED_OPTION_LABELS: Readonly<Record<string, string>> = {
+  agent: "Agent",
+  effort: "Effort",
+  reasoningEffort: "Reasoning effort",
+  variant: "Reasoning",
 };
 
-function savedOptionLabel(id: string, resolve: MessageResolver): string {
+function savedOptionLabel(id: string): string {
   const saved = SAVED_OPTION_LABELS[id];
   return saved !== undefined
-    ? resolve(saved)
+    ? saved
     : id
         .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
         .replace(/^./, (character) => character.toUpperCase());
@@ -70,19 +68,18 @@ function savedOptionLabel(id: string, resolve: MessageResolver): string {
 
 function buildUnavailableModelOptionDescriptors(
   selections: ProviderOptions | null | undefined,
-  resolve: MessageResolver,
 ): ReadonlyArray<ProviderOptionDescriptor> {
   return (selections ?? []).map((selection) =>
     typeof selection.value === "boolean"
       ? {
           id: selection.id,
-          label: savedOptionLabel(selection.id, resolve),
+          label: savedOptionLabel(selection.id),
           type: "boolean" as const,
           currentValue: selection.value,
         }
       : {
           id: selection.id,
-          label: savedOptionLabel(selection.id, resolve),
+          label: savedOptionLabel(selection.id),
           type: "select" as const,
           options: [{ id: selection.value, label: selection.value }],
           currentValue: selection.value,
@@ -107,7 +104,7 @@ type TraitsPersistence =
 function DefaultBadge() {
   return (
     <Badge variant="outline" size="sm" className="min-w-0">
-      <T context="the default option in a list">Default</T>
+      Default
     </Badge>
   );
 }
@@ -120,7 +117,6 @@ function getSelectedTraits(
   modelOptions: ProviderOptions | null | undefined,
   allowPromptInjectedEffort: boolean,
   includePlanAgent: boolean | undefined,
-  resolve: MessageResolver = mSource,
 ) {
   const caps = getProviderModelCapabilities(models, model, provider, includePlanAgent);
   const modelIsUnavailable =
@@ -131,7 +127,6 @@ function getSelectedTraits(
         includePlanAgent
           ? modelOptions
           : modelOptions?.filter((option) => option.id !== "agent" || option.value !== "plan"),
-        resolve,
       )
     : getProviderOptionDescriptors({
         caps,
@@ -200,7 +195,6 @@ export function getTraitsSectionVisibility(input: {
   modelOptions?: ProviderOptions | null | undefined;
   allowPromptInjectedEffort?: boolean;
   includePlanAgent?: boolean | undefined;
-  resolve?: MessageResolver;
 }) {
   const selected = getSelectedTraits(
     input.provider,
@@ -210,7 +204,6 @@ export function getTraitsSectionVisibility(input: {
     input.modelOptions,
     input.allowPromptInjectedEffort ?? true,
     input.includePlanAgent,
-    input.resolve,
   );
 
   const showEffort = selected.primarySelectDescriptor !== null;
@@ -241,20 +234,17 @@ export function getTraitsSectionVisibility(input: {
  * `withImplicitFastModeDefault`) so the persisted selection matches what the
  * picker would write.
  */
-export function getReasoningTraitStep(
-  input: {
-    provider: ProviderDriverKind;
-    instanceId: ProviderInstanceId;
-    model: string;
-    models: ReadonlyArray<ServerProviderModel>;
-    modelOptions: ProviderOptions | undefined;
-    reportedModelSelection: ModelSelection | null | undefined;
-    prompt: string;
-    includePlanAgent?: boolean | undefined;
-    direction: 1 | -1;
-  },
-  m: M,
-) {
+export function getReasoningTraitStep(input: {
+  provider: ProviderDriverKind;
+  instanceId: ProviderInstanceId;
+  model: string;
+  models: ReadonlyArray<ServerProviderModel>;
+  modelOptions: ProviderOptions | undefined;
+  reportedModelSelection: ModelSelection | null | undefined;
+  prompt: string;
+  includePlanAgent?: boolean | undefined;
+  direction: 1 | -1;
+}) {
   const selected = getSelectedTraits(
     input.provider,
     input.models,
@@ -263,7 +253,6 @@ export function getReasoningTraitStep(
     input.modelOptions,
     true,
     input.includePlanAgent,
-    m,
   );
   if (selected.modelIsUnavailable || selected.ultrathinkInBodyText) return null;
   const descriptor = selected.selectDescriptors.find(isReasoningSelect);
@@ -326,7 +315,6 @@ export function useTraitsSelection({
   const modelSelection =
     instanceId && model ? { instanceId, model, options: modelOptions ?? [] } : null;
   const setProviderModelOptions = useComposerDraftStore((store) => store.setProviderModelOptions);
-  const resolve = useMessages();
   const updateModelOptions = (nextOptions: ProviderOptions | undefined) => {
     if ("onModelOptionsChange" in persistence) {
       persistence.onModelOptionsChange(nextOptions);
@@ -351,7 +339,6 @@ export function useTraitsSelection({
     modelOptions,
     allowPromptInjectedEffort,
     includePlanAgent,
-    resolve,
   });
   return {
     ...selected,
@@ -384,9 +371,8 @@ export function useTraitsSelection({
   };
 }
 
-export const ULTRATHINK_IN_BODY_NOTE = msg(
-  'Your prompt contains "ultrathink" in the text. Remove it to change this option.',
-);
+export const ULTRATHINK_IN_BODY_NOTE =
+  'Your prompt contains "ultrathink" in the text. Remove it to change this option.';
 
 type TraitsPickerProps = TraitsSelectionInput & { closeOnClick?: boolean };
 
@@ -395,7 +381,6 @@ const TraitsMenuContent = memo(function TraitsMenuContentImpl({
   ...props
 }: TraitsPickerProps) {
   const traits = useTraitsSelection(props);
-  const resolve = useMessages();
   const {
     descriptors,
     selectDescriptors,
@@ -443,7 +428,7 @@ const TraitsMenuContent = memo(function TraitsMenuContentImpl({
             </div>
             {ultrathinkInBodyText && descriptor.id === primarySelectDescriptor?.id ? (
               <div className="px-2 pb-1.5 text-muted-foreground/80 text-xs">
-                {resolve(ULTRATHINK_IN_BODY_NOTE)}
+                {ULTRATHINK_IN_BODY_NOTE}
               </div>
             ) : null}
             <MenuRadioGroup
@@ -489,13 +474,7 @@ const TraitsMenuContent = memo(function TraitsMenuContentImpl({
               {(["on", "off"] as const).map((value) => (
                 <MenuRadioItem key={value} value={value} hideIndicator closeOnClick={closeOnClick}>
                   <span className="flex w-full min-w-0 items-center justify-between gap-3">
-                    <span>
-                      {value === "on" ? (
-                        <T context="toggle state">On</T>
-                      ) : (
-                        <T context="toggle state">Off</T>
-                      )}
-                    </span>
+                    <span>{value === "on" ? "On" : "Off"}</span>
                   </span>
                 </MenuRadioItem>
               ))}
@@ -519,23 +498,19 @@ export const TraitsPicker = memo(function TraitsPicker({
 }) {
   const [isMenuOpen, setIsMenuOpen] = useComposerMenuState(hidden || disabled);
   const traits = useTraitsSelection(props);
-  const resolve = useMessages();
   if (!traits.hasAnyControls) {
     return null;
   }
-  const { label: triggerLabel } = buildTraitsTriggerDisplay(
-    {
-      descriptors: traits.descriptors,
-      primarySelectDescriptorId: traits.primarySelectDescriptor?.id ?? null,
-      ultrathinkPromptControlled: traits.ultrathinkPromptControlled,
-      modelSelection:
-        props.instanceId && props.model
-          ? { instanceId: props.instanceId, model: props.model, options: props.modelOptions ?? [] }
-          : null,
-      reportedModelSelection: props.reportedModelSelection,
-    },
-    resolve,
-  );
+  const { label: triggerLabel } = buildTraitsTriggerDisplay({
+    descriptors: traits.descriptors,
+    primarySelectDescriptorId: traits.primarySelectDescriptor?.id ?? null,
+    ultrathinkPromptControlled: traits.ultrathinkPromptControlled,
+    modelSelection:
+      props.instanceId && props.model
+        ? { instanceId: props.instanceId, model: props.model, options: props.modelOptions ?? [] }
+        : null,
+    reportedModelSelection: props.reportedModelSelection,
+  });
   const isCodexStyle = props.provider === "codex";
 
   return (

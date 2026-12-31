@@ -2325,6 +2325,19 @@ export type SearchMatchHintField =
   | "environment"
   | "reference";
 
+const MATCH_HINT_LABELS: Readonly<Record<SearchMatchHintField, string>> = {
+  "pull-request": "PR",
+  issue: "Issue",
+  branch: "Branch",
+  project: "Project",
+  environment: "Environment",
+  reference: "ID or link",
+};
+
+export function searchMatchHintLabel(field: SearchMatchHintField): string {
+  return MATCH_HINT_LABELS[field];
+}
+
 export interface SearchMatchHint {
   readonly field: SearchMatchHintField;
   readonly label: string;

@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
 import { EnvironmentAuthInvalidError } from "@maevis/contracts/environmentHttp";
 import type { PullRequestDiffInput, PullRequestDiffResult } from "@maevis/contracts/pullRequest";
 import * as Context from "effect/Context";
@@ -27,25 +25,13 @@ export class PullRequestDiffCredentialRejectedError extends Schema.TaggedError<P
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
     if (this.cause.credentialFailureReason === "session_expired") {
-      return [
-        msg("This environment session has expired. Refresh the page or pair this device again."),
-      ];
+      return "This environment session has expired. Refresh the page or pair this device again.";
     }
     if (this.cause.credentialFailureReason === "session_revoked") {
-      return [
-        msg("This environment session was revoked. Pair this device again to restore access."),
-      ];
+      return "This environment session was revoked. Pair this device again to restore access.";
     }
-    return [
-      msg(
-        "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen maevis.",
-      ),
-    ];
+    return "This environment session is no longer valid (invalid_credential). Refresh the page or quit and reopen maevis.";
   }
 }
 

@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { detailFromError, translatableDetail } from "../errors/translatable.ts";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { readPairingLink } from "@maevis/relay-link";
 import { readPairingAppLink, resolveRemotePairingTarget } from "@maevis/shared/remote";
@@ -64,18 +62,15 @@ const resolvePairingTarget = Effect.fn("clientRuntime.connection.onboarding.reso
         new ConnectionBlockedError({
           reason: "configuration",
           ...(cause instanceof Error
-            ? detailFromError(cause)
-            : translatableDetail(msg("The pairing details are invalid."))),
+            ? { detail: cause.message }
+            : { detail: "The pairing details are invalid." }),
         }),
     });
     if (!isSavableAddress(target.httpBaseUrl)) {
       return yield* new ConnectionBlockedError({
         reason: "configuration",
-        ...translatableDetail(
-          msg(
-            "That address is not on this computer. Add the other computer to your relay instead: run maevis up there.",
-          ),
-        ),
+        detail:
+          "That address is not on this computer. Add the other computer to your relay instead: run maevis up there.",
       });
     }
     return target;

@@ -11,9 +11,7 @@ import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
 import * as Schema from "effect/Schema";
-import { type M, mSource, msg } from "gt-i18n";
 
-import { errorDisplayMessage } from "./errors/index.ts";
 import { formatRelativeTimeSentence, updatedAgo } from "./relativeTime.ts";
 import {
   type AtomCommandResult,
@@ -40,31 +38,25 @@ export const needsAcpSessionImport = (
 ): boolean => session.importedThreadId === null || session.nativeHistoryPending === true;
 
 /** What a list row says about a session. */
-export function acpSessionText(
-  { sessionId, title, updatedAt }: AcpRegistrySession,
-  resolve: M = mSource,
-): { readonly name: string; readonly line: string } {
+export function acpSessionText({ sessionId, title, updatedAt }: AcpRegistrySession): {
+  readonly name: string;
+  readonly line: string;
+} {
   return {
-    name: title?.trim() || resolve(msg("Untitled session")),
+    name: title?.trim() || "Untitled session",
     line:
-      (updatedAt === null ? "" : formatRelativeTimeSentence(updatedAt, updatedAgo, resolve)) ||
-      sessionId,
+      (updatedAt === null ? "" : formatRelativeTimeSentence(updatedAt, updatedAgo)) || sessionId,
   };
 }
 
 /** Why a session command failed, or null when it didn't. */
-export function acpSessionFailure(
-  result: AtomCommandResult<unknown, unknown>,
-  resolve: M = mSource,
-): string | null {
+export function acpSessionFailure(result: AtomCommandResult<unknown, unknown>): string | null {
   if (result._tag === "Success") return null;
   if (isAtomCommandInterrupted(result)) {
-    return resolve(msg("The connection dropped before this finished."));
+    return "The connection dropped before this finished.";
   }
   const error = squashAtomCommandFailure(result);
-  return error instanceof Error
-    ? (errorDisplayMessage(error, resolve) ?? error.message)
-    : resolve(msg("The ACP operation failed."));
+  return error instanceof Error ? error.message : "The ACP operation failed.";
 }
 
 export interface AcpSessionListState {

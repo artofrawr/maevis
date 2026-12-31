@@ -20,7 +20,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { ModelSelection } from "@maevis/contracts/modelSelection";
 import type { RuntimeMode } from "@maevis/contracts/providerPolicy";
 import * as SecureStore from "expo-secure-store";
-import { useMessages, msg, useGT } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { uuidv4 } from "../../lib/uuid";
@@ -53,8 +52,6 @@ export type SideChatMessage = Pick<
  * what the parent's composer would send, which its thread gets only on its next send.
  */
 export function useStartSideChat() {
-  const m = useMessages();
-  const gt = useGT();
   const confirmSideChatTurn = useAtomCommand(threadEnvironment.confirmSideChatTurn, {
     reportFailure: false,
   });
@@ -70,7 +67,7 @@ export function useStartSideChat() {
   ) => {
     if (isAtomCommandInterrupted(failure)) return;
     const error = squashAtomCommandFailure(failure);
-    Dialog.alert(gt`Side chat not started`, errorDisplayMessage(error, m) ?? fallback);
+    Dialog.alert("Side chat not started", errorDisplayMessage(error) ?? fallback);
   };
 
   const start = async (
@@ -101,17 +98,17 @@ export function useStartSideChat() {
       if (isAtomCommandInterrupted(confirmed)) return false;
       if (confirmed._tag === "Failure" || !confirmed.value) {
         void Dialog.confirm({
-          title: m(FORGET_SIDE_CHAT_ATTEMPT),
+          title: FORGET_SIDE_CHAT_ATTEMPT,
           message: [
-            m(SIDE_CHAT_UNCONFIRMED),
-            m(FORGET_SIDE_CHAT_WARNING),
+            SIDE_CHAT_UNCONFIRMED,
+            FORGET_SIDE_CHAT_WARNING,
             confirmed._tag === "Failure"
-              ? errorDisplayMessage(squashAtomCommandFailure(confirmed), m)
+              ? errorDisplayMessage(squashAtomCommandFailure(confirmed))
               : null,
           ]
             .filter(Boolean)
             .join("\n\n"),
-          confirmText: gt`Confirm`,
+          confirmText: "Confirm",
           destructive: true,
           onConfirm: () => unconfirmedForks.clear(source, commandId, turnKey),
         });
@@ -129,27 +126,27 @@ export function useStartSideChat() {
         commandId,
         sourceThreadId: source.threadId,
         targetThreadId,
-        title: m(msg("Side chat")),
+        title: "Side chat",
         creationSource: "mobile",
       },
     });
     if (fork._tag === "Failure") {
       if (!isAtomCommandOutcomeUnknown(fork)) unconfirmedForks.clear(source, commandId);
-      alertFailure(fork, gt`Could not start a side chat.`);
+      alertFailure(fork, "Could not start a side chat.");
       return false;
     }
     if (!(await waitForThreadShell(targetRef))) {
       if (reused !== null) unconfirmedForks.clear(source, commandId);
       Dialog.alert(
-        gt`Side chat not started`,
-        gt`The side chat was created, but it did not reach this device.`,
+        "Side chat not started",
+        "The side chat was created, but it did not reach this device.",
       );
       return false;
     }
     unconfirmedForks.clear(source, commandId);
     const sideChat = readShell(targetThreadId);
     if (sideChat === null || sideChat.archivedAt !== null) {
-      Dialog.alert(gt`Side chat not started`, gt`The side chat is no longer available.`);
+      Dialog.alert("Side chat not started", "The side chat is no longer available.");
       return false;
     }
     // A reused fork-only side chat not yet loaded at the retry may turn out to have its own run.
@@ -175,7 +172,7 @@ export function useStartSideChat() {
         },
       });
       if (mode._tag === "Failure") {
-        alertFailure(mode, gt`Could not set the side chat's permission mode.`);
+        alertFailure(mode, "Could not set the side chat's permission mode.");
         discard();
         return false;
       }
@@ -204,7 +201,7 @@ export function useStartSideChat() {
         unconfirmedForks.clear(source, turnId, turnKey);
         discard();
       }
-      alertFailure(turn, gt`Could not send the side chat message.`);
+      alertFailure(turn, "Could not send the side chat message.");
       return false;
     }
     unconfirmedForks.clear(source, turnId, turnKey);

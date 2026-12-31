@@ -1,11 +1,9 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
-import { mSource } from "gt-i18n";
 import type { Nodes } from "mdast";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
-import type { M } from "gt-i18n";
 
 import {
   formatThreadLink,
@@ -18,7 +16,7 @@ import {
   threadLinkRefs,
 } from "./threadLinks.ts";
 import { parseMarkdownWithMath } from "./markdownMath.ts";
-import { relabelThreadLinks } from "./threadLinksCopy.ts";
+import { relabelThreadLinks } from "./threadLinks.ts";
 
 const ref = (environmentId: string, threadId = "chat-1") => ({
   environmentId: EnvironmentId.make(environmentId),
@@ -30,12 +28,6 @@ const titlesIn =
   (titles: Record<string, Record<string, string>>) =>
   ({ environmentId, threadId }: ScopedThreadRef) =>
     titles[environmentId]?.[threadId];
-const japanese: M = (encodedMsg, options) => {
-  const english = mSource(encodedMsg, options);
-  return (
-    english === "Thread no longer available" ? "スレッドは利用できなくなりました" : english
-  ) as typeof english;
-};
 
 describe("thread link destinations", () => {
   it("names a v1 link's thread in the message's environment, as written and then decoded", () => {
@@ -96,9 +88,9 @@ describe("thread links", () => {
     expect(relabelThreadLinks("[Old](maevis-thread://v1/t1)", local, () => undefined)).toBe(
       "[Old](maevis-thread://v1/t1)",
     );
-    expect(
-      relabelThreadLinks("See <maevis-thread://v1/gone>", local, () => undefined, japanese),
-    ).toBe("See スレッドは利用できなくなりました");
+    expect(relabelThreadLinks("See <maevis-thread://v1/gone>", local, () => undefined)).toBe(
+      "See Thread no longer available",
+    );
   });
 
   it("shows a title with square brackets as written", () => {

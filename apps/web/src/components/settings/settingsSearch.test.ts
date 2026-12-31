@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vite-plus/test";
-import { mSource, type Msg } from "gt-react";
 
 import {
   filterAvailableSettingsSearchItems,
@@ -49,28 +48,15 @@ describe("searchSettings", () => {
     expect(searchSettings("sharing", ITEMS).map((item) => item.id)).toEqual(["network-access"]);
     expect(searchSettings("claude", ITEMS).map((item) => item.id)).toEqual(["providers"]);
     expect(searchSettings("long lines", ITEMS).map((item) => item.id)).toEqual(["word-wrap"]);
-    const spanish = (message: string | Msg) =>
-      message === "Word wrap" ? "Ajuste de línea" : mSource(message);
-    expect(searchSettings("ajuste", ITEMS, spanish).map((item) => item.id)).toEqual(["word-wrap"]);
     const sourceControlItems: ReadonlyArray<SettingsSearchItem> = [
       { id: "commit-style", title: "Commit style", to: "/settings/source-control" },
     ];
-    for (const [section, nav] of [
-      ["Versionshantering och ärenden", "Versioner och ärenden"],
-      ["Page title", "Navigation: localized suffix"],
-    ] as const) {
-      const translate = (message: string | Msg) =>
-        message === SETTINGS_NAV_LABELS["/settings/source-control"]
-          ? nav
-          : message === SETTINGS_SECTION_LABELS["/settings/source-control"]
-            ? section
-            : mSource(message);
-      for (const query of [section, nav]) {
-        expect(
-          searchSettings(query, sourceControlItems, translate).map((item) => item.id),
-          query,
-        ).toEqual(["commit-style"]);
-      }
+    for (const labels of [SETTINGS_SECTION_LABELS, SETTINGS_NAV_LABELS]) {
+      const query = labels["/settings/source-control"];
+      expect(
+        searchSettings(query, sourceControlItems).map((item) => item.id),
+        query,
+      ).toEqual(["commit-style"]);
     }
     for (const query of ["fallback", "fallback agent", "fallback model"]) {
       expect(searchSettings(query)[0]).toMatchObject({
@@ -94,20 +80,16 @@ describe("searchSettings", () => {
       expect.arrayContaining(["unpin-confirmation", "terminal-close-confirmation"]),
     );
     expect(ids("display")).toEqual(
-      expect.arrayContaining(["usage-limits-show-used", "language", "time-format"]),
+      expect.arrayContaining(["usage-limits-show-used", "time-format"]),
     );
     expect(ids("updates")).toEqual(
       expect.arrayContaining(["provider-update-checks", "continue-threads-after-server-update"]),
     );
-    const german = (message: string | Msg) =>
-      mSource(message) === "Background activity" ? "Hintergrundaktivität" : mSource(message);
-    for (const query of ["Background activity", "Hintergrundaktivität"]) {
-      expect(searchSettings(query, undefined, german).map((item) => item.id)).toEqual([
-        "background-activity",
-        "keep-awake-while-agents-work",
-        "git-fetch-interval",
-      ]);
-    }
+    expect(ids("Background activity")).toEqual([
+      "background-activity",
+      "keep-awake-while-agents-work",
+      "git-fetch-interval",
+    ]);
     expect(ids("recognition")).toEqual(
       expect.arrayContaining([
         "speech-translate-to-english",

@@ -1,11 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-import { managedUpdatesDenial } from "@maevis/client-runtime/contract-labels";
+import { managedUpdatesDenial } from "@maevis/contracts/managedPolicy";
 import type { DesktopBridge, DesktopUpdateState } from "@maevis/contracts/ipc";
 import { desktopDownloadPage } from "@maevis/shared/cliRelease";
 import * as Schema from "effect/Schema";
 import { ArrowUpCircleIcon, TriangleAlertIcon } from "lucide-react";
-import { getMessages, msg, T, useGT, useMessages } from "gt-react";
 import { type ComponentProps, type ReactNode, useId, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
@@ -135,19 +134,15 @@ export function SidebarUpdateArchitectureWarning() {
 
 function SidebarUpdateArchitectureWarningContent() {
   const state = useDesktopUpdateState();
-  const messages = useMessages();
   const visible = shouldShowArm64IntelBuildWarning(state);
-  const description =
-    state && visible ? getArm64IntelBuildWarningDescription(state, messages) : null;
+  const description = state && visible ? getArm64IntelBuildWarningDescription(state) : null;
 
   if (!visible || !description) return null;
 
   return (
     <Alert variant="warning">
       <TriangleAlertIcon />
-      <AlertTitle>
-        <T>Intel build on Apple Silicon</T>
-      </AlertTitle>
+      <AlertTitle>Intel build on Apple Silicon</AlertTitle>
       <AlertDescription>{description}</AlertDescription>
     </Alert>
   );
@@ -167,17 +162,15 @@ export async function downloadLocalUpdate(
   try {
     const result = await bridge.downloadUpdate();
     if (result.completed && notifyDownloaded) {
-      showDesktopUpdateDownloadedToast(bridge, result.state, await getMessages());
+      showDesktopUpdateDownloadedToast(bridge, result.state);
     }
     const actionError = getDesktopUpdateActionError(result);
-    if (actionError)
-      reportError((await getMessages())(msg("Could not download update")), actionError);
+    if (actionError) reportError("Could not download update", actionError);
     return result.completed ? getDesktopUpdateDownloadedVersion(result.state) : null;
   } catch (error) {
-    const m = await getMessages();
     reportError(
-      m(msg("Could not start update download")),
-      thrownErrorMessage(error, m) ?? m(msg("An unexpected error occurred.")),
+      "Could not start update download",
+      thrownErrorMessage(error) ?? "An unexpected error occurred.",
     );
     return null;
   }
@@ -191,19 +184,14 @@ export async function installLocalUpdate(
   try {
     const result = await installDesktopUpdate(bridge, expectedVersion);
     if (result.completed && result.accepted) return true;
-    const m = await getMessages();
-    const actionError = getDesktopUpdateActionError(result, expectedVersion, m);
+    const actionError = getDesktopUpdateActionError(result, expectedVersion);
     if (actionError) {
-      reportError(m(msg("Could not install update")), actionError);
+      reportError("Could not install update", actionError);
       return false;
     }
     return result.accepted;
   } catch (error) {
-    const m = await getMessages();
-    reportError(
-      m(msg("Could not install update")),
-      thrownErrorMessage(error, m) ?? m(msg("Install failed.")),
-    );
+    reportError("Could not install update", thrownErrorMessage(error) ?? "Install failed.");
     return false;
   }
 }
@@ -214,15 +202,14 @@ export async function confirmAndInstallLocalUpdate(
 ) {
   const version = state.downloadedVersion;
   if (!version) return;
-  const m = await getMessages();
   try {
     const confirmed = await requestConfirmDialog(
-      getDesktopUpdateInstallConfirmationMessage(state, m),
+      getDesktopUpdateInstallConfirmationMessage(state),
       {
         initialFocus: "confirm",
         details:
           state.releaseNotes.length > 0 ? (
-            <section aria-label={m(msg("Update release notes"))} className="border-t pt-3">
+            <section aria-label="Update release notes" className="border-t pt-3">
               <SidebarUpdateReleaseNotes embedded shell={bridge} state={state} />
             </section>
           ) : null,
@@ -231,8 +218,8 @@ export async function confirmAndInstallLocalUpdate(
     if (!confirmed) return;
   } catch (error) {
     toastUpdateError(
-      m(msg("Could not confirm update")),
-      thrownErrorMessage(error, m) ?? m(msg("Update confirmation failed.")),
+      "Could not confirm update",
+      thrownErrorMessage(error) ?? "Update confirmation failed.",
     );
     return;
   }
@@ -246,11 +233,9 @@ function ManualUpdateNotice({
   version: string;
   channel: DesktopUpdateState["channel"];
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const [dismissed, dismiss] = useLocalStorage("maevis:dismissed-manual-update", "", Schema.String);
   if (dismissed === version) return null;
-  const title = gt`Update ${{ version }} available`;
+  const title = `Update ${version} available`;
   return (
     <SidebarMenuItem data-sidebar-update="" className="ms-auto shrink-0">
       <Popover>
@@ -259,7 +244,7 @@ function ManualUpdateNotice({
             <Button
               variant="warning-outline"
               size="icon-sm-pill"
-              aria-label={gt`Manual update required`}
+              aria-label="Manual update required"
             />
           }
         >
@@ -267,16 +252,16 @@ function ManualUpdateNotice({
         </PopoverTrigger>
         <PopoverPopup side="top" align="end" width="md">
           <PopoverTitle>{title}</PopoverTitle>
-          <p className="mt-2 text-sm text-muted-foreground">{messages(manualUpdateGuidance)}</p>
+          <p className="mt-2 text-sm text-muted-foreground">{manualUpdateGuidance}</p>
           <div className="mt-3 flex justify-end gap-2">
             <Button size="sm" variant="ghost" onClick={() => dismiss(version)}>
-              <T>Dismiss</T>
+              Dismiss
             </Button>
             <Button
               size="sm"
               onClick={() => void ensureLocalApi().shell.openExternal(desktopDownloadPage(channel))}
             >
-              <T>Open downloads</T>
+              Open downloads
             </Button>
           </div>
         </PopoverPopup>
@@ -291,10 +276,8 @@ export function SidebarUpdatePill() {
 
 function SidebarUpdateControl() {
   const state = useDesktopUpdateState();
-  const gt = useGT();
-  const messages = useMessages();
   // The desktop updates this machine, whose policy the primary environment reports.
-  const updatesDenial = managedUpdatesDenial(usePrimaryManagedPolicy(), messages);
+  const updatesDenial = managedUpdatesDenial(usePrimaryManagedPolicy());
   const [isActionPending, setIsActionPending] = useState(false);
   const [providerCheck, setProviderCheck] = useState<"button" | "dialog" | null>(null);
   const isCheckingProviders = providerCheck === "button";
@@ -360,20 +343,18 @@ function SidebarUpdateControl() {
     showCheckIcon,
   });
   const idleTooltip =
-    !showUpdateDetails && !showCheckIcon
-      ? getDesktopUpdateIdleTooltip(state, updatesDenial, messages)
-      : null;
+    !showUpdateDetails && !showCheckIcon ? getDesktopUpdateIdleTooltip(state, updatesDenial) : null;
   const tooltip = runsEverything
     ? showsRefusalOnly
-      ? gt`Update available`
+      ? "Update available"
       : everything.summary
     : showUpdateDetails
       ? state
-        ? getDesktopUpdateButtonTooltip(state, messages)
-        : gt`Update available`
+        ? getDesktopUpdateButtonTooltip(state)
+        : "Update available"
       : showCheckIcon
-        ? gt`Checking for updates…`
-        : (idleTooltip?.title ?? gt`Check for updates`);
+        ? "Checking for updates…"
+        : (idleTooltip?.title ?? "Check for updates");
   const disabled = showCheckIcon
     ? true
     : runsEverything
@@ -443,11 +424,11 @@ function SidebarUpdateControl() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Could not check for updates`,
+            title: "Could not check for updates",
             description:
               updatesDenial ??
               result.state.message ??
-              gt`Automatic updates are not available in this build.`,
+              "Automatic updates are not available in this build.",
           }),
         );
       })
@@ -455,8 +436,8 @@ function SidebarUpdateControl() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Could not check for updates`,
-            description: thrownErrorMessage(error, messages) ?? gt`Update check failed.`,
+            title: "Could not check for updates",
+            description: thrownErrorMessage(error) ?? "Update check failed.",
           }),
         );
       });
@@ -491,8 +472,8 @@ function SidebarUpdateControl() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not update everything`,
-          description: thrownErrorMessage(error, messages) ?? gt`An unexpected error occurred.`,
+          title: "Could not update everything",
+          description: thrownErrorMessage(error) ?? "An unexpected error occurred.",
         }),
       );
     }
@@ -519,9 +500,7 @@ function SidebarUpdateControl() {
       providerCount={everything.providerCount}
       rows={everything.rows}
       notes={[
-        ...(manualVersion
-          ? [gt`Update maevis to ${{ version: manualVersion }} manually on this machine.`]
-          : []),
+        ...(manualVersion ? [`Update maevis to ${manualVersion} manually on this machine.`] : []),
         ...(everything.uncheckedProvidersNote === null ? [] : [everything.uncheckedProvidersNote]),
       ]}
       releaseNotes={
@@ -539,7 +518,7 @@ function SidebarUpdateControl() {
     isElectron &&
     state?.enabled === true &&
     (state.status === "error" || providerCheckFailed) &&
-    getDesktopUpdateDisabledReason(state, updatesDenial, messages) === null;
+    getDesktopUpdateDisabledReason(state, updatesDenial) === null;
 
   let control: ReactNode = null;
   if (canRetryUpdateCheck || showUpdateDetails || showCheckIcon) {
@@ -596,9 +575,7 @@ function SidebarUpdateControl() {
       const updateButton = (
         <button
           type="button"
-          aria-label={
-            idleTooltip?.detail ? gt`${{ tooltip }}: ${{ detail: idleTooltip.detail }}` : tooltip
-          }
+          aria-label={idleTooltip?.detail ? `${tooltip}: ${idleTooltip.detail}` : tooltip}
           aria-disabled={isInteractionDisabled || undefined}
           className={cn(
             "inline-flex size-8 items-center justify-center rounded-full outline-hidden ring-ring transition-colors focus-visible:ring-2 focus-visible:ring-inset",
@@ -701,7 +678,7 @@ function SidebarUpdateControl() {
             {showReleaseNotesPopover && state ? (
               <PopoverPopup
                 align="center"
-                aria-label={gt`Update release notes`}
+                aria-label="Update release notes"
                 initialFocus={false}
                 onKeyDownCapture={(event) => {
                   if (

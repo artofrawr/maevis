@@ -7,7 +7,6 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { T, useGT, useMessages } from "gt-react";
 import { Fragment, useState } from "react";
 
 import { environmentCatalog } from "~/connection/catalog";
@@ -44,16 +43,12 @@ import { PullRequestRoutingSettings } from "./PullRequestRoutingSettings";
 import { ApproveThisDevice, RelayDevicesSettings } from "./RelayDevicesSettings";
 import { SavedBackendListRow } from "./SavedEnvironmentRows";
 import { SettingsPageContainer, SettingsSection } from "./settingsLayout";
-import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
+import { settingsSubsection, searchableSetting } from "./settingsSearch";
 import { ThisComputerRelay } from "./ThisComputerRelay";
 import { useRelayComputers, useRemoveComputer } from "./useRelayComputers";
 
 /** The computers this app works on and the devices that share them. */
 export function EnvironmentsSettings() {
-  const subsection = useSettingsSubsection();
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const m = useMessages();
   const { environments } = useEnvironments();
   const primaryEnvironment = usePrimaryEnvironment();
   const peerLinkHosts = usePeerLinkHosts();
@@ -84,7 +79,7 @@ export function EnvironmentsSettings() {
   }));
   const savedServerUpdateTargets = savedServerUpdateStates.flatMap(
     ({ environment, updateStatus }): ServerUpdateTarget[] => {
-      const mismatch = resolveServerConfigVersionMismatch(environment.serverConfig, m);
+      const mismatch = resolveServerConfigVersionMismatch(environment.serverConfig);
       const selfUpdate = resolveServerSelfUpdateCapability(environment.serverConfig);
       const desktopAppUpdate = supportsDesktopAppUpdate(environment.serverConfig);
       if (
@@ -130,8 +125,8 @@ export function EnvironmentsSettings() {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: enabled ? gt`Could not switch it on` : gt`Could not switch it off`,
-        description: errorDisplayMessage(error, m) ?? String(error),
+        title: enabled ? "Could not switch it on" : "Could not switch it off",
+        description: errorDisplayMessage(error) ?? String(error),
       }),
     );
   };
@@ -156,7 +151,7 @@ export function EnvironmentsSettings() {
     <SettingsPageContainer>
       <ApproveThisDevice />
       {window.desktopBridge || primaryEnvironment ? (
-        <SettingsSection {...subsection("this-computer")}>
+        <SettingsSection {...settingsSubsection("this-computer")}>
           {window.desktopBridge ? <LocalEnvironmentSetting /> : null}
           {primaryEnvironment ? (
             <ThisComputerRelay
@@ -172,18 +167,14 @@ export function EnvironmentsSettings() {
           roomForMap && !nothingToMap ? (
             <ToggleGroup
               className="ms-2"
-              aria-label={gt`Show computers as`}
+              aria-label="Show computers as"
               value={[view]}
               onValueChange={([next]) => {
                 if (next === "map" || next === "list") setPickedView(next);
               }}
             >
-              <Toggle value="map">
-                {gt({ context: "view switch: show machines as a diagram" })`Map`}
-              </Toggle>
-              <Toggle value="list">
-                {gt({ context: "view switch: show items as a list" })`List`}
-              </Toggle>
+              <Toggle value="map">Map</Toggle>
+              <Toggle value="list">List</Toggle>
             </ToggleGroup>
           ) : null
         }
@@ -217,15 +208,11 @@ export function EnvironmentsSettings() {
             {listedEnvironments.map((environment, index) => (
               <Fragment key={environment.environmentId}>
                 {hasPinnedListedEnvironments && index === 0 ? (
-                  <ListHeading>
-                    <T context="section heading for pinned environments">Pinned</T>
-                  </ListHeading>
+                  <ListHeading>Pinned</ListHeading>
                 ) : null}
                 {hasPinnedListedEnvironments &&
                 isPinnedSectionBoundary(listedEnvironments, index, ({ pinned }) => pinned) ? (
-                  <ListHeading>
-                    <T context="section heading for unpinned computers">Other computers</T>
-                  </ListHeading>
+                  <ListHeading>Other computers</ListHeading>
                 ) : null}
                 {savedRow(environment)}
               </Fragment>

@@ -1,4 +1,6 @@
 import {
+  CLOUD_SPEECH_PROVIDER_NAMES,
+  type CloudSpeechProvider,
   SPEECH_MAX_OPTIONS_BYTES,
   SpeechTranscriptionOptions,
   type SpeechCustomWords,
@@ -373,4 +375,10 @@ export function decodeSpeechPcmRequest(body: Uint8Array) {
   const { audio, encoding, options } = decodeSpeechUpload(body);
   if (encoding === "m4a") throw new Error("Expected PCM audio.");
   return { pcm: encoding === "pcm16" ? speechPcm16ToFloat32(audio) : audio, options };
+}
+
+export function cloudSpeechDisclosure(provider: CloudSpeechProvider, environment: string) {
+  return provider === "openrouter"
+    ? `After you stop, ${environment} sends the recording to OpenRouter. OpenRouter chooses who runs your model. maevis requests zero data retention; your OpenRouter account may allow safety retention.`
+    : `After you stop, ${environment} sends your recording and vocabulary hints, including project names, to ${CLOUD_SPEECH_PROVIDER_NAMES[provider]}.`;
 }

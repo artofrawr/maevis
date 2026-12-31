@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AVAILABLE_CONNECTION_STATE } from "@maevis/client-runtime/connection";
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import {
   ServerUpdateTerminalError,
   nudgeReconnectDuringUpdateRestart,
@@ -16,7 +15,6 @@ import * as Stream from "effect/Stream";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type M, mSource, msg } from "gt-react";
 
 import { APP_VERSION } from "~/branding";
 import { environmentCatalog } from "~/connection/catalog";
@@ -95,7 +93,6 @@ export function retryFailedUpdateRunServers(
     options: { readonly quiet: boolean },
   ) => Promise<ServerUpdateOutcome>,
   restored: ReadonlyMap<EnvironmentId, RestoredRetry> = new Map(),
-  m: M = mSource,
 ): void {
   const failed = (appAtomRegistry.get(updateEverythingRunAtom)?.machines ?? []).flatMap(
     (machine) => {
@@ -150,7 +147,7 @@ export function retryFailedUpdateRunServers(
           ? providerFailure
           : outcome.status === "failed"
             ? outcome.message
-            : m(msg("Could not start the update")),
+            : "Could not start the update",
         { serverUpdated: outcome.status === "updated" },
       ),
     );
@@ -320,10 +317,9 @@ function formatUpdateEverythingToastDescription(text: string) {
 
 export function showUpdateEverythingResult(
   result: UpdateEverythingResult,
-  m: M,
   appVersion: string = APP_VERSION,
 ): void {
-  const view = getUpdateEverythingToastView(result, appVersion, m);
+  const view = getUpdateEverythingToastView(result, appVersion);
   if (!view) return;
   toastManager.add(
     stackedThreadToast({
@@ -342,7 +338,6 @@ export function showUpdateEverythingResult(
 function followHandedOffServers(
   servers: ReadonlyArray<HandedOffServer>,
   trackSwitch: boolean,
-  m: M,
 ): void {
   if (servers.length === 0) return;
   setUpdateEverythingRun(() => ({
@@ -393,23 +388,20 @@ function followHandedOffServers(
       releaseState();
       settleUpdateRunMachine(server.environmentId, failure);
       if (failure === null) updatedServers += 1;
-      else failures.push(m(msg`${{ machine: server.label }}: ${{ failure }}`));
+      else failures.push(`${server.label}: ${failure}`);
       remaining -= 1;
       if (remaining === 0) {
-        showUpdateEverythingResult(
-          {
-            localVersion: null,
-            updatedServers,
-            updatedProviders: 0,
-            failures,
-            restarting: [],
-          },
-          m,
-        );
+        showUpdateEverythingResult({
+          localVersion: null,
+          updatedServers,
+          updatedProviders: 0,
+          failures,
+          restarting: [],
+        });
       }
     };
     const timer = setTimeout(
-      () => settle(m(msg`Not back after ${{ minutes: HANDOFF_TIMEOUT_MS / 60_000 }} minutes`)),
+      () => settle(`Not back after ${HANDOFF_TIMEOUT_MS / 60_000} minutes`),
       server.startedAt + HANDOFF_TIMEOUT_MS - Date.now(),
     );
     const stopReconnectNudge = Effect.runCallback(
@@ -452,7 +444,7 @@ function followHandedOffServers(
                 status: outcome.status,
                 ...(outcome.reason === undefined ? {} : { reason: outcome.reason }),
               });
-              settle(thrownErrorMessage(error, m) ?? error.message);
+              settle(error.message);
             },
             { immediate: true },
           );
@@ -460,18 +452,17 @@ function followHandedOffServers(
 }
 
 /** Reports, once per launch, how the update run that restarted the app ended. */
-export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
+export function startDesktopUpdateLaunchNotice(): () => void {
   const saved = takeSavedUpdateEverythingResult();
   if (saved) {
     const handedOff = saved.handedOff ?? [];
     void readRunningAppVersion(window.desktopBridge).then((appVersion) =>
       showUpdateEverythingResult(
         { ...saved, restarting: handedOff.map((server) => server.label) },
-        m,
         appVersion,
       ),
     );
-    followHandedOffServers(handedOff, saved.trackSwitch === true, m);
+    followHandedOffServers(handedOff, saved.trackSwitch === true);
   }
 
   let notifiedNotAppliedVersion: string | null = null;
@@ -490,10 +481,8 @@ export function startDesktopUpdateLaunchNotice(m: M = mSource): () => void {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Update did not apply")),
-          description: m(
-            msg`maevis is still on ${{ current: state.currentVersion }}. Install ${{ version: notAppliedVersion }} again from the update button.`,
-          ),
+          title: "Update did not apply",
+          description: `maevis is still on ${state.currentVersion}. Install ${notAppliedVersion} again from the update button.`,
         }),
       );
     },

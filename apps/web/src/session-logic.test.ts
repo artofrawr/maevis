@@ -1408,7 +1408,6 @@ describe("incremental v2 timeline entries", () => {
     const input = {
       visibleTurnItems,
       optimisticMessages: [],
-      locale: "en-US",
     };
     const previous = deriveTimelineEntriesFromVisibleTurnItemsWithState(input);
     const settled = visibleTurnItems.map((row) => {
@@ -1434,19 +1433,6 @@ describe("incremental v2 timeline entries", () => {
     );
     // A same-ID item with a new row is projected again, never matched by ID.
     expect(workEntry(next.entries, "live-work")).not.toBe(workEntry(previous.entries, "live-work"));
-
-    const relocalizedInput = {
-      ...nextInput,
-      locale: "fr",
-      visibleTurnItems: fixture.visibleTurnItems,
-    };
-    const relocalized = deriveTimelineEntriesFromVisibleTurnItemsWithState(relocalizedInput, next);
-    expect(relocalized.entries).toEqual(
-      deriveTimelineEntriesFromVisibleTurnItems(relocalizedInput),
-    );
-    expect(workEntry(relocalized.entries, "history-work")).not.toBe(
-      workEntry(next.entries, "history-work"),
-    );
   });
 
   it("appends committed items in canonical order even when their timestamps go backwards", () => {

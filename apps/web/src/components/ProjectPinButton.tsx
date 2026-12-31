@@ -1,5 +1,4 @@
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
-import { useGT } from "gt-react";
 import { PinIcon, PinOffIcon } from "lucide-react";
 import type { KeyboardEvent } from "react";
 
@@ -34,8 +33,7 @@ export function ProjectPinButton(props: {
   /** For lists that track their own active row instead of the primitive's highlight. */
   readonly active?: boolean;
 }) {
-  const gt = useGT();
-  const action = props.pinned ? gt`Unpin ${{ name: props.name }}` : gt`Pin ${{ name: props.name }}`;
+  const action = props.pinned ? `Unpin ${props.name}` : `Pin ${props.name}`;
   return (
     <span
       className={cn(
@@ -51,9 +49,7 @@ export function ProjectPinButton(props: {
         variant="ghost-muted"
         tabIndex={-1}
         aria-hidden="true"
-        title={
-          props.shortcutLabel ? gt`${{ action }} (${{ shortcut: props.shortcutLabel }})` : action
-        }
+        title={props.shortcutLabel ? `${action} (${props.shortcutLabel})` : action}
         onPointerDown={(event) => event.stopPropagation()}
         onPointerUp={(event) => event.stopPropagation()}
         onMouseDown={(event) => event.preventDefault()}

@@ -1,5 +1,4 @@
 import { LoaderCircleIcon, PauseIcon, PlayIcon, XIcon, TriangleAlertIcon } from "lucide-react";
-import { useGT } from "gt-react";
 import { createContext, useContext, useRef, useState } from "react";
 import { audioMimeTypeFromExtension } from "@maevis/shared/mediaPreview";
 
@@ -121,7 +120,6 @@ function audioTime(seconds: number) {
 }
 
 function AudioChip(props: AudioPreviewProps) {
-  const gt = useGT();
   const audio = useRef<HTMLAudioElement | null>(null);
   const onUnmount = useContext(AudioPreviewUnmountContext);
   const [playingSrc, setPlayingSrc] = useState<string | null>(null);
@@ -227,10 +225,10 @@ function AudioChip(props: AudioPreviewProps) {
           )}
           aria-label={
             props.failed
-              ? gt`Audio unavailable. Open the file or retry playback.`
+              ? "Audio unavailable. Open the file or retry playback."
               : playing
-                ? gt`Pause recording`
-                : gt`Play recording`
+                ? "Pause recording"
+                : "Play recording"
           }
         >
           <Control
@@ -256,7 +254,7 @@ function AudioChip(props: AudioPreviewProps) {
           ))}
           <input
             type="range"
-            aria-label={gt`Recording playback position`}
+            aria-label="Recording playback position"
             max={total}
             step={0.01}
             value={position}
@@ -287,15 +285,15 @@ function AudioChip(props: AudioPreviewProps) {
             open?.();
           }}
           disabled={!open}
-          aria-label={gt`Audio preview`}
+          aria-label="Audio preview"
           className="shrink-0 cursor-pointer rounded-sm text-xs tabular-nums"
         >
-          {props.failed ? gt`Unavailable` : audioTime(Math.max(1, Math.round(total - position)))}
+          {props.failed ? "Unavailable" : audioTime(Math.max(1, Math.round(total - position)))}
         </button>
         {remove && (
           <button
             type="button"
-            aria-label={gt`Discard recording`}
+            aria-label="Discard recording"
             className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-info/15"
             onClick={remove}
           >
@@ -307,13 +305,13 @@ function AudioChip(props: AudioPreviewProps) {
   }
   const actionLabel = props.failed
     ? props.onOpen
-      ? gt`Audio unavailable. Open ${{ name: props.name }}`
-      : gt`Audio unavailable. Retry ${{ name: props.name }}`
+      ? `Audio unavailable. Open ${props.name}`
+      : `Audio unavailable. Retry ${props.name}`
     : loading
-      ? gt`Loading ${{ name: props.name }}`
+      ? `Loading ${props.name}`
       : playing
-        ? gt`Pause ${{ name: props.name }}`
-        : gt`Play ${{ name: props.name }}`;
+        ? `Pause ${props.name}`
+        : `Play ${props.name}`;
   const Icon = props.failed
     ? TriangleAlertIcon
     : loading
@@ -328,7 +326,7 @@ function AudioChip(props: AudioPreviewProps) {
       {...(props.failed ? { state: "invalid" as const } : {})}
       {...(props.variant === "bubble" ? { shape: "bubble" as const } : {})}
       className="relative isolate overflow-hidden"
-      title={props.failed ? gt`Audio unavailable. Open the file or retry playback.` : props.name}
+      title={props.failed ? "Audio unavailable. Open the file or retry playback." : props.name}
     >
       <span
         aria-hidden
@@ -351,9 +349,7 @@ function AudioChip(props: AudioPreviewProps) {
             className="block max-w-full cursor-pointer truncate rounded-sm text-left focus-visible:outline-2 focus-visible:outline-foreground"
             onClick={open}
             aria-label={
-              props.failed && !props.onOpen
-                ? gt`Retry ${{ name: props.name }}`
-                : gt`Preview ${{ name: props.name }}`
+              props.failed && !props.onOpen ? `Retry ${props.name}` : `Preview ${props.name}`
             }
           >
             {middleTruncateAttachmentName(props.name)}
@@ -364,7 +360,7 @@ function AudioChip(props: AudioPreviewProps) {
       </ContextChipLabel>
       <span dir="ltr" className="shrink-0 self-baseline text-3xs text-current">
         {props.failed
-          ? gt`Unavailable`
+          ? "Unavailable"
           : loading
             ? "..."
             : duration > 0

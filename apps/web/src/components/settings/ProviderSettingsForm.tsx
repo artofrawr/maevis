@@ -15,7 +15,6 @@ import {
   type SettingsFormDefinition,
   toCommandArgumentRows,
 } from "@maevis/client-runtime/provider-settings-form";
-import { T, useGT, useMessages } from "gt-react";
 import { ExternalLinkIcon, XIcon } from "lucide-react";
 
 import { Button, InlineButton } from "../ui/button";
@@ -42,8 +41,7 @@ export function ClearFieldButton({
   readonly field: string;
   readonly onClick: () => void;
 }) {
-  const gt = useGT();
-  const label = gt`Clear ${{ field }}`;
+  const label = `Clear ${field}`;
   return (
     <SharedTooltipTrigger
       render={
@@ -262,7 +260,7 @@ function ProviderSettingsTextInput({
       />
       {invalid ? (
         <p role="alert" className="text-2xs text-destructive">
-          <T>Enter a valid value. It was not saved.</T>
+          Enter a valid value. It was not saved.
         </p>
       ) : null}
     </div>
@@ -436,8 +434,7 @@ export function ProviderSettingsForm({
   environmentId,
   part,
 }: ProviderSettingsFormProps) {
-  const resolve = useMessages();
-  const fields = deriveProviderSettingsFields(definition, value ?? {}, resolve).filter(
+  const fields = deriveProviderSettingsFields(definition, value ?? {}).filter(
     (field) => part === undefined || (field.signIn === true) === (part === "signIn"),
   );
   const isLocalAcp =

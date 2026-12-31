@@ -6,7 +6,6 @@ import type {
   PullRequestChecksState,
   PullRequestRef,
 } from "@maevis/contracts/pullRequest";
-import { msg, T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
@@ -39,10 +38,8 @@ function LazyChecksBody({
   reference: PullRequestRef;
   threadRef: ScopedThreadRef | null;
 }) {
-  const gt = useGT();
   const detailQuery = useEnvironmentQuery(
     pullRequestEnvironment.detail({ environmentId, input: reference }),
-    useMessages(),
   );
   if (detailQuery.error !== null) {
     return <p className="text-muted-foreground text-xs">{detailQuery.error}</p>;
@@ -50,7 +47,7 @@ function LazyChecksBody({
   if (detailQuery.data === null) {
     return (
       <p className="text-muted-foreground text-xs">
-        {detailQuery.isPending ? gt`Loading checks…` : gt`No checks reported`}
+        {detailQuery.isPending ? "Loading checks…" : "No checks reported"}
       </p>
     );
   }
@@ -64,8 +61,6 @@ function ChecksBody({
   checks: ReadonlyArray<PullRequestCheck>;
   threadRef: ScopedThreadRef | null;
 }) {
-  const gt = useGT();
-  const resolve = useMessages();
   const openLink = useOpenLink(threadRef);
   const [showAll, setShowAll] = useState(false);
   const { attention, running, completed } = groupPullRequestChecks(checks);
@@ -73,11 +68,7 @@ function ChecksBody({
   const visibleChecks = [...attention, ...running, ...(showAll || !canCollapse ? completed : [])];
   const hasDetails = visibleChecks.some((check) => check.url !== null);
   if (checks.length === 0) {
-    return (
-      <p className="text-muted-foreground text-xs">
-        <T>No checks reported</T>
-      </p>
-    );
+    return <p className="text-muted-foreground text-xs">No checks reported</p>;
   }
   return (
     <>
@@ -106,7 +97,7 @@ function ChecksBody({
                   label={check.description ?? check.name}
                 />
                 <span className="justify-self-end whitespace-nowrap text-muted-foreground">
-                  {pullRequestCheckStatusLabel(check, resolve)}
+                  {pullRequestCheckStatusLabel(check)}
                 </span>
                 {check.url === null ? null : (
                   <button
@@ -118,12 +109,12 @@ function ChecksBody({
                         console.error(error);
                         toastManager.add({
                           type: "error",
-                          title: resolve(msg("Unable to open check details")),
+                          title: "Unable to open check details",
                         });
                       });
                     }}
                   >
-                    <T>Details</T>
+                    Details
                   </button>
                 )}
               </li>
@@ -138,7 +129,7 @@ function ChecksBody({
           aria-expanded={showAll}
           onClick={() => setShowAll(!showAll)}
         >
-          {showAll ? gt`Show less` : gt`Show all`}
+          {showAll ? "Show less" : "Show all"}
         </Button>
       ) : null}
     </>
@@ -171,16 +162,11 @@ export function PullRequestChecksPopover({
   className?: string;
   render?: React.ReactElement;
 }) {
-  const gt = useGT();
-  const resolve = useMessages();
   const [side, setSide] = useState<"top" | "bottom">("bottom");
-  const presentation = pullRequestChecksStatePresentation(checksState, resolve);
-  const summary =
-    checks === undefined || stale ? null : summarizePullRequestChecks(checks, resolve);
+  const presentation = pullRequestChecksStatePresentation(checksState);
+  const summary = checks === undefined || stale ? null : summarizePullRequestChecks(checks);
   const countLabel =
-    variant === "count" && checks !== undefined
-      ? pullRequestChecksCountLabel(checks, resolve)
-      : null;
+    variant === "count" && checks !== undefined ? pullRequestChecksCountLabel(checks) : null;
   return (
     <Popover
       onOpenChange={(open, details) => {
@@ -197,9 +183,9 @@ export function PullRequestChecksPopover({
         // A labelled trigger is named by its visible words, then the checks summary below.
         aria-label={
           variant !== "icon"
-            ? gt`Open checks: ${{ summary: summary ?? presentation.label }}`
+            ? `Open checks: ${summary ?? presentation.label}`
             : label === undefined
-              ? gt`Checks: ${{ summary: presentation.label }}`
+              ? `Checks: ${presentation.label}`
               : undefined
         }
         render={
@@ -238,7 +224,7 @@ export function PullRequestChecksPopover({
         {label !== undefined && variant === "icon" ? (
           <>
             {label}
-            <span className="sr-only">{gt`Checks: ${{ summary: presentation.label }}`}</span>
+            <span className="sr-only">{`Checks: ${presentation.label}`}</span>
           </>
         ) : null}
         {countLabel !== null ? (
@@ -256,7 +242,7 @@ export function PullRequestChecksPopover({
         {summary === null ? null : <p className="mb-2 text-muted-foreground text-xs">{summary}</p>}
         {stale ? (
           <p className="text-muted-foreground text-xs">
-            <T>Check details are out of date. Refresh the pull request to update them.</T>
+            Check details are out of date. Refresh the pull request to update them.
           </p>
         ) : checks !== undefined ? (
           <ChecksBody checks={checks} threadRef={threadRef} />

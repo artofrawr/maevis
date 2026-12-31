@@ -1,6 +1,5 @@
 import DOMPurify from "dompurify";
 import type { DiagramType, MathResolver } from "pele/lazy";
-import { T, useGT, Var } from "gt-react";
 import { use, useState } from "react";
 
 import { serializeCodeBlockToMarkdown } from "@maevis/shared/markdownClipboard";
@@ -229,7 +228,6 @@ export function MermaidDiagram({
   source: string;
   onExpand: (imageUrl: string) => void;
 }) {
-  const gt = useGT();
   const [, setAttempt] = useState(0);
   const [renderError, setRenderError] = useState<string | null>(null);
   const trimmedSource = source.trim();
@@ -251,7 +249,7 @@ export function MermaidDiagram({
       onRender: () => setRenderError(null),
       onError: (error) =>
         setRenderError(
-          error instanceof Error ? error.message : gt`The diagram could not be rendered.`,
+          error instanceof Error ? error.message : "The diagram could not be rendered.",
         ),
     });
     return () => mounted.destroy();
@@ -260,7 +258,7 @@ export function MermaidDiagram({
   if (load.status === "failed") {
     return (
       <DiagramError
-        message={gt`The diagram renderer failed to load.`}
+        message="The diagram renderer failed to load."
         source={source}
         onRetry={() => {
           if (core.status === "failed") coreLoad = null;
@@ -280,7 +278,7 @@ export function MermaidDiagram({
       {renderError ? <DiagramError message={renderError} source={source} /> : null}
       <button
         type="button"
-        aria-label={gt`Expand diagram`}
+        aria-label="Expand diagram"
         hidden={renderError !== null}
         className="block w-full cursor-zoom-in rounded-md focus-visible:outline-2 focus-visible:outline-ring"
         onClick={(event) => {
@@ -306,14 +304,10 @@ function DiagramError({
   return (
     <div>
       <div className="flex items-center justify-between gap-2">
-        <p className="m-0 text-xs text-destructive">
-          <T>
-            Unable to render diagram: <Var>{message}</Var>
-          </T>
-        </p>
+        <p className="m-0 text-xs text-destructive">Unable to render diagram: {message}</p>
         {onRetry ? (
           <Button type="button" variant="ghost" size="xs" onClick={onRetry}>
-            <T>Retry</T>
+            Retry
           </Button>
         ) : null}
       </div>

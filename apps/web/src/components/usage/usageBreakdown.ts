@@ -8,8 +8,6 @@ import {
 } from "@maevis/shared/usageMerge";
 import { formatDateTimeShort, formatHourShort } from "@maevis/shared/usageFormat";
 
-import { msg } from "gt-react";
-
 import type { ShareSegment } from "./UsageShareBar";
 
 // A 24-hour window across spring-forward opens and closes on the same wall hour; date those two rows.
@@ -18,15 +16,14 @@ export function breakdownHourLabel(
   hours: readonly string[],
   timeZone: string,
   hour12: boolean,
-  locale?: string,
 ) {
-  const label = (hour: string) => formatHourShort(hour, timeZone, hour12, locale);
+  const label = (hour: string) => formatHourShort(hour, timeZone, hour12);
   const first = hours[0];
   const last = hours.at(-1);
   const endsCollide =
     first !== undefined && last !== undefined && first !== last && label(first) === label(last);
   return endsCollide && (hourStart === first || hourStart === last)
-    ? formatDateTimeShort(hourStart, timeZone, hour12, locale)
+    ? formatDateTimeShort(hourStart, timeZone, hour12)
     : label(hourStart);
 }
 
@@ -70,15 +67,15 @@ const TYPE_COLORS = {
 export function costTypeSegments(cost: CategoryCost): readonly ShareSegment[] {
   return [
     {
-      label: msg({ context: "input tokens" })`Input`,
+      label: "Input",
       value: cost.input,
       color: TYPE_COLORS.input,
     },
-    { label: msg("Cache read"), value: cost.cacheRead, color: TYPE_COLORS.cacheRead },
-    { label: msg("Cache write"), value: cost.cacheWrite, color: TYPE_COLORS.cacheWrite },
-    { label: msg("Output"), value: cost.output, color: TYPE_COLORS.output },
+    { label: "Cache read", value: cost.cacheRead, color: TYPE_COLORS.cacheRead },
+    { label: "Cache write", value: cost.cacheWrite, color: TYPE_COLORS.cacheWrite },
+    { label: "Output", value: cost.output, color: TYPE_COLORS.output },
     {
-      label: msg("Other"),
+      label: "Other",
       value: cost.unsplit >= 0.005 ? cost.unsplit : 0,
       color: TYPE_COLORS.other,
     },
@@ -89,15 +86,15 @@ export function tokenTypeSegments(tokens: UsageTokenTotals): readonly ShareSegme
   const { thinking, otherOutput } = splitOutputTokens(tokens);
   return [
     {
-      label: msg({ context: "input tokens" })`Input`,
+      label: "Input",
       value: tokens.uncachedInputTokens,
       color: TYPE_COLORS.input,
     },
-    { label: msg("Cache read"), value: tokens.cachedInputTokens, color: TYPE_COLORS.cacheRead },
-    { label: msg("Cache write"), value: tokens.cacheCreationTokens, color: TYPE_COLORS.cacheWrite },
-    { label: msg("Thinking"), value: thinking, color: TYPE_COLORS.other },
+    { label: "Cache read", value: tokens.cachedInputTokens, color: TYPE_COLORS.cacheRead },
+    { label: "Cache write", value: tokens.cacheCreationTokens, color: TYPE_COLORS.cacheWrite },
+    { label: "Thinking", value: thinking, color: TYPE_COLORS.other },
     {
-      label: thinking > 0 ? msg("Other output") : msg("Output"),
+      label: thinking > 0 ? "Other output" : "Output",
       value: otherOutput,
       color: TYPE_COLORS.output,
     },
@@ -106,8 +103,8 @@ export function tokenTypeSegments(tokens: UsageTokenTotals): readonly ShareSegme
 
 export function speedCostSegments(cost: SpeedCost): readonly ShareSegment[] {
   return [
-    { label: msg("Standard"), value: cost.standard, color: ink(34) },
-    { label: msg("Fast"), value: cost.fast, color: ink(66) },
-    { label: msg("Ultrafast"), value: cost.ultrafast, color: ink(100) },
+    { label: "Standard", value: cost.standard, color: ink(34) },
+    { label: "Fast", value: cost.fast, color: ink(66) },
+    { label: "Ultrafast", value: cost.ultrafast, color: ink(100) },
   ];
 }

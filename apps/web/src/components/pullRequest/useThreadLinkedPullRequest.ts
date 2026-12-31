@@ -8,8 +8,7 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
-import { useMessages, msg } from "gt-react";
-import { useEffectEvent, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import {
   openPanelInPlace,
@@ -32,8 +31,6 @@ export function useThreadLinkedPullRequest(input: {
   readonly threadBranch: string | null;
   readonly gitStatus: Pick<VcsStatusResult, "refName" | "pr"> | null;
 }) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
   const { serverThreadRef, persisted, projectId, projectRepository, threadBranch, gitStatus } =
     input;
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
@@ -100,9 +97,8 @@ export function useThreadLinkedPullRequest(input: {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: readMessages()(msg("Unable to update the thread pull request")),
-          description:
-            thrownErrorMessage(error, readMessages()) ?? readMessages()(msg("An error occurred.")),
+          title: "Unable to update the thread pull request",
+          description: thrownErrorMessage(error) ?? "An error occurred.",
         }),
       );
     });

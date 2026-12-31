@@ -1,6 +1,3 @@
-import { mSource, msg, type Msg } from "gt-i18n";
-import type { M } from "gt-i18n";
-import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
 import {
   EnvironmentId,
   type EnvironmentId as EnvironmentIdType,
@@ -102,13 +99,7 @@ export class VcsActionUnavailableError extends Schema.TaggedError<VcsActionUnava
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Source control operation '${{ operation: this.operation.replaceAll("_", " ") }}' is unavailable.`,
-    ];
+    return `Source control operation '${this.operation.replaceAll("_", " ")}' is unavailable.`;
   }
 }
 
@@ -125,15 +116,9 @@ export class VcsActionRemoteFailureError extends Schema.TaggedError<VcsActionRem
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      this.phase === null
-        ? msg`Source control action '${{ action: this.action }}' failed during execution.`
-        : msg`Source control action '${{ action: this.action }}' failed during ${{ phase: this.phase }}.`,
-    ];
+    return this.phase === null
+      ? `Source control action '${this.action}' failed during execution.`
+      : `Source control action '${this.action}' failed during ${this.phase}.`;
   }
 }
 
@@ -148,13 +133,7 @@ export class VcsActionMissingTerminalEventError extends Schema.TaggedError<VcsAc
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Source control action '${{ action: this.action }}' ended without a terminal result.`,
-    ];
+    return `Source control action '${this.action}' ended without a terminal result.`;
   }
 }
 
@@ -250,36 +229,11 @@ export function beginVcsActionState(
   };
 }
 
-const RUN_ACTION_LABEL = msg("Running source control action");
-const ACTION_FAILED_ERROR = msg("Source control action failed.");
+const RUN_ACTION_LABEL = "Running source control action";
+const ACTION_FAILED_ERROR = "Source control action failed.";
 
-function hookRunningText(hookName: string): string | Msg {
-  return msg`Running ${{ hook: hookName }}...`;
-}
-
-/**
- * The action's progress label in the active language. Labels this module wrote translate;
- * phase labels from the server stay as they are.
- * @public
- */
-export function vcsActionLabelText(
-  state: Pick<VcsActionState, "currentLabel" | "hookName">,
-  resolve: M = mSource,
-): string | null {
-  const label = state.currentLabel;
-  if (label === RUN_ACTION_LABEL) return resolve(RUN_ACTION_LABEL);
-  if (state.hookName !== null && label === markedTextEnglish([hookRunningText(state.hookName)])) {
-    return resolve(hookRunningText(state.hookName));
-  }
-  return label;
-}
-
-/** @public The action's error in the active language; messages from the server stay as they are. */
-export function vcsActionErrorText(
-  state: Pick<VcsActionState, "error">,
-  resolve: M = mSource,
-): string | null {
-  return state.error === ACTION_FAILED_ERROR ? resolve(ACTION_FAILED_ERROR) : state.error;
+function hookRunningText(hookName: string): string {
+  return `Running ${hookName}...`;
 }
 
 function failVcsActionState(
@@ -426,7 +380,7 @@ export function applyVcsActionProgressEvent(
         actionId: event.actionId,
         action: event.action,
         operation: "run_change_request",
-        currentLabel: markedTextEnglish([hookRunningText(event.hookName)]),
+        currentLabel: hookRunningText(event.hookName),
         hookName: event.hookName,
         hookStartedAtMs: now,
         lastOutputLine: null,

@@ -1,8 +1,7 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
-import { T, useGT, plural, part } from "gt-react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 import type { PullRequestReplyAvailability } from "./pullRequestDetail.logic";
 
@@ -12,22 +11,15 @@ export function PullRequestMoreReplies({
   url,
   threadRef,
 }: PullRequestReplyAvailability & { threadRef: ScopedThreadRef | null }) {
-  const gt = useGT();
-  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
+  const formatCount = new Intl.NumberFormat(FORMATTING_LOCALE).format;
   const openLink = useOpenLink(threadRef);
   if (!hasMoreReplies) return null;
   return (
     <div className="flex flex-wrap items-baseline gap-2 py-1 text-xs text-muted-foreground">
       <span>
         {moreReplies > 0
-          ? gt`${plural(
-              { count: moreReplies },
-              {
-                one: part`${{ formatted: formatCount(moreReplies) }} more reply`,
-                other: part`${{ formatted: formatCount(moreReplies) }} more replies`,
-              },
-            )}`
-          : gt`More replies`}
+          ? `${formatCount(moreReplies)} more ${moreReplies === 1 ? "reply" : "replies"}`
+          : "More replies"}
       </span>
       {url ? (
         <a
@@ -40,7 +32,7 @@ export function PullRequestMoreReplies({
             void openLink(url).catch(console.error);
           }}
         >
-          <T>View on host</T>
+          View on host
         </a>
       ) : null}
     </div>

@@ -2,18 +2,17 @@ import { searchIconNames } from "@maevis/client-runtime/icon-search";
 import { ProjectMonogramText } from "@maevis/contracts/project";
 import { countProjectMonogramGraphemes } from "@maevis/shared/projectMonogram";
 import * as Schema from "effect/Schema";
-import { msg, type Msg } from "gt-react";
 import { lucideIconNames } from "./lib/lucideIconByName";
 export { PROJECT_ICON_COLORS, projectIconColorClassName } from "./projectIconColors";
 
 const isProjectMonogramText = Schema.is(ProjectMonogramText);
 
 export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
-  readonly label: string | Msg;
+  readonly label: string;
   readonly icons: ReadonlyArray<string>;
 }> = [
   {
-    label: msg({ context: "icon picker section" })`Work`,
+    label: "Work",
     icons: [
       "briefcase",
       "kanban",
@@ -35,7 +34,7 @@ export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
     ],
   },
   {
-    label: msg({ context: "icon picker section" })`Code`,
+    label: "Code",
     icons: [
       "folder-code",
       "code-2",
@@ -58,7 +57,7 @@ export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
     ],
   },
   {
-    label: msg({ context: "icon picker section" })`Files`,
+    label: "Files",
     icons: [
       "folder",
       "folder-open",
@@ -77,7 +76,7 @@ export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
     ],
   },
   {
-    label: msg({ context: "icon picker section" })`Status`,
+    label: "Status",
     icons: [
       "circle-check",
       "circle-alert",
@@ -97,7 +96,7 @@ export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
     ],
   },
   {
-    label: msg({ context: "icon picker section" })`Objects`,
+    label: "Objects",
     icons: [
       "rocket",
       "wrench",
@@ -117,7 +116,7 @@ export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
     ],
   },
   {
-    label: msg({ context: "icon picker section" })`Places`,
+    label: "Places",
     icons: [
       "globe-2",
       "cloud",
@@ -138,52 +137,52 @@ export const PROJECT_ICON_CATEGORIES: ReadonlyArray<{
 const CATEGORY_ICONS = PROJECT_ICON_CATEGORIES.flatMap((category) => category.icons);
 
 export const PROJECT_EMOJI_CATEGORIES: ReadonlyArray<{
-  readonly label: string | Msg;
-  readonly emojis: ReadonlyArray<{ readonly emoji: string; readonly label: string | Msg }>;
+  readonly label: string;
+  readonly emojis: ReadonlyArray<{ readonly emoji: string; readonly label: string }>;
 }> = [
   {
-    label: msg({ context: "emoji picker section" })`Work and tech`,
+    label: "Work and tech",
     emojis: [
-      { emoji: "💻", label: msg({ context: "emoji name, project icon" })`Computer` },
-      { emoji: "🖥️", label: msg({ context: "emoji name, project icon" })`Desktop` },
-      { emoji: "⌨️", label: msg({ context: "emoji name, project icon" })`Keyboard` },
-      { emoji: "📱", label: msg({ context: "emoji name, project icon" })`Mobile` },
-      { emoji: "🌐", label: msg({ context: "emoji name, project icon" })`Web` },
-      { emoji: "🤖", label: msg({ context: "emoji name, project icon" })`Robot` },
-      { emoji: "🧠", label: msg({ context: "emoji name, project icon" })`Brain` },
-      { emoji: "⚙️", label: msg({ context: "emoji name, project icon" })`Gear` },
-      { emoji: "🛠️", label: msg({ context: "emoji name, project icon" })`Tools` },
-      { emoji: "🧪", label: msg({ context: "emoji name, project icon" })`Test tube` },
-      { emoji: "🗄️", label: msg({ context: "emoji name, project icon" })`Database` },
-      { emoji: "☁️", label: msg({ context: "emoji name, project icon" })`Cloud` },
-      { emoji: "📦", label: msg({ context: "emoji name, project icon" })`Package` },
-      { emoji: "🔒", label: msg({ context: "emoji name, project icon" })`Lock` },
+      { emoji: "💻", label: "Computer" },
+      { emoji: "🖥️", label: "Desktop" },
+      { emoji: "⌨️", label: "Keyboard" },
+      { emoji: "📱", label: "Mobile" },
+      { emoji: "🌐", label: "Web" },
+      { emoji: "🤖", label: "Robot" },
+      { emoji: "🧠", label: "Brain" },
+      { emoji: "⚙️", label: "Gear" },
+      { emoji: "🛠️", label: "Tools" },
+      { emoji: "🧪", label: "Test tube" },
+      { emoji: "🗄️", label: "Database" },
+      { emoji: "☁️", label: "Cloud" },
+      { emoji: "📦", label: "Package" },
+      { emoji: "🔒", label: "Lock" },
     ],
   },
   {
-    label: msg({ context: "emoji picker section" })`Ideas and status`,
+    label: "Ideas and status",
     emojis: [
-      { emoji: "🚀", label: msg({ context: "emoji name, project icon" })`Rocket` },
-      { emoji: "✨", label: msg({ context: "emoji name, project icon" })`Sparkles` },
-      { emoji: "⚡", label: msg({ context: "emoji name, project icon" })`Lightning` },
-      { emoji: "🔥", label: msg({ context: "emoji name, project icon" })`Fire` },
-      { emoji: "💡", label: msg({ context: "emoji name, project icon" })`Idea` },
-      { emoji: "🧩", label: msg({ context: "emoji name, project icon" })`Puzzle` },
-      { emoji: "📊", label: msg({ context: "emoji name, project icon" })`Chart` },
-      { emoji: "📚", label: msg({ context: "emoji name, project icon" })`Books` },
+      { emoji: "🚀", label: "Rocket" },
+      { emoji: "✨", label: "Sparkles" },
+      { emoji: "⚡", label: "Lightning" },
+      { emoji: "🔥", label: "Fire" },
+      { emoji: "💡", label: "Idea" },
+      { emoji: "🧩", label: "Puzzle" },
+      { emoji: "📊", label: "Chart" },
+      { emoji: "📚", label: "Books" },
     ],
   },
   {
-    label: msg({ context: "emoji picker section" })`Fun and life`,
+    label: "Fun and life",
     emojis: [
-      { emoji: "🎮", label: msg({ context: "emoji name, project icon" })`Game` },
-      { emoji: "🎵", label: msg({ context: "emoji name, project icon" })`Music` },
-      { emoji: "🎬", label: msg({ context: "emoji name, project icon" })`Movie` },
-      { emoji: "🖼️", label: msg({ context: "emoji name, project icon" })`Picture` },
-      { emoji: "🛍️", label: msg({ context: "emoji name, project icon" })`Shopping` },
-      { emoji: "🦄", label: msg({ context: "emoji name, project icon" })`Unicorn` },
-      { emoji: "🐙", label: msg({ context: "emoji name, project icon" })`Octopus` },
-      { emoji: "🌱", label: msg({ context: "emoji name, project icon" })`Seedling` },
+      { emoji: "🎮", label: "Game" },
+      { emoji: "🎵", label: "Music" },
+      { emoji: "🎬", label: "Movie" },
+      { emoji: "🖼️", label: "Picture" },
+      { emoji: "🛍️", label: "Shopping" },
+      { emoji: "🦄", label: "Unicorn" },
+      { emoji: "🐙", label: "Octopus" },
+      { emoji: "🌱", label: "Seedling" },
     ],
   },
 ];

@@ -23,7 +23,6 @@ import { webAppOrigin } from "~/pageOrigin";
 import { draftModelSelectionApplies } from "~/lib/chatThreadActions";
 
 import { stackedThreadToast, toastManager } from "../ui/toast";
-import { getMessages, msg } from "gt-react";
 
 /** A shareable link to a prompt, or null when the prompt cannot fit in one. */
 export function promptLinkFor(
@@ -78,15 +77,14 @@ export function composerPromptLink(input: {
 }
 
 export async function copyPromptLink(link: string): Promise<void> {
-  const m = await getMessages();
   try {
     await writeTextToClipboard(link);
   } catch (error) {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: m(msg("Could not copy the prompt link")),
-        description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
+        title: "Could not copy the prompt link",
+        description: thrownErrorMessage(error) ?? "An error occurred.",
       }),
     );
   }

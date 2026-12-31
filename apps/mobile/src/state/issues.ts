@@ -6,7 +6,6 @@ import {
   type IssueListTarget,
 } from "@maevis/client-runtime/state/issues";
 import { useAtomValue } from "@effect/atom-react";
-import { useMessages } from "gt-react-native";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 
 import { connectionAtomRuntime } from "../connection/runtime";
@@ -21,10 +20,9 @@ const mergedIssueLists = createMergedIssueListAtoms(issueEnvironment);
 export function useIssueList(targets: ReadonlyArray<IssueListTarget>) {
   const list = mergedIssueLists.atom(targets);
   const { failure, ...view } = useAtomValue(list);
-  const m = useMessages();
   return {
     ...view,
-    error: failure === null ? null : formatEnvironmentQueryError(failure, m),
+    error: failure === null ? null : formatEnvironmentQueryError(failure),
     readAnswers: () => appAtomRegistry.get(list).answers,
     refresh: () => mergedIssueLists.refresh(appAtomRegistry, targets, "manual"),
   };
@@ -40,8 +38,7 @@ const mergedIssueCandidates = createMergedIssueCandidatesAtoms(issueEnvironment.
 /** The labels and people of every scope a list filter covers; no targets reads nothing. */
 export function useIssueFilterCandidates(targets: ReadonlyArray<IssueCandidatesTarget>) {
   const { failure, ...view } = useAtomValue(mergedIssueCandidates.atom(targets));
-  const m = useMessages();
-  return { ...view, error: failure === null ? null : formatEnvironmentQueryError(failure, m) };
+  return { ...view, error: failure === null ? null : formatEnvironmentQueryError(failure) };
 }
 
 /** Asks again only the scopes that failed; the ones that answered keep their answer. */

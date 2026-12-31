@@ -18,7 +18,6 @@ import { useAtomValue } from "@effect/atom-react";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useNavigation } from "@react-navigation/native";
-import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,19 +39,19 @@ import { useWorkflowSubjectOpener, workflowSubjectLine } from "./WorkflowSubject
 const TABS = [
   {
     value: "needs-you",
-    label: msg({ context: "tab, workflow runs waiting on the user" })`Needs you`,
+    label: "Needs you",
   },
-  { value: "running", label: msg({ context: "tab, workflow runs under way" })`Running` },
-  { value: "all", label: msg({ context: "tab, all workflow runs" })`All` },
+  { value: "running", label: "Running" },
+  { value: "all", label: "All" },
 ] as const satisfies ReadonlyArray<{
   readonly value: WorkflowListTab;
-  readonly label: string | Msg;
+  readonly label: string;
 }>;
 
 const NOTHING: Record<WorkflowListTab, string> = {
-  "needs-you": msg("Nothing waits on you."),
-  running: msg("Nothing is running."),
-  all: msg("No runs yet."),
+  "needs-you": "Nothing waits on you.",
+  running: "Nothing is running.",
+  all: "No runs yet.",
 };
 
 export const WORKFLOW_TONE_CLASS: Record<WorkflowRunTone, string> = {
@@ -89,8 +88,7 @@ function RunRow(props: {
   readonly onOpenSubject: (() => void) | null;
 }) {
   const { run } = props.node;
-  const m = useMessages();
-  const state = workflowRunState(props.node, m);
+  const state = workflowRunState(props.node);
   return (
     <Pressable
       accessibilityRole="button"
@@ -131,7 +129,7 @@ function RunRow(props: {
       )}
       <View className="flex-row items-center gap-2">
         <Text className="min-w-0 flex-1 text-xs text-foreground-muted" numberOfLines={1}>
-          {workflowRunNow(props.node, m)}
+          {workflowRunNow(props.node)}
         </Text>
         <Text className="text-xs text-foreground-muted">
           <RelativeTime timestamp={run.updatedAt} />
@@ -151,8 +149,6 @@ function EnvironmentRuns(props: {
   readonly kind: string | null;
 }) {
   const navigation = useNavigation();
-  const gt = useGT();
-  const m = useMessages();
   const subjectOpener = useWorkflowSubjectOpener(props.environmentId);
   const [showSkipped, setShowSkipped] = useState(false);
   const { snapshot, tab } = props;
@@ -174,7 +170,7 @@ function EnvironmentRuns(props: {
       )}
       {listed.length === 0 ? (
         <Text className="px-5 py-6 text-center text-sm text-foreground-muted">
-          {kind === null ? m(NOTHING[tab]) : gt`No questions of this kind wait on you.`}
+          {kind === null ? NOTHING[tab] : "No questions of this kind wait on you."}
         </Text>
       ) : (
         listed.map((node) => (
@@ -198,7 +194,7 @@ function EnvironmentRuns(props: {
           onPress={() => setShowSkipped(!showSkipped)}
         >
           <Text className="text-xs text-foreground-muted">
-            {showSkipped ? gt`Hide skipped` : gt`Show ${{ count: visible.skipped }} skipped`}
+            {showSkipped ? "Hide skipped" : `Show ${visible.skipped} skipped`}
           </Text>
         </Pressable>
       ) : null}
@@ -226,8 +222,6 @@ export function WorkflowsScreen() {
   const { environments, isReady } = useEnvironments();
   const [tab, setTab] = useState<WorkflowListTab | null>(null);
   const insets = useSafeAreaInsets();
-  const gt = useGT();
-  const m = useMessages();
   const live = useAtomValue(
     serverEnvironment.workflowsLiveAcross(
       JSON.stringify(environments.map((environment) => environment.environmentId)),
@@ -239,8 +233,8 @@ export function WorkflowsScreen() {
     return (
       <EmptyState
         variant="plain"
-        title={gt`No computer connected`}
-        detail={gt`Connect a computer to see its workflow runs.`}
+        title="No computer connected"
+        detail="Connect a computer to see its workflow runs."
       />
     );
   }
@@ -249,7 +243,7 @@ export function WorkflowsScreen() {
     return {
       environment,
       snapshot: result === undefined ? null : Option.getOrNull(AsyncResult.value(result)),
-      error: result?._tag === "Failure" ? formatEnvironmentQueryError(result.cause, m) : null,
+      error: result?._tag === "Failure" ? formatEnvironmentQueryError(result.cause) : null,
     };
   });
   const withRuns = sections.flatMap(({ environment, snapshot }) =>
@@ -302,19 +296,14 @@ export function WorkflowsScreen() {
         settled ? (
           <EmptyState
             variant="plain"
-            title={gt`No workflow runs yet`}
-            detail={gt`A workflow ties agents, code, schedules and questions to you into one run that survives restarts. Write one on your computer, under Workflows, then Definitions.`}
+            title="No workflow runs yet"
+            detail="A workflow ties agents, code, schedules and questions to you into one run that survives restarts. Write one on your computer, under Workflows, then Definitions."
           />
         ) : null
       ) : (
         <>
           <View className="px-5 pb-2 pt-3">
-            <SegmentedControl
-              options={TABS.map((option) => ({ ...option, label: m(option.label) }))}
-              selected={shown}
-              onSelect={setTab}
-              role="tab"
-            />
+            <SegmentedControl options={TABS} selected={shown} onSelect={setTab} role="tab" />
           </View>
           {kinds.length === 0 ? null : (
             <ScrollView
@@ -323,17 +312,14 @@ export function WorkflowsScreen() {
               contentContainerClassName="gap-2 px-5 pb-2"
             >
               <Chip
-                label={gt({ context: "filter, every kind of workflow question" })`All kinds`}
+                label="All kinds"
                 selected={kind === null}
                 onPress={() => pickKind(undefined)}
               />
               {kinds.map((candidate) => (
                 <Chip
                   key={candidate.kind}
-                  label={`${
-                    candidate.label ??
-                    gt({ context: "workflow questions that have no kind" })`Other`
-                  } ${candidate.count}`}
+                  label={`${candidate.label ?? "Other"} ${candidate.count}`}
                   selected={kind === candidate.kind}
                   onPress={() => pickKind(candidate.kind)}
                 />

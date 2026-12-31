@@ -1,4 +1,3 @@
-import { translatableError, thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import {
   type DeviceHostSummary,
@@ -6,7 +5,6 @@ import {
   SshDeviceHostConfig,
 } from "@maevis/contracts/device";
 import * as Schema from "effect/Schema";
-import { getMessages, msg } from "gt-react";
 
 export interface DeviceHostCheckTarget {
   environmentId: EnvironmentId;
@@ -47,7 +45,7 @@ export async function checkDeviceHostConnections(
     targets.map(async (target) => {
       report(target.environmentId, { status: "pending" });
       try {
-        if (!target.connected) throw translatableError(msg("Environment disconnected"));
+        if (!target.connected) throw new Error("Environment disconnected");
         const result = await probe(target.environmentId, host);
         report(
           target.environmentId,
@@ -60,13 +58,9 @@ export async function checkDeviceHostConnections(
               },
         );
       } catch (error) {
-        const m = await getMessages();
         report(target.environmentId, {
           status: "failed",
-          error:
-            error instanceof Error
-              ? (thrownErrorMessage(error, m) ?? error.message)
-              : String(error),
+          error: error instanceof Error ? error.message : String(error),
         });
       }
     }),

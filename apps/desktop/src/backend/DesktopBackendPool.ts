@@ -18,7 +18,6 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as SynchronizedRef from "effect/SynchronizedRef";
-import { msg } from "gt-i18n";
 
 import * as FileSystem from "effect/FileSystem";
 import * as HttpClient from "effect/http/HttpClient";
@@ -37,7 +36,6 @@ import * as DesktopWindow from "../window/DesktopWindow.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
-import { m } from "../i18n/messages.ts";
 
 const { logInfo: logBackendPoolInfo, logWarning: logBackendPoolWarning } =
   DesktopObservability.makeComponentLogger("desktop-backend-pool");
@@ -217,8 +215,8 @@ export const layer = Layer.effect(
             { reason },
           );
           yield* electronDialog.showErrorBox(
-            m(msg("WSL backend is still unavailable")),
-            `${reason}\n\n${m(msg("Maevis will use the Windows backend for this launch and retry WSL the next time the app starts."))}`,
+            "WSL backend is still unavailable",
+            `${reason}\n\nMaevis will use the Windows backend for this launch and retry WSL the next time the app starts.`,
           );
           yield* appSettings.useWindowsForLaunch;
           return true;
@@ -228,8 +226,8 @@ export const layer = Layer.effect(
           reason,
         });
         yield* electronDialog.showErrorBox(
-          m(msg("WSL backend couldn't start")),
-          `${reason}\n\n${m(msg("Falling back to the Windows backend so Maevis can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed."))}`,
+          "WSL backend couldn't start",
+          `${reason}\n\nFalling back to the Windows backend so Maevis can open. Re-enable the WSL backend from Settings > Sharing & access once the WSL distro is fixed.`,
         );
         // Clear wslOnly too so enabling WSL cannot restore a failed mode.
         // If this write fails, include the permanent fallback in the next settings save.
@@ -293,7 +291,7 @@ export const layer = Layer.effect(
           : Effect.succeed(DesktopHomeOwner.unknownHomeOwnerMessage(run.wslMaevisHome ?? null))
         ).pipe(
           Effect.flatMap((message) =>
-            electronDialog.showErrorBox(m(msg("This Maevis home is unavailable")), message),
+            electronDialog.showErrorBox("This Maevis home is unavailable", message),
           ),
           Effect.andThen(electronApp.quit),
         ),

@@ -8,7 +8,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestSummary } from "@maevis/contracts/pullRequest";
 import * as Effect from "effect/Effect";
 import * as Atom from "effect/reactivity/Atom";
-import { useMessages } from "gt-react-native";
 import { use, useMemo } from "react";
 
 import { connectionAtomRuntime } from "../connection/runtime";
@@ -89,7 +88,6 @@ const NO_SERVER_CONFIG_ATOM = Atom.make<unknown>(null);
 
 export function useThreadPr(thread: EnvironmentThreadShell | null): ThreadPrPresentation | null {
   const demand = use(ThreadPrDemandContext);
-  const resolve = useMessages();
   const supportsLinks = useAtomValue(
     thread === null
       ? NO_SERVER_CONFIG_ATOM
@@ -111,9 +109,8 @@ export function useThreadPr(thread: EnvironmentThreadShell | null): ThreadPrPres
               branchPullRequest: thread.branchPullRequest,
             },
             supportsLinks,
-            resolve,
           ),
-    [pullRequests, thread, supportsLinks, resolve],
+    [pullRequests, thread, supportsLinks],
   );
   const key =
     thread === null || pullRequestRef === null
@@ -141,14 +138,10 @@ export function useThreadPr(thread: EnvironmentThreadShell | null): ThreadPrPres
   const summaryPresentation =
     summary === undefined
       ? null
-      : presentThreadPr(
-          pullRequestDetailToVcsStatus(summary),
-          {
-            kind: summary.provider,
-            name: summary.provider,
-            baseUrl: "",
-          },
-          resolve,
-        );
+      : presentThreadPr(pullRequestDetailToVcsStatus(summary), {
+          kind: summary.provider,
+          name: summary.provider,
+          baseUrl: "",
+        });
   return linkedPresentation ?? summaryPresentation;
 }

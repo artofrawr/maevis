@@ -296,26 +296,6 @@ export const lintIgnorePatterns = [
   "apps/mobile-nitro/Modules/**/*.nitro.ts",
 ];
 
-// Registered always so a disable comment for intentional English counts as used.
-// `vp run i18n:untranslated` runs it alone through vite.i18n-audit.config.ts.
-export const untranslatedCopy = {
-  files: [
-    "apps/web/src/**",
-    "apps/mobile/src/**",
-    "apps/mobile-nitro/src/**",
-    "packages/client-runtime/src/**",
-  ],
-  excludeFiles: [
-    "**/*.{test,spec,story,bench}.{ts,tsx}",
-    "**/{test,testkit,testing,fixtures}/**",
-    "**/*.test-fixtures.ts",
-    "**/{test-fixtures,*TestFixtures}.ts",
-    "apps/mobile/src/features/development/**",
-    "packages/client-runtime/src/rpc/**",
-  ],
-  rules: { "maevis/no-untranslated-copy": "error" as const },
-};
-
 export default defineConfig({
   run: {
     cache: taskCacheConfig,
@@ -364,7 +344,6 @@ export default defineConfig({
         new URL("./packages/shared/src/testing/providerEnv.ts", import.meta.url),
       ),
       NodeURL.fileURLToPath(new URL("./packages/shared/src/testing/gitEnv.ts", import.meta.url)),
-      NodeURL.fileURLToPath(new URL("./packages/shared/src/testing/i18n.ts", import.meta.url)),
     ],
     ...(isRepoRootTestRun
       ? {
@@ -426,14 +405,6 @@ export default defineConfig({
         files: [".devcontainer/devcontainer.json"],
         options: {
           trailingComma: "none",
-        },
-      },
-      {
-        // Short messages on one line. Collapsing also undoes the indentation `gt generate` writes.
-        files: ["apps/*/src/i18n/translations/*.json"],
-        options: {
-          printWidth: 320,
-          objectWrap: "collapse",
         },
       },
     ],
@@ -768,11 +739,6 @@ export default defineConfig({
                   message:
                     "A forge's client entry is UI-only; the server reads its `shared/definition`.",
                 },
-                {
-                  group: ["@maevis/shared/*Copy"],
-                  message:
-                    "The server stays English without gt-i18n; import the non-Copy sibling from @maevis/shared.",
-                },
               ],
             },
           ],
@@ -883,7 +849,6 @@ export default defineConfig({
           ],
         },
       },
-      untranslatedCopy,
       {
         // React Compiler owns memoization; upstream rules do not ban redundant useMemo/useCallback.
         files: ["apps/web/src/**/*.{ts,tsx}"],

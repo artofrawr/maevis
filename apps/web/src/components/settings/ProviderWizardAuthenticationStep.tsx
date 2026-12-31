@@ -10,7 +10,6 @@ import {
   isProviderCheckPending,
   isProviderSnapshotHealthy,
 } from "@maevis/client-runtime/state/provider-instance-display";
-import { useGT, useMessages } from "gt-react";
 
 import { useEnvironmentQuery } from "../../state/query";
 import { providersIgnoringCheckedAtAtom, serverEnvironment } from "../../state/server";
@@ -32,13 +31,11 @@ export function ProviderWizardAuthenticationStep({
   readonly instanceId: ProviderInstanceId;
   readonly onFinish: () => void;
 }) {
-  const gt = useGT();
   const provider = useAtomValue(providersIgnoringCheckedAtAtom(environmentId), (providers) =>
     providers.find((candidate) => candidate.instanceId === instanceId),
   );
   const query = useEnvironmentQuery(
     serverEnvironment.providerAuthState({ environmentId, input: { instanceId } }),
-    useMessages(),
   );
   const auth = query.data;
   const active = isProviderSignInActive(auth);
@@ -92,12 +89,12 @@ export function ProviderWizardAuthenticationStep({
             />
           ) : (
             <SettingsRow
-              title={gt`Account`}
+              title="Account"
               description={
                 checking ? (
-                  <SignInStatus busy>{gt`Checking how to sign in…`}</SignInStatus>
+                  <SignInStatus busy>Checking how to sign in…</SignInStatus>
                 ) : (
-                  gt`No sign-in needed. ${{ provider: providerNames(provider!).name }} is ready.`
+                  `No sign-in needed. ${providerNames(provider!).name} is ready.`
                 )
               }
             />
@@ -111,7 +108,7 @@ export function ProviderWizardAuthenticationStep({
           disabled={active}
           onClick={onFinish}
         >
-          {done ? gt`Done` : gt`Skip for now`}
+          {done ? "Done" : "Skip for now"}
         </Button>
       </WizardFooter>
     </>

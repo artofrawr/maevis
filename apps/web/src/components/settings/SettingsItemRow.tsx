@@ -1,6 +1,5 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { isManagedSettingPath } from "@maevis/contracts/managedPolicy";
-import { T, useGT, Var } from "gt-react";
 import { MoreVertical } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
 
@@ -61,7 +60,6 @@ export function SettingsItemRow({
   readonly onEdit: () => void;
   readonly onRemove: () => void;
 }) {
-  const gt = useGT();
   const nameId = useId();
   const policy = useManagedPolicy(environmentId);
   const controls = (
@@ -74,30 +72,24 @@ export function SettingsItemRow({
                 <Button
                   size="icon-sm"
                   variant="ghost-muted"
-                  aria-label={gt`More actions for ${{ name }}`}
+                  aria-label={`More actions for ${name}`}
                 />
               }
             />
           }
-          label={gt`More actions`}
+          label="More actions"
         >
           <MoreVertical />
         </SharedTooltipTrigger>
         <MenuPopup align="end">
-          <MenuItem onClick={onEdit}>
-            <T>Edit</T>
-          </MenuItem>
+          <MenuItem onClick={onEdit}>Edit</MenuItem>
           {menuItems}
           <MenuItem variant="destructive" onClick={onRemove}>
-            <T>Remove</T>
+            Remove
           </MenuItem>
         </MenuPopup>
       </Menu>
-      <Switch
-        checked={enabled}
-        onCheckedChange={onEnabledChange}
-        aria-label={gt`Enable ${{ name }}`}
-      />
+      <Switch checked={enabled} onCheckedChange={onEnabledChange} aria-label={`Enable ${name}`} />
     </div>
   );
   return (
@@ -118,15 +110,10 @@ export function SettingsItemRow({
       </div>
       {readOnly ? (
         enabled ? null : (
-          <span className="shrink-0 text-xs text-muted-foreground">
-            <T context="a saved connection that is turned off">Off</T>
-          </span>
+          <span className="shrink-0 text-xs text-muted-foreground">Off</span>
         )
       ) : policy !== undefined && isManagedSettingPath(policy, settingPath) ? (
-        <SettingsInertControl
-          reason={gt`Managed by ${{ organization: policy.organization }}.`}
-          labelledBy={nameId}
-        >
+        <SettingsInertControl reason={`Managed by ${policy.organization}.`} labelledBy={nameId}>
           {controls}
         </SettingsInertControl>
       ) : (
@@ -148,7 +135,6 @@ export function RemoveSettingsItemDialog({
   readonly onRemove: () => Promise<boolean>;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
   const [removing, setRemoving] = useState(false);
   const remove = async () => {
     setRemoving(true);
@@ -156,7 +142,7 @@ export function RemoveSettingsItemDialog({
     setRemoving(false);
     if (!removed) return;
     onClose();
-    toastManager.add({ type: "success", title: gt`Removed ${{ name }}` });
+    toastManager.add({ type: "success", title: `Removed ${name}` });
   };
   return (
     <AlertDialog
@@ -167,16 +153,12 @@ export function RemoveSettingsItemDialog({
     >
       <AlertDialogPopup>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            <T>
-              Remove <Var>{name}</Var>?
-            </T>
-          </AlertDialogTitle>
+          <AlertDialogTitle>Remove {name}?</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <Button variant="ghost" onClick={onClose}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button
             variant="destructive"
@@ -185,7 +167,7 @@ export function RemoveSettingsItemDialog({
             onClick={() => void remove()}
           >
             {removing ? <Spinner /> : null}
-            {removing ? gt`Removing` : gt`Remove`}
+            {removing ? "Removing" : "Remove"}
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>

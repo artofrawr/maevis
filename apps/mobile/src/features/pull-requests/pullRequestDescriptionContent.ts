@@ -1,9 +1,7 @@
 import { mediaReferenceFileName } from "@maevis/client-runtime/media-reference";
 import type { PullRequestBodySegment } from "@maevis/client-runtime/pull-request-markdown";
 import { videoMimeType } from "@maevis/shared/video";
-import { mSource, msg } from "gt-react-native";
 import type { MarkdownNode } from "../../lib/markdownDocument";
-import type { MessageResolver } from "../../i18n/messages";
 
 function isWebUrl(url: string): boolean {
   try {
@@ -17,7 +15,6 @@ function isWebUrl(url: string): boolean {
 export function pullRequestDescriptionContent(
   document: MarkdownNode,
   media: readonly PullRequestBodySegment[] = [],
-  resolve: MessageResolver = mSource,
   resolveUrl: (url: string) => string = (url) => url,
 ) {
   const attachments = new Map<
@@ -32,7 +29,7 @@ export function pullRequestDescriptionContent(
         const isVideo = videoMimeType({ name: new URL(uri).pathname, mimeType: "" }) !== null;
         attachments.set(uri, {
           uri,
-          caption: node.alt || node.title || resolve(isVideo ? msg("Video") : msg("Image")),
+          caption: node.alt || node.title || (isVideo ? "Video" : "Image"),
           kind: isVideo ? "video" : "image",
         });
       }
@@ -54,9 +51,7 @@ export function pullRequestDescriptionContent(
       const name = mediaReferenceFileName({ kind: "url", url: segment.url });
       attachments.set(segment.url, {
         uri: segment.url,
-        caption:
-          segment.label ||
-          (segment.media === "video" ? resolve(msg("Video")) : name || resolve(msg("Image"))),
+        caption: segment.label || (segment.media === "video" ? "Video" : name || "Image"),
         kind: segment.media,
       });
     }

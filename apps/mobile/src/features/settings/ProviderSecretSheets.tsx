@@ -22,7 +22,6 @@ import type {
 } from "@maevis/contracts/providerInstance";
 import type { SecretReference } from "@maevis/contracts/secretReference";
 import { isSecretReference } from "@maevis/contracts/settingsSecretValue";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Keyboard } from "react-native";
 
@@ -68,16 +67,15 @@ function SourceSection(props: {
   readonly disabled: boolean;
   readonly onChange: (draft: SecretSettingDraft) => void;
 }) {
-  const gt = useGT();
   const { draft, sources, disabled } = props;
   if (sources.length === 0) return null;
   const pick = (sourceId: SecretSettingDraft["sourceId"]) => {
     if (sourceId !== draft.sourceId) props.onChange({ sourceId, text: "" });
   };
   return (
-    <ListSection title={gt({ context: "where a secret value comes from" })`Source`} separated>
+    <ListSection title="Source" separated>
       <ListChoiceRow
-        label={gt({ context: "secret source: a value typed in directly" })`Value`}
+        label="Value"
         selected={draft.sourceId === null}
         disabled={disabled}
         onPress={() => pick(null)}
@@ -105,20 +103,13 @@ function ValueRow(props: {
   readonly saving: boolean;
   readonly onChange: (draft: SecretSettingDraft) => void;
 }) {
-  const gt = useGT();
   const { draft, name } = props;
   const source = props.sources.find((candidate) => candidate.id === draft.sourceId);
   return (
     <ListInputRow
       key={draft.sourceId ?? "value"}
-      label={
-        draft.sourceId === null
-          ? gt`Value`
-          : gt({ context: "points at a value in a secret provider" })`Reference`
-      }
-      accessibilityLabel={
-        draft.sourceId === null ? gt`Value of ${{ name }}` : gt`${{ label: name }} reference`
-      }
+      label={draft.sourceId === null ? "Value" : "Reference"}
+      accessibilityLabel={draft.sourceId === null ? `Value of ${name}` : `${name} reference`}
       keyboard="verbatim"
       secret={props.secret && draft.sourceId === null}
       stored={props.stored && draft.sourceId === null}
@@ -137,7 +128,6 @@ function SecretCheckSection(props: {
   readonly label: string;
   readonly secret: SecretReference;
 }) {
-  const gt = useGT();
   const { environmentId, serverConfig } = props.environment;
   const canCheck = useAtomValue(serverEnvironment.checkSecretSource.permissionAtom(environmentId));
   const checkSecret = useAtomCommand(serverEnvironment.checkSecretSource, {
@@ -155,15 +145,15 @@ function SecretCheckSection(props: {
       problem={result?.resolved === false ? result.text : undefined}
       footer={
         !canCheck
-          ? gt`You cannot check secrets on this environment`
+          ? "You cannot check secrets on this environment"
           : result?.resolved
             ? result.text
-            : gt`Check that the secret resolves`
+            : "Check that the secret resolves"
       }
     >
       <ListActionRow
         icon="arrow.clockwise"
-        label={gt`Check ${{ label: props.label }}`}
+        label={`Check ${props.label}`}
         disabled={!canCheck}
         loading={checking}
         onPress={() => {
@@ -173,9 +163,9 @@ function SecretCheckSection(props: {
             setChecking(false);
             setResult(
               response._tag !== "Success"
-                ? { resolved: false, text: gt`Could not reach the server` }
+                ? { resolved: false, text: "Could not reach the server" }
                 : response.value._tag === "Resolved"
-                  ? { resolved: true, text: gt`Secret resolved` }
+                  ? { resolved: true, text: "Secret resolved" }
                   : { resolved: false, text: response.value.detail },
             );
           });
@@ -226,14 +216,12 @@ export function ProviderSecretSheet(props: {
   readonly onSave: Save;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { environment, setting } = props;
   const { label, saved } = setting;
   const [draft, setDraft] = useState(() => providerSecretDraft(setting));
   const { saving, problem, setProblem, submit } = useFormSave(props.onSave, props.onClose);
   const sources = setting.acceptsReference
-    ? settingSecretSources(environment.serverConfig, saved, m)
+    ? settingSecretSources(environment.serverConfig, saved)
     : [];
   const change = (next: SecretSettingDraft) => {
     setDraft(next);
@@ -244,10 +232,10 @@ export function ProviderSecretSheet(props: {
       title={label}
       dismissDisabled={saving}
       confirm={{
-        label: gt`Save`,
+        label: "Save",
         loading: saving,
         onPress: () => {
-          const settled = settleProviderSecret(setting, draft, sources, m);
+          const settled = settleProviderSecret(setting, draft, sources);
           if ("problem" in settled) setProblem(settled.problem);
           else if (settled.next === null) props.onClose();
           else void submit(settled.next);
@@ -272,7 +260,7 @@ export function ProviderSecretSheet(props: {
             <ListActionRow
               icon="trash"
               tone="danger"
-              label={gt`Clear ${{ field: label }}`}
+              label={`Clear ${label}`}
               disabled={saving}
               onPress={() => void submit(setting.save(""))}
             />
@@ -292,7 +280,6 @@ export function ProviderVariableSections(props: {
   readonly saving: boolean;
   readonly onChange: (patch: Partial<ProviderVariableForm>) => void;
 }) {
-  const gt = useGT();
   const { original, form, sources, problem, saving, onChange } = props;
   const keepsStored = keepsStoredVariable(original, form);
   return (
@@ -308,13 +295,13 @@ export function ProviderVariableSections(props: {
         problem={problem}
         footer={
           original?.valueRedacted
-            ? gt`To rename a saved secret or make it plain text, enter its value again.`
+            ? "To rename a saved secret or make it plain text, enter its value again."
             : undefined
         }
       >
         <ListInputRow
-          label={gt`Name`}
-          accessibilityLabel={gt`Variable name`}
+          label="Name"
+          accessibilityLabel="Variable name"
           value={form.name}
           keyboard="verbatim"
           placeholder={ENVIRONMENT_VARIABLE_NAME_PLACEHOLDER}
@@ -332,7 +319,7 @@ export function ProviderVariableSections(props: {
         />
         {form.value.sourceId === null ? (
           <ListToggleRow
-            label={gt({ context: "an environment variable whose value is a secret" })`Sensitive`}
+            label="Sensitive"
             value={form.sensitive}
             disabled={saving || keepsStored}
             onValueChange={(sensitive) => onChange({ sensitive })}
@@ -351,8 +338,6 @@ export function ProviderVariableSheet(props: {
   readonly onSave: Save;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { environment, description, name } = props;
   // As it was opened, so a change made elsewhere is noticed on Save and not silently edited.
   const [original] = useState(
@@ -361,7 +346,7 @@ export function ProviderVariableSheet(props: {
   const [form, setForm] = useState(() => providerVariableForm(original));
   const { saving, problem, setProblem, submit } = useFormSave(props.onSave, props.onClose);
   const sources = form.sensitive
-    ? settingSecretSources(environment.serverConfig, original?.value, m)
+    ? settingSecretSources(environment.serverConfig, original?.value)
     : [];
   const change = (patch: Partial<typeof form>) => {
     setForm((current) => ({ ...current, ...patch }));
@@ -369,14 +354,14 @@ export function ProviderVariableSheet(props: {
   };
   return (
     <Sheet
-      title={original === null ? gt`Add variable` : gt`Environment variable`}
+      title={original === null ? "Add variable" : "Environment variable"}
       fullHeight
       dismissDisabled={saving}
       confirm={{
-        label: gt`Save`,
+        label: "Save",
         loading: saving,
         onPress: () => {
-          const settled = settleProviderVariable(description, original, form, sources, m);
+          const settled = settleProviderVariable(description, original, form, sources);
           if ("problem" in settled) setProblem(settled.problem);
           else void submit(settled.next);
         },
@@ -404,7 +389,7 @@ export function ProviderVariableSheet(props: {
             <ListActionRow
               icon="trash"
               tone="danger"
-              label={gt`Remove variable`}
+              label="Remove variable"
               disabled={saving}
               onPress={() => void submit(withoutProviderVariable(description, original.name))}
             />

@@ -1,5 +1,4 @@
 import type { MenuAction } from "@react-native-menu/menu";
-import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
@@ -16,7 +15,6 @@ export function SettingsSelectRow(props: {
   readonly onSelect: (id: string) => void;
   readonly borderTop?: boolean;
 }) {
-  const gt = useGT();
   const value = (
     <View className="min-w-0 flex-1 flex-row items-center justify-end gap-2">
       {props.valueIcon}
@@ -52,7 +50,7 @@ export function SettingsSelectRow(props: {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt`${{ label: props.label }}, ${{ value: props.value }}`}
+        accessibilityLabel={`${props.label}, ${props.value}`}
         className={
           props.borderTop
             ? "min-h-14 flex-row items-center gap-3 border-t border-border-subtle px-4 py-3 active:opacity-70"

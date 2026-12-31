@@ -1,8 +1,6 @@
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { describe, expect, it } from "@effect/vitest";
 import * as Option from "effect/Option";
-import { mSource } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import {
   BearerConnectionProfile,
@@ -66,13 +64,9 @@ describe("connection routes", () => {
     expect(isDirectUploadConnection(null)).toBe(false);
   });
 
-  it("translates a route's label", () => {
-    const resolve: M = (encodedMsg, options) => {
-      const english = mSource(encodedMsg, options);
-      return `[${english}]` as typeof english;
-    };
-    expect(connectionRouteLabelText(LOCAL, resolve)).toBe("[This computer]");
-    expect(connectionRouteLabelText(RELAY, resolve)).toBe("[Relay]");
+  it("labels a route", () => {
+    expect(connectionRouteLabelText(LOCAL)).toBe("This computer");
+    expect(connectionRouteLabelText(RELAY)).toBe("Relay");
   });
 
   it("tries this computer before the relay, and the newest of a kind first", () => {

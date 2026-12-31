@@ -1,3 +1,5 @@
+import type { TerminalSummary } from "@maevis/contracts/terminal";
+
 export function terminalNumber(terminalId: string): string | undefined {
   return /^term(?:inal)?-(\d+)(?:-[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12})?$/i.exec(
     terminalId,
@@ -25,4 +27,12 @@ export function nextTerminalId(
   }
 
   return `term-${nextIndex}${uniqueSuffix === undefined ? "" : `-${uniqueSuffix}`}`;
+}
+
+/** The label the server sends, such as the running process name. */
+export function resolveTerminalSessionLabel(
+  terminalId: string,
+  summary: Pick<TerminalSummary, "label"> | null | undefined,
+): string {
+  return summary?.label.trim() || getTerminalLabel(terminalId);
 }

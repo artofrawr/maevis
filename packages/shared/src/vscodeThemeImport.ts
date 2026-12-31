@@ -1,13 +1,10 @@
 import { graphemeBounds } from "./graphemes.ts";
 import { parse, type ParseError } from "jsonc-parser";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import {
   createVividThemeColors,
   getStandardThemeColors,
   readableThemeColorOn,
-  localizedError,
   mixThemeRgbColors,
   THEME_BLACK_FOREGROUND,
   THEME_WHITE_FOREGROUND,
@@ -238,13 +235,13 @@ export function isVsCodeThemeFile(value: unknown): boolean {
   return hasWorkbenchColors || Array.isArray(value.tokenColors);
 }
 
-export function parseThemeImport(source: string, resolve: M = mSource): ThemeDefinition {
+export function parseThemeImport(source: string): ThemeDefinition {
   const errors: ParseError[] = [];
   const value: unknown = parse(source, errors, { allowTrailingComma: true });
-  if (errors.length > 0) throw localizedError(resolve, msg("That theme file is not valid JSON."));
+  if (errors.length > 0) throw new Error("That theme file is not valid JSON.");
   return isVsCodeThemeFile(value)
-    ? parseVsCodeThemeFile(value, resolve)
-    : parseThemeFile(JSON.parse(source), resolve);
+    ? parseVsCodeThemeFile(value)
+    : parseThemeFile(JSON.parse(source));
 }
 
 function resolveAppearance(value: Record<string, unknown>, canvas: VsCodeRgb): ThemeAppearance {
@@ -270,18 +267,17 @@ export function truncateThemeName(value: string): string {
   return value.slice(0, graphemeBounds(value, 48).start);
 }
 
-function resolveName(value: Record<string, unknown>, resolve: M): string {
+function resolveName(value: Record<string, unknown>): string {
   for (const candidate of [value.displayName, value.name]) {
     if (typeof candidate !== "string") continue;
     const truncated = truncateThemeName(humanizeThemeName(candidate));
     if (truncated.length > 0) return truncated;
   }
-  return resolve(msg("VS Code theme"));
+  return "VS Code theme";
 }
 
-export function parseVsCodeThemeFile(value: unknown, resolve: M = mSource): ThemeDefinition {
-  if (!isRecord(value))
-    throw localizedError(resolve, msg("Theme files must contain a JSON object."));
+export function parseVsCodeThemeFile(value: unknown): ThemeDefinition {
+  if (!isRecord(value)) throw new Error("Theme files must contain a JSON object.");
   const colors = isRecord(value.colors) ? value.colors : {};
 
   const pick = (...keys: ReadonlyArray<string>): VsCodeRgba | null => {
@@ -298,11 +294,8 @@ export function parseVsCodeThemeFile(value: unknown, resolve: M = mSource): Them
 
   const canvasColor = pick("editor.background", "editorPane.background");
   if (!canvasColor) {
-    throw localizedError(
-      resolve,
-      msg(
-        'That VS Code theme has no "editor.background" color, so there is nothing to build a palette from.',
-      ),
+    throw new Error(
+      'That VS Code theme has no "editor.background" color, so there is nothing to build a palette from.',
     );
   }
   const canvas = { r: canvasColor.r, g: canvasColor.g, b: canvasColor.b };
@@ -508,24 +501,21 @@ export function parseVsCodeThemeFile(value: unknown, resolve: M = mSource): Them
           .find((candidate) => candidate !== actionHex && isReadableHover(candidate)) ?? actionHex);
   overrides.accentForeground = readableOn(accentHex, derived.accentForeground, "button.foreground");
 
-  const name = resolveName(value, resolve);
+  const name = resolveName(value);
   const generatedId = themeIdFromName(name);
   const syntax = parseTokenColors(
     value.tokenColors,
     canvas,
     solidOver(canvas, "editor.foreground", "foreground"),
   );
-  return parseThemeFile(
-    {
-      version: THEME_FILE_VERSION,
-      ...(isReservedThemeId(generatedId) ? { id: `${generatedId}-vscode` } : {}),
-      name,
-      appearance,
-      colors: { ...derived, ...overrides },
-      ...(syntax ? { syntax: { [appearance]: syntax } } : {}),
-    },
-    resolve,
-  );
+  return parseThemeFile({
+    version: THEME_FILE_VERSION,
+    ...(isReservedThemeId(generatedId) ? { id: `${generatedId}-vscode` } : {}),
+    name,
+    appearance,
+    colors: { ...derived, ...overrides },
+    ...(syntax ? { syntax: { [appearance]: syntax } } : {}),
+  });
 }
 
 export function pairVsCodeThemes(

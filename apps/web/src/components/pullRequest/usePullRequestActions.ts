@@ -1,3 +1,4 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { type EnvironmentPullRequestEntry } from "@maevis/client-runtime/pull-request-list-merge";
 import { scopeProjectRef } from "@maevis/client-runtime/environment";
@@ -14,7 +15,6 @@ import type {
   PullRequestRef,
   PullRequestSummary,
 } from "@maevis/contracts/pullRequest";
-import { useMessages, msg, select, plural, part } from "gt-react";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import {
@@ -39,8 +39,6 @@ import { trackPendingDraftCheckout } from "~/lib/draftWorkspaceDefaults";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
 import { pullRequestEnvironment } from "~/state/pullRequests";
 
-import type { MessageResolver } from "~/i18n/messages";
-
 import { toastManager } from "../ui/toast";
 import { offHeadPullRequestCheckoutToast } from "./pullRequestCheckoutToast";
 import {
@@ -50,8 +48,6 @@ import {
   readableFailure,
 } from "./pullRequestDetail.logic";
 import { pullRequestEntryKey } from "./pullRequestList.logic";
-
-import { changeRequestTermKind, type ChangeRequestTermKind } from "./changeRequestTerm";
 
 export function usePullRequestDefaultMergeMethodResolver(
   environmentId: EnvironmentId,
@@ -84,150 +80,55 @@ export function usePullRequestDefaultMergeMethodResolver(
 }
 
 const actionSuccessLabels = (
-  term: ChangeRequestTermKind,
-  m: MessageResolver,
+  term: ChangeRequestTerminology,
 ): Record<PullRequestAction, string> => ({
-  merge: m(msg("Merge requested")),
-  ready: m(msg("Marked ready for review")),
-  draft: m(msg("Converted to draft")),
-  close: m(
-    msg`${select(
-      { term },
-      {
-        mr: "Merge request",
-        cr: "Change request",
-        other: "Pull request",
-      },
-    )} closed`,
-  ),
-  reopen: m(
-    msg`${select(
-      { term },
-      {
-        mr: "Merge request",
-        cr: "Change request",
-        other: "Pull request",
-      },
-    )} reopened`,
-  ),
-  "update-branch": m(msg("Branch updated with the base branch")),
-  "enable-auto-merge": m(msg("Auto-merge enabled")),
-  "disable-auto-merge": m(msg("Auto-merge disabled")),
-  revert: m(
-    msg`Revert ${select(
-      { term },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )} opened`,
-  ),
-  "delete-branch": m(msg("Branch deleted")),
-  "approve-workflows": m(msg("Workflows approved")),
+  merge: "Merge requested",
+  ready: "Marked ready for review",
+  draft: "Converted to draft",
+  close: `${capitalizeTerm(term.singular)} closed`,
+  reopen: `${capitalizeTerm(term.singular)} reopened`,
+  "update-branch": "Branch updated with the base branch",
+  "enable-auto-merge": "Auto-merge enabled",
+  "disable-auto-merge": "Auto-merge disabled",
+  revert: `Revert ${term.singular} opened`,
+  "delete-branch": "Branch deleted",
+  "approve-workflows": "Workflows approved",
 });
 
 const actionFailureLabels = (
-  term: ChangeRequestTermKind,
-  m: MessageResolver,
+  term: ChangeRequestTerminology,
 ): Record<PullRequestAction, string> => ({
-  merge: m(
-    msg`Could not merge this ${select(
-      { term },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )}`,
-  ),
-  ready: m(msg("Could not mark this ready for review")),
-  draft: m(msg("Could not convert this to a draft")),
-  close: m(
-    msg`Could not close this ${select(
-      { term },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )}`,
-  ),
-  reopen: m(
-    msg`Could not reopen this ${select(
-      { term },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )}`,
-  ),
-  "update-branch": m(msg("Could not update this branch")),
-  "enable-auto-merge": m(msg("Could not enable auto-merge")),
-  "disable-auto-merge": m(msg("Could not disable auto-merge")),
-  revert: m(
-    msg`Could not open a revert ${select(
-      { term },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )}`,
-  ),
-  "delete-branch": m(msg("Could not delete this branch")),
-  "approve-workflows": m(msg("Could not approve workflows")),
+  merge: `Could not merge this ${term.singular}`,
+  ready: "Could not mark this ready for review",
+  draft: "Could not convert this to a draft",
+  close: `Could not close this ${term.singular}`,
+  reopen: `Could not reopen this ${term.singular}`,
+  "update-branch": "Could not update this branch",
+  "enable-auto-merge": "Could not enable auto-merge",
+  "disable-auto-merge": "Could not disable auto-merge",
+  revert: `Could not open a revert ${term.singular}`,
+  "delete-branch": "Could not delete this branch",
+  "approve-workflows": "Could not approve workflows",
 });
 
-const actionFailureHints = (
-  term: ChangeRequestTermKind,
-  m: MessageResolver,
-): Record<PullRequestAction, string> => ({
-  merge: m(
-    msg(
-      "The host refused the merge. Check that you have write access, that the checks it requires have passed, and that the branch is not conflicting.",
-    ),
-  ),
-  ready: m(msg("The host refused it. Check that you have write access to this repository.")),
-  draft: m(msg("The host refused it. Check that you have write access to this repository.")),
-  close: m(msg("The host refused it. Check that you have write access, or that you opened it.")),
-  reopen: m(
-    msg("The host refused it. Check that you have write access, and that the branch still exists."),
-  ),
-  "update-branch": m(
-    msg(
-      "The host refused it. Check that you have write access, and that the base branch has not diverged in a way the host cannot merge.",
-    ),
-  ),
-  "enable-auto-merge": m(
-    msg(
-      "The host refused it. Check that auto-merge is enabled for this repository and that you have write access.",
-    ),
-  ),
-  "disable-auto-merge": m(
-    msg("The host refused it. Check that you have write access to this repository."),
-  ),
-  revert: m(
-    msg`The host refused it. Check that you have write access and that this ${select(
-      { term },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )} was merged on the host.`,
-  ),
-  "delete-branch": m(
-    msg(
-      "The host refused it. Check that you have write access to the source repository and that the branch has not moved since this page loaded.",
-    ),
-  ),
-  "approve-workflows": m(
-    msg(
-      "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
-    ),
-  ),
+const actionFailureHints = (term: ChangeRequestTerminology): Record<PullRequestAction, string> => ({
+  merge:
+    "The host refused the merge. Check that you have write access, that the checks it requires have passed, and that the branch is not conflicting.",
+  ready: "The host refused it. Check that you have write access to this repository.",
+  draft: "The host refused it. Check that you have write access to this repository.",
+  close: "The host refused it. Check that you have write access, or that you opened it.",
+  reopen:
+    "The host refused it. Check that you have write access, and that the branch still exists.",
+  "update-branch":
+    "The host refused it. Check that you have write access, and that the base branch has not diverged in a way the host cannot merge.",
+  "enable-auto-merge":
+    "The host refused it. Check that auto-merge is enabled for this repository and that you have write access.",
+  "disable-auto-merge": "The host refused it. Check that you have write access to this repository.",
+  revert: `The host refused it. Check that you have write access and that this ${term.singular} was merged on the host.`,
+  "delete-branch":
+    "The host refused it. Check that you have write access to the source repository and that the branch has not moved since this page loaded.",
+  "approve-workflows":
+    "The host refused it. Check that you have Actions write access and that these workflow runs are still awaiting approval.",
 });
 
 export function usePullRequestActionRunner({
@@ -249,7 +150,6 @@ export function usePullRequestActionRunner({
   /** Resolve repository settings on click to avoid per-row reads. */
   resolveMergeMethod?: (detail: PullRequestDetail) => PullRequestMergeMethod;
 }) {
-  const m = useMessages();
   const runAction = useAtomCommand(pullRequestEnvironment.runAction, {
     reportFailure: false,
   });
@@ -288,10 +188,10 @@ export function usePullRequestActionRunner({
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: actionFailureLabels(changeRequestTermKind(terminology), m)[action],
+        title: actionFailureLabels(terminology)[action],
         description: readableFailure(
           squashAtomCommandFailure(result),
-          actionFailureHints(changeRequestTermKind(terminology), m)[action],
+          actionFailureHints(terminology)[action],
         ),
       });
       onFailure?.(action);
@@ -299,7 +199,7 @@ export function usePullRequestActionRunner({
     }
     toastManager.add({
       type: "success",
-      title: actionSuccessLabels(changeRequestTermKind(terminology), m)[action],
+      title: actionSuccessLabels(terminology)[action],
     });
     onSuccess?.(action, result.value);
   };
@@ -310,7 +210,6 @@ export function usePullRequestActionRunner({
 export function usePullRequestCloseBatch(
   onClosed: (entry: EnvironmentPullRequestEntry, reply: PullRequestSummary | undefined) => void,
 ) {
-  const m = useMessages();
   const runAction = useAtomCommand(pullRequestEnvironment.runAction, { reportFailure: false });
   const pending = useRef(new Set<string>());
   const [closingKeys, setClosingKeys] = useState<ReadonlySet<string>>(() => new Set());
@@ -340,7 +239,7 @@ export function usePullRequestCloseBatch(
         setClosingKeys(new Set(pending.current));
         if (result._tag === "Failure") {
           failures.push(
-            `#${entry.number}: ${readableFailure(squashAtomCommandFailure(result), actionFailureHints(changeRequestTermKind(sourceControlClients.get(entry.provider).changeRequest), m).close)}`,
+            `#${entry.number}: ${readableFailure(squashAtomCommandFailure(result), actionFailureHints(sourceControlClients.get(entry.provider).changeRequest).close)}`,
           );
           return;
         }
@@ -353,24 +252,8 @@ export function usePullRequestCloseBatch(
       type: failures.length > 0 ? "error" : "success",
       title:
         failures.length > 0
-          ? m(
-              msg`${plural(
-                { total: batch.length },
-                {
-                  one: part`Closed ${{ closed }} of ${{ total: batch.length }} pull request`,
-                  other: part`Closed ${{ closed }} of ${{ total: batch.length }} pull requests`,
-                },
-              )}`,
-            )
-          : m(
-              msg`${plural(
-                { closed },
-                {
-                  one: part`Closed ${{ closed }} pull request`,
-                  other: part`Closed ${{ closed }} pull requests`,
-                },
-              )}`,
-            ),
+          ? `Closed ${closed} of ${batch.length} pull ${batch.length === 1 ? "request" : "requests"}`
+          : `Closed ${closed} pull ${closed === 1 ? "request" : "requests"}`,
       ...(failures.length > 0 ? { description: failures.slice(0, 3).join("\n") } : {}),
     });
   };
@@ -463,7 +346,6 @@ export function usePullRequestHandoffs({
   environmentId: EnvironmentId;
   detail: PullRequestHandoffDetail | null;
 }) {
-  const m = useMessages();
   const newThread = useNewThreadHandler();
   const prepareThread = usePreparePullRequestThreadAction({
     environmentId,
@@ -489,16 +371,7 @@ export function usePullRequestHandoffs({
     // Explicit timeouts survive toast updates and would pin the result after loading.
     const toastId = toastManager.add({
       type: "loading",
-      title: m(
-        msg`Preparing the ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )} checkout...`,
-      ),
+      title: `Preparing the ${terminology.singular} checkout...`,
       onClose: () => {
         cancel.abort();
       },
@@ -517,8 +390,8 @@ export function usePullRequestHandoffs({
       setHandoff(null);
       toastManager.update(toastId, {
         type: "error",
-        title: m(msg("Could not open a thread for the checkout")),
-        description: m(msg("Try again from the project, or open a thread first.")),
+        title: "Could not open a thread for the checkout",
+        description: "Try again from the project, or open a thread first.",
       });
       return "failed";
     }
@@ -547,19 +420,9 @@ export function usePullRequestHandoffs({
     if (prepared._tag === "Failure") {
       toastManager.update(toastId, {
         type: "error",
-        title: m(
-          msg`Could not prepare the ${select(
-            { term: changeRequestTermKind(terminology) },
-            {
-              mr: "merge request",
-              cr: "change request",
-              other: "pull request",
-            },
-          )} checkout`,
-        ),
+        title: `Could not prepare the ${terminology.singular} checkout`,
         description: checkoutFailureDescription(
           isAtomCommandInterrupted(prepared) ? undefined : squashAtomCommandFailure(prepared),
-          m,
         ),
       });
       return "failed";
@@ -570,31 +433,13 @@ export function usePullRequestHandoffs({
         prepared.value.isOnPullRequestHead
           ? {
               type: "success",
-              title: mode === "local" ? m(msg("Checked out here")) : m(msg("Checked out")),
+              title: mode === "local" ? "Checked out here" : "Checked out",
               description:
                 mode === "local"
-                  ? m(
-                      msg`This repository is on the ${select(
-                        { term: changeRequestTermKind(terminology) },
-                        {
-                          mr: "merge request",
-                          cr: "change request",
-                          other: "pull request",
-                        },
-                      )}'s branch, with a thread open on it.`,
-                    )
-                  : m(
-                      msg`The ${select(
-                        { term: changeRequestTermKind(terminology) },
-                        {
-                          mr: "merge request",
-                          cr: "change request",
-                          other: "pull request",
-                        },
-                      )} is in its own worktree, with a thread open on it.`,
-                    ),
+                  ? `This repository is on the ${terminology.singular}'s branch, with a thread open on it.`
+                  : `The ${terminology.singular} is in its own worktree, with a thread open on it.`,
             }
-          : offHeadPullRequestCheckoutToast(terminology, m),
+          : offHeadPullRequestCheckoutToast(terminology),
       );
       return;
     }
@@ -604,10 +449,10 @@ export function usePullRequestHandoffs({
       prepared.value.isOnPullRequestHead
         ? {
             type: "success",
-            title: m(msg("Checkout ready")),
-            description: m(msg("The task is in the composer. Read it over, then send.")),
+            title: "Checkout ready",
+            description: "The task is in the composer. Read it over, then send.",
           }
-        : offHeadPullRequestCheckoutToast(terminology, m),
+        : offHeadPullRequestCheckoutToast(terminology),
     );
   };
 

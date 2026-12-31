@@ -4,7 +4,6 @@ import type {
 } from "@maevis/contracts/providerInstance";
 import type { SecretReference } from "@maevis/contracts/secretReference";
 import { isSecretReference } from "@maevis/contracts/settingsSecretValue";
-import { mSource, msg, type M } from "gt-i18n";
 
 import {
   editProviderEnvironmentVariable,
@@ -110,25 +109,20 @@ export const providerSecretDraft = (setting: ProviderSecretSetting): SecretSetti
     ? secretSettingDraft(setting.saved)
     : { sourceId: null, text: typeof setting.saved === "string" ? setting.saved : "" };
 
-const invalidReference = (
-  draft: SecretSettingDraft,
-  sources: ReadonlyArray<SecretRequestSource>,
-  resolve: M,
-) =>
+const invalidReference = (draft: SecretSettingDraft, sources: ReadonlyArray<SecretRequestSource>) =>
   sources.find((source) => source.id === draft.sourceId)?.invalidReferenceMessage ??
-  resolve(msg("Enter a valid secret reference."));
+  "Enter a valid secret reference.";
 
 /** What saving the form does; `next` is null when nothing was typed, which keeps what is stored. */
 export function settleProviderSecret(
   setting: ProviderSecretSetting,
   draft: SecretSettingDraft,
   sources: ReadonlyArray<SecretRequestSource>,
-  resolve: M = mSource,
 ): { readonly next: ProviderInstanceConfig | null } | { readonly problem: string } {
   if (setting.secret && isBlankSecretDraft(draft)) return { next: null };
   const value = secretSettingDraftValue(draft, sources);
   return value === undefined
-    ? { problem: invalidReference(draft, sources, resolve) }
+    ? { problem: invalidReference(draft, sources) }
     : { next: setting.save(value) };
 }
 
@@ -168,12 +162,11 @@ export function settleProviderVariable(
   original: ProviderInstanceEnvironmentVariable | null,
   form: ProviderVariableForm,
   sources: ReadonlyArray<SecretRequestSource>,
-  resolve: M = mSource,
 ): { readonly next: ProviderInstanceConfig } | { readonly problem: string } {
   const value = keepsSavedValue(original, form)
     ? null
     : secretSettingDraftValue(form.value, sources);
-  if (value === undefined) return { problem: invalidReference(form.value, sources, resolve) };
+  if (value === undefined) return { problem: invalidReference(form.value, sources) };
   const { environment, environmentFieldNames, locks } = description;
   const edited = editProviderEnvironmentVariable(
     environment,
@@ -182,7 +175,7 @@ export function settleProviderVariable(
     { fieldNames: environmentFieldNames, managedNames: locks?.environmentNames },
   );
   return "issue" in edited
-    ? { problem: environmentVariableIssueText(edited.issue, locks?.reason, resolve) }
+    ? { problem: environmentVariableIssueText(edited.issue, locks?.reason) }
     : { next: description.withEnvironment(edited.environment) };
 }
 

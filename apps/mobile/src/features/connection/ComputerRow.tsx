@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
-import { useGT, useMessages } from "gt-react-native";
 
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ListRow } from "../../components/ui/ListRow";
@@ -17,8 +16,6 @@ export function ComputerRow(props: {
   readonly onPress: () => void;
 }) {
   const { environment } = props;
-  const gt = useGT();
-  const m = useMessages();
   const config = useAtomValue(serverEnvironment.configValueAtom(environment.environmentId));
   const presentation = useAtomValue(
     environmentPresentations.presentationAtom(environment.environmentId),
@@ -44,11 +41,9 @@ export function ComputerRow(props: {
       }
       label={environment.environmentLabel}
       {...(diagnosis === null
-        ? { description: computerStatusText(environment, m) }
+        ? { description: computerStatusText(environment) }
         : { problem: diagnosis.headline })}
-      {...(environment.isPinned
-        ? { detail: gt({ context: "section heading for pinned environments" })`Pinned` }
-        : {})}
+      {...(environment.isPinned ? { detail: "Pinned" } : {})}
       onPress={props.onPress}
     />
   );

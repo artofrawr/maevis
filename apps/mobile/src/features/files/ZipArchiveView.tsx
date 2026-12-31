@@ -6,25 +6,18 @@ import {
 } from "@maevis/client-runtime/file-preview";
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
 import {
-  markedTextEnglish,
-  type MarkedText,
-  errorDisplayMessage,
-  Marked,
-} from "@maevis/client-runtime/errors";
-import {
   type AttachmentAddition,
   beginAttachmentAddition,
   endAttachmentAddition,
   formatAttachmentSize,
 } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import {
   ARCHIVE_ENTRY_MAX_BYTES,
   ARCHIVE_MAX_BYTES,
   boundedZip,
 } from "@maevis/client-runtime/zip/bounded-zip";
 import { isZipError } from "@maevis/client-runtime/zip/error";
-import { zipErrorText } from "@maevis/client-runtime/zip/error-messages";
 import {
   buildZipTree,
   flattenZipTree,
@@ -45,17 +38,6 @@ import * as Schema from "effect/Schema";
 import { fetch } from "expo/fetch";
 import { File } from "expo-file-system";
 import { useNavigation, usePreventRemove } from "@react-navigation/native";
-import {
-  type M,
-  getMessages,
-  msg,
-  T,
-  useGT,
-  useMessages,
-  Var,
-  plural,
-  part,
-} from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Keyboard, Pressable, ScrollView, TextInput, View } from "react-native";
 
@@ -104,10 +86,9 @@ interface ZipArchive {
   readonly fileCount: number;
 }
 
-// Resolve the message descriptors in the component so they follow the current language.
 const ZipFailure = Schema.Struct({
   title: Schema.String,
-  detail: Schema.optionalKey(Marked),
+  detail: Schema.optionalKey(Schema.String),
   retry: Schema.Boolean,
   canLoadAnyway: Schema.optionalKey(Schema.Boolean),
   sizeBytes: Schema.optionalKey(Schema.Number),
@@ -115,18 +96,18 @@ const ZipFailure = Schema.Struct({
 type ZipFailure = typeof ZipFailure.Type;
 
 const TOO_LARGE: ZipFailure = {
-  title: msg("This file is too large to preview."),
+  title: "This file is too large to preview.",
   retry: false,
   canLoadAnyway: true,
 };
 const CANCELLED: ZipFailure = {
-  title: msg("Download cancelled"),
-  detail: msg("The ZIP wasn't downloaded. Try again to list its files."),
+  title: "Download cancelled",
+  detail: "The ZIP wasn't downloaded. Try again to list its files.",
   retry: true,
 };
 const NETWORK: ZipFailure = {
-  title: msg("Couldn't download this ZIP"),
-  detail: msg("Check the connection to this environment and try again."),
+  title: "Couldn't download this ZIP",
+  detail: "Check the connection to this environment and try again.",
   retry: true,
 };
 
@@ -134,18 +115,14 @@ class ZipFailureError extends Schema.TaggedError<ZipFailureError>()("ZipFailureE
   failure: ZipFailure,
 }) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.failure.title];
+    return this.failure.title;
   }
 }
 
 const isZipFailureError = Schema.is(ZipFailureError);
 
-function errorMessage(cause: unknown, fallback: string, m: M) {
-  return cause instanceof Error ? (errorDisplayMessage(cause, m) ?? cause.message) : fallback;
+function errorMessage(cause: unknown, fallback: string) {
+  return cause instanceof Error ? cause.message : fallback;
 }
 
 async function readArchiveBody(
@@ -192,14 +169,13 @@ async function openArchive(bytes: ArrayBuffer, signal: AbortSignal, password?: s
       (cause.code === "password-required" || cause.code === "password-incorrect")
     )
       return { status: "locked", bytes, incorrect: cause.code === "password-incorrect" } as const;
-    const m = await getMessages();
     throw new ZipFailureError({
       failure: {
-        title: msg("Couldn't browse this ZIP"),
+        title: "Couldn't browse this ZIP",
         detail:
           cause instanceof Error
-            ? msg`${{ error: isZipError(cause) ? zipErrorText(cause.code, m) : cause.message }} Save the ZIP to open it in another app.`
-            : msg("It may be incomplete or damaged. Save the ZIP to open it in another app."),
+            ? `${cause.message} Save the ZIP to open it in another app.`
+            : "It may be incomplete or damaged. Save the ZIP to open it in another app.",
         retry: false,
       },
     });
@@ -258,7 +234,6 @@ function useZipArchive(input: {
     setState({ status: "loading", receivedBytes: 0, timeLeft: null });
     const load = async (newUrl: string | null, isRetry: boolean) => {
       const startedAt = Date.now();
-      const m = await getMessages();
       if (sizeBytes > limit) throw new ZipFailureError({ failure: { ...TOO_LARGE, sizeBytes } });
       if (isLocal) {
         const file = new File(uri);
@@ -283,14 +258,11 @@ function useZipArchive(input: {
         setState({
           status: "loading",
           receivedBytes,
-          timeLeft: zipDownloadTimeLeft(
-            {
-              receivedBytes,
-              totalBytes: sizeBytes,
-              elapsedMs: Date.now() - startedAt,
-            },
-            m,
-          ),
+          timeLeft: zipDownloadTimeLeft({
+            receivedBytes,
+            totalBytes: sizeBytes,
+            elapsedMs: Date.now() - startedAt,
+          }),
         }),
       );
       abort.signal.throwIfAborted();
@@ -355,14 +327,11 @@ function ZipTreeRowView(props: {
 }) {
   const { node, depth } = props.row;
   const entry = node.entry;
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const folder = entry ? null : zipFolderLabel(node.label);
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={entry ? entry.path : gt`${{ path: node.path }} folder`}
+      accessibilityLabel={entry ? entry.path : `${node.path} folder`}
       accessibilityState={entry ? undefined : { expanded: !props.collapsed }}
       onPress={() => (entry ? props.onOpen(entry) : props.onToggle(node.path))}
       className="mx-2 min-h-[44px] flex-row items-center gap-1.5 rounded-lg pr-2.5 active:bg-subtle android:min-h-[48px]"
@@ -393,15 +362,9 @@ function ZipTreeRowView(props: {
       </Text>
       <Text className="text-xs text-foreground-muted">
         {entry
-          ? formatAttachmentSize(entry.sizeBytes, messages, locale)
+          ? formatAttachmentSize(entry.sizeBytes)
           : props.collapsed
-            ? gt`${plural(
-                { count: node.fileCount },
-                {
-                  one: part`${{ count: node.fileCount }} file`,
-                  other: part`${{ count: node.fileCount }} files`,
-                },
-              )}`
+            ? `${node.fileCount} ${node.fileCount === 1 ? "file" : "files"}`
             : ""}
       </Text>
     </Pressable>
@@ -415,7 +378,6 @@ function ZipArchiveHeader(props: {
   readonly onRemove: (() => void) | null;
 }) {
   const navigation = useNavigation();
-  const gt = useGT();
   return (
     <AppBar
       title={props.name}
@@ -424,11 +386,11 @@ function ZipArchiveHeader(props: {
         if (navigation.canGoBack()) navigation.goBack();
       }}
       actions={[
-        { accessibilityLabel: gt`Save ZIP`, icon: "square.and.arrow.up", onPress: props.onSave },
+        { accessibilityLabel: "Save ZIP", icon: "square.and.arrow.up", onPress: props.onSave },
         ...(props.onRemove
           ? [
               {
-                accessibilityLabel: gt`Remove from draft`,
+                accessibilityLabel: "Remove from draft",
                 icon: "trash" as const,
                 onPress: props.onRemove,
                 destructive: true,
@@ -448,34 +410,31 @@ function ZipArchiveProgress(props: {
   readonly onCancel: () => void;
 }) {
   const { timeLeft } = props;
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   return (
     <View className="flex-1 justify-center gap-3 bg-sheet px-8">
       <Text className="text-xl font-maevis-semibold text-foreground">
         {props.totalBytes > 0 ? (
-          <T>
-            <Var>{formatAttachmentSize(props.receivedBytes, messages, locale)}</Var>
+          <>
+            {formatAttachmentSize(props.receivedBytes)}
             <Text className="text-xl text-foreground-muted">
               {" "}
-              of <Var>{formatAttachmentSize(props.totalBytes, messages, locale)}</Var>
+              of {formatAttachmentSize(props.totalBytes)}
             </Text>
-          </T>
+          </>
         ) : (
-          formatAttachmentSize(props.receivedBytes, messages, locale)
+          formatAttachmentSize(props.receivedBytes)
         )}
       </Text>
       <Progress
         value={props.totalBytes > 0 ? props.receivedBytes / props.totalBytes : undefined}
-        label={gt`ZIP download progress`}
+        label="ZIP download progress"
       />
       <Text className="text-sm text-foreground-muted">
         {timeLeft
-          ? gt`Downloading the ZIP so its files can be listed. ${{ timeLeft }} on this connection.`
-          : gt`Downloading the ZIP so its files can be listed.`}
+          ? `Downloading the ZIP so its files can be listed. ${timeLeft} on this connection.`
+          : "Downloading the ZIP so its files can be listed."}
       </Text>
-      <Button label={gt`Cancel`} onPress={props.onCancel} />
+      <Button label="Cancel" onPress={props.onCancel} />
     </View>
   );
 }
@@ -486,31 +445,26 @@ function ZipArchiveFailure(props: {
   readonly onRetry: () => void;
   readonly onSave: () => void;
 }) {
-  const gt = useGT();
-  const resolveMessage = useMessages();
-  const locale = useFormattingLocale();
   return (
     <View className="flex-1 items-center justify-center bg-sheet px-6">
       <EmptyState
         variant="plain"
-        title={resolveMessage(props.failure.title)}
+        title={props.failure.title}
         detail={
           props.failure.sizeBytes !== undefined
-            ? formatAttachmentSize(props.failure.sizeBytes, resolveMessage, locale)
-            : props.failure.detail === undefined
-              ? ""
-              : resolveMessage(props.failure.detail)
+            ? formatAttachmentSize(props.failure.sizeBytes)
+            : (props.failure.detail ?? "")
         }
         action={
           <View className="flex-row gap-3">
             {props.failure.canLoadAnyway ? (
-              <Button tone="primary" label={gt`Load anyway`} onPress={props.onLoadAnyway} />
+              <Button tone="primary" label="Load anyway" onPress={props.onLoadAnyway} />
             ) : props.failure.retry ? (
-              <Button tone="primary" label={gt`Try again`} onPress={props.onRetry} />
+              <Button tone="primary" label="Try again" onPress={props.onRetry} />
             ) : null}
             <Button
               tone={props.failure.retry || props.failure.canLoadAnyway ? "secondary" : "primary"}
-              label={gt`Save ZIP`}
+              label="Save ZIP"
               onPress={props.onSave}
             />
           </View>
@@ -525,7 +479,6 @@ function ZipArchiveList(props: {
   readonly headerInset: number;
   readonly onOpen: (entry: ZipEntry) => void;
 }) {
-  const gt = useGT();
   const [query, setQuery] = useState("");
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set());
   const { archive } = props;
@@ -560,16 +513,10 @@ function ZipArchiveList(props: {
             <View className="h-[38px] flex-row items-center gap-2 rounded-[10px] bg-subtle px-3">
               <SymbolView name="magnifyingglass" size={15} tintColorClassName="accent-icon-muted" />
               <TextInput
-                accessibilityLabel={gt`Filter files in ZIP`}
+                accessibilityLabel="Filter files in ZIP"
                 autoCapitalize="none"
                 autoCorrect={false}
-                placeholder={gt`${plural(
-                  { count: fileCount },
-                  {
-                    one: part`Filter ${{ count: fileCount }} file`,
-                    other: part`Filter ${{ count: fileCount }} files`,
-                  },
-                )}`}
+                placeholder={`Filter ${fileCount} ${fileCount === 1 ? "file" : "files"}`}
                 placeholderTextColorClassName="accent-placeholder"
                 cursorColorClassName="accent-focus"
                 className="min-w-0 flex-1 font-sans text-[15px] text-foreground"
@@ -579,7 +526,7 @@ function ZipArchiveList(props: {
               {query ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={gt`Clear filter`}
+                  accessibilityLabel="Clear filter"
                   hitSlop={10}
                   onPress={() => setQuery("")}
                 >
@@ -605,16 +552,12 @@ function ZipArchiveList(props: {
           query ? (
             <EmptyState
               variant="plain"
-              title={gt`No files match “${{ query: query.trim() }}”`}
-              detail={gt`The filter checks file names and folder paths.`}
-              action={<Button label={gt`Clear filter`} onPress={() => setQuery("")} />}
+              title={`No files match “${query.trim()}”`}
+              detail="The filter checks file names and folder paths."
+              action={<Button label="Clear filter" onPress={() => setQuery("")} />}
             />
           ) : (
-            <EmptyState
-              variant="plain"
-              title={gt`This ZIP is empty`}
-              detail={gt`It has no files.`}
-            />
+            <EmptyState variant="plain" title="This ZIP is empty" detail="It has no files." />
           )
         }
       />
@@ -640,9 +583,6 @@ export function ZipArchiveView(props: {
     const failed = state.status === "failed" && state.failure.title === NETWORK.title;
     if (failed || state.status === "loading") retry();
   });
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const [selection, setSelection] = useState<{
     readonly archive: ZipArchive;
     readonly entry: ZipEntry;
@@ -660,20 +600,8 @@ export function ZipArchiveView(props: {
           subtitle={
             archive
               ? props.sizeBytes > 0
-                ? gt`${plural(
-                    { count: archive.fileCount },
-                    {
-                      one: part`${{ count: archive.fileCount }} file · ${{ size: formatAttachmentSize(props.sizeBytes, messages, locale) }}`,
-                      other: part`${{ count: archive.fileCount }} files · ${{ size: formatAttachmentSize(props.sizeBytes, messages, locale) }}`,
-                    },
-                  )}`
-                : gt`${plural(
-                    { count: archive.fileCount },
-                    {
-                      one: part`${{ count: archive.fileCount }} file`,
-                      other: part`${{ count: archive.fileCount }} files`,
-                    },
-                  )}`
+                ? `${archive.fileCount} ${archive.fileCount === 1 ? "file" : "files"} · ${formatAttachmentSize(props.sizeBytes)}`
+                : `${archive.fileCount} ${archive.fileCount === 1 ? "file" : "files"}`
               : props.subtitle
           }
           onSave={props.onSave}
@@ -693,7 +621,7 @@ export function ZipArchiveView(props: {
         <View className="flex-1" style={{ paddingTop: headerInset }}>
           {state.status === "loading" ? (
             props.isLocal || state.receivedBytes === 0 ? (
-              <FilePreviewLoading message={gt`Opening ZIP...`} />
+              <FilePreviewLoading message="Opening ZIP..." />
             ) : (
               <ZipArchiveProgress
                 receivedBytes={state.receivedBytes}
@@ -775,9 +703,7 @@ async function addZipEntry(
         addition,
       })
     )
-      throw new Error(
-        (await getMessages())(msg("This message already has as many attachments as it can hold.")),
-      );
+      throw new Error("This message already has as many attachments as it can hold.");
   } finally {
     file.dispose();
   }
@@ -802,10 +728,6 @@ function ZipEntryView(props: {
   readonly onBack: () => void;
 }) {
   const { entry, draftKey, maxAttachmentBytes } = props;
-  const gt = useGT();
-  const messages = useMessages();
-  const readMessages = useEffectEvent(() => messages);
-  const locale = useFormattingLocale();
   const { mimeType } = entry;
   const previewKind = filePreviewKind({ name: entry.name, mimeType });
   const isText = previewKind === "text" || previewKind === "markdown" || previewKind === "html";
@@ -856,10 +778,7 @@ function ZipEntryView(props: {
           setContent({
             status: "failed",
             reason: "unreadable",
-            detail:
-              cause instanceof Error
-                ? (errorDisplayMessage(cause, readMessages()) ?? cause.message)
-                : null,
+            detail: cause instanceof Error ? cause.message : null,
           });
       });
     return () => {
@@ -885,10 +804,8 @@ function ZipEntryView(props: {
         if (controller.signal.aborted) return;
         setBusy(null);
         Dialog.alert(
-          kind === "save"
-            ? messages(msg("Could not save file"))
-            : messages(msg("Could not add file to chat")),
-          errorMessage(cause, messages(msg("Please try again.")), messages),
+          kind === "save" ? "Could not save file" : "Could not add file to chat",
+          errorMessage(cause, "Please try again."),
         );
       },
     );
@@ -927,7 +844,7 @@ function ZipEntryView(props: {
     rendered,
   });
   const folders = entry.path.split("/").slice(0, -1);
-  const subtitle = `${[props.archiveName, ...folders].join(" / ")} · ${formatAttachmentSize(entry.sizeBytes, messages, locale)}`;
+  const subtitle = `${[props.archiveName, ...folders].join(" / ")} · ${formatAttachmentSize(entry.sizeBytes)}`;
   return (
     <View className="flex-1 bg-sheet">
       <AppBar
@@ -936,14 +853,14 @@ function ZipEntryView(props: {
         onBack={props.onBack}
         menus={[
           {
-            title: gt`File actions`,
+            title: "File actions",
             icon: "ellipsis",
             items: [
               ...(renderedMode
                 ? [
                     {
                       id: "toggle-rendered",
-                      title: rendered ? gt`Show source` : gt`Show preview`,
+                      title: rendered ? "Show source" : "Show preview",
                       icon: rendered ? "doc.text" : "eye",
                       onPress: () => setRendered((value) => !value),
                     },
@@ -953,7 +870,7 @@ function ZipEntryView(props: {
                 ? [
                     {
                       id: "add-to-chat",
-                      title: gt`Add to chat`,
+                      title: "Add to chat",
                       icon: "plus.bubble",
                       disabled: busy !== null,
                       onPress: addToChat,
@@ -962,7 +879,7 @@ function ZipEntryView(props: {
                 : []),
               {
                 id: "save",
-                title: gt`Save file`,
+                title: "Save file",
                 icon: "square.and.arrow.up",
                 disabled: busy !== null,
                 onPress: save,
@@ -975,21 +892,14 @@ function ZipEntryView(props: {
         <ScrollView contentContainerClassName="flex-grow items-center justify-center px-6">
           <EmptyState
             variant="plain"
-            title={
-              content.reason === "tooBig" ? gt`Too big to preview` : gt`Couldn't read this file`
-            }
+            title={content.reason === "tooBig" ? "Too big to preview" : "Couldn't read this file"}
             detail={
               content.reason === "tooBig"
-                ? gt`Previews stop at ${{ size: formatAttachmentSize(ARCHIVE_ENTRY_MAX_BYTES, messages, locale) }}. Save the file to open it in another app.`
-                : (content.detail ?? gt`Could not read this file.`)
+                ? `Previews stop at ${formatAttachmentSize(ARCHIVE_ENTRY_MAX_BYTES)}. Save the file to open it in another app.`
+                : (content.detail ?? "Could not read this file.")
             }
             action={
-              <Button
-                tone="primary"
-                label={gt`Save file`}
-                loading={busy === "save"}
-                onPress={save}
-              />
+              <Button tone="primary" label="Save file" loading={busy === "save"} onPress={save} />
             }
           />
         </ScrollView>
@@ -997,9 +907,9 @@ function ZipEntryView(props: {
         // Closing the viewer stays here so Save and Add to chat remain reachable.
         <View className="flex-1 items-center justify-center bg-sheet px-6">
           <EmptyState
-            title={viewerError ? gt`No preview for this file` : entry.name}
-            detail={viewerError ?? gt`Open it in the file viewer, save it, or add it to chat.`}
-            actionLabel={gt`Open in file viewer`}
+            title={viewerError ? "No preview for this file" : entry.name}
+            detail={viewerError ?? "Open it in the file viewer, save it, or add it to chat."}
+            actionLabel="Open in file viewer"
             onAction={openViewer}
           />
         </View>
@@ -1028,7 +938,7 @@ function ZipEntryView(props: {
         <FilePreviewModal
           source={{ kind: viewerKind, name: entry.name, mimeType, uri }}
           onOpenError={(error) => {
-            pendingViewerError.current = nativeViewerErrorMessage(error, messages);
+            pendingViewerError.current = nativeViewerErrorMessage(error);
           }}
           onRequestClose={() => {
             setViewerError(pendingViewerError.current);

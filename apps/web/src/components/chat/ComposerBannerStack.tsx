@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { InfoIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
@@ -71,7 +70,6 @@ function NoticeText({
   readonly className: string;
   readonly detailsLabel: string;
 }) {
-  const gt = useGT();
   const textRef = useRef<HTMLSpanElement>(null);
   const detailsRef = useRef<HTMLButtonElement>(null);
   const [detailsAtWidth, setDetailsAtWidth] = useState<number | null>(null);
@@ -153,7 +151,7 @@ function NoticeText({
             <InfoIcon />
           </PopoverTrigger>
           <PopoverPopup
-            aria-label={gt`Notice details`}
+            aria-label="Notice details"
             tooltipStyle
             side="top"
             className="max-w-[min(30rem,calc(100vw-2rem))] whitespace-normal wrap-anywhere [--inline-button-text-align:start] [--inline-button-white-space:normal] [&_[data-slot=inline-button]]:max-w-full"
@@ -173,7 +171,6 @@ function NoticeCard({
   readonly item: ComposerBannerStackItem;
   readonly detached?: boolean;
 }) {
-  const gt = useGT();
   return (
     <ComposerBanner.Root
       role={item.variant === "error" || item.variant === "warning" ? "alert" : undefined}
@@ -190,8 +187,8 @@ function NoticeCard({
           <NoticeText
             detailsLabel={
               typeof item.title === "string"
-                ? gt`Show full title: ${{ title: item.title }}`
-                : gt`Show title details`
+                ? `Show full title: ${item.title}`
+                : "Show title details"
             }
             className="min-w-0 truncate font-medium leading-7 sm:leading-6"
           >
@@ -201,8 +198,8 @@ function NoticeCard({
             <NoticeText
               detailsLabel={
                 typeof item.title === "string"
-                  ? gt`Show details: ${{ title: item.title }}`
-                  : gt`Show notice details`
+                  ? `Show details: ${item.title}`
+                  : "Show notice details"
               }
               className="w-0 min-w-0 grow truncate text-muted-foreground @max-[400px]:sr-only"
             >
@@ -215,7 +212,7 @@ function NoticeCard({
             {item.actions}
             {item.onDismiss ? (
               <ComposerBanner.Dismiss
-                aria-label={item.dismissLabel ?? gt`Dismiss warning`}
+                aria-label={item.dismissLabel ?? "Dismiss warning"}
                 onClick={item.onDismiss}
               />
             ) : null}

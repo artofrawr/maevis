@@ -13,7 +13,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SecretProviderId } from "@maevis/contracts/secretReference";
 import type { ServerSettings } from "@maevis/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT, useMessages } from "gt-react";
 import { useId, useState } from "react";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
@@ -47,11 +46,10 @@ function usePastedSecretSources(environmentId: EnvironmentId) {
     configAtom,
     (config) => config?.settings.secretProviders ?? EMPTY_SECRET_PROVIDERS,
   );
-  const messages = useMessages();
   // The server reads a reference only for this scope; without it the dialog is typed.
   const canUseReferences = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   return canUseReferences && supportsReferences
-    ? configuredSecretSources(secretProviders, messages)
+    ? configuredSecretSources(secretProviders)
     : NO_SOURCES;
 }
 
@@ -62,8 +60,6 @@ export function AddSecretDialog(props: {
   readonly onAdd: (name: string, secret: PastedSecretSource) => void;
   readonly close: () => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const formId = useId();
   const sources = usePastedSecretSources(props.environmentId);
   const [sourceId, setSourceId] = useState<SecretProviderId | null>(null);
@@ -100,12 +96,8 @@ export function AddSecretDialog(props: {
     <Dialog open onOpenChange={(open) => !open && props.close()}>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            <T>Add a secret</T>
-          </DialogTitle>
-          <DialogDescription>
-            {secretRequestPrivacyNote({ delivery: "file" }, messages)}
-          </DialogDescription>
+          <DialogTitle>Add a secret</DialogTitle>
+          <DialogDescription>{secretRequestPrivacyNote({ delivery: "file" })}</DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <form
@@ -117,15 +109,13 @@ export function AddSecretDialog(props: {
             }}
           >
             <div className="grid gap-1.5">
-              <Label htmlFor={`${formId}-value`}>
-                <T>Value</T>
-              </Label>
+              <Label htmlFor={`${formId}-value`}>Value</Label>
               <div className="flex min-w-0 items-center gap-1.5">
                 {sources.length > 0 ? (
                   <SecretSourceSelect
                     value={source?.id ?? null}
                     sources={sources}
-                    label={gt({ context: "noun, the secret's value" })`Value`}
+                    label="Value"
                     onValueChange={(next) => {
                       setSourceId(next);
                       setReferenceError(null);
@@ -137,7 +127,7 @@ export function AddSecretDialog(props: {
                     <SecretInput
                       id={`${formId}-value`}
                       autoFocus
-                      placeholder={gt`Paste the secret`}
+                      placeholder="Paste the secret"
                       maxLength={4096}
                       value={value}
                       onChange={(event) => {
@@ -174,9 +164,7 @@ export function AddSecretDialog(props: {
               ) : null}
             </div>
             <div className="grid gap-1.5">
-              <Label htmlFor={`${formId}-name`}>
-                <T>Name</T>
-              </Label>
+              <Label htmlFor={`${formId}-name`}>Name</Label>
               <Input
                 id={`${formId}-name`}
                 font="mono"
@@ -191,11 +179,11 @@ export function AddSecretDialog(props: {
               />
               {problem === "taken" ? (
                 <p className="text-sm text-warning-foreground">
-                  <T>This message already has a key with that name.</T>
+                  This message already has a key with that name.
                 </p>
               ) : problem === "invalid" ? (
                 <p className="text-sm text-muted-foreground">
-                  <T>Use letters, digits and underscores, starting with a letter or underscore.</T>
+                  Use letters, digits and underscores, starting with a letter or underscore.
                 </p>
               ) : null}
             </div>
@@ -203,10 +191,10 @@ export function AddSecretDialog(props: {
         </DialogPanel>
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={props.close}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button type="submit" form={formId} disabled={!canAdd}>
-            <T>Add to message</T>
+            Add to message
           </Button>
         </DialogFooter>
       </DialogPopup>

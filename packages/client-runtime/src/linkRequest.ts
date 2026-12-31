@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "./errors/translatable.ts";
 import type { AuthMcpClientAccess } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
@@ -11,13 +10,10 @@ import type {
 import { resolveEnvironmentMachineKind, type ServerConfig } from "@maevis/contracts/server";
 
 import {
-  connectionErrorText,
   type EnvironmentConnectionPresentation,
   type EnvironmentPresentation,
 } from "./connection/presentation.ts";
 import { addressKind, relayAddress } from "./connection/routes.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export type LinkRequestItem = Extract<OrchestrationV2TurnItem, { readonly type: "link_request" }>;
 
@@ -86,10 +82,8 @@ const requestedAddress = (url: string | undefined): string | undefined =>
   url === undefined || addressKind(url) === "relay" ? undefined : (originOf(url) ?? url.trim());
 
 /** What the card calls the other environment until a machine is picked. */
-export const linkRequestTargetName = (
-  item: Pick<LinkRequestItem, "url">,
-  resolve: M = mSource,
-): string => requestedAddress(item.url) ?? resolve(msg("a machine"));
+export const linkRequestTargetName = (item: Pick<LinkRequestItem, "url">): string =>
+  requestedAddress(item.url) ?? "a machine";
 
 /** A machine the user could link a thread's environment to. */
 export interface LinkableMachine {
@@ -111,13 +105,10 @@ export interface LinkableMachine {
 /** Why no other machine can be linked to this one, or null when one can. */
 export const linkBlockedReason = (
   machine: Pick<LinkableMachine, "label" | "urls">,
-  resolve: M = mSource,
 ): string | null =>
   machine.urls.length > 0
     ? null
-    : resolve(
-        msg`${{ label: machine.label }} is not on your relay, so no other machine can reach it. Run maevis up there first.`,
-      );
+    : `${machine.label} is not on your relay, so no other machine can reach it. Run maevis up there first.`;
 
 /**
  * The catalog's machines other than the thread's own, in catalog order. `links` are the thread
@@ -226,7 +217,6 @@ export function linkRequestTarget(
   item: Pick<LinkRequestItem, "environmentId" | "url">,
   machines: ReadonlyArray<LinkableMachine>,
   choice: EnvironmentId | null,
-  resolve: M = mSource,
 ): LinkRequestTarget {
   const asked = item.url === undefined ? undefined : originOf(item.url);
   const reached =
@@ -239,7 +229,7 @@ export function linkRequestTarget(
   return {
     kind: "machine",
     environmentId: chosen,
-    label: machine?.label ?? linkRequestTargetName(item, resolve),
+    label: machine?.label ?? linkRequestTargetName(item),
     urls: machine?.urls ?? [],
     linked: machine?.linked ?? false,
   };
@@ -328,13 +318,12 @@ const automaticPairing = (input: LinkPairingInput): LinkPairing => {
 export function linkPairingNotice(
   pairing: Extract<LinkPairing, { kind: "checking" | "unavailable" }>,
   machine: Pick<LinkableMachine, "label" | "saved">,
-  resolve: M = mSource,
 ): { readonly title: string; readonly detail: string | null; readonly reconnect: boolean } {
   const target = machine.label;
-  const error = connectionErrorText(machine.saved.connection, resolve);
+  const error = machine.saved.connection.error;
   if (pairing.kind === "checking") {
     return {
-      title: resolve(msg`Checking access on ${{ target }}…`),
+      title: `Checking access on ${target}…`,
       detail: null,
       reconnect: false,
     };
@@ -342,22 +331,22 @@ export function linkPairingNotice(
   switch (pairing.reason) {
     case "disabled":
       return {
-        title: resolve(msg`${{ target }} is turned off in this app.`),
-        detail: resolve(msg("Turn it on to link without a pairing code.")),
+        title: `${target} is turned off in this app.`,
+        detail: "Turn it on to link without a pairing code.",
         reconnect: true,
       };
     case "connecting":
-      return { title: resolve(msg`Connecting to ${{ target }}…`), detail: null, reconnect: false };
+      return { title: `Connecting to ${target}…`, detail: null, reconnect: false };
     case "failed":
       return {
-        title: resolve(msg`Could not connect to ${{ target }}.`),
+        title: `Could not connect to ${target}.`,
         detail: error,
         reconnect: true,
       };
     case "offline":
       return {
-        title: resolve(msg`${{ target }} is not online in maevis.`),
-        detail: resolve(msg("Start maevis there, then reconnect to link without a pairing code.")),
+        title: `${target} is not online in maevis.`,
+        detail: "Start maevis there, then reconnect to link without a pairing code.",
         reconnect: true,
       };
   }
@@ -382,7 +371,6 @@ export function linkRequestDisplay(
   item: Pick<LinkRequestItem, "linkStatus" | "url" | "linkedLabel" | "linkedAccess" | "failure">,
   visibility: "local" | "inherited" | "synthetic",
   accessLabel: (access: AuthMcpClientAccess) => string,
-  resolve: M = mSource,
 ): LinkRequestDisplay {
   switch (item.linkStatus) {
     case "pending":
@@ -390,7 +378,7 @@ export function linkRequestDisplay(
         ? { kind: "pending" }
         : {
             kind: "pending-elsewhere",
-            label: resolve(msg("Waiting for an answer in the original thread")),
+            label: "Waiting for an answer in the original thread",
           };
     case "linked": {
       const target = item.linkedLabel ?? requestedAddress(item.url);
@@ -401,26 +389,26 @@ export function linkRequestDisplay(
         label:
           access === undefined
             ? target === undefined
-              ? resolve(msg("Linked a machine"))
-              : resolve(msg`Linked ${{ target }}`)
+              ? "Linked a machine"
+              : `Linked ${target}`
             : target === undefined
-              ? resolve(msg`Linked a machine · ${{ access }}`)
-              : resolve(msg`Linked ${{ target }} · ${{ access }}`),
+              ? `Linked a machine · ${access}`
+              : `Linked ${target} · ${access}`,
       };
     }
     case "declined":
-      return { kind: "answered", outcome: "declined", label: resolve(msg("Declined")) };
+      return { kind: "answered", outcome: "declined", label: "Declined" };
     case "failed":
       return {
         kind: "answered",
         outcome: "failed",
         label:
           item.failure === undefined
-            ? resolve(msg("Could not link: the other environment refused"))
-            : resolve(msg`Could not link: ${{ failure: item.failure }}`),
+            ? "Could not link: the other environment refused"
+            : `Could not link: ${item.failure}`,
       };
     case "cancelled":
-      return { kind: "answered", outcome: "ended", label: resolve(msg("Request ended")) };
+      return { kind: "answered", outcome: "ended", label: "Request ended" };
   }
 }
 
@@ -473,7 +461,7 @@ const USER_FACING_FAILURE_TAGS = new Set([
  * through: anything else (transport or encoding failures) gets the generic
  * copy, so the pairing code can never surface in the UI.
  */
-export function linkRequestFailureMessage(failure: unknown, resolve: M = mSource): string {
+export function linkRequestFailureMessage(failure: unknown): string {
   if (
     typeof failure === "object" &&
     failure !== null &&
@@ -484,7 +472,7 @@ export function linkRequestFailureMessage(failure: unknown, resolve: M = mSource
     typeof failure.message === "string" &&
     failure.message.trim().length > 0
   ) {
-    return errorDisplayMessage(failure, resolve) ?? failure.message;
+    return failure.message;
   }
-  return resolve(msg("Could not answer the request. Try again."));
+  return "Could not answer the request. Try again.";
 }

@@ -3,7 +3,6 @@ import { scopedThreadKey, scopeThreadRef } from "@maevis/client-runtime/environm
 import { groupIconFallbacks } from "@maevis/client-runtime/state/project-grouping";
 import type { ContextMenuSource } from "@maevis/contracts/ipc";
 import { ChevronDownIcon, PinIcon, PlusIcon } from "lucide-react";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { memo, useState } from "react";
 
 import { observeResize } from "~/lib/observeResize";
@@ -27,10 +26,10 @@ const FOLDER_DOT_CLASS_NAME = {
 } as const;
 
 const FOLDER_DOT_LABEL = {
-  attention: msg({ context: "project folder status, read after its name" })`, needs you`,
-  failed: msg({ context: "project folder status, read after its name" })`, failed`,
-  unread: msg({ context: "project folder status, read after its name" })`, done`,
-  working: msg({ context: "project folder status, read after its name" })`, working`,
+  attention: ", needs you",
+  failed: ", failed",
+  unread: ", done",
+  working: ", working",
 } as const;
 
 function folderSection(group: SidebarProjectSnapshot) {
@@ -62,8 +61,6 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
     source: ContextMenuSource,
   ) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { group, collapsed, hiddenThreads } = props;
   const [dragOver, setDragOver] = useState(false);
   const [cutOffName, setCutOffName] = useState<string | null>(null);
@@ -165,14 +162,14 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
         </SharedTooltipTrigger>
         {group.pinned ? (
           <PinIcon
-            aria-label={gt`Pinned`}
+            aria-label="Pinned"
             role="img"
             className="size-3 shrink-0 text-sidebar-muted-foreground"
           />
         ) : null}
         {dot ? (
           <span className={cn("size-1.5 shrink-0 rounded-full", FOLDER_DOT_CLASS_NAME[dot])}>
-            <span className="sr-only">{m(FOLDER_DOT_LABEL[dot])}</span>
+            <span className="sr-only">{FOLDER_DOT_LABEL[dot]}</span>
           </span>
         ) : null}
         {/* Widens to the new-thread button while it shows; empty, it also gives back its flex gap. */}
@@ -205,17 +202,11 @@ export const SidebarProjectFolderHeader = memo(function SidebarProjectFolderHead
               data-sidebar-action-for={rowId}
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt`New thread in ${{ project: group.displayName }}`}
+              aria-label={`New thread in ${group.displayName}`}
               onClick={() => props.onNewThread(group)}
             />
           }
-          label={
-            <>
-              <T>
-                New thread in <Var>{group.displayName}</Var>
-              </T>
-            </>
-          }
+          label={<>New thread in {group.displayName}</>}
         >
           <PlusIcon aria-hidden />
         </SharedTooltipTrigger>

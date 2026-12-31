@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
 import { type EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@maevis/contracts/environment";
 import type { ProjectReadFileResult } from "@maevis/contracts/project";
@@ -83,13 +81,7 @@ export class ScratchProjectNotLoadedError extends Schema.TaggedError<ScratchProj
   { projectId: ProjectId },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg("The folder for threads without a project has not reached this device yet. Try again."),
-    ];
+    return "The folder for threads without a project has not reached this device yet. Try again.";
   }
 }
 

@@ -1,3 +1,4 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import { pullRequestCommentPreview } from "./pullRequestMarkdown.logic";
 import { parsePullRequestAnchor } from "@maevis/shared/pullRequestAnchor";
 import { holdLinkedNodeInView, holdScrollTop } from "./holdLinkedNodeInView";
@@ -25,7 +26,6 @@ import {
   UsersIcon,
 } from "lucide-react";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages, Var, plural, part, select, type Msg } from "gt-react";
 import {
   memo,
   useEffect,
@@ -35,8 +35,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-
-import { type MessageResolver } from "~/i18n/messages";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -118,7 +116,6 @@ import { PullRequestResolveThreadButton } from "./PullRequestResolveThreadButton
 import { PullRequestConversationGhost } from "./PullRequestGhosts";
 import { sectionCollapseAnchorScrollTop } from "./pullRequestSummaryScroll.logic";
 
-import { changeRequestTermKind } from "./changeRequestTerm";
 import { WorkflowRunsAbout } from "../workflows/WorkflowRunsAbout";
 
 function reviewerKey(login: string): string {
@@ -134,7 +131,6 @@ function CommentIdentity({
   detail: PullRequestDetailView;
   threadRef: ScopedThreadRef | null;
 }) {
-  const gt = useGT();
   const openLink = useOpenLink(threadRef);
   const url = comment.url;
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
@@ -170,7 +166,7 @@ function CommentIdentity({
         label={
           <>
             {formatFullTimestamp(comment.createdAt, timestampFormat)}
-            {url ? ` · ${gt`Open comment on host`}` : ""}
+            {url ? " · Open comment on host" : ""}
           </>
         }
       >
@@ -193,7 +189,6 @@ function CommentLocation({
   thread: PullRequestConversationThread | undefined;
   onOpenFile: OpenFile | undefined;
 }) {
-  const gt = useGT();
   const path = thread?.path ?? comment.path;
   if (!path) return null;
   const label = `${path}${thread?.line ? `:${thread.line}` : ""}`;
@@ -205,7 +200,7 @@ function CommentLocation({
             <InlineButton
               tone="muted"
               className="min-w-0 shrink"
-              aria-label={gt`Open ${{ path: label }} in Code`}
+              aria-label={`Open ${label} in Code`}
               onClick={() => onOpenFile(path, thread && reviewThreadDiffFocus(thread))}
             />
           ) : (
@@ -216,23 +211,19 @@ function CommentLocation({
       >
         <span className="truncate font-mono font-normal">{label}</span>
       </SharedTooltipTrigger>
-      {thread?.isOutdated ? (
-        <span className="shrink-0">
-          <T context="review thread state">Outdated</T>
-        </span>
-      ) : null}
+      {thread?.isOutdated ? <span className="shrink-0">Outdated</span> : null}
     </div>
   );
 }
 
-const REVIEW_STATE_LABELS: Partial<Record<string, string | Msg>> = {
-  commented: msg({ context: "review state" })`Commented`,
-  pending: msg({ context: "review state" })`Pending`,
+const REVIEW_STATE_LABELS: Partial<Record<string, string>> = {
+  commented: "Commented",
+  pending: "Pending",
 };
 
-function reviewStateLabel(state: string, resolve: MessageResolver): string {
+function reviewStateLabel(state: string): string {
   const known = REVIEW_STATE_LABELS[state.trim().toLowerCase()];
-  if (known) return resolve(known);
+  if (known) return known;
   const words = state.toLowerCase().replace(/_/g, " ");
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -259,7 +250,6 @@ function CommentBody({
   editing: CommentEditing;
   className?: string | undefined;
 }) {
-  const gt = useGT();
   if (editing.editingId === comment.id) {
     return (
       <PullRequestMarkdownEditor
@@ -269,7 +259,7 @@ function CommentBody({
         environmentId={editing.environmentId}
         completionScope={editing.completionScope}
         threadRef={editing.threadRef}
-        label={gt`Edit comment`}
+        label="Edit comment"
         saving={editing.saving}
         onSave={(body) => editing.onSave(comment, body)}
         onCancel={() => editing.onEdit(null)}
@@ -288,10 +278,7 @@ function CommentBody({
         threadRef={editing.threadRef}
       />
       {editing.canEdit(comment) ? (
-        <PullRequestEditButton
-          aria-label={gt`Edit comment`}
-          onClick={() => editing.onEdit(comment)}
-        />
+        <PullRequestEditButton aria-label="Edit comment" onClick={() => editing.onEdit(comment)} />
       ) : null}
     </div>
   );
@@ -320,9 +307,7 @@ function AddToChatButton({ onClick }: { onClick: () => void }) {
       {/* Wrapped like Fix's label so both sit on the header's baseline. */}
       <span className="inline-flex items-baseline gap-1">
         <MessageSquarePlusIcon className="size-3 self-center" />
-        <span>
-          <T>Add to chat</T>
-        </span>
+        <span>Add to chat</span>
       </span>
     </Button>
   );
@@ -362,7 +347,6 @@ function CollapsedComment({
   onOpenFile: OpenFile | undefined;
   openKey: string;
 }) {
-  const gt = useGT();
   const [open, setOpenState] = useState(() => openConversations.get(openKey) ?? false);
   const setOpen = (next: boolean) => {
     openConversations.set(openKey, next, 8 + openKey.length * 2);
@@ -377,13 +361,7 @@ function CollapsedComment({
             <CommentIdentity comment={comment} detail={detail} threadRef={editing.threadRef} />
             {replyCount > 0 ? (
               <span className="shrink-0 py-1 text-xs text-muted-foreground">
-                {gt`${plural(
-                  { count: replyCount },
-                  {
-                    one: part`${{ count: replyCount }} reply`,
-                    other: part`${{ count: replyCount }} replies`,
-                  },
-                )}`}
+                {`${replyCount} ${replyCount === 1 ? "reply" : "replies"}`}
               </span>
             ) : null}
             {/* Collapsed, the status label already says "Resolved". It goes before the
@@ -463,7 +441,7 @@ export function PullRequestSection({
   children,
 }: {
   title: string;
-  /** Stable key for links that reveal this section, since the title is translated. */
+  /** Stable key for links that reveal this section. */
   name?: string;
   openKey?: string;
   defaultOpen?: boolean;
@@ -594,11 +572,8 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
   onRefresh: () => void;
   onRefreshChecks?: () => void;
 }) {
-  const gt = useGT();
-  const resolve = useMessages();
-  const fixFindingLabel = requestedFixFindingLabel ?? gt`Fix in a thread`;
-  const fixCheckLabel =
-    requestedFixCheckLabel ?? gt({ context: "verb, fix a review finding" })`Fix`;
+  const fixFindingLabel = requestedFixFindingLabel ?? "Fix in a thread";
+  const fixCheckLabel = requestedFixCheckLabel ?? "Fix";
   const terminology = sourceControlClients.get(detail.provider).changeRequest;
   const viewKey = `${environmentId}:${detail.url}`;
   const rememberView = (patch: Partial<SummaryView>) => {
@@ -655,13 +630,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
         className="w-full"
         onClick={() => setShown({ url: detail.url, count: shownConversations + COMMENT_PAGE })}
       >
-        {gt`${plural(
-          { count: hiddenConversationCount },
-          {
-            one: part`Show ${{ shown: Math.min(hiddenConversationCount, COMMENT_PAGE) }} older conversation (${{ count: hiddenConversationCount }} hidden)`,
-            other: part`Show ${{ shown: Math.min(hiddenConversationCount, COMMENT_PAGE) }} older conversations (${{ count: hiddenConversationCount }} hidden)`,
-          },
-        )}`}
+        {`Show ${Math.min(hiddenConversationCount, COMMENT_PAGE)} older ${hiddenConversationCount === 1 ? "conversation" : "conversations"} (${hiddenConversationCount} hidden)`}
       </Button>
     ) : null;
   // Verdicts outside the visible comment window still count.
@@ -700,7 +669,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
   const openCheck = (url: string) => {
     void openLink(url).catch((error: unknown) => {
       console.error(error);
-      toastManager.add({ type: "error", title: resolve(msg("Unable to open check details")) });
+      toastManager.add({ type: "error", title: "Unable to open check details" });
     });
   };
 
@@ -824,7 +793,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     const saved = result._tag === "Success";
     setDescriptionDraft((draft) => settleDescriptionSave(draft, key, saved));
     if (!saved) {
-      toastManager.add({ type: "error", title: resolve(msg("Could not save the description")) });
+      toastManager.add({ type: "error", title: "Could not save the description" });
     }
     if (descriptionSavesRunning.current === 0) onRefresh();
     return saved;
@@ -859,7 +828,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       });
       setCommentSaving(false);
       if (result._tag === "Failure") {
-        toastManager.add({ type: "error", title: resolve(msg("Could not save the comment")) });
+        toastManager.add({ type: "error", title: "Could not save the comment" });
         return;
       }
       setCommentScope(null);
@@ -923,7 +892,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                 historical={comment.approvalConfirmed === false}
               />
             ) : comment.reviewState ? (
-              <span>{reviewStateLabel(comment.reviewState, resolve)}</span>
+              <span>{reviewStateLabel(comment.reviewState)}</span>
             ) : null}
           </div>
           {onFixFinding && finding ? (
@@ -938,7 +907,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                 <HammerIcon className="size-3 self-center" />
                 <span>
                   {pendingFinding === pullRequestFindingKey(finding)
-                    ? gt`Preparing...`
+                    ? "Preparing..."
                     : fixFindingLabel}
                 </span>
               </span>
@@ -988,11 +957,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
           editing={commentEditing}
           detail={detail}
           thread={thread}
-          label={
-            thread?.isResolved
-              ? gt({ context: "review thread state" })`Resolved`
-              : gt`Review dismissed`
-          }
+          label={thread?.isResolved ? "Resolved" : "Review dismissed"}
           body={visibleBody(comment.body)}
           replyCount={item.kind === "thread" ? item.replies.length + item.moreReplies : 0}
           replies={replies}
@@ -1031,12 +996,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
     >
       <section className="px-4 pt-2.5 pb-1">
         <div className="space-y-2">
-          <PullRequestMetaRow icon={<UsersIcon className="size-3.5" />} label={gt`Reviewers`}>
+          <PullRequestMetaRow icon={<UsersIcon className="size-3.5" />} label="Reviewers">
             <span className="flex min-w-0 flex-wrap items-center gap-1.5">
               {reviewerEntries.length === 0 && !detail.reviewDecision ? (
-                <span className="text-muted-foreground">
-                  {activityPending ? "…" : <T context="no reviewers">None</T>}
-                </span>
+                <span className="text-muted-foreground">{activityPending ? "…" : "None"}</span>
               ) : reviewerEntries.length > 0 ? (
                 <span className="flex items-center -space-x-1">
                   {reviewerEntries.map((entry) => {
@@ -1062,8 +1025,8 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                           entry.outcome
                             ? `${named}: ${
                                 entry.stale
-                                  ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
-                                  : pullRequestReviewOutcomeLabel(entry.outcome, resolve)
+                                  ? pullRequestReviewOutcomeStaleLabel(entry.outcome)
+                                  : pullRequestReviewOutcomeLabel(entry.outcome)
                               }`
                             : named
                         }
@@ -1082,8 +1045,8 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                             />
                             <span className="sr-only">
                               {entry.stale
-                                ? pullRequestReviewOutcomeStaleLabel(entry.outcome, resolve)
-                                : pullRequestReviewOutcomeLabel(entry.outcome, resolve)}
+                                ? pullRequestReviewOutcomeStaleLabel(entry.outcome)
+                                : pullRequestReviewOutcomeLabel(entry.outcome)}
                             </span>
                           </>
                         ) : null}
@@ -1108,12 +1071,10 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
             </span>
           </PullRequestMetaRow>
           {detail.labels.length > 0 || detail.capabilities.labels === true ? (
-            <PullRequestMetaRow icon={<TagIcon className="size-3.5" />} label={gt`Labels`}>
+            <PullRequestMetaRow icon={<TagIcon className="size-3.5" />} label="Labels">
               <span className="flex min-w-0 flex-wrap items-center gap-1">
                 {detail.labels.length === 0 ? (
-                  <span className="text-muted-foreground">
-                    <T context="no labels">None</T>
-                  </span>
+                  <span className="text-muted-foreground">None</span>
                 ) : (
                   detail.labels.map((label) => (
                     <PullRequestLabelChip
@@ -1142,7 +1103,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       <PullRequestSection
         key={`description:${detail.url}`}
         openKey={`${viewKey}:description`}
-        title={gt`Description`}
+        title="Description"
         keepMounted
         revealCount={descriptionReveals}
       >
@@ -1155,22 +1116,8 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
               environmentId={environmentId}
               completionScope={completionScope}
               threadRef={threadRef}
-              label={gt`${select(
-                { term: changeRequestTermKind(terminology) },
-                {
-                  mr: "Merge request",
-                  cr: "Change request",
-                  other: "Pull request",
-                },
-              )} description`}
-              placeholder={gt`Describe this ${select(
-                { term: changeRequestTermKind(terminology) },
-                {
-                  mr: "merge request",
-                  cr: "change request",
-                  other: "pull request",
-                },
-              )}`}
+              label={`${capitalizeTerm(terminology.singular)} description`}
+              placeholder={`Describe this ${terminology.singular}`}
               saving={descriptionSaving}
               onSave={(body) => void saveBody(body)}
               onCancel={() => setBodyScope(null)}
@@ -1179,7 +1126,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
             <div className="flex items-start gap-1" data-pr-description>
               <PullRequestMarkdown
                 className="min-w-0 flex-1"
-                text={description.trim().length > 0 ? description : gt`_No description provided._`}
+                text={description.trim().length > 0 ? description : "_No description provided._"}
                 cwd={detail.workspaceRoot}
                 environmentId={environmentId}
                 threadRef={threadRef}
@@ -1187,7 +1134,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
               />
               {canEditDescription ? (
                 <PullRequestEditButton
-                  aria-label={gt`Edit description`}
+                  aria-label="Edit description"
                   onClick={() => setBodyScope({ url: detail.url, body: description })}
                 />
               ) : null}
@@ -1199,24 +1146,20 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       <PullRequestSection
         key={`checks:${detail.url}`}
         openKey={`${viewKey}:checks`}
-        title={gt({ context: "CI checks section" })`Checks`}
+        title="Checks"
         name="checks"
         defaultOpen={false}
         revealCount={checksReveals}
       >
         {checksStale ? (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>
-              <T>Check details are out of date.</T>
-            </span>
+            <span>Check details are out of date.</span>
             <Button size="xs" variant="ghost" onClick={onRefreshChecks}>
-              <T context="verb, button">Refresh</T>
+              Refresh
             </Button>
           </div>
         ) : detail.checks.length === 0 ? (
-          <p className="text-xs text-muted-foreground">
-            <T>No checks reported.</T>
-          </p>
+          <p className="text-xs text-muted-foreground">No checks reported.</p>
         ) : (
           detail.checks.map(
             (
@@ -1242,7 +1185,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                       <PullRequestCheckStatusIcon status={check.status} />
                       <span className="min-w-0 flex-1 wrap-anywhere">{check.name}</span>
                       <span className="shrink-0 text-muted-foreground">
-                        {pullRequestCheckStatusLabel(check, resolve)}
+                        {pullRequestCheckStatusLabel(check)}
                       </span>
                     </button>
                     {onFixFinding && failing ? (
@@ -1255,7 +1198,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                       >
                         <HammerIcon className="size-3" />
                         {pendingFinding === pullRequestFindingKey(finding)
-                          ? gt`Preparing...`
+                          ? "Preparing..."
                           : fixCheckLabel}
                       </Button>
                     ) : null}
@@ -1269,36 +1212,26 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
       <PullRequestSection
         key={`comments:${detail.url}`}
         openKey={`${viewKey}:comments`}
-        title={gt`Comments (${{ count: activityPending ? "…" : detail.commentCount }})`}
+        title={`Comments (${activityPending ? "…" : detail.commentCount})`}
         actions={
           <div className="flex shrink-0 items-center gap-1">
             <Menu>
               <MenuTrigger
                 render={<Button size="xs" variant="ghost-muted" />}
-                aria-label={gt`Filter comments`}
+                aria-label="Filter comments"
               >
                 <ListFilterIcon aria-hidden className="size-3" />
-                {filteredOutCount > 0
-                  ? gt`${plural(
-                      { count: filteredOutCount },
-                      {
-                        one: part`${{ count: filteredOutCount }} hidden`,
-                        other: part`${{ count: filteredOutCount }} hidden`,
-                      },
-                    )}`
-                  : gt({ context: "noun, filter menu" })`Filter`}
+                {filteredOutCount > 0 ? `${filteredOutCount} hidden` : "Filter"}
               </MenuTrigger>
               <MenuPopup align="end">
                 <MenuGroup>
-                  <MenuGroupLabel>
-                    <T context="which comments to show">Show</T>
-                  </MenuGroupLabel>
+                  <MenuGroupLabel>Show</MenuGroupLabel>
                   <MenuCheckboxItem
                     checked={commentFilter.bots}
                     closeOnClick={false}
                     onCheckedChange={(bots) => setCommentFilter((value) => ({ ...value, bots }))}
                   >
-                    <T>Bot comments</T>
+                    Bot comments
                   </MenuCheckboxItem>
                   <MenuCheckboxItem
                     checked={commentFilter.resolved}
@@ -1307,7 +1240,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                       setCommentFilter((value) => ({ ...value, resolved }))
                     }
                   >
-                    <T>Resolved or dismissed</T>
+                    Resolved or dismissed
                   </MenuCheckboxItem>
                 </MenuGroup>
               </MenuPopup>
@@ -1317,13 +1250,13 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
               variant="ghost-muted"
               aria-label={
                 commentOrder === "newest"
-                  ? gt`Show oldest comments first`
-                  : gt`Show newest comments first`
+                  ? "Show oldest comments first"
+                  : "Show newest comments first"
               }
               onClick={() => setCommentOrder(commentOrder === "newest" ? "oldest" : "newest")}
             >
               <ArrowDownUpIcon aria-hidden className="size-3" />
-              {commentOrder === "newest" ? gt`Newest first` : gt`Oldest first`}
+              {commentOrder === "newest" ? "Newest first" : "Oldest first"}
             </Button>
           </div>
         }
@@ -1334,37 +1267,23 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
           <PullRequestActivityUnavailableState
             compact
             error={activityError}
-            term={changeRequestTermKind(terminology)}
+            term={terminology}
             onRetry={onRefresh}
           />
         ) : (
           <>
             {detail.commentsTruncated ? (
               <p className="mb-2 rounded-md border border-warning/30 bg-warning-surface px-2 py-1.5 text-xs">
-                {gt`${plural(
-                  { count: commentCount },
-                  {
-                    one: part`This conversation is only partially loaded. ${{ count: commentCount }} comment is loaded; open it on the host to read the rest.`,
-                    other: part`This conversation is only partially loaded. ${{ count: commentCount }} comments are loaded; open it on the host to read the rest.`,
-                  },
-                )}`}
+                {`This conversation is only partially loaded. ${commentCount} ${commentCount === 1 ? "comment is" : "comments are"} loaded; open it on the host to read the rest.`}
               </p>
             ) : null}
             {items.length === 0 ? (
-              <p className="py-2 text-xs text-muted-foreground">
-                <T>No comments yet.</T>
-              </p>
+              <p className="py-2 text-xs text-muted-foreground">No comments yet.</p>
             ) : filteredItems.length === 0 ? (
               <p className="py-2 text-xs text-muted-foreground">
                 {filteredOutCount === 1
-                  ? gt`The only comment is hidden by the filter.`
-                  : gt`${plural(
-                      { count: filteredOutCount },
-                      {
-                        one: part`All ${{ count: filteredOutCount }} comments are hidden by the filter.`,
-                        other: part`All ${{ count: filteredOutCount }} comments are hidden by the filter.`,
-                      },
-                    )}`}
+                  ? "The only comment is hidden by the filter."
+                  : `All ${filteredOutCount} comments are hidden by the filter.`}
               </p>
             ) : (
               <div className="space-y-3">
@@ -1378,9 +1297,7 @@ export const PullRequestSummaryTab = memo(function PullRequestSummaryTab({
                     className="w-full"
                     onClick={() => setShown({ url: detail.url, count: COMMENT_PAGE })}
                   >
-                    <T>
-                      Show only <Var>{COMMENT_PAGE}</Var> recent conversations
-                    </T>
+                    Show only {COMMENT_PAGE} recent conversations
                   </Button>
                 ) : null}
               </div>

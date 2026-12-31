@@ -20,7 +20,6 @@ import {
   atomCommandFailureMessage,
   type AtomCommandResult,
 } from "@maevis/client-runtime/state/runtime";
-import { getMessages, useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
@@ -35,9 +34,8 @@ import { useOpenLinkedThreadRead } from "../threads/useOpenLinkedThread";
 
 export function reportFailure(title: string, result: AtomCommandResult<unknown, unknown>) {
   if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
-  void getMessages().then((m) => {
-    Dialog.alert(title, atomCommandFailureMessage(result, m));
-  });
+
+  Dialog.alert(title, atomCommandFailureMessage(result));
 }
 
 /** Markdown's emphasis marks, which plain text would show as asterisks and backticks. */
@@ -126,7 +124,6 @@ export function BeatCard(props: {
   const answer = beat.kind === "ask" ? workflowAnswer(beat.result) : null;
   const withdrawal = beat.kind === "ask" ? workflowWithdrawal(beat.result) : null;
   const running = beat.status === "running";
-  const gt = useGT();
   return (
     <Card>
       <View className="flex-row items-center gap-2">
@@ -138,18 +135,14 @@ export function BeatCard(props: {
             beat.status === "failed" ? "text-danger-foreground" : "text-foreground-muted",
           )}
         >
-          {running
-            ? gt({ context: "workflow step status" })`Working`
-            : beat.status === "failed"
-              ? gt({ context: "workflow step status" })`Failed`
-              : gt({ context: "workflow step status" })`Done`}
+          {running ? "Working" : beat.status === "failed" ? "Failed" : "Done"}
         </Text>
       </View>
       {answer === null ? null : (
         <Text className="text-sm text-foreground">
           {answer.reason === null
-            ? gt`Answered ${{ choice: answer.choice }}`
-            : gt`Answered ${{ choice: answer.choice }}: ${{ reason: answer.reason }}`}
+            ? `Answered ${answer.choice}`
+            : `Answered ${answer.choice}: ${answer.reason}`}
         </Text>
       )}
       {answer?.answeredAt == null ? null : (
@@ -169,8 +162,8 @@ export function BeatCard(props: {
       {withdrawal === null ? null : (
         <Text className="text-sm text-foreground">
           {withdrawal.reason === null
-            ? gt`Withdrawn by ${{ by: withdrawal.by }}.`
-            : gt`Withdrawn by ${{ by: withdrawal.by }}: ${{ reason: withdrawal.reason }}`}
+            ? `Withdrawn by ${withdrawal.by}.`
+            : `Withdrawn by ${withdrawal.by}: ${withdrawal.reason}`}
         </Text>
       )}
       {child === null ? null : (
@@ -190,20 +183,12 @@ export function BeatCard(props: {
           {thread === null ? null : (
             <Button
               size="compact"
-              label={
-                running
-                  ? gt`Watch live`
-                  : gt({ context: "button, opens the agent's conversation" })`Transcript`
-              }
+              label={running ? "Watch live" : "Transcript"}
               onPress={() => opener?.(thread)}
             />
           )}
           {child === null ? null : (
-            <Button
-              size="compact"
-              label={gt`Open run`}
-              onPress={() => props.onOpenRun(child.runId)}
-            />
+            <Button size="compact" label="Open run" onPress={() => props.onOpenRun(child.runId)} />
           )}
         </View>
       )}

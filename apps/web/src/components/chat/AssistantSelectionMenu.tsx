@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { MessagesSquareIcon, QuoteIcon, Volume2Icon } from "lucide-react";
 import { Button } from "../ui/button";
 import { use, type ComponentPropsWithRef, type MouseEventHandler, type Ref } from "react";
@@ -24,7 +23,6 @@ export function AssistantSelectionMenu({
   dismiss: () => void;
 }) {
   const hiddenThread = use(HiddenThreadContext);
-  const gt = useGT();
   return (
     <div
       ref={ref}
@@ -33,7 +31,7 @@ export function AssistantSelectionMenu({
       role="toolbar"
       data-assistant-selection-menu=""
       tabIndex={-1}
-      aria-label={gt`Selection actions`}
+      aria-label="Selection actions"
       className={`${className} z-50 flex flex-wrap gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg`}
       onPointerDown={(event) => event.preventDefault()}
       onKeyDown={(event) => {
@@ -52,13 +50,11 @@ export function AssistantSelectionMenu({
           variant="ghost"
           disabled={tooLong}
           data-assistant-cite-action={hiddenThread ? undefined : tooLong ? "disabled" : "enabled"}
-          aria-label={tooLong ? gt`Selection is too long to cite` : gt`Cite selection in composer`}
+          aria-label={tooLong ? "Selection is too long to cite" : "Cite selection in composer"}
           onClick={onCite}
         >
           <QuoteIcon aria-hidden="true" />
-          {tooLong
-            ? gt`Shorten selection`
-            : gt({ context: "verb, button that quotes the selected text" })`Cite`}
+          {tooLong ? "Shorten selection" : "Cite"}
         </Button>
       ) : null}
       {onAskInSideChat ? (
@@ -70,13 +66,13 @@ export function AssistantSelectionMenu({
           onClick={onAskInSideChat}
         >
           <MessagesSquareIcon aria-hidden="true" />
-          {gt`Ask in side chat`}
+          Ask in side chat
         </Button>
       ) : null}
       {onRead ? (
         <Button type="button" size="sm" variant="ghost" onClick={onRead}>
           <Volume2Icon aria-hidden="true" />
-          {gt`Read from here`}
+          Read from here
         </Button>
       ) : null}
     </div>

@@ -10,7 +10,6 @@ import {
 import type { EnvironmentProject } from "@maevis/client-runtime/state/shell";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@maevis/contracts/environment";
-import { type M, msg, useMessages } from "gt-react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
 import { waitForProject } from "~/state/entities";
@@ -19,14 +18,13 @@ import { sourceControlEnvironment } from "~/state/sourceControl";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { suggestAppAccessForRemote } from "../components/sourceControlAppAccessToast";
 
-function errorMessage(error: unknown, m: M): string {
+function errorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim().length > 0
     ? error.message
-    : m(msg("An error occurred."));
+    : "An error occurred.";
 }
 
 export function useNewProject() {
-  const m = useMessages();
   const createNew = useAtomCommand(projectEnvironment.createNew, { reportFailure: false });
   const publishRepository = useAtomCommand(sourceControlEnvironment.publishRepository, {
     reportFailure: false,
@@ -52,10 +50,8 @@ export function useNewProject() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg`Could not create the ${{ label }} repository`),
-            description: m(
-              msg`${{ error: errorMessage(squashAtomCommandFailure(result), m) }} Use Publish Repository in the Git menu to try again.`,
-            ),
+            title: `Could not create the ${label} repository`,
+            description: `${errorMessage(squashAtomCommandFailure(result))} Use Publish Repository in the Git menu to try again.`,
           }),
         );
       }
@@ -64,7 +60,7 @@ export function useNewProject() {
     toastManager.add(
       stackedThreadToast({
         type: "success",
-        title: m(msg`Published to ${{ label }}`),
+        title: `Published to ${label}`,
         description: result.value.repository.nameWithOwner,
       }),
     );
@@ -88,8 +84,8 @@ export function useNewProject() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Could not create the project")),
-            description: errorMessage(squashAtomCommandFailure(result), m),
+            title: "Could not create the project",
+            description: errorMessage(squashAtomCommandFailure(result)),
           }),
         );
       }
@@ -102,15 +98,13 @@ export function useNewProject() {
         commitError === undefined
           ? {
               type: "success",
-              title: m(msg`Created ${{ name: input.name }}`),
+              title: `Created ${input.name}`,
               description: workspaceRoot,
             }
           : {
               type: "warning",
-              title: m(msg`Created ${{ name: input.name }} without a first commit`),
-              description: m(
-                msg`${{ error: commitError }} The project is in ${{ path: workspaceRoot }}.`,
-              ),
+              title: `Created ${input.name} without a first commit`,
+              description: `${commitError} The project is in ${workspaceRoot}.`,
             },
       ),
     );
@@ -128,10 +122,8 @@ export function useNewProject() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Failed to open project")),
-          description: m(
-            msg`${{ error: errorMessage(error, m) }} It will appear in the sidebar once this client catches up.`,
-          ),
+          title: "Failed to open project",
+          description: `${errorMessage(error)} It will appear in the sidebar once this client catches up.`,
         }),
       );
       return null;
@@ -141,8 +133,8 @@ export function useNewProject() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Failed to open project")),
-          description: errorMessage(error, m),
+          title: "Failed to open project",
+          description: errorMessage(error),
         }),
       );
     });

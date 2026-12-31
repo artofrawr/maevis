@@ -2,7 +2,6 @@ import {
   countThreadSearchOccurrences,
   findThreadSearchOccurrences,
 } from "@maevis/shared/threadSearch";
-import { useGT } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import {
   useEffect,
@@ -186,7 +185,6 @@ export function RenderedMarkdownFind(props: {
 }) {
   const { fileKey, content, rowCount } = props;
   const view = useOwnerWindow();
-  const gt = useGT();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const [find, setFind] = useState({ fileKey, content, open: false, query: "", focusId: 0 });
   const [search, setSearch] = useState(EMPTY_FIND_SEARCH);
@@ -502,7 +500,7 @@ export function RenderedMarkdownFind(props: {
     activeIndex += search.active?.occurrence ?? 0;
   }
   const cannotStep = counting || total === 0;
-  const label = gt`Find in file`;
+  const label = "Find in file";
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col" onKeyDown={handleKeyDown}>
@@ -555,13 +553,13 @@ export function RenderedMarkdownFind(props: {
                     cannotStep && !counting ? "text-destructive" : "text-muted-foreground",
                   )}
                 >
-                  {counting ? gt`Searching…` : formatThreadFindCount(activeIndex, total)}
+                  {counting ? "Searching…" : formatThreadFindCount(activeIndex, total)}
                 </span>
               ) : null}
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt`Previous match`}
+                aria-label="Previous match"
                 disabled={cannotStep}
                 onClick={() => step(-1)}
               >
@@ -570,18 +568,13 @@ export function RenderedMarkdownFind(props: {
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt`Next match`}
+                aria-label="Next match"
                 disabled={cannotStep}
                 onClick={() => step(1)}
               >
                 <ChevronDownIcon />
               </Button>
-              <Button
-                size="icon-xs"
-                variant="ghost"
-                aria-label={gt`Close find`}
-                onClick={closeFind}
-              >
+              <Button size="icon-xs" variant="ghost" aria-label="Close find" onClick={closeFind}>
                 <XIcon />
               </Button>
             </InputGroupAddon>

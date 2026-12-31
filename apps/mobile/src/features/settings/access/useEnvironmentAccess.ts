@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { managedCapabilityDenial } from "@maevis/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@maevis/contracts/managedPolicy";
 import {
   accessUnavailableMessage,
   environmentAccessLists,
@@ -7,7 +7,6 @@ import {
 import { AuthAccessReadScope, AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMessages } from "gt-react-native";
 import { useMemo } from "react";
 
 import { authEnvironment } from "../../../state/auth";
@@ -17,7 +16,6 @@ import { environmentSession, useEnvironmentScope } from "../../../state/session"
 
 /** Who can reach an environment, and what this phone's session may do about it. */
 export function useEnvironmentAccess(environmentId: EnvironmentId) {
-  const messages = useMessages();
   const { presentation } = useEnvironmentPresentation(environmentId);
   const sessionResult = useAtomValue(environmentSession.sessionStateAtom(environmentId));
   const session = AsyncResult.getOrElse(sessionResult, () => null);
@@ -45,10 +43,11 @@ export function useEnvironmentAccess(environmentId: EnvironmentId) {
     lists,
     deviceKey: useAtomValue(authEnvironment.deviceKeyAtom),
     error: changes.error,
-    unavailable: accessUnavailableMessage(
-      { connected, session, sessionFailed: sessionResult._tag === "Failure" },
-      messages,
-    ),
-    pairingDenial: managedCapabilityDenial(config?.managedPolicy, "remoteClients", messages),
+    unavailable: accessUnavailableMessage({
+      connected,
+      session,
+      sessionFailed: sessionResult._tag === "Failure",
+    }),
+    pairingDenial: managedCapabilityDenial(config?.managedPolicy, "remoteClients"),
   };
 }

@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type {
   AttachmentCreateUploadUrlInput,
   AttachmentCreateUploadUrlResult,
@@ -13,15 +14,12 @@ import * as Cause from "effect/Cause";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import { GENERIC_MIME_TYPES, imageMimeTypeFromBytes } from "@maevis/shared/image";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 
 import { ConnectionTransientError } from "../connection/model.ts";
 import type { EnvironmentRegistry } from "../connection/registry.ts";
-import { translatableDetail } from "../errors/translatable.ts";
 import { isLostTransportCause } from "../rpc/client.ts";
 import {
   createEnvironmentRpcCommand,
@@ -63,7 +61,7 @@ export function isAssetAttachmentNotFoundFailure(error: unknown): boolean {
 const notConnected = () =>
   new ConnectionTransientError({
     reason: "transport",
-    ...translatableDetail(msg("The environment is not connected.")),
+    detail: "The environment is not connected.",
   });
 
 const requestError = (cause: Cause.Cause<unknown>): unknown =>
@@ -236,58 +234,29 @@ export function directFileAttachmentUploadBytes(
     : clampFileAttachmentUploadBytes(advertisedMaxUploadBytes);
 }
 
-const kilobyteFormats = new Map<string | undefined, Intl.NumberFormat>();
-const megabyteFormats = new Map<string | undefined, Intl.NumberFormat>();
+const kilobyteFormat = new Intl.NumberFormat(FORMATTING_LOCALE, { useGrouping: false });
+const megabyteFormat = new Intl.NumberFormat(FORMATTING_LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+  useGrouping: false,
+});
 
-/** `locale` is the app's formatting locale; `undefined` follows the host's, like `Intl`. */
-export function formatAttachmentSize(
-  sizeBytes: number,
-  resolve: M = mSource,
-  locale: string | undefined,
-): string {
-  if (sizeBytes === 0) return resolve(msg("0 bytes"));
+export function formatAttachmentSize(sizeBytes: number): string {
+  if (sizeBytes === 0) return "0 bytes";
   const kilobytes = Math.max(1, Math.ceil(sizeBytes / 1024));
   // Pick the unit after rounding, so 1023.5 KB reads "1.0 MB", not "1024 KB".
-  if (kilobytes < 1024) {
-    let format = kilobyteFormats.get(locale);
-    if (!format) {
-      format = new Intl.NumberFormat(locale, { useGrouping: false });
-      kilobyteFormats.set(locale, format);
-    }
-    return resolve(msg`${{ size: format.format(kilobytes) }} KB`);
-  }
-  let format = megabyteFormats.get(locale);
-  if (!format) {
-    format = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-      useGrouping: false,
-    });
-    megabyteFormats.set(locale, format);
-  }
-  return resolve(msg`${{ size: format.format(sizeBytes / (1024 * 1024)) }} MB`);
+  if (kilobytes < 1024) return `${kilobyteFormat.format(kilobytes)} KB`;
+  return `${megabyteFormat.format(sizeBytes / (1024 * 1024))} MB`;
 }
 
-export function fileAttachmentTooLargeMessage(
-  name: string,
-  maxUploadBytes: number,
-  resolve: M = mSource,
-): string {
+export function fileAttachmentTooLargeMessage(name: string, maxUploadBytes: number): string {
   const size =
     maxUploadBytes >= 1024 * 1024 && maxUploadBytes % (1024 * 1024) === 0
-      ? resolve(msg`${{ count: maxUploadBytes / (1024 * 1024) }} MB`)
+      ? `${maxUploadBytes / (1024 * 1024)} MB`
       : maxUploadBytes >= 1024 && maxUploadBytes % 1024 === 0
-        ? resolve(msg`${{ count: maxUploadBytes / 1024 }} KB`)
-        : resolve(
-            msg`${plural(
-              { count: maxUploadBytes },
-              {
-                one: part`${{ count: maxUploadBytes }} byte`,
-                other: part`${{ count: maxUploadBytes }} bytes`,
-              },
-            )}`,
-          );
-  return resolve(msg`'${{ name }}' exceeds the ${{ size }} attachment limit.`);
+        ? `${maxUploadBytes / 1024} KB`
+        : `${maxUploadBytes} ${maxUploadBytes === 1 ? "byte" : "bytes"}`;
+  return `'${name}' exceeds the ${size} attachment limit.`;
 }
 
 /** Says how to attach the file when only the route, not the server or the app, refuses its size. */
@@ -295,21 +264,18 @@ export function uploadTooLargeMessage(
   file: { readonly name: string; readonly sizeBytes: number },
   maxUploadBytes: number,
   isIndirect: boolean,
-  resolve: M = mSource,
 ): string {
   if (
     !isIndirect ||
     maxUploadBytes !== PROVIDER_SEND_TURN_MAX_FILE_BYTES ||
     file.sizeBytes > PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES
   ) {
-    return fileAttachmentTooLargeMessage(file.name, maxUploadBytes, resolve);
+    return fileAttachmentTooLargeMessage(file.name, maxUploadBytes);
   }
   const { name } = file;
   const limit = maxUploadBytes / (1024 * 1024);
   const directLimit = PROVIDER_SEND_TURN_MAX_DIRECT_FILE_BYTES / (1024 * 1024 * 1024);
-  return resolve(
-    msg`'${{ name }}' exceeds the ${{ limit }} MB attachment limit over a relay. On the same computer, files can be up to ${{ directLimit }} GB.`,
-  );
+  return `'${name}' exceeds the ${limit} MB attachment limit over a relay. On the same computer, files can be up to ${directLimit} GB.`;
 }
 
 /**

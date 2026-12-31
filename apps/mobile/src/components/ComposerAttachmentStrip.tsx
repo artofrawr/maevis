@@ -1,5 +1,3 @@
-import { useGT, useMessages } from "gt-react-native";
-import { resolveMarkedText } from "@maevis/client-runtime/errors";
 import { FilePreviewGallery, useFilePreviewGallery } from "./ui/FilePreviewGallery";
 import { composerImageGallery } from "../lib/composerImageGallery";
 import { SymbolView } from "./ui/AppSymbol";
@@ -69,12 +67,10 @@ type ComposerAttachmentThumbnailProps = {
 };
 
 export function ComposerAttachmentThumbnail(props: ComposerAttachmentThumbnailProps) {
-  const gt = useGT();
-  const m = useMessages();
   const upload = useComposerAttachmentUploadState(props.environmentId, props.attachment.id);
   const { attachment } = props;
   const duration = attachment.type === "file" ? voiceMessageDuration(attachment) : null;
-  const name = duration === null ? attachment.name : gt`Audio`;
+  const name = duration === null ? attachment.name : "Audio";
   return (
     <View style={duration === null ? { width: props.size, height: props.size } : undefined}>
       {duration !== null && attachment.type === "file" ? (
@@ -99,16 +95,10 @@ export function ComposerAttachmentThumbnail(props: ComposerAttachmentThumbnailPr
           accessibilityRole={upload.status === "failed" ? "button" : "text"}
           accessibilityLabel={
             upload.status === "failed"
-              ? gt`Retry uploading ${{ name }}`
-              : gt`Uploading ${{ name }}, ${{ percent: wholeUploadPercent(upload.progress) }}%`
+              ? `Retry uploading ${name}`
+              : `Uploading ${name}, ${wholeUploadPercent(upload.progress)}%`
           }
-          accessibilityHint={
-            upload.status === "failed"
-              ? upload.i18nMessage
-                ? resolveMarkedText(upload.i18nMessage, m)
-                : upload.reason
-              : undefined
-          }
+          accessibilityHint={upload.status === "failed" ? upload.reason : undefined}
           disabled={upload.status !== "failed"}
           onPress={() =>
             props.environmentId &&
@@ -125,7 +115,7 @@ export function ComposerAttachmentThumbnail(props: ComposerAttachmentThumbnailPr
           />
           {!props.compact ? (
             <Text className="text-2xs text-white">
-              {upload.status === "failed" ? gt`Retry` : `${wholeUploadPercent(upload.progress)}%`}
+              {upload.status === "failed" ? "Retry" : `${wholeUploadPercent(upload.progress)}%`}
             </Text>
           ) : null}
         </Pressable>
@@ -168,7 +158,6 @@ function useComposerImagePreviewUri(attachment: DraftComposerImageAttachment): s
 function ComposerImageAttachment(
   props: ComposerAttachmentThumbnailProps & { readonly attachment: DraftComposerImageAttachment },
 ) {
-  const gt = useGT();
   const { attachment } = props;
   const withGallery = useFilePreviewGallery();
   const style = { width: props.size, height: props.size, borderRadius: props.borderRadius };
@@ -178,7 +167,7 @@ function ComposerImageAttachment(
     <PresentationSource identifier={sourceIdentifier}>
       <Pressable
         accessibilityRole="imagebutton"
-        accessibilityLabel={gt`Open ${{ name: attachment.name }}`}
+        accessibilityLabel={`Open ${attachment.name}`}
         disabled={!props.onPressPreview}
         onPress={() =>
           props.onPressPreview?.(
@@ -241,7 +230,6 @@ function ComposerAttachmentContent(props: ComposerAttachmentThumbnailProps) {
 function ComposerFileAttachment(
   props: ComposerAttachmentThumbnailProps & { readonly attachment: DraftComposerFileAttachment },
 ) {
-  const gt = useGT();
   const { attachment } = props;
   const style = { width: props.size, height: props.size, borderRadius: props.borderRadius };
   const canPreview = isPdfFile(attachment) && props.onPressPreview !== undefined;
@@ -254,7 +242,7 @@ function ComposerFileAttachment(
       <PresentationSource identifier={sourceIdentifier}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt`Open ${{ name: attachment.name }}`}
+          accessibilityLabel={`Open ${attachment.name}`}
           disabled={!canPreview && onPressDocument === undefined}
           onPress={() =>
             canPreview
@@ -319,8 +307,7 @@ function ComposerVideoAttachment(props: {
 }
 
 export function ComposerAttachmentStrip(props: ComposerAttachmentStripProps) {
-  const gt = useGT();
-  const audio = gt`Audio`;
+  const audio = "Audio";
   const gallery = composerImageGallery(props.attachments);
   const size = props.imageSize ?? 72;
   const radius = props.imageBorderRadius ?? 16;
@@ -361,7 +348,7 @@ export function ComposerAttachmentStrip(props: ComposerAttachmentStripProps) {
               />
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt`Remove ${{ name: voiceMessageDuration(attachment) === null ? attachment.name : audio }}`}
+                accessibilityLabel={`Remove ${voiceMessageDuration(attachment) === null ? attachment.name : audio}`}
                 className="absolute h-[22px] w-[22px] items-center justify-center rounded-[11px] bg-black/55"
                 style={{
                   top: removeButtonPlacement === "gutter" ? 0 : 4,
@@ -383,7 +370,7 @@ export function ComposerAttachmentStrip(props: ComposerAttachmentStripProps) {
           {Array.from({ length: pendingImageCount }, (_, index) => (
             <View
               key={`pending-${index}`}
-              accessibilityLabel={gt`Preparing pasted image`}
+              accessibilityLabel="Preparing pasted image"
               className="items-center justify-center bg-subtle"
               style={{
                 width: size,

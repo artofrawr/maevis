@@ -1,4 +1,3 @@
-import { T, msg, useGT, useMessages } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -24,8 +23,6 @@ import { Button } from "../ui/button";
  * retry, and remove actions, and the reason sending waits until it is done.
  */
 export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null) {
-  const gt = useGT();
-  const messages = useMessages();
   const activeProjectClone = useProjectClone(activeProjectRef);
   const cancelProjectClone = useAtomCommand(sourceControlEnvironment.cancelProjectClone, {
     reportFailure: false,
@@ -45,7 +42,7 @@ export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null)
         stackedThreadToast({
           type: "error",
           title,
-          description: thrownErrorMessage(error, messages) ?? messages(msg("An error occurred.")),
+          description: thrownErrorMessage(error) ?? "An error occurred.",
         }),
       );
     }
@@ -54,11 +51,11 @@ export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null)
   const activeProjectFileCopy = useProjectFileCopy(activeProjectRef);
   const projectCloneSendBlockReason =
     activeProjectClone?.phase === "running"
-      ? gt`Cloning repository`
+      ? "Cloning repository"
       : activeProjectClone !== null && activeProjectClone.phase !== "done"
-        ? gt`Repository not cloned`
+        ? "Repository not cloned"
         : activeProjectFileCopy?.phase === "copying"
-          ? gt`Copying files`
+          ? "Copying files"
           : null;
   const projectCloneBannerItem = (() => {
     if (activeProjectFileCopy?.phase === "failed" && activeProjectRef) {
@@ -66,7 +63,7 @@ export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null)
         id: `project-file-copy:${activeProjectRef.projectId}`,
         variant: "error",
         icon: <DownloadIcon />,
-        title: messages(activeProjectFileCopy.title),
+        title: activeProjectFileCopy.title,
         description: activeProjectFileCopy.failures.join("\n"),
         onDismiss: () => dismissProjectFileCopy(activeProjectRef),
       };
@@ -81,19 +78,19 @@ export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null)
         id: `project-clone:${projectId}`,
         variant: "info",
         icon: <DownloadIcon />,
-        title: gt`Cloning ${{ name }}`,
-        description: projectCloneProgressSummary(activeProjectClone, messages),
+        title: `Cloning ${name}`,
+        description: projectCloneProgressSummary(activeProjectClone),
         actions: (
           <Button
             size="xs"
             variant="ghost"
             onClick={() =>
-              void runProjectCloneActionStable(messages(msg("Failed to cancel clone")), () =>
+              void runProjectCloneActionStable("Failed to cancel clone", () =>
                 cancelProjectClone({ environmentId, input: { projectId } }),
               )
             }
           >
-            <T>Cancel</T>
+            Cancel
           </Button>
         ),
       };
@@ -103,8 +100,8 @@ export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null)
       id: `project-clone:${projectId}`,
       variant: cancelled ? "warning" : "error",
       icon: <DownloadIcon />,
-      title: cancelled ? gt`Cancelled cloning ${{ name }}` : gt`Failed to clone ${{ name }}`,
-      description: cancelled ? gt`Retry to bring in the repository.` : activeProjectClone.error,
+      title: cancelled ? `Cancelled cloning ${name}` : `Failed to clone ${name}`,
+      description: cancelled ? "Retry to bring in the repository." : activeProjectClone.error,
       actions: (
         <>
           <Button
@@ -112,18 +109,18 @@ export function useProjectCloneBanner(activeProjectRef: ScopedProjectRef | null)
             variant="ghost"
             onClick={() => void removeClonedProject({ environmentId, projectId })}
           >
-            <T>Remove project</T>
+            Remove project
           </Button>
           <Button
             size="xs"
             variant="ghost"
             onClick={() =>
-              void runProjectCloneActionStable(messages(msg("Failed to retry clone")), () =>
+              void runProjectCloneActionStable("Failed to retry clone", () =>
                 retryProjectClone({ environmentId, input: { projectId } }),
               )
             }
           >
-            <T context="verb, retries the clone">Retry</T>
+            Retry
           </Button>
         </>
       ),

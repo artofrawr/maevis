@@ -1,6 +1,5 @@
 import { hydratePartialDiff } from "@pierre/diffs";
 import { describe, expect, it } from "vite-plus/test";
-import type { MessageResolver } from "../i18n/messages";
 import { resolveDiffReviewPosition } from "../reviewCommentContext";
 import {
   buildFileDiffContentVersion,
@@ -221,7 +220,7 @@ describe("getRenderablePatch", () => {
     expect(parsed.files[0]?.hunks[0]?.unifiedLineStart).toBe(47);
   });
 
-  it("caches parsed file patches by scope and options without caching raw fallbacks", () => {
+  it("caches parsed file patches by scope and options", () => {
     const patch = [
       "diff --git a/cached.ts b/cached.ts",
       "--- a/cached.ts",
@@ -263,13 +262,6 @@ describe("getRenderablePatch", () => {
       expect(buildFileDiffContentVersion(first.files[0]!)).not.toBe(preHydrateVersion);
       expect(buildFileDiffContentVersion(second.files[0]!)).toBe(preHydrateVersion);
     }
-
-    const resolveA = (() => "reason-a") as MessageResolver;
-    const resolveB = (() => "reason-b") as MessageResolver;
-    const rawA = getRenderablePatch("not a diff", "raw-scope", {}, resolveA);
-    const rawB = getRenderablePatch("not a diff", "raw-scope", {}, resolveB);
-    expect(rawA).toEqual({ kind: "raw", text: "not a diff", reason: "reason-a" });
-    expect(rawB).toEqual({ kind: "raw", text: "not a diff", reason: "reason-b" });
   });
 });
 

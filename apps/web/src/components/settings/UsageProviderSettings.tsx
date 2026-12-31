@@ -6,7 +6,6 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { UnifiedSettings } from "@maevis/contracts/settings";
 import { UsageLimitSourceId } from "@maevis/contracts/usageLimitSourceId";
-import { T, useGT, useMessages, Var } from "gt-react";
 import { LinkIcon, NetworkIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -20,7 +19,7 @@ import {
   SettingsItemRow,
   useSaveEnvironmentSettings,
 } from "./SettingsItemRow";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 import { SettingsRow, SettingsSection } from "./settingsLayout";
 
 const KIND_ICONS = { cliproxy: NetworkIcon, http: LinkIcon };
@@ -37,9 +36,6 @@ export function UsageProviderSettings({
   readonly sources: UnifiedSettings["usageLimitSources"];
   readonly readOnly: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const searchableSetting = useSearchableSetting();
   const updateSettings = useUpdateEnvironmentSettings(environmentId);
   const saveSettings = useSaveEnvironmentSettings(environmentId);
   const readings = useServerConfigs().get(environmentId)?.usageLimitSources;
@@ -49,21 +45,21 @@ export function UsageProviderSettings({
     readonly name: string;
   } | null>(null);
   const kinds: ReadonlyArray<{ readonly kind: UsageSourceKind; readonly description: string }> = [
-    { kind: "cliproxy", description: gt`Limits of every account a hub pools` },
-    { kind: "http", description: gt`Limits your own endpoint reports as JSON` },
+    { kind: "cliproxy", description: "Limits of every account a hub pools" },
+    { kind: "http", description: "Limits your own endpoint reports as JSON" },
   ];
 
   return (
     <>
       <SettingsSection
         {...searchableSetting("usage-providers")}
-        description={gt`Other places to read subscription limits from. They show in Usage → Limits.`}
+        description="Other places to read subscription limits from. They show in Usage → Limits."
         headerAction={
           !readOnly ? (
             <Menu>
               <MenuTrigger render={<Button size="xs" variant="outline" />}>
                 <PlusIcon className="size-3" aria-hidden />
-                <T>Add source</T>
+                Add source
               </MenuTrigger>
               <MenuPopup align="end">
                 {kinds.map(({ kind, description }) => {
@@ -72,7 +68,7 @@ export function UsageProviderSettings({
                     <MenuItem key={kind} onClick={() => setEditing({ kind, saved: null })}>
                       <Icon aria-hidden />
                       <span className="grid py-0.5">
-                        <span>{usageSourceKindLabel(kind, m)}</span>
+                        <span>{usageSourceKindLabel(kind)}</span>
                         <span className="text-xs text-muted-foreground">{description}</span>
                       </span>
                     </MenuItem>
@@ -83,9 +79,7 @@ export function UsageProviderSettings({
           ) : null
         }
       >
-        {Object.keys(sources).length === 0 ? (
-          <SettingsRow title={gt`No usage sources yet`} />
-        ) : null}
+        {Object.keys(sources).length === 0 ? <SettingsRow title="No usage sources yet" /> : null}
         {Object.entries(sources).map(([key, source]) => {
           const id = UsageLimitSourceId.make(key);
           const name = usageSourceName(source);
@@ -99,7 +93,7 @@ export function UsageProviderSettings({
               name={name}
               detail={
                 <>
-                  {usageSourceKindLabel(source.kind, m)} · <bdi dir="ltr">{source.url}</bdi>
+                  {usageSourceKindLabel(source.kind)} · <bdi dir="ltr">{source.url}</bdi>
                 </>
               }
               problem={
@@ -130,10 +124,9 @@ export function UsageProviderSettings({
         <RemoveSettingsItemDialog
           name={removing.name}
           description={
-            <T>
-              Its limits no longer show in Usage. Any key stored on <Var>{environmentLabel}</Var> is
-              deleted.
-            </T>
+            <>
+              Its limits no longer show in Usage. Any key stored on {environmentLabel} is deleted.
+            </>
           }
           onRemove={() => saveSettings({ usageLimitSources: { [removing.id]: null } })}
           onClose={() => setRemoving((current) => (current === removing ? null : current))}

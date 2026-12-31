@@ -11,9 +11,6 @@ import {
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 const decodeSecretProviderId = Schema.decodeOption(SecretProviderId);
 const decodeOnePasswordConfig = Schema.decodeUnknownOption(OnePasswordSecretProviderConfig);
@@ -86,16 +83,15 @@ export function secretProviderFromDraft(
   draft: SecretProviderDraft,
   existingIds: ReadonlySet<string>,
   target: SecretProviderTarget,
-  resolve: MessageResolver = mSource,
 ): Result.Result<
   { readonly id: SecretProviderId; readonly config: SecretProviderConfig },
   SecretProviderDraftIssues
 > {
-  const label = decodeField(SecretProviderLabel, draft.name, resolve(msg("Enter a name.")));
+  const label = decodeField(SecretProviderLabel, draft.name, "Enter a name.");
   const account = decodeField(
     OnePasswordSecretProviderConfig.fields.account,
     draft.account,
-    resolve(msg("Enter the 1Password account.")),
+    "Enter the 1Password account.",
   );
 
   let id: SecretProviderId | null = null;
@@ -106,7 +102,7 @@ export function secretProviderFromDraft(
     id = target.id;
   } else {
     id = secretProviderIdFromName(label.success) ?? fallbackSecretProviderId(existingIds);
-    if (existingIds.has(id)) nameIssue = resolve(msg("A secret provider with this name exists."));
+    if (existingIds.has(id)) nameIssue = "A secret provider with this name exists.";
   }
 
   if (

@@ -11,7 +11,11 @@ import { describeOutdatedHost, updateOutdatedHost } from "../connection/outdated
 import type * as ConnectionResolver from "../connection/resolver.ts";
 import type * as EnvironmentRegistry from "../connection/registry.ts";
 import { createAtomCommandScheduler, createRuntimeCommand } from "./runtime.ts";
-import { serverUpdateFailure, serverUpdateStateAtom, type ServerUpdateStage } from "./server.ts";
+import {
+  serverUpdateFailureMessage,
+  serverUpdateStateAtom,
+  type ServerUpdateStage,
+} from "./server.ts";
 
 export interface OutdatedServerUpdateTarget {
   readonly environmentId: EnvironmentId;
@@ -75,7 +79,7 @@ export function createOutdatedServerUpdateCommand<E>(
               stage: currentStage,
               fromVersion,
               targetVersion,
-              ...serverUpdateFailure(Cause.squash(exit.cause)),
+              message: serverUpdateFailureMessage(Cause.squash(exit.cause)),
             });
           }),
         ),

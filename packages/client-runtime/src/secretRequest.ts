@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "./errors/translatable.ts";
 import type { OrchestrationV2TurnItem } from "@maevis/contracts/orchestrationV2";
 import { SecretReference, type SecretProviderId } from "@maevis/contracts/secretReference";
 import {
@@ -17,37 +16,23 @@ import {
 import { textDirection, type TextDirection } from "@maevis/shared/textDirection";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { mSource, msg, type Msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export type SecretRequestItem = Extract<
   OrchestrationV2TurnItem,
   { readonly type: "secret_request" }
 >;
 
-export const secretRequestPrivacyLabel = (
-  item: Pick<SecretRequestItem, "delivery">,
-  resolve: M = mSource,
-) =>
-  item.delivery === "file"
-    ? resolve(msg("Agent access for 24h"))
-    : resolve(msg("Hidden from agent"));
+export const secretRequestPrivacyLabel = (item: Pick<SecretRequestItem, "delivery">) =>
+  item.delivery === "file" ? "Agent access for 24h" : "Hidden from agent";
 
 /** A `file` request lets the agent's commands read the value, so its card must not promise more. */
-export const secretRequestPrivacyNote = (
-  item: Pick<SecretRequestItem, "delivery" | "fields">,
-  resolve: M = mSource,
-) =>
+export const secretRequestPrivacyNote = (item: Pick<SecretRequestItem, "delivery" | "fields">) =>
   item.delivery !== "file"
-    ? resolve(msg("Stored securely, never shown to the agent"))
+    ? "Stored securely, never shown to the agent"
     : item.fields === undefined
-      ? resolve(
-          msg("Kept out of chat, in a private file this agent's commands can read for 24 hours"),
-        )
-      : resolve(
-          msg("Kept out of chat, in private files this agent's commands can read for 24 hours"),
-        );
-const SECRET_REQUEST_DEFAULT_PLACEHOLDER = msg("Paste the secret");
+      ? "Kept out of chat, in a private file this agent's commands can read for 24 hours"
+      : "Kept out of chat, in private files this agent's commands can read for 24 hours";
+const SECRET_REQUEST_DEFAULT_PLACEHOLDER = "Paste the secret";
 
 export interface SecretRequestInput {
   /** Key in the card's values: the field name, or "" for a request without fields. */
@@ -64,7 +49,6 @@ export interface SecretRequestInput {
 
 export function secretRequestInputs(
   item: Pick<SecretRequestItem, "label" | "placeholder" | "fields">,
-  resolve: M = mSource,
 ): ReadonlyArray<SecretRequestInput> {
   if (item.fields === undefined) {
     return [
@@ -72,7 +56,7 @@ export function secretRequestInputs(
         key: "",
         label: item.label,
         labelDirection: textDirection(item.label),
-        placeholder: item.placeholder ?? resolve(SECRET_REQUEST_DEFAULT_PLACEHOLDER),
+        placeholder: item.placeholder ?? SECRET_REQUEST_DEFAULT_PLACEHOLDER,
         secret: true,
         optional: false,
       },
@@ -82,7 +66,7 @@ export function secretRequestInputs(
     const optional = field.optional === true;
     return {
       key: field.name,
-      label: optional ? resolve(msg`${{ label: field.label }} (optional)`) : field.label,
+      label: optional ? `${field.label} (optional)` : field.label,
       labelDirection: textDirection(field.label),
       placeholder: field.placeholder ?? "",
       secret: field.secret !== false,
@@ -207,7 +191,6 @@ const PENDING_DISPLAY: SecretRequestDisplay = { kind: "pending" };
 export function secretRequestDisplay(
   item: Pick<SecretRequestItem, "secretStatus">,
   visibility: "local" | "inherited" | "synthetic",
-  resolve: M = mSource,
 ): SecretRequestDisplay {
   switch (item.secretStatus) {
     case "pending":
@@ -215,18 +198,18 @@ export function secretRequestDisplay(
         ? PENDING_DISPLAY
         : {
             kind: "pending-elsewhere",
-            label: resolve(msg("Waiting for an answer in the original thread")),
+            label: "Waiting for an answer in the original thread",
           };
     case "saved":
       return {
         kind: "answered",
         outcome: "saved",
-        label: resolve(msg("Saved securely and kept private")),
+        label: "Saved securely and kept private",
       };
     case "declined":
-      return { kind: "answered", outcome: "declined", label: resolve(msg("Declined")) };
+      return { kind: "answered", outcome: "declined", label: "Declined" };
     case "cancelled":
-      return { kind: "answered", outcome: "ended", label: resolve(msg("Request ended")) };
+      return { kind: "answered", outcome: "ended", label: "Request ended" };
   }
 }
 
@@ -239,19 +222,6 @@ export interface SecretRequestSource {
   readonly invalidReferenceMessage: string;
 }
 
-// Secret provider packages author this text in English; the same English, translatable here.
-const INVALID_REFERENCE_MESSAGES: ReadonlyMap<string, string | Msg> = new Map([
-  [
-    "Use a 1Password reference like op://vault/item/field.",
-    msg`Use a 1Password reference like ${{ example: "op://vault/item/field" }}.`,
-  ],
-]);
-
-/** A secret provider's `invalidReferenceMessage` in the UI language when it is a known one. */
-export function invalidSecretReferenceText(message: string, resolve: M = mSource): string {
-  const translated = INVALID_REFERENCE_MESSAGES.get(message);
-  return translated === undefined ? message : resolve(translated);
-}
 const decodeConfigByKind = new Map(
   builtInSecretProviderDefinitions.definitions.map((definition) => [
     definition.kind,
@@ -262,7 +232,6 @@ const decodeConfigByKind = new Map(
 /** Providers this build cannot read are left out. */
 export function configuredSecretSources(
   providers: ServerSettings["secretProviders"],
-  resolve: M = mSource,
 ): ReadonlyArray<SecretRequestSource> {
   return (Object.keys(providers) as Array<SecretProviderId>).flatMap((id) => {
     const provider = providers[id];
@@ -281,10 +250,7 @@ export function configuredSecretSources(
         label: provider.label,
         isReference: definition.isReference,
         referencePlaceholder: definition.referencePlaceholder,
-        invalidReferenceMessage: invalidSecretReferenceText(
-          definition.invalidReferenceMessage,
-          resolve,
-        ),
+        invalidReferenceMessage: definition.invalidReferenceMessage,
       },
     ];
   });
@@ -312,11 +278,10 @@ export const supportsSecretReferences = (
 export function settingSecretSources(
   config: Pick<ServerConfig, "featureFlags" | "secretReferences" | "settings"> | null | undefined,
   saved: string | SecretReference | undefined,
-  resolve: M = mSource,
 ): ReadonlyArray<SecretRequestSource> {
   const sources =
     config && supportsSecretReferences(config)
-      ? configuredSecretSources(config.settings.secretProviders, resolve)
+      ? configuredSecretSources(config.settings.secretProviders)
       : [];
   if (!isSecretReference(saved) || sources.some((source) => source.id === saved.provider)) {
     return sources;
@@ -328,7 +293,7 @@ export function settingSecretSources(
       label: saved.provider,
       isReference: () => true,
       referencePlaceholder: "",
-      invalidReferenceMessage: resolve(msg("Enter a valid secret reference.")),
+      invalidReferenceMessage: "Enter a valid secret reference.",
     },
   ];
 }
@@ -459,7 +424,7 @@ const USER_FACING_FAILURE_TAGS = new Set(["SecretRequestError", "EnvironmentAuth
  * Only known server errors pass their message through: anything else (transport or encoding
  * failures) gets the generic copy, so the typed value can never surface in the UI.
  */
-export function secretRequestFailureMessage(failure: unknown, resolve: M = mSource): string {
+export function secretRequestFailureMessage(failure: unknown): string {
   if (
     typeof failure === "object" &&
     failure !== null &&
@@ -470,9 +435,9 @@ export function secretRequestFailureMessage(failure: unknown, resolve: M = mSour
     typeof failure.message === "string" &&
     failure.message.trim().length > 0
   ) {
-    return errorDisplayMessage(failure, resolve) ?? failure.message;
+    return failure.message;
   }
-  return resolve(msg("Could not answer the request. Try again."));
+  return "Could not answer the request. Try again.";
 }
 
 interface PastedKeyShape {

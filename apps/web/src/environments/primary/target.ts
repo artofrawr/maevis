@@ -5,8 +5,6 @@ import {
 import * as Schema from "effect/Schema";
 
 import { isLocalEnvironmentDisabled } from "../../localEnvironment";
-import { msg } from "gt-react";
-import { markedTextEnglish, type MarkedText } from "@maevis/client-runtime/errors";
 
 const PrimaryEnvironmentTargetSource = Schema.Literals([
   "configured",
@@ -69,11 +67,7 @@ export class PrimaryEnvironmentDisabledError extends Schema.TaggedError<PrimaryE
   {},
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("The local environment is disabled.")];
+    return "The local environment is disabled.";
   }
 }
 

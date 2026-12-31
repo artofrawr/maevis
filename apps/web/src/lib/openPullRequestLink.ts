@@ -6,7 +6,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { type MouseEvent } from "react";
-import { useMessages, msg } from "gt-react";
 
 import {
   resolveChangeRequestLinkTarget,
@@ -96,7 +95,6 @@ export function useOpenChangeRequestLink(
   targetThreadRef?: ScopedThreadRef,
   targetEnvironmentId?: EnvironmentId,
 ) => boolean {
-  const m = useMessages();
   const navigate = useNavigate();
   const router = useRouter();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -254,9 +252,9 @@ export function useOpenChangeRequestLink(
             const toastId = toastManager.add(
               stackedThreadToast({
                 type: "info",
-                title: m(msg("This commit is not in the thread's workspace")),
+                title: "This commit is not in the thread's workspace",
                 actionProps: {
-                  children: m(msg("Open link")),
+                  children: "Open link",
                   onClick: () => {
                     toastManager.close(toastId);
                     window.open(targetUrl, "_blank", "noopener,noreferrer");
@@ -309,7 +307,6 @@ export function startDeferredChangeRequestLinkOpen(panel?: ScopedThreadRef): () 
 }
 
 export function useOpenPrLink(threadRef?: ScopedThreadRef) {
-  const m = useMessages();
   const openChangeRequest = useOpenChangeRequestLink(threadRef);
   const openLink = useOpenLink(threadRef);
   return (event: MouseEvent<HTMLElement>, prUrl: string, targetThreadRef?: ScopedThreadRef) => {
@@ -329,8 +326,8 @@ export function useOpenPrLink(threadRef?: ScopedThreadRef) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Unable to open pull request link")),
-          description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
+          title: "Unable to open pull request link",
+          description: thrownErrorMessage(error) ?? "An error occurred.",
         }),
       );
     });

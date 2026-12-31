@@ -1,6 +1,5 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
-import { useGT } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon, ServerIcon } from "lucide-react";
 import { useId, useState } from "react";
 
@@ -19,7 +18,6 @@ export function SidebarEnvironmentFilter(props: {
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly onChange: (excludedIds: ReadonlySet<EnvironmentId>) => void;
 }) {
-  const gt = useGT();
   const allSelected = props.selectedCount === props.environments.length;
   const [expanded, setExpanded] = useState(!allSelected);
   const panelId = useId();
@@ -47,7 +45,7 @@ export function SidebarEnvironmentFilter(props: {
         <div
           id={panelId}
           role="group"
-          aria-label={gt`Filter environments`}
+          aria-label="Filter environments"
           className="max-h-[min(14rem,calc(var(--available-height)-10rem))] overflow-y-auto"
         >
           <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded-sm px-2 py-1 text-base hover:bg-accent sm:min-h-7 sm:text-sm">
@@ -65,7 +63,7 @@ export function SidebarEnvironmentFilter(props: {
                 )
               }
             />
-            <span>{gt`All environments`}</span>
+            <span>All environments</span>
           </label>
           {props.environments.map((environment) => (
             <label
@@ -90,7 +88,7 @@ export function SidebarEnvironmentFilter(props: {
                 {environment.label}
               </span>
               {environment.environmentId === props.primaryEnvironmentId ? (
-                <span className="text-xs text-muted-foreground">{gt`This machine`}</span>
+                <span className="text-xs text-muted-foreground">This machine</span>
               ) : null}
             </label>
           ))}

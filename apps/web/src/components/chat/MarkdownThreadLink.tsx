@@ -4,7 +4,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
-import { useGT, useMessages } from "gt-react";
 import { MessagesSquareIcon } from "lucide-react";
 import {
   formatHostedThreadLink,
@@ -12,7 +11,7 @@ import {
   threadLinkCandidates,
   type ThreadLink,
 } from "@maevis/shared/threadLinks";
-import { unknownThreadLinkLabel } from "@maevis/shared/threadLinksCopy";
+import { unknownThreadLinkLabel } from "@maevis/shared/threadLinks";
 import { resolveLinkedThreadOpen } from "@maevis/client-runtime/linked-thread";
 
 import { webAppOrigin } from "../../pageOrigin";
@@ -58,8 +57,6 @@ export function MarkdownThreadLink(props: {
   readonly link: ThreadLink;
   readonly label: string | null;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigate = useNavigate();
   const trigger = useSideThreadTrigger();
   const panelRef = props.threadRef ?? null;
@@ -111,7 +108,7 @@ export function MarkdownThreadLink(props: {
   const resolved = target ?? (remoteRef && remote ? { ref: remoteRef, metadata: remote } : null);
   if (linked && linkedLabel !== undefined) {
     const knownTitle = props.label ?? written?.title ?? null;
-    const title = knownTitle ?? gt`Thread on ${{ label: linkedLabel }}`;
+    const title = knownTitle ?? `Thread on ${linkedLabel}`;
     return (
       <SharedTooltipTrigger
         render={
@@ -138,23 +135,23 @@ export function MarkdownThreadLink(props: {
                 )}
               />
             }
-            aria-label={gt`Thread, ${{ title }}`}
+            aria-label={`Thread, ${title}`}
             data-markdown-copy={formatHostedThreadLink(writtenRef, title, webAppOrigin())}
           >
             <MessagesSquareIcon />
             <ContextChipLabel>{title}</ContextChipLabel>
           </ContextChip>
         }
-        label={gt`Read the thread on ${{ label: linkedLabel }}`}
+        label={`Read the thread on ${linkedLabel}`}
       />
     );
   }
   if (missing && resolved === null) {
-    const unknown = unknownThreadLinkLabel(props.link, props.environmentId, messages);
+    const unknown = unknownThreadLinkLabel(props.link, props.environmentId);
     return <UnresolvedChip label={props.label ?? unknown} tooltip={unknown} />;
   }
   const ref = resolved?.ref ?? writtenRef;
-  const title = resolved?.metadata.title.trim() || props.label || gt`Thread`;
+  const title = resolved?.metadata.title.trim() || props.label || "Thread";
   return (
     <ThreadContextChip
       record={{ ...ref, title }}

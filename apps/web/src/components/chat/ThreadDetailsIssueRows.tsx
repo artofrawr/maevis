@@ -2,11 +2,9 @@ import { useAtomValue } from "@effect/atom-react";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { threadIssueKeyOf, type ThreadIssueLink } from "@maevis/contracts/issue";
 import { formatCount } from "@maevis/shared/usageFormat";
-import { useGT, useLocale, plural, part } from "gt-react";
 import { MessageSquareIcon } from "lucide-react";
 import { memo, type MouseEvent } from "react";
 
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 import { useRightPanelStore } from "~/rightPanelStore";
 import { useThreadIssueLinks } from "~/state/entities";
@@ -46,9 +44,6 @@ function LinkedIssueRow({
   mountScope: "thread-details" | "linked-items" | "sidebar-tooltip";
   onOpen: (() => void) | undefined;
 }) {
-  const gt = useGT();
-  const locale = useLocale();
-  const formattingLocale = useFormattingLocale();
   const offersIssues = useAtomValue(
     environmentPresentations.serverConfigsAtom,
     (configs) => configs.get(threadRef.environmentId)?.environment.capabilities.issues === true,
@@ -62,7 +57,7 @@ function LinkedIssueRow({
     href: link.url,
     target: "_blank",
     rel: "noopener noreferrer",
-    "aria-label": gt`Issue ${{ key: link.displayKey }}: ${{ title }}`,
+    "aria-label": `Issue ${link.displayKey}: ${title}`,
     onPointerEnter: preloadIssueDetailPanel,
     onFocus: preloadIssueDetailPanel,
     onClick: (event: MouseEvent<HTMLElement>) => {
@@ -86,27 +81,19 @@ function LinkedIssueRow({
     detail !== null && detail.commentCount > 0 ? (
       <span
         role="img"
-        aria-label={gt`${plural(
-          { count: detail.commentCount },
-          {
-            one: part`${{ count: detail.commentCount }} comment`,
-            other: part`${{ count: detail.commentCount }} comments`,
-          },
-        )}`}
+        aria-label={`${detail.commentCount} ${detail.commentCount === 1 ? "comment" : "comments"}`}
         className="inline-flex shrink-0 items-center gap-0.5 tabular-nums"
       >
         <MessageSquareIcon aria-hidden className="size-3" />
-        <span aria-hidden>{formatCount(detail.commentCount, formattingLocale)}</span>
+        <span aria-hidden>{formatCount(detail.commentCount)}</span>
       </span>
     ) : null;
   const assignedActors = detail?.assignees ?? [];
   const [firstAssignee] = assignedActors;
   const assigneeLabel = firstAssignee
-    ? gt`Assignees: ${{
-        names: new Intl.ListFormat(locale).format(
-          assignedActors.map((assignee) => assignee.name || assignee.login),
-        ),
-      }}`
+    ? `Assignees: ${new Intl.ListFormat("en").format(
+        assignedActors.map((assignee) => assignee.name || assignee.login),
+      )}`
     : undefined;
   const assignees = firstAssignee ? (
     <SharedTooltipTrigger

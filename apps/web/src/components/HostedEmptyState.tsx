@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { T } from "gt-react";
 import type { ReactNode } from "react";
 
 import { APP_DISPLAY_NAME, DESKTOP_DOWNLOAD_URL } from "~/branding";
@@ -30,20 +29,18 @@ export function HostedEmptyState() {
         <Empty className="flex-1">
           <EmptyHeader>
             <EmptyTitle>
-              {localEnvironmentOff ? <T>This computer is off</T> : <T>No computer connected</T>}
+              {localEnvironmentOff ? "This computer is off" : "No computer connected"}
             </EmptyTitle>
             <EmptyDescription>
-              {localEnvironmentOff ? (
-                <T>Turn it back on, or connect a different computer.</T>
-              ) : (
-                <T>Your agents run on your computer. Start maevis there first.</T>
-              )}
+              {localEnvironmentOff
+                ? "Turn it back on, or connect a different computer."
+                : "Your agents run on your computer. Start maevis there first."}
             </EmptyDescription>
           </EmptyHeader>
           <EmptyContent>
             {localEnvironmentOff ? (
               <Button render={<Link to="/settings/connections" />} size="sm">
-                <T>Open Environments</T>
+                Open Environments
               </Button>
             ) : (
               <ol className="w-full space-y-4 text-left">
@@ -64,9 +61,7 @@ function PairingSteps() {
         <RunOnComputer command="maevis pair" />
       </SetupStep>
       <SetupStep number={2}>
-        <p className="mb-2">
-          <T>Paste the link it shows, or open it in this browser:</T>
-        </p>
+        <p className="mb-2">Paste the link it shows, or open it in this browser:</p>
         <PairingLinkForm />
       </SetupStep>
     </>
@@ -91,9 +86,7 @@ function SetupStep({
 function RunOnComputer({ command }: { readonly command: string }) {
   return (
     <>
-      <p>
-        <T>Run on your computer:</T>
-      </p>
+      <p>Run on your computer:</p>
       <InstallMaevisCommands command={command} className="mt-2" />
       <a
         className="mt-2 inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
@@ -101,7 +94,7 @@ function RunOnComputer({ command }: { readonly command: string }) {
         target="_blank"
         rel="noreferrer noopener"
       >
-        <T>Or download the desktop app</T>
+        Or download the desktop app
       </a>
     </>
   );

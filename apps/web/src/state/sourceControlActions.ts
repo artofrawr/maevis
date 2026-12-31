@@ -1,4 +1,3 @@
-import { msg, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import type {
   AtomCommandFailure,
@@ -83,7 +82,6 @@ function useAction<
   readonly action: (...args: TArgs) => Promise<R>;
   readonly managedExternally?: boolean;
 }): SourceControlActionState<TArgs, R> {
-  const m = useMessages();
   const isAllowed = useEnvironmentScope(input.scope.environmentId, AuthSourceControlWriteScope);
   const operation = ACTION_OPERATION[input.kind];
   const state = useAtomValue(vcsActionManager.stateAtom(input.scope));
@@ -102,7 +100,7 @@ function useAction<
         Cause.fail(
           new EnvironmentAuthorizationError({
             requiredScope: AuthSourceControlWriteScope,
-            message: m(msg("This connection cannot change source control.")),
+            message: "This connection cannot change source control.",
           }),
         ),
       );
@@ -121,7 +119,7 @@ function useAction<
           input.scope,
           {
             operation,
-            label: m(input.label),
+            label: input.label,
           },
           execute,
         );
@@ -178,7 +176,7 @@ export function useVcsInitAction(scope: SourceControlActionScope) {
       input: { cwd: target.cwd },
     });
   };
-  return useAction({ kind: "init", label: msg("Initializing repository"), scope, action });
+  return useAction({ kind: "init", label: "Initializing repository", scope, action });
 }
 
 export function useVcsPullAction(scope: SourceControlActionScope) {
@@ -203,7 +201,7 @@ export function useVcsPullAction(scope: SourceControlActionScope) {
   };
   return useAction({
     kind: "pull",
-    label: msg("Pulling latest changes..."),
+    label: "Pulling latest changes...",
     scope,
     action,
   });
@@ -231,7 +229,7 @@ export function useGitStackedAction(scope: SourceControlActionScope) {
 
   return useAction({
     kind: "runStackedAction",
-    label: msg("Running source control action"),
+    label: "Running source control action",
     scope,
     action,
     managedExternally: true,
@@ -276,14 +274,13 @@ export function useSourceControlPublishRepositoryAction(scope: SourceControlActi
   };
   return useAction({
     kind: "publishRepository",
-    label: msg("Publishing repository"),
+    label: "Publishing repository",
     scope,
     action,
   });
 }
 
 export function usePreparePullRequestThreadAction(scope: SourceControlActionScope) {
-  const m = useMessages();
   const preparePullRequestThread = useAtomCommand(gitEnvironment.preparePullRequestThread, {
     reportFailure: false,
   });
@@ -313,7 +310,7 @@ export function usePreparePullRequestThreadAction(scope: SourceControlActionScop
         Cause.fail(
           new EnvironmentAuthorizationError({
             requiredScope: AuthOrchestrationOperateScope,
-            message: m(msg("This connection cannot change threads.")),
+            message: "This connection cannot change threads.",
           }),
         ),
       );
@@ -330,7 +327,7 @@ export function usePreparePullRequestThreadAction(scope: SourceControlActionScop
   };
   return useAction({
     kind: "preparePullRequestThread",
-    label: msg("Preparing pull request thread"),
+    label: "Preparing pull request thread",
     scope,
     action,
   });
@@ -360,7 +357,6 @@ export function readCachedPullRequestResolution(
 }
 
 export function usePullRequestResolutionState(target: PullRequestResolutionTarget) {
-  const resolve = useMessages();
   const query = useEnvironmentQuery(
     target.environmentId !== null && target.cwd !== null && target.reference !== null
       ? gitEnvironment.pullRequestResolution({
@@ -371,7 +367,6 @@ export function usePullRequestResolutionState(target: PullRequestResolutionTarge
           },
         })
       : null,
-    resolve,
   );
   const cached = readCachedPullRequestResolution(target);
 

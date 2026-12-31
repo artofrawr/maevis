@@ -5,7 +5,6 @@ import {
   COMPOSER_CONTEXT_TERMINAL_TEXT_MAX_CHARS,
 } from "@maevis/contracts/composerContext";
 import { formatComposerContextReference } from "@maevis/shared/composerContextReferences";
-import { useMessages, msg, T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -25,9 +24,7 @@ export function TerminalContextSheet(props: {
   onClose: () => void;
   onAttach: () => void;
 }) {
-  const m = useMessages();
   const insets = useSafeAreaInsets();
-  const gt = useGT();
   const lines = props.text.replace(/\n+$/, "").split("\n");
   const [range, setRange] = useState({ start: 0, end: lines.length - 1 });
   const [anchor, setAnchor] = useState<number | null>(null);
@@ -39,10 +36,8 @@ export function TerminalContextSheet(props: {
       version: 1 as const,
       kind: "terminal" as const,
       contextId: ComposerContextId.make(uuidv4()),
-      // oxlint-disable-next-line maevis/no-untranslated-copy -- context label sent to the agent with the terminal text
       label: `${props.terminalLabel} · visible lines ${range.start + 1}–${range.end + 1}`,
       terminalId: props.terminalId,
-      // oxlint-disable-next-line maevis/no-untranslated-copy -- context label sent to the agent with the terminal text
       terminalLabel: `${props.terminalLabel} (visible output)`,
       lineStart: range.start + 1,
       lineEnd: range.end + 1,
@@ -54,16 +49,13 @@ export function TerminalContextSheet(props: {
         context: { version: 1, records: [record] },
       })
     ) {
-      Dialog.alert(
-        m(msg("Too many context items")),
-        m(msg("Remove some context from the draft and try again.")),
-      );
+      Dialog.alert("Too many context items", "Remove some context from the draft and try again.");
       return;
     }
     props.onAttach();
   };
   return (
-    <Sheet title={gt`Terminal output`} onClose={props.onClose}>
+    <Sheet title="Terminal output" onClose={props.onClose}>
       <ScrollView
         nestedScrollEnabled
         className="flex-1"
@@ -71,7 +63,7 @@ export function TerminalContextSheet(props: {
         contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20 }}
       >
         <Text className="pb-4 text-sm text-foreground-muted">
-          <T>Tap the first and last line to select a range.</T>
+          Tap the first and last line to select a range.
         </Text>
         <View className="overflow-hidden rounded-xl bg-card-alt">
           {lines.map(
@@ -79,7 +71,7 @@ export function TerminalContextSheet(props: {
               /* oxlint-disable react/no-array-index-key -- Selection is addressed by line number in this captured terminal snapshot. */ <Pressable
                 key={index}
                 accessibilityRole="button"
-                accessibilityLabel={gt`Line ${{ number: index + 1 }}: ${{ line }}`}
+                accessibilityLabel={`Line ${index + 1}: ${line}`}
                 accessibilityState={{ selected: index >= range.start && index <= range.end }}
                 onPress={() => {
                   if (anchor === null) {
@@ -111,11 +103,11 @@ export function TerminalContextSheet(props: {
       >
         {tooLarge ? (
           <Text className="text-sm text-foreground-muted">
-            <T>Select fewer lines to fit the context limit.</T>
+            Select fewer lines to fit the context limit.
           </Text>
         ) : null}
         <Button
-          label={gt`Attach selected output`}
+          label="Attach selected output"
           tone="primary"
           fullWidth
           disabled={!selectedText.trim() || tooLarge}

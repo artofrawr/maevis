@@ -2,17 +2,15 @@ import { type KnownTerminalSession } from "@maevis/client-runtime/state/terminal
 import type { ProjectScript } from "@maevis/contracts/project";
 import { DEFAULT_TERMINAL_ID } from "@maevis/contracts/terminal";
 import { fileBasename, isWindowsAbsolutePath } from "@maevis/shared/path";
-import { projectScriptMenuLabel } from "@maevis/shared/projectScriptsCopy";
+import { projectScriptMenuLabel } from "@maevis/shared/projectScripts";
 import { nextTerminalId } from "@maevis/shared/terminalLabels";
-import { resolveTerminalSessionLabel } from "@maevis/shared/terminalLabelsCopy";
+import { resolveTerminalSessionLabel } from "@maevis/shared/terminalLabels";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
-import { mSource, msg } from "gt-react-native";
 
 import type { AppBarMenu, AppBarMenuItem } from "../../components/ui/AppBar.types";
-import type { MessageResolver } from "../../i18n/messages";
 
-export { resolveTerminalSessionLabel } from "@maevis/shared/terminalLabelsCopy";
+export { resolveTerminalSessionLabel } from "@maevis/shared/terminalLabels";
 
 export interface TerminalMenuSession {
   readonly terminalId: string;
@@ -43,29 +41,24 @@ export function basename(input: string | null): string | null {
   return normalized.length === 0 ? "/" : normalized.slice(normalized.lastIndexOf("/") + 1);
 }
 
-export function getTerminalStatusLabel(
-  input: {
-    readonly status: TerminalMenuSession["status"];
-    readonly hasRunningSubprocess?: boolean;
-  },
-  resolve: MessageResolver = mSource,
-): string {
+export function getTerminalStatusLabel(input: {
+  readonly status: TerminalMenuSession["status"];
+  readonly hasRunningSubprocess?: boolean;
+}): string {
   if (input.status === "running") {
-    return input.hasRunningSubprocess
-      ? resolve(msg({ context: "terminal status" })`Task running`)
-      : resolve(msg({ context: "terminal status" })`Ready`);
+    return input.hasRunningSubprocess ? "Task running" : "Ready";
   }
   if (input.status === "starting") {
-    return resolve(msg({ context: "terminal status" })`Starting`);
+    return "Starting";
   }
   if (input.status === "exited") {
-    return resolve(msg({ context: "terminal status" })`Exited`);
+    return "Exited";
   }
   if (input.status === "error") {
-    return resolve(msg({ context: "terminal status" })`Error`);
+    return "Error";
   }
 
-  return resolve(msg({ context: "terminal status" })`Not started`);
+  return "Not started";
 }
 
 /** Count the mounted terminal before sessions load, or new-terminal navigation may replace it with itself. */
@@ -84,14 +77,11 @@ export function nextOpenTerminalId(input: {
   return nextTerminalId([...listed, routeId], input.uniqueSuffix);
 }
 
-export function buildTerminalMenuSessions(
-  input: {
-    readonly knownSessions: ReadonlyArray<KnownTerminalSession>;
-    readonly workspaceRoot: string | null;
-    readonly currentSession?: TerminalMenuSession | null;
-  },
-  resolve: MessageResolver = mSource,
-): ReadonlyArray<TerminalMenuSession> {
+export function buildTerminalMenuSessions(input: {
+  readonly knownSessions: ReadonlyArray<KnownTerminalSession>;
+  readonly workspaceRoot: string | null;
+  readonly currentSession?: TerminalMenuSession | null;
+}): ReadonlyArray<TerminalMenuSession> {
   const sessionsById = new Map<string, TerminalMenuSession>();
 
   for (const session of input.knownSessions) {
@@ -108,11 +98,7 @@ export function buildTerminalMenuSessions(
       cwd: session.state.summary?.cwd ?? input.workspaceRoot,
       status: session.state.status,
       hasRunningSubprocess: session.state.hasRunningSubprocess,
-      displayLabel: resolveTerminalSessionLabel(
-        session.target.terminalId,
-        session.state.summary,
-        resolve,
-      ),
+      displayLabel: resolveTerminalSessionLabel(session.target.terminalId, session.state.summary),
       updatedAt: session.state.updatedAt,
     });
   }
@@ -179,10 +165,7 @@ export interface ThreadTerminalMenuInput {
   readonly onRunProjectScript: (script: ProjectScript) => Promise<void>;
 }
 
-export function buildThreadTerminalMenu(
-  props: ThreadTerminalMenuInput,
-  resolve: MessageResolver = mSource,
-): AppBarMenu | null {
+export function buildThreadTerminalMenu(props: ThreadTerminalMenuInput): AppBarMenu | null {
   if (!props.canOpenTerminal) return null;
   const terminalItems: AppBarMenuItem[] = [
     ...props.terminalSessions.map((session) => ({
@@ -190,13 +173,10 @@ export function buildThreadTerminalMenu(
       title: session.displayLabel,
       icon: "terminal",
       subtitle: [
-        getTerminalStatusLabel(
-          {
-            status: session.status,
-            hasRunningSubprocess: session.hasRunningSubprocess,
-          },
-          resolve,
-        ),
+        getTerminalStatusLabel({
+          status: session.status,
+          hasRunningSubprocess: session.hasRunningSubprocess,
+        }),
         basename(session.cwd),
       ]
         .filter(Boolean)
@@ -205,9 +185,9 @@ export function buildThreadTerminalMenu(
     })),
     {
       id: "terminal-new",
-      title: resolve(msg("Open new terminal")),
+      title: "Open new terminal",
       icon: "plus",
-      subtitle: resolve(msg("Start another shell for this thread")),
+      subtitle: "Start another shell for this thread",
       disabled: !props.canOperateTerminal,
       onPress: props.onOpenNewTerminal,
     },
@@ -216,7 +196,7 @@ export function buildThreadTerminalMenu(
     props.projectScripts.length > 0
       ? props.projectScripts.map((script) => ({
           id: `script-${script.id}`,
-          title: projectScriptMenuLabel(script, resolve),
+          title: projectScriptMenuLabel(script),
           icon: projectScriptMenuIcon(script.icon),
           subtitle: script.command,
           disabled: !props.canOperateTerminal,
@@ -225,15 +205,15 @@ export function buildThreadTerminalMenu(
       : [
           {
             id: "script-none",
-            title: resolve(msg("No project scripts")),
+            title: "No project scripts",
             icon: "play",
-            subtitle: resolve(msg("This project has no saved scripts yet")),
+            subtitle: "This project has no saved scripts yet",
             disabled: true,
             onPress: () => {},
           },
         ];
   return {
-    title: resolve(msg("Terminal")),
+    title: "Terminal",
     icon: "terminal",
     separateBackground: false,
     items: [

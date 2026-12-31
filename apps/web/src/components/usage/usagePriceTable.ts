@@ -1,7 +1,4 @@
 import { formatConjunctionList } from "@maevis/client-runtime/list-format";
-import { mSource, msg, part, plural } from "gt-react";
-
-import type { MessageResolver } from "~/i18n/messages";
 import {
   parseUsagePriceForm,
   parseUsagePriceRate,
@@ -45,42 +42,29 @@ function modelAlias(target: UsagePriceTarget, model: string) {
   return target.aliases && Object.hasOwn(target.aliases, model) ? target.aliases[model] : undefined;
 }
 
-/** Components pass `useMessages()` so placeholders and errors follow a language switch. */
-export function usageAliasCell(
-  targets: readonly UsagePriceTarget[],
-  model: string,
-  resolve: MessageResolver = mSource,
-) {
+export function usageAliasCell(targets: readonly UsagePriceTarget[], model: string) {
   if (targets.some((target) => target.aliases === null))
-    return { value: "", placeholder: resolve(msg("Unavailable")) };
+    return { value: "", placeholder: "Unavailable" };
   const values = targets.map((target) => modelAlias(target, model) ?? "");
-  if (values.some((value) => value !== values[0]))
-    return { value: "", placeholder: resolve(msg("Mixed")) };
-  return { value: values[0] ?? "", placeholder: resolve(msg("None")) };
+  if (values.some((value) => value !== values[0])) return { value: "", placeholder: "Mixed" };
+  return { value: values[0] ?? "", placeholder: "None" };
 }
 
 export function usagePriceCell(
   targets: readonly UsagePriceTarget[],
   model: string,
   field: UsagePriceField,
-  resolve: MessageResolver = mSource,
 ) {
   const optional = USAGE_PRICE_FIELDS.find((entry) => entry.key === field)!.optional;
   const values = targets.map((target) =>
     modelPrice(target, model) ? usagePriceForm(model, modelPrice(target, model))[field] : null,
   );
   if (targets.some((target) => target.prices === null))
-    return { value: "", placeholder: resolve(msg("Unavailable")) };
-  if (values.some((value) => value !== values[0]))
-    return { value: "", placeholder: resolve(msg("Mixed")) };
+    return { value: "", placeholder: "Unavailable" };
+  if (values.some((value) => value !== values[0])) return { value: "", placeholder: "Mixed" };
   return {
     value: values[0] ?? "",
-    placeholder:
-      values[0] === null
-        ? resolve(msg("Automatic"))
-        : optional
-          ? resolve(msg("Input rate"))
-          : "0.00",
+    placeholder: values[0] === null ? "Automatic" : optional ? "Input rate" : "0.00",
   };
 }
 
@@ -170,40 +154,25 @@ export function usagePriceTableChanges(
 }
 
 /** `targets` names the environments the issue is limited to; empty means every selected one. */
-export function usagePriceIssueMessage(
-  issue: UsagePriceIssue,
-  targets: readonly string[],
-  locale: string,
-  resolve: MessageResolver = mSource,
-): string {
-  const target = formatConjunctionList(targets, locale, resolve);
+export function usagePriceIssueMessage(issue: UsagePriceIssue, targets: readonly string[]): string {
+  const target = formatConjunctionList(targets);
   switch (issue.kind) {
     case "modelId":
-      return resolve(msg("Enter a model ID."));
+      return "Enter a model ID.";
     case "sameModel":
-      return resolve(msg("Map to a different model."));
+      return "Map to a different model.";
     case "invalid":
-      return resolve(msg("Use non-negative numbers for prices."));
+      return "Use non-negative numbers for prices.";
     case "required": {
-      const field = resolve(USAGE_PRICE_FIELDS.find((entry) => entry.key === issue.field)!.label);
-      return targets.length === 0
-        ? resolve(msg`${{ field }} is required.`)
-        : resolve(msg`${{ field }} is required on ${{ target }}.`);
+      const field = USAGE_PRICE_FIELDS.find((entry) => entry.key === issue.field)!.label;
+      return targets.length === 0 ? `${field} is required.` : `${field} is required on ${target}.`;
     }
     case "cycle":
       return targets.length === 0
-        ? resolve(msg("Model mappings cannot form a cycle."))
-        : resolve(msg`Model mappings cannot form a cycle on ${{ target }}.`);
+        ? "Model mappings cannot form a cycle."
+        : `Model mappings cannot form a cycle on ${target}.`;
     case "mapped":
-      return resolve(
-        msg`${plural(
-          { count: targets.length },
-          {
-            "=1": part`${{ target }} maps this model. Remove it from "Apply to" or clear its mapping first.`,
-            other: part`${{ target }} map this model. Remove them from "Apply to" or clear their mappings first.`,
-          },
-        )}`,
-      );
+      return `${target} ${targets.length === 1 ? 'maps this model. Remove it from "Apply to" or clear its mapping' : 'map this model. Remove them from "Apply to" or clear their mappings'} first.`;
   }
 }
 
@@ -217,8 +186,6 @@ interface UsagePriceRowError {
 export function usagePriceTableErrors(
   targets: readonly UsagePriceTarget[],
   drafts: readonly UsagePriceDraft[],
-  locale: string,
-  resolve: MessageResolver = mSource,
 ) {
   const checked = targets.filter((target) => target.unavailable === null && target.prices !== null);
   type Found = { readonly issue: UsagePriceIssue; readonly labels: string[] };
@@ -242,8 +209,6 @@ export function usagePriceTableErrors(
           usagePriceIssueMessage(
             issue,
             issue.kind !== "mapped" && labels.length === checked.length ? [] : labels,
-            locale,
-            resolve,
           ),
         )
         .join(" ");

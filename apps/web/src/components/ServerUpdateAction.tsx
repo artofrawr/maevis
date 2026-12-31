@@ -8,12 +8,11 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ServerInstallation, ServerSelfUpdateCapability } from "@maevis/contracts/environment";
 import type { DesktopUpdateChannel } from "@maevis/contracts/ipc";
-import { managedUpdatesDenial } from "@maevis/client-runtime/contract-labels";
+import { managedUpdatesDenial } from "@maevis/contracts/managedPolicy";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
 import { environmentSession } from "~/state/session";
 import {
   refusedUpdateReason,
-  serverUpdateFailureText,
   splitMoreInfoLink,
   type ServerUpdateStage,
   type ServerUpdateState,
@@ -25,8 +24,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import { CircleArrowUpIcon } from "lucide-react";
 import { type ComponentProps, useRef, useState } from "react";
-import { type M, mSource, msg, T, useGT, useMessages } from "gt-react";
-import type { MessageResolver } from "../i18n/messages";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { useCopyToClipboard } from "~/hooks/useCopyToClipboard";
@@ -44,25 +41,21 @@ import { toastManager } from "./ui/toast";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
 
 const UPDATE_STAGE_LABELS: Record<ServerUpdateStage, string> = {
-  downloading: msg("Downloading…"),
-  installing: msg("Downloading…"),
-  resuming: msg("Restarting…"),
+  downloading: "Downloading…",
+  installing: "Downloading…",
+  resuming: "Restarting…",
 };
 const pendingUpdateEnvironmentIds = new Set<EnvironmentId>();
 
-export function serverUpdateStageLabel(
-  stage: ServerUpdateStage,
-  resolve: MessageResolver = mSource,
-): string {
-  return resolve(UPDATE_STAGE_LABELS[stage]);
+export function serverUpdateStageLabel(stage: ServerUpdateStage): string {
+  return UPDATE_STAGE_LABELS[stage];
 }
 
 /** Why the environment's policy refuses server updates, read outside render. */
-function readUpdatesDenial(environmentId: EnvironmentId, m: M): string | undefined {
+function readUpdatesDenial(environmentId: EnvironmentId): string | undefined {
   return managedUpdatesDenial(
     appAtomRegistry.get(environmentPresentations.serverConfigsAtom).get(environmentId)
       ?.managedPolicy,
-    m,
   );
 }
 
@@ -85,14 +78,12 @@ function refusedCrossing(
 
 function CrossTrackNote() {
   return (
-    <span className="text-muted-foreground text-xs">
-      <T>Switch tracks in About → Update track</T>
-    </span>
+    <span className="text-muted-foreground text-xs">Switch tracks in About → Update track</span>
   );
 }
 
-function updateFailureMessage(error: unknown, m: M): string {
-  return thrownErrorMessage(error, m) ?? m(msg("Server update failed."));
+function updateFailureMessage(error: unknown): string {
+  return thrownErrorMessage(error) ?? "Server update failed.";
 }
 
 /** Renders a server update error, turning a trailing `More info: https://...` into a link. */
@@ -110,7 +101,7 @@ export function ServerUpdateErrorText({ message }: { readonly message: string })
             rel="noreferrer"
             className="underline underline-offset-2 hover:text-foreground"
           >
-            <T>More info</T>
+            More info
           </a>
         </>
       ) : null}
@@ -154,19 +145,18 @@ export type ServerUpdateOutcome =
 
 /** Toasts its success or failure unless `quiet`; never rejects. */
 export function useServerUpdate() {
-  const m = useMessages();
   const updateServer = useAtomCommand(serverEnvironment.updateServer, { reportFailure: false });
   return async (
     target: ServerUpdateTarget,
     { quiet = false }: { readonly quiet?: boolean } = {},
   ): Promise<ServerUpdateOutcome> => {
     const { environmentId, serverLabel, selfUpdate, targetVersion } = target;
-    const denial = readUpdatesDenial(environmentId, m);
+    const denial = readUpdatesDenial(environmentId);
     if (denial !== undefined) {
       if (!quiet) {
         toastManager.add({
           type: "error",
-          title: m(msg`${{ serverLabel }} not updated`),
+          title: `${serverLabel} not updated`,
           description: denial,
         });
       }
@@ -191,20 +181,20 @@ export function useServerUpdate() {
     pendingUpdateEnvironmentIds.delete(environmentId);
     if (result._tag === "Failure") {
       if (isAtomCommandInterrupted(result)) return { status: "skipped" };
-      const message = updateFailureMessage(squashAtomCommandFailure(result), m);
+      const message = updateFailureMessage(squashAtomCommandFailure(result));
       if (!quiet) {
-        toastManager.add(serverUpdateErrorToast(m(msg`${{ serverLabel }} update failed`), message));
+        toastManager.add(serverUpdateErrorToast(`${serverLabel} update failed`, message));
       }
       return { status: "failed", message };
     }
     if (!quiet) {
       toastManager.add({
         type: "success",
-        title: m(msg`${{ serverLabel }} updated`),
+        title: `${serverLabel} updated`,
         description:
           selfUpdate === "desktop-managed"
-            ? m(msg`Desktop app relaunched on ${{ version: result.value.targetVersion }}.`)
-            : m(msg`Reconnected on maevis@${{ version: result.value.targetVersion }}.`),
+            ? `Desktop app relaunched on ${result.value.targetVersion}.`
+            : `Reconnected on maevis@${result.value.targetVersion}.`,
       });
     }
     return { status: "updated" };
@@ -220,8 +210,6 @@ export function ServerUpdatesAction({
 }: UpdateButtonProps & {
   readonly targets: ReadonlyArray<ServerUpdateTarget>;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const update = useServerUpdate();
   const serverConfigs = useServerConfigs();
   const pending = useRef(false);
@@ -230,8 +218,7 @@ export function ServerUpdatesAction({
     (target) =>
       target.selfUpdate !== null &&
       (target.selfUpdate !== "desktop-managed" || target.desktopAppUpdate) &&
-      managedUpdatesDenial(serverConfigs.get(target.environmentId)?.managedPolicy, messages) ===
-        undefined &&
+      managedUpdatesDenial(serverConfigs.get(target.environmentId)?.managedPolicy) === undefined &&
       refusedUpdateReason(serverConfigs.get(target.environmentId), target.targetVersion) === null &&
       !refusedCrossing(target, serverConfigs.get(target.environmentId)?.environment.serverVersion),
   );
@@ -247,7 +234,7 @@ export function ServerUpdatesAction({
       if (desktopTargets.length > 0) {
         const confirmed =
           (await requestConfirmDialog(
-            gt`Update the maevis desktop apps on ${{ servers: desktopTargets.map((target) => target.serverLabel).join(", ") }}? They will close and relaunch on those machines.`,
+            `Update the maevis desktop apps on ${desktopTargets.map((target) => target.serverLabel).join(", ")}? They will close and relaunch on those machines.`,
             { initialFocus: "confirm" },
           )) ?? true;
         if (!confirmed) return;
@@ -265,7 +252,7 @@ export function ServerUpdatesAction({
       disabled={isPending || eligible.length === 0}
       onClick={() => void handleUpdate()}
     >
-      {label ?? gt`Update all`}
+      {label ?? "Update all"}
     </Button>
   );
 }
@@ -282,9 +269,8 @@ export function ServerUpdateProgress({
 }: {
   readonly state: Exclude<ServerUpdateState, { status: "idle" }>;
 }) {
-  const messages = useMessages();
   if (state.status === "failed") {
-    const { text, moreInfoUrl } = splitMoreInfoLink(serverUpdateFailureText(state, messages));
+    const { text, moreInfoUrl } = splitMoreInfoLink(state.message);
     return (
       <div className="mt-1 flex min-w-0 items-center gap-2 text-xs text-destructive" role="alert">
         <span className="size-1.5 shrink-0 rounded-full bg-destructive" aria-hidden="true" />
@@ -299,7 +285,7 @@ export function ServerUpdateProgress({
             rel="noreferrer"
             className="shrink-0 underline underline-offset-2"
           >
-            <T>More info</T>
+            More info
           </a>
         ) : null}
       </div>
@@ -308,7 +294,7 @@ export function ServerUpdateProgress({
   return (
     <div className="mt-1 flex items-center gap-2 text-xs font-medium text-foreground">
       <span className="size-1.5 shrink-0 rounded-full bg-foreground" aria-hidden="true" />
-      <span>{serverUpdateStageLabel(state.stage, messages)}</span>
+      <span>{serverUpdateStageLabel(state.stage)}</span>
     </div>
   );
 }
@@ -328,15 +314,13 @@ export function ServerUpdateAction({
   className,
   appearance = "button",
 }: ServerUpdateTarget & UpdateButtonProps) {
-  const gt = useGT();
-  const messages = useMessages();
   const isDesktopAppUpdate = selfUpdate === "desktop-managed";
   const serverConfig = useServerConfigs().get(environmentId);
   const serverVersion = serverConfig?.environment.serverVersion;
   const refusal = refusedUpdateReason(serverConfig, targetVersion);
   const sessionStateAtom = environmentSession.sessionStateAtom(environmentId);
   const canUpdate = useAtomValue(sessionStateAtom, canUpdateServer);
-  const updatesDenial = managedUpdatesDenial(useManagedPolicy(environmentId), messages);
+  const updatesDenial = managedUpdatesDenial(useManagedPolicy(environmentId));
   const update = useServerUpdate();
   const updatesInstall =
     installation?.kind === "npm-global" || installation?.kind === "maevis-launcher";
@@ -344,28 +328,28 @@ export function ServerUpdateAction({
     target: updatesInstall
       ? {
           target: "update command",
-          unavailableMessage: msg("Clipboard API is unavailable while copying update command."),
-          failureMessage: msg("Failed to copy update command to the clipboard."),
+          unavailableMessage: "Clipboard API is unavailable while copying update command.",
+          failureMessage: "Failed to copy update command to the clipboard.",
         }
       : {
           target: "relaunch command",
-          unavailableMessage: msg("Clipboard API is unavailable while copying relaunch command."),
-          failureMessage: msg("Failed to copy relaunch command to the clipboard."),
+          unavailableMessage: "Clipboard API is unavailable while copying relaunch command.",
+          failureMessage: "Failed to copy relaunch command to the clipboard.",
         },
     onCopy: ({ command }) => {
       toastManager.add({
         type: "success",
-        title: updatesInstall ? gt`Update command copied` : gt`Relaunch command copied`,
+        title: updatesInstall ? "Update command copied" : "Relaunch command copied",
         description: updatesInstall
-          ? gt`Run \`${{ command }}\` on ${{ serverLabel }}, then restart maevis with your usual options.`
-          : gt`Stop maevis on ${{ serverLabel }}, then relaunch with \`${{ command }}\` using the same subcommand and options. This does not update an installed maevis command.`,
+          ? `Run \`${command}\` on ${serverLabel}, then restart maevis with your usual options.`
+          : `Stop maevis on ${serverLabel}, then relaunch with \`${command}\` using the same subcommand and options. This does not update an installed maevis command.`,
       });
     },
     onError: (error) => {
       toastManager.add({
         type: "error",
-        title: gt`Could not copy update command`,
-        description: thrownErrorMessage(error, messages) ?? error.message,
+        title: "Could not copy update command",
+        description: error.message,
       });
     },
   });
@@ -380,7 +364,7 @@ export function ServerUpdateAction({
     if (isDesktopAppUpdate) {
       const confirmed =
         (await requestConfirmDialog(
-          gt`Update the maevis desktop app that runs the ${{ serverLabel }}? It will close and relaunch on that machine.`,
+          `Update the maevis desktop app that runs the ${serverLabel}? It will close and relaunch on that machine.`,
           { initialFocus: "confirm" },
         )) ?? true;
       if (!confirmed) {
@@ -427,7 +411,7 @@ export function ServerUpdateAction({
   if (selfUpdate === "desktop-managed" && !desktopAppUpdate) {
     return (
       <span className="text-muted-foreground text-xs">
-        <T>Update the desktop app on that machine to update this server.</T>
+        Update the desktop app on that machine to update this server.
       </span>
     );
   }
@@ -441,9 +425,9 @@ export function ServerUpdateAction({
   const actionLabel =
     manualCommand !== null
       ? updatesInstall
-        ? gt`Copy update command`
-        : gt`Copy relaunch command`
-      : (label ?? gt({ context: "verb, updates the server" })`Update`);
+        ? "Copy update command"
+        : "Copy relaunch command"
+      : (label ?? "Update");
   const onClick =
     manualCommand !== null
       ? () => copyToClipboard(manualCommand, { command: manualCommand })
@@ -457,7 +441,7 @@ export function ServerUpdateAction({
             size="icon-xs"
             variant="ghost-muted"
             className={className}
-            aria-label={gt`${{ action: actionLabel }} for ${{ serverLabel }}`}
+            aria-label={`${actionLabel} for ${serverLabel}`}
             disabled={manualCommand === null && !canUpdate}
             onClick={onClick}
           />
@@ -496,8 +480,6 @@ export function OutdatedServerUpdateAction({
   readonly switchedOn: boolean;
   readonly label?: string;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const update = useAtomCommand(updateOutdatedServer, { reportFailure: false });
   const handleUpdate = async () => {
     if (pendingUpdateEnvironmentIds.has(environmentId)) return;
@@ -511,23 +493,23 @@ export function OutdatedServerUpdateAction({
       if (isAtomCommandInterrupted(result)) return;
       toastManager.add(
         serverUpdateErrorToast(
-          m(msg`${{ serverLabel }} update failed`),
-          updateFailureMessage(squashAtomCommandFailure(result), m),
+          `${serverLabel} update failed`,
+          updateFailureMessage(squashAtomCommandFailure(result)),
         ),
       );
       return;
     }
     toastManager.add({
       type: "success",
-      title: m(msg`${{ serverLabel }} updated`),
+      title: `${serverLabel} updated`,
       ...(switchedOn
-        ? { description: m(msg`Reconnected on maevis@${{ version: result.value.targetVersion }}.`) }
+        ? { description: `Reconnected on maevis@${result.value.targetVersion}.` }
         : {}),
     });
   };
   return (
     <Button size="xs" variant="outline" onClick={() => void handleUpdate()}>
-      {label ?? gt({ context: "verb, updates the server" })`Update`}
+      {label ?? "Update"}
     </Button>
   );
 }

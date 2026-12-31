@@ -1,4 +1,3 @@
-import { useGT, useLocale, useMessages } from "gt-react-native";
 import { iosThreadMenuTitle } from "@maevis/client-runtime/mobile-thread-title";
 
 import { Toolbar } from "./Toolbar";
@@ -66,9 +65,6 @@ function mailMenuItems(items: ReadonlyArray<AppBarMenuItem>): MailMenu["items"] 
 }
 
 export function AppBar(props: AppBarProps) {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useLocale();
   const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
   const deviceType = useDeviceType();
   const headerId = useId();
@@ -155,7 +151,7 @@ export function AppBar(props: AppBarProps) {
   const visibleMenus: ReadonlyArray<AppBarMenu> = groupTrailing
     ? [
         {
-          title: gt`More actions`,
+          title: "More actions",
           icon: "ellipsis",
           items: [
             ...overflowItems,
@@ -174,7 +170,7 @@ export function AppBar(props: AppBarProps) {
         ? trailingMenus.map((menu) =>
             menu === overflowMenu ? { ...menu, items: [...menu.items, ...overflowItems] } : menu,
           )
-        : [...trailingMenus, { title: gt`More actions`, icon: "ellipsis", items: overflowItems }];
+        : [...trailingMenus, { title: "More actions", icon: "ellipsis", items: overflowItems }];
   // Where the mail toolbar isn't used, the Duo keeps search at the bottom of the pane like its
   // workspace lists; elsewhere inline search is a button in the bar.
   const duoBottomSearch =
@@ -195,7 +191,7 @@ export function AppBar(props: AppBarProps) {
   return (
     <>
       <NativeStackScreenOptions
-        optionsVersion={[props.optionsVersion, compactSearch ? menu : undefined, locale]}
+        optionsVersion={[props.optionsVersion, compactSearch ? menu : undefined, "en"]}
         options={{
           // The Duo needs its bar to dismiss the keyboard, and iPad may place search there.
           headerShown: !(props.hideBarWithBottomSearch && compactSearch && deviceType === "phone"),
@@ -222,22 +218,19 @@ export function AppBar(props: AppBarProps) {
             ? {
                 unstable_headerToolbarItems: compactSearch
                   ? () => [
-                      createNativeMailSearchToolbarItem(
-                        {
-                          showsSearchDismissButton: true,
-                          placeholder: search.compactPlaceholder ?? search.placeholder,
-                          onSearchTextChange: search.onChangeText,
-                          searchTextChangeId: `${headerId}-search-text`,
-                          ...(menu
-                            ? {
-                                filterButtonId: `${headerId}-filter`,
-                                filterSystemImageName: iosIcon(menu.icon),
-                                filterMenu: { title: menu.title, items: mailMenuItems(menu.items) },
-                              }
-                            : undefined),
-                        },
-                        m,
-                      ),
+                      createNativeMailSearchToolbarItem({
+                        showsSearchDismissButton: true,
+                        placeholder: search.compactPlaceholder ?? search.placeholder,
+                        onSearchTextChange: search.onChangeText,
+                        searchTextChangeId: `${headerId}-search-text`,
+                        ...(menu
+                          ? {
+                              filterButtonId: `${headerId}-filter`,
+                              filterSystemImageName: iosIcon(menu.icon),
+                              filterMenu: { title: menu.title, items: mailMenuItems(menu.items) },
+                            }
+                          : undefined),
+                      }),
                     ]
                   : () => [],
                 headerSearchBarOptions: compactSearch
@@ -270,7 +263,7 @@ export function AppBar(props: AppBarProps) {
         <Toolbar placement="left">
           <Toolbar.Button
             icon="xmark"
-            accessibilityLabel={props.closeAccessibilityLabel ?? gt`Close`}
+            accessibilityLabel={props.closeAccessibilityLabel ?? "Close"}
             onPress={props.onClose}
           />
         </Toolbar>
@@ -278,7 +271,7 @@ export function AppBar(props: AppBarProps) {
         <Toolbar placement="left">
           {rootBack ? (
             <ScreenHeaderButton
-              accessibilityLabel={gt`Back`}
+              accessibilityLabel="Back"
               icon="chevron.left"
               onPress={rootBack}
               separateBackground
@@ -347,7 +340,7 @@ export function AppBar(props: AppBarProps) {
           ) : null}
           {closeInspector ? (
             <ScreenHeaderButton
-              accessibilityLabel={gt`Close inspector`}
+              accessibilityLabel="Close inspector"
               icon="xmark"
               onPress={closeInspector}
               separateBackground

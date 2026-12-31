@@ -2,11 +2,8 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
 import { groupIconFallbacks } from "@maevis/client-runtime/state/project-grouping";
 import { projectSearchPathTerm } from "@maevis/shared/paletteSearch";
-import { mSource, T, useGT } from "gt-react";
 import { MessageSquareDashedIcon } from "lucide-react";
 import { Fragment } from "react";
-
-import type { MessageResolver } from "../i18n/messages";
 import type { SidebarProjectSnapshot } from "../sidebarProjectGrouping";
 import type { Project } from "../types";
 import {
@@ -56,7 +53,6 @@ function projectFaviconIcon(input: ProjectItemsInput) {
 /** Projects as root search results; a grouped project matches on every member. */
 export function buildProjectSearchItems(
   input: ProjectItemsInput & { readonly projects: ReadonlyArray<CommandPaletteProject> },
-  resolve: MessageResolver = mSource,
 ) {
   const membersOf = (project: CommandPaletteProject) =>
     input.projectGroupByTargetKey.get(`${project.environmentId}:${project.id}`)?.memberProjects ?? [
@@ -66,22 +62,16 @@ export function buildProjectSearchItems(
     projects: input.projects,
     valuePrefix: "project",
     searchTerms: (project) =>
-      buildCommandPaletteProjectMetadata(
-        {
-          projects: membersOf(project),
-          locationByEnvironmentId: input.locationByEnvironmentId,
-        },
-        resolve,
-      ).searchTerms,
+      buildCommandPaletteProjectMetadata({
+        projects: membersOf(project),
+        locationByEnvironmentId: input.locationByEnvironmentId,
+      }).searchTerms,
     renderDescription: (project) => {
       const members = membersOf(project);
-      const metadata = buildCommandPaletteProjectMetadata(
-        {
-          projects: members,
-          locationByEnvironmentId: input.locationByEnvironmentId,
-        },
-        resolve,
-      );
+      const metadata = buildCommandPaletteProjectMetadata({
+        projects: members,
+        locationByEnvironmentId: input.locationByEnvironmentId,
+      });
       return members.length > 1 ? (
         <span className="truncate">
           {metadata.environmentLabels.map((label, index) => (
@@ -168,19 +158,16 @@ function ProjectLocationDescription(props: {
   readonly workspaceRoot: string;
   readonly current?: boolean;
 }) {
-  const gt = useGT();
   const location: CommandPaletteProjectLocation = props.location ?? {
     kind: "remote",
-    label: gt({ context: "machine location" })`Remote`,
+    label: "Remote",
     machine: "server",
   };
   return (
     <span className="flex min-w-0 items-center gap-1">
       {props.current ? (
         <>
-          <span className="shrink-0">
-            <T context="this project is the current one">Current</T>
-          </span>
+          <span className="shrink-0">Current</span>
           <CommandPaletteMetaDot />
         </>
       ) : null}

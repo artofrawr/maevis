@@ -1,6 +1,5 @@
 import { graphemePrefix } from "@maevis/shared/graphemes";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { part, plural, T, useGT, Var } from "gt-react";
 import { PlusIcon, SearchIcon } from "lucide-react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
@@ -76,11 +75,10 @@ export function PullRequestListEmptyState({
   onLoadMore: () => void;
   onRefresh: () => void;
 }) {
-  const gt = useGT();
   const shownQuery = shortQuery(query);
   const loadMoreButton = canLoadMore ? (
     <Button size="sm" variant="outline" disabled={loadingMore} onClick={onLoadMore}>
-      {loadingMore ? gt`Loading...` : gt`Load more pull requests`}
+      {loadingMore ? "Loading..." : "Load more pull requests"}
     </Button>
   ) : null;
   if (!hasProjects) {
@@ -88,17 +86,15 @@ export function PullRequestListEmptyState({
       <Empty>
         <BranchMark joined={false} />
         <EmptyHeader>
-          <EmptyTitle>
-            <T>No projects in this workspace</T>
-          </EmptyTitle>
+          <EmptyTitle>No projects in this workspace</EmptyTitle>
           <EmptyDescription>
-            <T>Add a project, and the pull requests from its repository appear here.</T>
+            Add a project, and the pull requests from its repository appear here.
           </EmptyDescription>
         </EmptyHeader>
         <EmptyContent>
           <Button size="sm" onClick={() => openCommandPalette({ open: "add-project" })}>
             <PlusIcon className="size-3.5" />
-            <T>Add project</T>
+            Add project
           </Button>
         </EmptyContent>
       </Empty>
@@ -106,12 +102,7 @@ export function PullRequestListEmptyState({
   }
 
   if (searching) {
-    return (
-      <PullRequestListGhost
-        rows={5}
-        caption={gt`Searching every host for “${{ query: shownQuery }}”`}
-      />
-    );
+    return <PullRequestListGhost rows={5} caption={`Searching every host for “${shownQuery}”`} />;
   }
 
   const listError = listErrors[0];
@@ -119,13 +110,7 @@ export function PullRequestListEmptyState({
   const errorDetail =
     listError === undefined || otherErrorCount === 0
       ? listError?.message
-      : gt`${{ error: listError.message }} ${plural(
-          { count: otherErrorCount },
-          {
-            one: part`${{ count: otherErrorCount }} more project could not be searched.`,
-            other: part`${{ count: otherErrorCount }} more projects could not be searched.`,
-          },
-        )}`;
+      : `${listError.message} ${otherErrorCount} more ${otherErrorCount === 1 ? "project" : "projects"} could not be searched.`;
 
   if (query.length > 0) {
     return (
@@ -134,42 +119,28 @@ export function PullRequestListEmptyState({
         <EmptyHeader>
           <EmptyTitle>
             {listError ? (
-              <T>
-                Could not finish searching for “<Var>{shownQuery}</Var>”
-              </T>
+              <>Could not finish searching for “{shownQuery}”</>
             ) : (
-              <T>
-                Nothing matches “<Var>{shownQuery}</Var>”
-              </T>
+              <>Nothing matches “{shownQuery}”</>
             )}
           </EmptyTitle>
           <EmptyDescription>
-            {listError === undefined ? (
-              canLoadMore ? (
-                <T>
-                  Nothing loaded so far matches it. Load more pull requests to search older ones, or
-                  try fewer words.
-                </T>
-              ) : (
-                <T>
-                  The hosts were searched for it. Try fewer words, or search by number, author or
-                  branch.
-                </T>
-              )
-            ) : (
-              errorDetail
-            )}
+            {listError === undefined
+              ? canLoadMore
+                ? "Nothing loaded so far matches it. Load more pull requests to search older ones, or try fewer words."
+                : "The hosts were searched for it. Try fewer words, or search by number, author or branch."
+              : errorDetail}
           </EmptyDescription>
         </EmptyHeader>
         <div className="flex flex-wrap justify-center gap-2">
           {loadMoreButton}
           <Button size="sm" variant="outline" onClick={onClearQuery}>
             <SearchIcon className="size-3.5" />
-            <T>Clear search</T>
+            Clear search
           </Button>
           <Button size="sm" variant="outline" disabled={refreshing} onClick={onRefresh}>
             <RefreshIcon size="sm" refreshing={refreshing} />
-            {refreshing ? gt`Checking...` : gt`Check again`}
+            {refreshing ? "Checking..." : "Check again"}
           </Button>
         </div>
       </Empty>
@@ -182,23 +153,23 @@ export function PullRequestListEmptyState({
       <EmptyHeader>
         <EmptyTitle>
           {listError
-            ? gt`Could not load pull requests`
+            ? "Could not load pull requests"
             : filtered
-              ? gt`Nothing under these filters`
-              : gt`No pull requests`}
+              ? "Nothing under these filters"
+              : "No pull requests"}
         </EmptyTitle>
         <EmptyDescription>
           {errorDetail ??
             (filtered
-              ? gt`Widen the state, involvement or project filter to see more.`
-              : gt`Pull requests from every project in this workspace appear here.`)}
+              ? "Widen the state, involvement or project filter to see more."
+              : "Pull requests from every project in this workspace appear here.")}
         </EmptyDescription>
       </EmptyHeader>
       <div className="flex flex-wrap justify-center gap-2">
         {loadMoreButton}
         <Button size="sm" variant="outline" disabled={refreshing} onClick={onRefresh}>
           <RefreshIcon size="sm" refreshing={refreshing} />
-          {refreshing ? gt`Checking...` : gt`Check again`}
+          {refreshing ? "Checking..." : "Check again"}
         </Button>
       </div>
     </Empty>

@@ -22,7 +22,6 @@ import type { AuthSessionId, EnvironmentId } from "@maevis/contracts/baseSchemas
 import { setPairingTokenOnUrl } from "@maevis/shared/remote";
 import { sessionPermissionsUnavailableMessage } from "@maevis/shared/authScopeOptions";
 import * as DateTime from "effect/DateTime";
-import { mSource, msg, part as gtPart, plural, type M } from "gt-i18n";
 
 export interface AccessPairingLink {
   readonly id: string;
@@ -126,19 +125,8 @@ export function createdPairingLinkEnded(
   );
 }
 
-export function accessScopeCountLabel(
-  scopes: ReadonlyArray<AuthEnvironmentScope>,
-  resolve: M = mSource,
-): string {
-  return resolve(
-    msg`${plural(
-      { count: scopes.length },
-      {
-        one: gtPart`${{ count: scopes.length }} scope`,
-        other: gtPart`${{ count: scopes.length }} scopes`,
-      },
-    )}`,
-  );
+export function accessScopeCountLabel(scopes: ReadonlyArray<AuthEnvironmentScope>): string {
+  return `${scopes.length} ${scopes.length === 1 ? "scope" : "scopes"}`;
 }
 
 export function clientSessionName({
@@ -166,76 +154,62 @@ export function canRevokeOtherClients(
 export function revokeClientConsequence(
   session: Pick<AccessClientSession, "method" | "proofKeyThumbprint">,
   deviceKey: string | null,
-  resolve: M = mSource,
 ): string {
   const { proofKeyThumbprint } = session;
   // The host never ends the asking session. It keeps this device's others too, but only when the
   // asking one is signed with the same key.
   if (proofKeyThumbprint !== undefined && proofKeyThumbprint === deviceKey) {
-    return resolve(msg("The session you're using now stays."));
+    return "The session you're using now stays.";
   }
   const scope =
     proofKeyThumbprint !== undefined && deviceKey !== null
-      ? [resolve(msg("Its other sessions here end too."))]
+      ? ["Its other sessions here end too."]
       : session.method === "dpop-access-token"
         ? // An older host doesn't say which sessions share a device.
-          [resolve(msg("Its other sessions here can end too."))]
+          ["Its other sessions here can end too."]
         : [];
-  return [...scope, resolve(msg("It needs a new pairing link to connect again."))].join(" ");
+  return [...scope, "It needs a new pairing link to connect again."].join(" ");
 }
 
 /** Why an environment's access cannot be shown or changed from here, or null when it can. */
-export function accessUnavailableMessage(
-  input: {
-    readonly connected: boolean;
-    readonly session: AuthSessionState | null;
-    readonly sessionFailed: boolean;
-  },
-  resolve: M = mSource,
-): string | null {
+export function accessUnavailableMessage(input: {
+  readonly connected: boolean;
+  readonly session: AuthSessionState | null;
+  readonly sessionFailed: boolean;
+}): string | null {
   const { connected, session, sessionFailed } = input;
-  if (!connected) return resolve(msg("Connect this environment to manage who can access it."));
+  if (!connected) return "Connect this environment to manage who can access it.";
   if (sessionFailed || session === null || !session.authenticated) {
-    return sessionPermissionsUnavailableMessage(
-      {
-        connected,
-        failed: sessionFailed,
-        rejected: !sessionFailed && session?.authenticated === false,
-      },
-      resolve,
-    );
+    return sessionPermissionsUnavailableMessage({
+      connected,
+      failed: sessionFailed,
+      rejected: !sessionFailed && session?.authenticated === false,
+    });
   }
   return sessionGrantsScope(session, AuthAccessReadScope) ||
     sessionGrantsScope(session, AuthAccessWriteScope)
     ? null
-    : resolve(msg("This connection does not have permission to manage access."));
+    : "This connection does not have permission to manage access.";
 }
 
 /** Why a pairing link cannot be created from here, or null when it can. */
-export function pairingLinkUnavailableMessage(
-  access: {
-    /** From `accessUnavailableMessage`. */
-    readonly unavailable: string | null;
-    /** Why the organization's policy turns pairing off. */
-    readonly pairingDenial: string | undefined;
-    readonly canWrite: boolean;
-  },
-  resolve: M = mSource,
-): string | null {
+export function pairingLinkUnavailableMessage(access: {
+  /** From `accessUnavailableMessage`. */
+  readonly unavailable: string | null;
+  /** Why the organization's policy turns pairing off. */
+  readonly pairingDenial: string | undefined;
+  readonly canWrite: boolean;
+}): string | null {
   return (
     access.unavailable ??
     access.pairingDenial ??
-    (access.canWrite
-      ? null
-      : resolve(msg("This connection does not have permission to manage access.")))
+    (access.canWrite ? null : "This connection does not have permission to manage access.")
   );
 }
 
-export function revokedOtherClientsMessage(count: number, resolve: M = mSource): string {
-  if (count === 0) return resolve(msg("Revoked access for all other devices"));
-  return count === 1
-    ? resolve(msg("Revoked 1 other client"))
-    : resolve(msg`${plural({ count }, { other: gtPart`Revoked ${{ count }} clients` })}`);
+export function revokedOtherClientsMessage(count: number): string {
+  if (count === 0) return "Revoked access for all other devices";
+  return count === 1 ? "Revoked 1 other client" : `Revoked ${count} clients`;
 }
 
 /** The scopes a session may hand to another client. The server checks each again. */
@@ -312,28 +286,26 @@ export function togglePairingScopeSelection(
 
 /** What handing out `scope` means beyond its description, for the scopes where that matters. */
 /** `pairingScopeWarning` in one line, for a row on a phone. */
-export function pairingScopeHint(scope: AuthGrantScope, resolve: M = mSource): string | undefined {
+export function pairingScopeHint(scope: AuthGrantScope): string | undefined {
   switch (scope) {
     case AuthTerminalOperateScope:
-      return resolve(msg("Can read and change files"));
+      return "Can read and change files";
     case AuthRelayConfigureScope:
     case AuthAccessWriteScope:
-      return resolve(msg("Can let other devices in"));
+      return "Can let other devices in";
     default:
       return undefined;
   }
 }
 
-export function pairingScopeWarning(scope: AuthGrantScope, resolve: M = mSource): string | null {
+export function pairingScopeWarning(scope: AuthGrantScope): string | null {
   switch (scope) {
     case AuthTerminalOperateScope:
-      return resolve(
-        msg("Terminal commands can read or change files within the server account’s permissions."),
-      );
+      return "Terminal commands can read or change files within the server account’s permissions.";
     case AuthRelayConfigureScope:
-      return resolve(msg("This client can change who can issue pairing credentials."));
+      return "This client can change who can issue pairing credentials.";
     case AuthAccessWriteScope:
-      return resolve(msg("This client can create or revoke access for other devices."));
+      return "This client can create or revoke access for other devices.";
     default:
       return null;
   }

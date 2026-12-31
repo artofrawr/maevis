@@ -1,5 +1,4 @@
 import { qrCodePath } from "@maevis/client-runtime/qr-code-path";
-import { useGT } from "gt-react-native";
 import { Platform, Share, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -13,12 +12,11 @@ export function ShareButtons(props: {
   readonly target: string;
   readonly link?: boolean;
 }) {
-  const gt = useGT();
   return (
     <View className="flex-row gap-3">
       <View className="flex-1">
         <Button
-          label={gt`Copy`}
+          label="Copy"
           icon="doc.on.doc"
           tone="primary"
           fullWidth
@@ -27,7 +25,7 @@ export function ShareButtons(props: {
       </View>
       <View className="flex-1">
         <Button
-          label={gt({ context: "verb, opens the system share sheet" })`Share`}
+          label="Share"
           icon="square.and.arrow.up"
           fullWidth
           onPress={() => {
@@ -43,13 +41,12 @@ export function ShareButtons(props: {
 }
 
 export function QrCode({ url }: { readonly url: string }) {
-  const gt = useGT();
   const { path, size } = qrCodePath(url, "M", 2);
   return (
     <View
       accessible
       accessibilityRole="image"
-      accessibilityLabel={gt`QR code. Scan it on the other device.`}
+      accessibilityLabel="QR code. Scan it on the other device."
       className="self-center overflow-hidden rounded-2xl bg-white p-2"
     >
       <Svg width={232} height={232} viewBox={`0 0 ${size} ${size}`}>

@@ -3,8 +3,6 @@ import type { DevicePlatform } from "@maevis/contracts/device";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { useStableCallback } from "~/hooks/useStableCallback";
-import { T, useGT, useMessages } from "gt-react";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -103,7 +101,6 @@ export function DeviceStreamView(props: {
 }) {
   const model = deviceModel(props.platform, props.deviceName ?? "");
   const isDuo = model?.id === "iphone-duo";
-  const gt = useGT();
   // The Duo's fold and stand controls exist only in 3D view, so it still opens there.
   const [presentation, setPresentation] = useState<"phone" | "flat">(isDuo ? "phone" : "flat");
   const [keyboardAttached, setKeyboardAttached] = useState(false);
@@ -117,13 +114,11 @@ export function DeviceStreamView(props: {
     cancelPhoneInputRef.current = cancel;
   };
   const access = useDeviceHubAccess(props.environmentId, props.hostId);
-  const resolve = useStableCallback(useMessages());
   const ownViewId = useId();
   const viewId = props.viewId ?? ownViewId;
   const session = useAtomValue(
     access && props.visible
       ? deviceStreamSessionAtom({
-          resolve,
           environmentId: props.environmentId,
           hostId: props.hostId,
           platform: props.platform,
@@ -242,13 +237,13 @@ export function DeviceStreamView(props: {
 
   const phoneUnavailableReason =
     isDuo && !screen?.supportsHingeAngle
-      ? gt`iPhone Duo 3D requires Device Hub ${{ version: "0.11.0" }} or newer`
+      ? "iPhone Duo 3D requires Device Hub 0.11.0 or newer"
       : phoneUnavailable
-        ? gt`3D is unavailable on this browser`
+        ? "3D is unavailable on this browser"
         : mjpegUrl
-          ? gt`3D requires the H.264 stream`
+          ? "3D requires the H.264 stream"
           : props.axOverlay
-            ? gt`Turn off accessibility frames to use 3D`
+            ? "Turn off accessibility frames to use 3D"
             : null;
 
   const keyboardSource = deviceKeyboard(props.platform, props.deviceName ?? "");
@@ -338,9 +333,7 @@ export function DeviceStreamView(props: {
         )}
         tabIndex={0}
         role="application"
-        aria-label={
-          props.platform === "ios" ? gt`iOS Simulator screen` : gt`Android Emulator screen`
-        }
+        aria-label={props.platform === "ios" ? "iOS Simulator screen" : "Android Emulator screen"}
         onKeyDown={(event) => {
           if (event.target !== event.currentTarget || !client || !inputState.connected) return;
           if (event.metaKey && !["r", "R"].includes(event.key)) return;
@@ -467,7 +460,7 @@ export function DeviceStreamView(props: {
               size="xs"
               aria-pressed={!!showPhone}
               disabled={!!phoneUnavailableReason}
-              title={phoneUnavailableReason ?? gt`Show 3D phone`}
+              title={phoneUnavailableReason ?? "Show 3D phone"}
               onClick={() => setPresentation("phone")}
             >
               3D
@@ -478,7 +471,7 @@ export function DeviceStreamView(props: {
               aria-pressed={!showPhone}
               onClick={() => setPresentation("flat")}
             >
-              <T context="flat device view">Flat</T>
+              Flat
             </Button>
           </div>
         ) : null}
@@ -486,8 +479,8 @@ export function DeviceStreamView(props: {
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2">
             <span className="rounded-md bg-background/85 px-2 py-1 text-xs text-muted-foreground">
               {inputState.detail
-                ? gt`Input disconnected (${{ detail: inputState.detail }}), reconnecting…`
-                : gt`Input disconnected, reconnecting…`}
+                ? `Input disconnected (${inputState.detail}), reconnecting…`
+                : "Input disconnected, reconnecting…"}
             </span>
           </div>
         ) : null}
@@ -495,17 +488,17 @@ export function DeviceStreamView(props: {
           // Shown only once the device has been silent for two seconds.
           <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-2 transition-opacity delay-2000 duration-0 starting:opacity-0">
             <span className="rounded-md bg-background/85 px-2 py-1 text-xs text-muted-foreground">
-              <T>Waiting for device video…</T>
+              Waiting for device video…
             </span>
           </div>
         ) : null}
         {status !== "streaming" && !retainingCanvasFrame ? (
           <div className="absolute inset-0">
             <DeviceLoadingView
-              name={props.deviceName ?? gt`Device`}
+              name={props.deviceName ?? "Device"}
               description={props.deviceDescription ?? ""}
               stage="stream"
-              message={status === "error" ? (detail ?? gt`Stream failed.`) : gt`Connecting video…`}
+              message={status === "error" ? (detail ?? "Stream failed.") : "Connecting video…"}
               error={status === "error"}
             >
               {status === "error" ? (
@@ -518,7 +511,7 @@ export function DeviceStreamView(props: {
                     session?.reconnect();
                   }}
                 >
-                  <T>Reconnect</T>
+                  Reconnect
                 </Button>
               ) : null}
             </DeviceLoadingView>

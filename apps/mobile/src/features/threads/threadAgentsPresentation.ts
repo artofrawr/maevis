@@ -17,9 +17,6 @@ import {
 } from "@maevis/contracts/orchestrationV2";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { resolveSelectableModel } from "@maevis/shared/model";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 export type SubagentRowTone = "working" | "completed" | "failed" | "stopped";
 
@@ -34,14 +31,11 @@ export interface SubagentRowPresentation {
   readonly runsOn: string | null;
 }
 
-function rowTitle(
-  subagent: Pick<OrchestrationV2Subagent, "title" | "prompt">,
-  resolve: MessageResolver,
-): string {
+function rowTitle(subagent: Pick<OrchestrationV2Subagent, "title" | "prompt">): string {
   const title = subagent.title?.trim();
   if (title) return formatSubagentDisplayTitle(title);
   const prompt = subagent.prompt.trim();
-  if (prompt.length === 0) return resolve(msg("Subagent"));
+  if (prompt.length === 0) return "Subagent";
   return promptTitle(prompt);
 }
 
@@ -52,26 +46,23 @@ function rowTone(status: OrchestrationV2Subagent["status"]): SubagentRowTone {
   return "stopped";
 }
 
-function rowStatusLabel(
-  status: OrchestrationV2Subagent["status"],
-  resolve: MessageResolver,
-): string {
+function rowStatusLabel(status: OrchestrationV2Subagent["status"]): string {
   switch (status) {
     case "pending":
     case "running":
-      return resolve(msg({ context: "agent status" })`Working`);
+      return "Working";
     case "waiting":
-      return resolve(msg({ context: "agent status" })`Waiting`);
+      return "Waiting";
     case "idle":
-      return resolve(msg({ context: "agent status" })`Idle`);
+      return "Idle";
     case "completed":
-      return resolve(msg({ context: "agent status" })`Completed`);
+      return "Completed";
     case "failed":
-      return resolve(msg({ context: "agent status" })`Failed`);
+      return "Failed";
     case "cancelled":
-      return resolve(msg({ context: "agent status" })`Cancelled`);
+      return "Cancelled";
     case "interrupted":
-      return resolve(msg({ context: "agent status" })`Interrupted`);
+      return "Interrupted";
   }
 }
 
@@ -88,13 +79,12 @@ export function resolveSubagentRowPresentation(
     | "remoteChild"
   >,
   canOpenRemote = false,
-  resolve: MessageResolver = mSource,
 ): SubagentRowPresentation {
   const live = isActiveSubagentStatus(subagent.status);
   return {
-    title: rowTitle(subagent, resolve),
+    title: rowTitle(subagent),
     detail: subagentCardPreview(subagent),
-    statusLabel: rowStatusLabel(orchestrationV2SubagentDisplayStatus(subagent), resolve),
+    statusLabel: rowStatusLabel(orchestrationV2SubagentDisplayStatus(subagent)),
     tone: rowTone(subagent.status),
     live,
     canOpenThread:
@@ -122,10 +112,7 @@ function railTone(members: ReadonlyArray<RuntimeSubagent>): WorkflowRailTone {
   return members.every((member) => member.status === "completed") ? "completed" : "stopped";
 }
 
-export function workflowRail(
-  group: SubagentWorkflowGroup,
-  resolve: MessageResolver = mSource,
-): ReadonlyArray<WorkflowRailItem> {
+export function workflowRail(group: SubagentWorkflowGroup): ReadonlyArray<WorkflowRailItem> {
   const items = group.phases.map((phase) => ({
     key: String(phase.index),
     title: phase.title,
@@ -134,10 +121,7 @@ export function workflowRail(
   if (group.unphasedMembers.length > 0) {
     items.push({
       key: "unphased",
-      title:
-        items.length === 0
-          ? resolve(msg("Agents"))
-          : resolve(msg({ context: "group of agents outside any workflow phase" })`Other`),
+      title: items.length === 0 ? "Agents" : "Other",
       members: group.unphasedMembers,
     });
   }
@@ -173,10 +157,9 @@ function capitalize(value: string): string {
 export function workflowMemberMetadata(
   member: Pick<RuntimeSubagent, "model" | "effort" | "speed">,
   provider: Pick<ServerProvider, "driver" | "models"> | undefined,
-  resolve: MessageResolver = mSource,
 ) {
   const model = member.model?.trim()
-    ? resolveSubagentMetadata({ model: member.model, provider }, resolve).modelLabel
+    ? resolveSubagentMetadata({ model: member.model, provider }).modelLabel
     : null;
   const slug = provider
     ? resolveSelectableModel(provider.driver, member.model, provider.models)

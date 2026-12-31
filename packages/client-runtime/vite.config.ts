@@ -22,7 +22,6 @@ export default defineConfig({
     environment: "node",
     include: ["src/**/*.test.ts", "stories/**/*.story.ts", "benchmarks/**/*.test.ts"],
     setupFiles: [
-      "../shared/src/testing/i18n.ts",
       "../shared/src/testing/longTempDir.ts",
       "../shared/src/testing/providerEnv.ts",
       "../shared/src/testing/gitEnv.ts",

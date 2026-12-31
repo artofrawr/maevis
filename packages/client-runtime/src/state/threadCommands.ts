@@ -16,9 +16,7 @@ import * as Stream from "effect/Stream";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { msg } from "gt-i18n";
 
-import { translatableMessage } from "../errors/translatable.ts";
 import { EnvironmentRpcUnavailableError, isLostTransportCause } from "../rpc/client.ts";
 import { createOptimisticThreadLifecycle } from "./threadLifecycle.ts";
 import { type EnvironmentShellState, shellCommandHistoryInvalidated } from "./environmentShells.ts";
@@ -467,7 +465,7 @@ export function createThreadEnvironmentAtoms<R, E>(
                 new EnvironmentRpcUnavailableError({
                   environmentId: target.environmentId,
                   outcomeUnknown: true,
-                  ...translatableMessage(msg("The connection dropped before this finished.")),
+                  message: "The connection dropped before this finished.",
                 }),
               ),
           ),

@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableMessage } from "../errors/translatable.ts";
 import { ProjectId, type EnvironmentId } from "@maevis/contracts/baseSchemas";
 import {
   PullRequestRef,
@@ -73,7 +71,7 @@ const readTimeout = (environmentId: EnvironmentId, onTimeout?: () => void) =>
       return Effect.fail(
         new EnvironmentRpcUnavailableError({
           environmentId,
-          ...translatableMessage(msg("The environment did not respond to the PR request.")),
+          message: "The environment did not respond to the PR request.",
         }),
       );
     },
@@ -468,7 +466,7 @@ export function createPullRequestRouter(options?: PullRequestRouterOptions) {
           isUnregistered(error)
             ? new EnvironmentRpcUnavailableError({
                 environmentId: id,
-                ...translatableMessage(msg("The environment was removed.")),
+                message: "The environment was removed.",
               })
             : error,
         ),

@@ -1,16 +1,10 @@
 import type { OrchestrationV2TurnItem } from "@maevis/contracts/orchestrationV2";
 import { FILE_HEADERS_ONLY, formatPatch, structuredPatch } from "diff";
-import { type M, mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "../i18n/messages";
 import { getRenderablePatch, resolveFileDiffPath } from "./diffRendering";
 
 type FileChange = Extract<OrchestrationV2TurnItem, { type: "file_change" }>;
 
-function toolCallPatch(
-  item: Pick<FileChange, "diffStr" | "fileName" | "changes" | "operation">,
-  m: M,
-) {
+function toolCallPatch(item: Pick<FileChange, "diffStr" | "fileName" | "changes" | "operation">) {
   let patch = item.diffStr;
   if (!patch) return patch;
   const change = item.changes?.[0];
@@ -33,7 +27,7 @@ function toolCallPatch(
     const side = header[added ? 2 : 1]!.split("\t")[0]!.trim();
     const isNull = ["/dev/null", '"/dev/null"', "'/dev/null'"].includes(side);
     if (isNull || /^(?:Binary files .+ differ|GIT binary patch)\r?$/m.test(body)) return patch;
-    const parsed = getRenderablePatch(patch, "tool-call-format", undefined, m);
+    const parsed = getRenderablePatch(patch, "tool-call-format", undefined);
     const file = parsed?.kind === "files" && parsed.files.length === 1 ? parsed.files[0] : null;
     const oppositeLines = added ? file?.deletionLines.length : file?.additionLines.length;
     if (file?.type !== "change" || oppositeLines) return patch;
@@ -43,7 +37,7 @@ function toolCallPatch(
   }
   if (patch.startsWith("diff --git ") || patch.startsWith("--- ")) {
     if (!rawFileOperation) return patch;
-    const parsed = getRenderablePatch(patch, "tool-call-format", undefined, m);
+    const parsed = getRenderablePatch(patch, "tool-call-format", undefined);
     if (
       parsed?.kind === "files" &&
       parsed.files.every((file) => {
@@ -157,30 +151,21 @@ const toolCallDiffs = new WeakMap<
   ToolCallDiffItem,
   {
     readonly workspaceRoot: string | undefined;
-    readonly resolve: MessageResolver;
     readonly diff: ReturnType<typeof buildToolCallDiff>;
   }
 >();
 
-export function toolCallDiff(
-  item: ToolCallDiffItem,
-  workspaceRoot?: string,
-  resolve: MessageResolver = mSource,
-) {
+export function toolCallDiff(item: ToolCallDiffItem, workspaceRoot?: string) {
   const known = toolCallDiffs.get(item);
-  if (known && known.workspaceRoot === workspaceRoot && known.resolve === resolve) {
+  if (known && known.workspaceRoot === workspaceRoot) {
     return known.diff;
   }
-  const diff = buildToolCallDiff(item, workspaceRoot, resolve);
-  toolCallDiffs.set(item, { workspaceRoot, resolve, diff });
+  const diff = buildToolCallDiff(item, workspaceRoot);
+  toolCallDiffs.set(item, { workspaceRoot, diff });
   return diff;
 }
 
-function buildToolCallDiff(
-  item: ToolCallDiffItem,
-  workspaceRoot: string | undefined,
-  resolve: MessageResolver,
-) {
+function buildToolCallDiff(item: ToolCallDiffItem, workspaceRoot: string | undefined) {
   const diff = recordedText(item.diffStr);
   const operation = item.changes?.[0]?.operation;
   const emptyContent = diff.text === "" ? "" : undefined;
@@ -219,17 +204,14 @@ function buildToolCallDiff(
   const patch =
     recordedPatch && recordedPatch.hunks.length > 0
       ? formatPatch(recordedPatch, FILE_HEADERS_ONLY)
-      : toolCallPatch(
-          { ...item, ...(diffText === undefined ? {} : { diffStr: diffText }) },
-          resolve,
-        );
+      : toolCallPatch({ ...item, ...(diffText === undefined ? {} : { diffStr: diffText }) });
   return {
     patch: relativeHeaderPaths(patch, workspaceRoot),
     content: patch?.trim()
       ? []
       : [
-          { label: resolve(msg("Recorded content before")), text: before.text },
-          { label: resolve(msg("Recorded content after")), text: after.text },
+          { label: "Recorded content before", text: before.text },
+          { label: "Recorded content after", text: after.text },
         ].filter((entry): entry is { label: string; text: string } => entry.text !== undefined),
     truncated,
   };

@@ -18,7 +18,6 @@ import {
   terminalContextRecord,
   uploadedAttachmentContextRecord,
 } from "./composerContextRecords";
-import { mSource } from "gt-react";
 
 const decodeMessageContext = Schema.decodeUnknownSync(OrchestrationMessageContext);
 
@@ -305,8 +304,7 @@ describe("composerContextRecords", () => {
   });
 
   it("keeps marked regions and drawings that older messages list only in their summary", () => {
-    const targetText = (targetSummary: string) =>
-      previewAnnotationTargetText({ targetSummary }, mSource);
+    const targetText = (targetSummary: string) => previewAnnotationTargetText({ targetSummary });
     expect(targetText("1 selected element, 2 marked regions, 3 drawings.")).toBe(
       "1 selected element, 2 marked regions, 3 drawings",
     );

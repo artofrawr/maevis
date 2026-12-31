@@ -2,10 +2,7 @@ import type { ServerConfig } from "@maevis/contracts/server";
 import { isLocalLoopbackHost } from "@maevis/shared/hostClassification";
 import { machineIdFromUrl } from "@maevis/relay-link";
 import * as Option from "effect/Option";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
-import { type MarkedText, resolveMarkedText } from "../errors/translatable.ts";
 import type { ConnectionCatalogEntry } from "./catalog.ts";
 import type { SupervisorConnectionState } from "./model.ts";
 import { connectionRouteKind, connectionRoutes, routeHttpBaseUrl } from "./routes.ts";
@@ -22,8 +19,6 @@ export type EnvironmentConnectionPhase =
 export interface EnvironmentConnectionPresentation {
   readonly phase: EnvironmentConnectionPhase;
   readonly error: string | null;
-  /** `error` as marked text, when the failure carries it. Read both through `connectionErrorText`. */
-  readonly i18nError?: MarkedText;
   readonly traceId: string | null;
 }
 
@@ -42,10 +37,9 @@ export interface EnvironmentPresentation {
 
 function failureError(
   failure: SupervisorConnectionState["lastFailure"],
-): Pick<EnvironmentConnectionPresentation, "error" | "i18nError" | "traceId"> {
+): Pick<EnvironmentConnectionPresentation, "error" | "traceId"> {
   return {
     error: failure?.message ?? null,
-    ...(failure?.i18nMessage !== undefined ? { i18nError: failure.i18nMessage } : {}),
     traceId: failure?.traceId ?? null,
   };
 }
@@ -78,52 +72,31 @@ export function presentConnectionState(
   }
 }
 
-/** The connection's error in the active language, or null when it has none. */
-export function connectionErrorText(
-  connection: Pick<EnvironmentConnectionPresentation, "error" | "i18nError">,
-  resolve: M = mSource,
-): string | null {
-  if (connection.error === null) return null;
-  return connection.i18nError !== undefined
-    ? resolveMarkedText(connection.i18nError, resolve)
-    : connection.error;
-}
-
-export function connectionStatusText(
-  connection: EnvironmentConnectionPresentation,
-  resolve: M = mSource,
-): string {
-  const error = connectionErrorText(connection, resolve);
+export function connectionStatusText(connection: EnvironmentConnectionPresentation): string {
+  const error = connection.error;
   switch (connection.phase) {
     case "available":
-      return resolve(msg({ context: "connection status" })`Available`);
+      return "Available";
     case "offline":
-      return resolve(msg({ context: "connection status" })`Offline`);
+      return "Offline";
     case "connecting":
-      return resolve(msg("Connecting..."));
+      return "Connecting...";
     case "reconnecting":
-      return error
-        ? resolve(msg`Failed to connect. Reconnecting... Reason: ${{ error }}`)
-        : resolve(msg("Reconnecting..."));
+      return error ? `Failed to connect. Reconnecting... Reason: ${error}` : "Reconnecting...";
     case "connected":
-      return resolve(msg({ context: "connection status" })`Connected`);
+      return "Connected";
     case "unsupported":
-      return resolve(msg("Client not supported"));
+      return "Client not supported";
     case "error":
-      return error
-        ? resolve(msg`Connection failed. Reason: ${{ error }}`)
-        : resolve(msg("Connection failed"));
+      return error ? `Connection failed. Reason: ${error}` : "Connection failed";
   }
 }
 
-export function connectionStatusTitle(
-  connection: EnvironmentConnectionPresentation,
-  resolve: M = mSource,
-): string {
+export function connectionStatusTitle(connection: EnvironmentConnectionPresentation): string {
   if (connection.phase === "reconnecting" && connection.error) {
-    return resolve(msg("Failed to connect. Reconnecting..."));
+    return "Failed to connect. Reconnecting...";
   }
-  return connectionStatusText({ ...connection, error: null }, resolve);
+  return connectionStatusText({ ...connection, error: null });
 }
 
 /** The MCP address on this computer; null over a relay, whose addresses work in this app only. */

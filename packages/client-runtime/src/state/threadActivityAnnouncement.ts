@@ -4,19 +4,17 @@ import type {
   OrchestrationV2RunStatus,
 } from "@maevis/contracts/orchestrationV2";
 import { latestExecutedRun } from "@maevis/shared/orchestrationV2ThreadError";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export type ThreadActivityStatus = "working" | "approval" | "input" | "idle";
 
 /** Background threads say these too, so a status sounds the same wherever it's heard. */
 export const THREAD_STATUS_TEXT = {
-  working: msg("Working"),
-  approval: msg("Needs approval"),
-  input: msg("Needs your input"),
-  done: msg("Done"),
-  failed: msg("Failed"),
-  stopped: msg("Stopped"),
+  working: "Working",
+  approval: "Needs approval",
+  input: "Needs your input",
+  done: "Done",
+  failed: "Failed",
+  stopped: "Stopped",
 } as const;
 
 export interface ThreadActivitySnapshot {
@@ -53,18 +51,15 @@ const STARTING_RUN_STATUSES: ReadonlySet<OrchestrationV2RunStatus | null> = new 
   "starting",
 ]);
 
-export function runOutcomeText(
-  status: OrchestrationV2RunStatus | null,
-  resolve: M = mSource,
-): string | null {
+export function runOutcomeText(status: OrchestrationV2RunStatus | null): string | null {
   switch (status) {
     case "completed":
-      return resolve(THREAD_STATUS_TEXT.done);
+      return THREAD_STATUS_TEXT.done;
     case "failed":
-      return resolve(THREAD_STATUS_TEXT.failed);
+      return THREAD_STATUS_TEXT.failed;
     case "interrupted":
     case "cancelled":
-      return resolve(THREAD_STATUS_TEXT.stopped);
+      return THREAD_STATUS_TEXT.stopped;
     default:
       return null;
   }
@@ -109,7 +104,6 @@ export function announcedRun(
 export function nextThreadAnnouncement(
   previous: ThreadAnnouncementMemory | null,
   next: ThreadActivitySnapshot,
-  resolve: M = mSource,
 ): { readonly memory: ThreadAnnouncementMemory; readonly announcement: string | null } {
   const idle = next.status === "idle";
   // A run still starting up while the thread looks idle (a queued message,
@@ -149,19 +143,19 @@ export function nextThreadAnnouncement(
       next.status === "approval"
         ? previous.snapshot.status === "approval" && previous.snapshot.requestId === next.requestId
           ? null
-          : resolve(THREAD_STATUS_TEXT.approval)
+          : THREAD_STATUS_TEXT.approval
         : next.status === "input"
           ? previous.snapshot.status === "input" && previous.snapshot.requestId === next.requestId
             ? null
-            : resolve(THREAD_STATUS_TEXT.input)
+            : THREAD_STATUS_TEXT.input
           : turnStarted
-            ? resolve(THREAD_STATUS_TEXT.working)
+            ? THREAD_STATUS_TEXT.working
             : null;
     return { memory: { ...memory, turnRunId: nextTurnRunId }, announcement };
   }
 
   // Work can stop a moment before the run settles; the ending waits for the run.
-  const outcome = runOutcomeText(next.runStatus, resolve);
+  const outcome = runOutcomeText(next.runStatus);
   if (turnRunId === null) {
     // A run that settled unseen is history too, or the next failed send would claim it.
     const settledRunId = outcome === null ? previous.settledRunId : next.runId;

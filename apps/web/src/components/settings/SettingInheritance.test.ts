@@ -76,7 +76,6 @@ describe("settingInheritanceLayers", () => {
       },
       settings,
       "sourceControlWritingStyle",
-      undefined,
       "followChangeRequestTemplates",
     );
     expect(layers.map((layer) => [layer.key, layer.value, layer.effective])).toEqual([
@@ -119,7 +118,6 @@ describe("settingInheritanceLayers", () => {
       },
       settings,
       "sourceControlWritingStyle",
-      undefined,
       ["mode", "customInstructions"],
     );
     expect(layers.map((layer) => [layer.key, layer.effective])).toEqual([

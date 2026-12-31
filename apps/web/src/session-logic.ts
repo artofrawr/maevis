@@ -1,5 +1,4 @@
 import type { ThreadStructure, ThreadStructureRuntime } from "@maevis/client-runtime/state/shell";
-import { mSource, msg, plural, part } from "gt-react";
 import { resolveThreadWorkingStartedAt } from "@maevis/client-runtime/state/models";
 import type { AssetResource } from "@maevis/contracts/assets";
 import type { RunId, ThreadId, TurnItemId } from "@maevis/contracts/baseSchemas";
@@ -17,10 +16,9 @@ import type {
   ToolActivityIcon,
   ToolActivitySource,
 } from "@maevis/contracts/providerRuntime";
-import { systemNoticeLabel } from "@maevis/client-runtime/contract-labels";
 import { extractToolActivityPresentation } from "@maevis/client-runtime/work-log/tool-presentation";
 import { classifyToolActivity, collectToolFilePaths } from "@maevis/shared/toolActivity";
-import { formatReadToolLabel, formatSearchToolLabel } from "@maevis/shared/toolActivityCopy";
+import { formatReadToolLabel, formatSearchToolLabel } from "@maevis/shared/toolActivity";
 import type { HtmlRenderReference } from "@maevis/shared/htmlRender";
 import { nodesKeepAttempts } from "@maevis/client-runtime/work-log/attempt-nodes";
 import { turnItemDetailRevision } from "@maevis/client-runtime/work-log/item-detail";
@@ -57,7 +55,6 @@ import {
   type SessionPhase,
   type TurnDiffSummary,
 } from "./types";
-import type { MessageResolver } from "./i18n/messages";
 import * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import { shallow } from "zustand/vanilla/shallow";
@@ -369,11 +366,7 @@ function projectedWorkEntryTone(item: OrchestrationV2TurnItem): WorkLogEntry["to
   }
 }
 
-function projectedWorkEntry(
-  row: OrchestrationV2ProjectedTurnItem,
-  resolve: MessageResolver,
-  locale?: string,
-): WorkLogEntry {
+function projectedWorkEntry(row: OrchestrationV2ProjectedTurnItem): WorkLogEntry {
   const { item } = row;
   const title = item.title?.trim() || null;
   const common = {
@@ -392,28 +385,28 @@ function projectedWorkEntry(
     case "thread_created":
       return {
         ...common,
-        label: resolve(msg("Created thread")),
+        label: "Created thread",
       };
     case "compaction":
       return {
         ...common,
-        label: contextCompactionLabel(item, resolve, locale),
+        label: contextCompactionLabel(item),
         sourceActivityKind: "context-compaction",
         ...(item.summary ? { detail: item.summary } : {}),
       };
     case "reasoning":
       return {
         ...common,
-        label: title ?? resolve(msg({ context: "status of an agent reasoning" })`Thinking`),
+        label: title ?? "Thinking",
         ...(item.text ? { detail: item.text } : {}),
       };
     case "command_execution":
       return {
         ...common,
-        label: title ?? resolve(msg("Ran command")),
+        label: title ?? "Ran command",
         command: item.input,
         rawCommand: item.input,
-        toolTitle: title ?? resolve(msg({ context: "noun, a shell command tool" })`Command`),
+        toolTitle: title ?? "Command",
         toolData: item,
       };
     case "file_change": {
@@ -422,54 +415,46 @@ function projectedWorkEntry(
         label:
           title ??
           (item.changes !== undefined && item.changes.length > 1
-            ? resolve(
-                msg`${plural(
-                  { count: item.changes.length },
-                  {
-                    one: part`Changed ${{ count: item.changes.length }} file`,
-                    other: part`Changed ${{ count: item.changes.length }} files`,
-                  },
-                )}`,
-              )
-            : resolve(msg`Changed ${{ fileName: item.fileName }}`)),
+            ? `Changed ${item.changes.length} ${item.changes.length === 1 ? "file" : "files"}`
+            : `Changed ${item.fileName}`),
         changedFiles: item.changes?.length
           ? item.changes.map((change) => change.path)
           : [item.fileName],
-        toolTitle: title ?? resolve(msg({ context: "noun, a tool title" })`File change`),
+        toolTitle: title ?? "File change",
         toolData: item,
       };
     }
     case "file_search":
       return {
         ...common,
-        label: title ?? formatSearchToolLabel(item, resolve) ?? resolve(msg("Searched files")),
+        label: title ?? formatSearchToolLabel(item) ?? "Searched files",
         ...(item.pattern ? { detail: item.pattern } : {}),
-        toolTitle: title ?? resolve(msg({ context: "noun, a tool title" })`File search`),
+        toolTitle: title ?? "File search",
         toolData: item,
       };
     case "web_search":
       return {
         ...common,
-        label: title ?? resolve(msg("Searched the web")),
+        label: title ?? "Searched the web",
         ...(item.patterns?.length ? { detail: item.patterns.join(", ") } : {}),
-        toolTitle: title ?? resolve(msg({ context: "noun, a tool title" })`Web search`),
+        toolTitle: title ?? "Web search",
         toolData: item,
       };
     case "checkpoint":
       return {
         ...common,
-        label: title ?? resolve(msg("Checkpoint captured")),
+        label: title ?? "Checkpoint captured",
         changedFiles: item.files.map((file) => file.path),
         toolData: item,
       };
     case "system_notice":
       return {
         ...common,
-        label: systemNoticeLabel(item.message, resolve),
+        label: item.message,
         ...(item.level === "info" ? {} : { sourceActivityKind: "runtime.warning" }),
       };
     case "error": {
-      const presentation = providerErrorPresentation(item, resolve, locale);
+      const presentation = providerErrorPresentation(item);
       return {
         ...common,
         ...presentation,
@@ -492,13 +477,11 @@ function projectedWorkEntry(
         label:
           title ??
           (classified === "read"
-            ? formatReadToolLabel(readPath ?? "", 0, resolve)
+            ? formatReadToolLabel(readPath ?? "", 0)
             : classified === "search"
-              ? (formatSearchToolLabel({ input: item.input }, resolve) ??
-                item.toolName ??
-                resolve(msg({ context: "noun" })`Tool call`))
-              : (item.toolName ?? resolve(msg({ context: "noun" })`Tool call`))),
-        toolTitle: title ?? item.toolName ?? resolve(msg({ context: "noun, a tool title" })`Tool`),
+              ? (formatSearchToolLabel({ input: item.input }) ?? item.toolName ?? "Tool call")
+              : (item.toolName ?? "Tool call")),
+        toolTitle: title ?? item.toolName ?? "Tool",
         toolData: { input: item.input, output: item.output },
       };
     }
@@ -511,27 +494,21 @@ function projectedWorkEntry(
       return {
         ...common,
         label: current
-          ? resolve(
-              msg`Tasks ${{ done }}/${{ total: item.steps.length }} · ${{ current: current.text }}`,
-            )
-          : resolve(msg`Tasks ${{ done }}/${{ total: item.steps.length }}`),
+          ? `Tasks ${done}/${item.steps.length} · ${current.text}`
+          : `Tasks ${done}/${item.steps.length}`,
       };
     }
     case "approval_request":
       return {
         ...common,
-        label: title ?? resolve(msg("Approval requested")),
+        label: title ?? "Approval requested",
         detail: item.prompt ?? item.requestKind,
         toolData: item,
       };
     case "user_input_request":
       return {
         ...common,
-        label:
-          title ??
-          (item.questionAnswer
-            ? resolve(msg("Answered questions"))
-            : resolve(msg("Input requested"))),
+        label: title ?? (item.questionAnswer ? "Answered questions" : "Input requested"),
         ...(item.questionAnswer ? { questionAnswer: item.questionAnswer } : {}),
         toolData: item,
       };
@@ -553,8 +530,6 @@ export interface TimelineEntriesInput {
   readonly attempts?: ReadonlyArray<OrchestrationV2RunAttempt>;
   readonly nodes?: ReadonlyArray<OrchestrationV2ExecutionNode>;
   readonly plans?: ReadonlyArray<OrchestrationV2PlanArtifact>;
-  readonly resolve?: MessageResolver;
-  readonly locale?: string;
 }
 
 export interface TimelineEntriesProjection {
@@ -768,9 +743,7 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
       id: item.id,
       kind: "work",
       createdAt,
-      entry:
-        reusableWorkEntries?.get(row) ??
-        projectedWorkEntry(row, input.resolve ?? mSource, input.locale),
+      entry: reusableWorkEntries?.get(row) ?? projectedWorkEntry(row),
       ...attemptMetadata,
     });
 
@@ -1007,8 +980,7 @@ function reuseTimelineEntries(
     !shallow(input.attachmentUrlById, before.attachmentUrlById) ||
     !shallow(input.attempts, before.attempts) ||
     !nodesKeepAttempts(before.nodes, input.nodes, before.visibleTurnItems) ||
-    !samePlanStatuses(input.plans, before.plans) ||
-    input.resolve !== before.resolve
+    !samePlanStatuses(input.plans, before.plans)
   ) {
     return null;
   }
@@ -1106,14 +1078,11 @@ function reuseTimelineEntries(
   return entries;
 }
 
-/** A projected work entry depends only on its exact item row, resolver and locale. */
+/** A projected work entry depends only on its exact item row. */
 function reusableWorkEntries(
   input: TimelineEntriesInput,
   previous: TimelineEntriesProjection,
 ): ReadonlyMap<OrchestrationV2ProjectedTurnItem, WorkLogEntry> | undefined {
-  if (input.resolve !== previous.input.resolve || input.locale !== previous.input.locale) {
-    return undefined;
-  }
   const byItem = new Map<OrchestrationV2ProjectedTurnItem, WorkLogEntry>();
   for (const entry of previous.entries) {
     if (entry.kind === "work" && entry.entry.projectedItem !== undefined) {

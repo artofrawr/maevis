@@ -1,7 +1,6 @@
 import {
   postProcessEnvironmentTranscript,
   VoiceInputController,
-  resolveVoiceInputState,
   voiceInputBlocksSubmission,
   type VoiceDraftSnapshot,
   type VoiceInputControllerDependencies,
@@ -39,8 +38,6 @@ import {
   readRawAudioChoice,
   useRawAudioChoice,
 } from "./voiceConsent";
-import { getMessages, msg, useMessages } from "gt-react";
-import { translatableError } from "@maevis/client-runtime/errors";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 
@@ -168,7 +165,7 @@ export class VoiceInputSession {
       getPartialText: () => this.target?.readContext().partialText ?? true,
       getTranscriptionOptions: (): SpeechTranscriptionOptions => {
         const context = this.target?.readContext();
-        if (!context) throw translatableError(msg("Voice input has no draft to record into."));
+        if (!context) throw new Error("Voice input has no draft to record into.");
         const settings = context.clientSettings;
         const cleanupGrant = context.cleanup ? readCleanupGrant() : null;
         const cleanupEnabled = cleanupGrant !== null;
@@ -235,7 +232,7 @@ export class VoiceInputSession {
         return null;
       if (!preferences.cleanupPrepared)
         return Promise.reject(
-          translatableError(msg("The draft's environment is unavailable for transcript cleanup.")),
+          new Error("The draft's environment is unavailable for transcript cleanup."),
         );
       return runEnvironmentSpeech(
         postProcessEnvironmentTranscript(
@@ -273,12 +270,11 @@ export class VoiceInputSession {
       deleteRecording: platform.deleteRecording,
       postProcess,
       onPostProcessingError: async (error) => {
-        const m = await getMessages();
-        const added = m(msg("The original transcript was added."));
+        const added = "The original transcript was added.";
         const detail = isEnvironmentInternalError(error) ? error.detail : undefined;
         toastManager.add({
           type: "warning",
-          title: m(msg("Transcript cleanup failed")),
+          title: "Transcript cleanup failed",
           description: detail ? `${detail} ${added}` : added,
         });
       },
@@ -561,12 +557,11 @@ const noSubscription = () => () => {};
 export function useVoiceInputSessionSnapshot(
   session: VoiceInputSession | null,
 ): VoiceInputSessionSnapshot {
-  const m = useMessages();
   const snapshot = useSyncExternalStore(
     session?.subscribe ?? noSubscription,
     session ? session.getSnapshot : () => IDLE_SNAPSHOT,
   );
-  const state = resolveVoiceInputState(snapshot.state, m);
+  const state = snapshot.state;
   return state === snapshot.state ? snapshot : { ...snapshot, state };
 }
 

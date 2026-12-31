@@ -7,7 +7,6 @@ import { usePrimaryEnvironmentId, usePrimaryEnvironment } from "../../state/envi
 import { useEnvironmentScope, useEnvironmentsWithScope } from "../../state/session";
 import { useServerConfigs } from "../../state/entities";
 import { InfoIcon, Undo2Icon } from "lucide-react";
-import { T, useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import {
   createContext,
@@ -199,17 +198,12 @@ export const SETTINGS_PICKER_TRIGGER_CLASSNAME =
   "min-w-0 max-w-none shrink-0 border-input bg-background font-normal text-foreground shadow-xs/5 hover:bg-accent/50 dark:bg-input/32 [&_svg[data-composer-control-chevron]]:stroke-[1.75] [&_svg[data-composer-control-chevron]]:opacity-70";
 
 export function PolicyTooltip({ children }: { readonly children: string }) {
-  const gt = useGT();
   return (
     <Tooltip>
       <TooltipTrigger
         delay={200}
         render={
-          <Button
-            size="icon-micro"
-            variant="ghost-muted"
-            aria-label={gt`Background policy details`}
-          >
+          <Button size="icon-micro" variant="ghost-muted" aria-label="Background policy details">
             <InfoIcon className="size-3.5" />
           </Button>
         }
@@ -367,7 +361,6 @@ export function SettingsRow({
   managed?: string | undefined;
   children?: ReactNode;
 }) {
-  const gt = useGT();
   const targetRef = useSettingsSearchTarget<HTMLDivElement>(rowProps.id);
   const titleId = useId();
   const {
@@ -431,11 +424,9 @@ export function SettingsRow({
     source === "project" || source === "mixed" ? (
       <SettingResetButton
         ariaLabel={
-          typeof title === "string"
-            ? gt`Reset ${{ title }} to default`
-            : gt`Reset override to default`
+          typeof title === "string" ? `Reset ${title} to default` : "Reset override to default"
         }
-        tooltip={gt`Reset to inherited value`}
+        tooltip="Reset to inherited value"
         onClick={() =>
           onResetOverride ? onResetOverride() : clearOverrides(scopedKeys, settingField)
         }
@@ -468,22 +459,22 @@ export function SettingsRow({
       }),
     );
   const inheritance: { state: SettingInheritanceState; summary: string } = mixed
-    ? { state: "mixed", summary: gt`Mixed across selected environments` }
+    ? { state: "mixed", summary: "Mixed across selected environments" }
     : source === "project"
-      ? { state: "overridden", summary: gt`Overridden for this project` }
+      ? { state: "overridden", summary: "Overridden for this project" }
       : source === "maevis.json"
-        ? { state: "inherited", summary: gt`Inherited from the repository's maevis.json` }
+        ? { state: "inherited", summary: "Inherited from the repository's maevis.json" }
         : source === "environment" && scopedKeys.length > 0
           ? {
               state: "inherited",
               summary:
                 inheritedFrom === null
-                  ? gt`Inherited from environment`
-                  : gt`Inherited from ${{ environment: inheritedFrom }}`,
+                  ? "Inherited from environment"
+                  : `Inherited from ${inheritedFrom}`,
             }
           : customized
-            ? { state: "environment", summary: gt`Set on the environment` }
-            : { state: "default", summary: gt`Built-in default` };
+            ? { state: "environment", summary: "Set on the environment" }
+            : { state: "default", summary: "Built-in default" };
   const renderedInheritance =
     context && serverScoped && settingKeys.length > 0 ? (
       <SettingInheritance
@@ -583,7 +574,6 @@ export function useSettingsControlLock({
   managedPaths?: readonly string[] | undefined;
   managed?: string | undefined;
 }) {
-  const gt = useGT();
   const primarySettingsAvailable = usePrimarySettingsAvailable();
   const context = useOptionalSettingsScope();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
@@ -630,27 +620,27 @@ export function useSettingsControlLock({
           .join(", ")
       : primaryEnvironment?.label;
     return environments
-      ? gt`This connection lacks permission to change settings on ${{ environments }}.`
+      ? `This connection lacks permission to change settings on ${environments}.`
       : context
-        ? gt`This connection lacks permission to change settings on the selected environment.`
-        : gt`This connection lacks permission to change settings on the primary environment.`;
+        ? "This connection lacks permission to change settings on the selected environment."
+        : "This connection lacks permission to change settings on the primary environment.";
   };
   const reason =
     managed ??
     (managedBy !== undefined
-      ? gt`Managed by ${{ organization: managedBy }}.`
+      ? `Managed by ${managedBy}.`
       : unavailable
         ? !(context ? context.connectedEnvironments.length > 0 : primarySettingsAvailable)
           ? context?.configPending
-            ? gt`Loading…`
+            ? "Loading…"
             : context && (context.environments.length > 0 || primarySettingsAvailable)
-              ? gt`Reconnect the selected environment to change this setting.`
+              ? "Reconnect the selected environment to change this setting."
               : PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE
           : lackingPermissionMessage()
         : environmentWide
-          ? gt`Environment-wide setting. Select All projects to change it.`
+          ? "Environment-wide setting. Select All projects to change it."
           : deviceReadOnly
-            ? gt`Saved on this device. Select All projects to change it.`
+            ? "Saved on this device. Select All projects to change it."
             : undefined);
   return {
     reason,
@@ -715,7 +705,6 @@ export function SettingResetButton({
   disabled?: boolean;
   onClick: () => void;
 }) {
-  const gt = useGT();
   return (
     <Tooltip>
       <TooltipTrigger
@@ -739,7 +728,7 @@ export function SettingResetButton({
           </Button>
         }
       />
-      <TooltipPopup side="top">{tooltip ?? gt`Reset to default`}</TooltipPopup>
+      <TooltipPopup side="top">{tooltip ?? "Reset to default"}</TooltipPopup>
     </Tooltip>
   );
 }
@@ -749,7 +738,7 @@ export function SettingsLoadingNotice() {
   return (
     <p role="status" className="inline-flex items-center gap-2 text-sm text-muted-foreground">
       <Spinner size="sm" tone="muted" aria-hidden />
-      <T>Loading…</T>
+      Loading…
     </p>
   );
 }

@@ -33,7 +33,6 @@ import {
 } from "@maevis/client-runtime/tools-matrix";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -66,7 +65,6 @@ export function SettingsToolsServerRouteScreen({
   /** Shows it past the Settings filter, after it was added to an environment the filter hides. */
   readonly everywhere?: boolean;
 }>) {
-  const gt = useGT();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const everywhere = route.params.everywhere === true;
@@ -86,7 +84,7 @@ export function SettingsToolsServerRouteScreen({
   };
   const signIn = useAddedServerSignIn(tools.environments, form !== null, openServer);
   return (
-    <SettingsScreen title={name ?? gt`MCP server`}>
+    <SettingsScreen title={name ?? "MCP server"}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -97,8 +95,8 @@ export function SettingsToolsServerRouteScreen({
         {row === undefined ? (
           <Text className="px-2 text-base text-foreground-muted">
             {tools.online.length === 0
-              ? gt`Connect a computer to change its settings.`
-              : gt`This MCP server no longer exists.`}
+              ? "Connect a computer to change its settings."
+              : "This MCP server no longer exists."}
           </Text>
         ) : (
           <ServerSections
@@ -135,8 +133,6 @@ function ServerSections(props: {
   readonly onOpenServer: (key: string) => void;
   readonly onRemoved: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const openDetail = useOpenWorkspaceDetail();
   const { row, environments, online, projectSelected } = props;
   const [busy, setBusy] = useState<ReadonlySet<EnvironmentId>>(new Set());
@@ -237,11 +233,9 @@ function ServerSections(props: {
     onConfirm: () => void,
   ) =>
     void Dialog.confirm({
-      title: gt`Remove ${{ server: row.name }}?`,
-      message: toolRemovalCopy(cells, kept, !single)
-        .map((line) => m(line))
-        .join("\n"),
-      confirmText: gt`Remove`,
+      title: `Remove ${row.name}?`,
+      message: toolRemovalCopy(cells, kept, !single).join("\n"),
+      confirmText: "Remove",
       destructive: true,
       onConfirm,
     });
@@ -255,7 +249,7 @@ function ServerSections(props: {
   );
   const locks = row.cells.flatMap((cell) => {
     const { lock } = toolCellActions(row, cell, projectSelected);
-    return lock === null ? [] : [{ label: cell.environment.label, text: m(lock) }];
+    return lock === null ? [] : [{ label: cell.environment.label, text: lock }];
   });
   const lockLines = locks.every(({ text }) => text === locks[0]?.text)
     ? locks.slice(0, 1).map(({ text }) => text)
@@ -265,7 +259,7 @@ function ServerSections(props: {
       cell.gateway?.unavailable === "labs-off" ? [cell.environment] : [],
     ),
   );
-  const environmentsFooter = [...lockLines, ...(gatewayOff === null ? [] : [m(gatewayOff)])];
+  const environmentsFooter = [...lockLines, ...(gatewayOff === null ? [] : [gatewayOff])];
 
   return (
     <>
@@ -274,9 +268,9 @@ function ServerSections(props: {
         <SettingsSection
           separated
           {...(definitions.length > 1
-            ? { footer: gt`Your environments run this server differently.` }
+            ? { footer: "Your environments run this server differently." }
             : row.project !== undefined
-              ? { footer: gt`Only agents working in this project get it.` }
+              ? { footer: "Only agents working in this project get it." }
               : {})}
         >
           {definitions.map((definition) => {
@@ -290,8 +284,8 @@ function ServerSections(props: {
                   definitions.length > 1
                     ? [...new Set(cells.map((cell) => cell.environment.label))].join(", ")
                     : transport?.type === "stdio"
-                      ? gt`Command`
-                      : gt({ context: "an MCP server's URL" })`Address`
+                      ? "Command"
+                      : "Address"
                 }
                 note={{ tone: "muted", text: summary }}
                 chevron={edit !== null}
@@ -300,13 +294,13 @@ function ServerSections(props: {
             );
           })}
           {row.project === undefined ? null : (
-            <MatrixListRow title={gt`Project`} value={row.project.label} />
+            <MatrixListRow title="Project" value={row.project.label} />
           )}
         </SettingsSection>
       ) : null}
       <SettingsSection
         separated
-        {...(single ? {} : { title: gt`Environments` })}
+        {...(single ? {} : { title: "Environments" })}
         {...(environmentsFooter.length > 0 ? { footer: environmentsFooter.join("\n") } : {})}
       >
         {shownEnvironments.flatMap((environment) => {
@@ -320,14 +314,14 @@ function ServerSections(props: {
               tintColorClassName="accent-icon-muted"
             />
           );
-          const title = single ? gt`Status` : environment.label;
+          const title = single ? "Status" : environment.label;
           return cells.length === 0
             ? [
                 <MatrixListRow
                   key={environment.environmentId}
                   leading={leading}
                   title={title}
-                  value={m(matrixStateLabel(matrixState(row, environment)))}
+                  value={matrixStateLabel(matrixState(row, environment))}
                   dimmed={!environment.online}
                 />,
               ]
@@ -352,14 +346,14 @@ function ServerSections(props: {
         {addTargets === null ? null : (
           <MatrixListRow
             tone="action"
-            title={gt`Add to all ${{ count: online.length }} connected`}
+            title={`Add to all ${online.length} connected`}
             disabled={addTargets.some((target) => busy.has(target.environmentId))}
             onPress={() => add(addTargets)}
           />
         )}
       </SettingsSection>
       {row.overrides.length > 0 ? (
-        <SettingsSection separated title={gt`Projects`}>
+        <SettingsSection separated title="Projects">
           {row.overrides.map((override) => (
             <MatrixListRow
               key={`${override.environment.environmentId}:${override.projectId}`}
@@ -367,8 +361,8 @@ function ServerSections(props: {
               note={single ? null : { tone: "muted", text: override.environment.label }}
               value={
                 override.kind === "own"
-                  ? gt`Its own server`
-                  : m(matrixStateLabel({ kind: override.kind }))
+                  ? "Its own server"
+                  : matrixStateLabel({ kind: override.kind })
               }
               chevron={override.kind === "own"}
               onPress={
@@ -381,10 +375,8 @@ function ServerSections(props: {
       {agents.length > 0 ? (
         <SettingsSection
           separated
-          title={gt`Found in your agents`}
-          footer={toolAgentsCopy(row, projectSelected)
-            .map((line) => m(line))
-            .join("\n")}
+          title="Found in your agents"
+          footer={toolAgentsCopy(row, projectSelected).join("\n")}
         >
           {agents.map((agent) => (
             <MatrixListRow
@@ -393,10 +385,10 @@ function ServerSections(props: {
               title={agent.label}
               note={
                 agent.unsupported
-                  ? { tone: "muted", text: gt`Uses SSE, which maevis doesn't support.` }
+                  ? { tone: "muted", text: "Uses SSE, which maevis doesn't support." }
                   : null
               }
-              {...(single ? {} : { value: m(toolAgentWhere(agent)) })}
+              {...(single ? {} : { value: toolAgentWhere(agent) })}
             />
           ))}
         </SettingsSection>
@@ -405,7 +397,7 @@ function ServerSections(props: {
         <SettingsSection>
           <MatrixListRow
             tone="danger"
-            title={gt`Remove server`}
+            title="Remove server"
             disabled={removal.cells.some((cell) => busy.has(cell.environment.environmentId))}
             onPress={() => {
               const targets = [...new Set(removal.cells.map((cell) => cell.environment))];
@@ -445,23 +437,21 @@ function CellRow(props: {
   readonly busy: boolean;
   readonly onAction: (action: ToolAction) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { cell, title, leading, busy, onAction } = props;
   const { state } = cell;
   const { primary, menu } = toolCellActions(props.row, cell, props.projectSelected);
-  const label = (action: ToolAction) => m(toolActionLabel(action, cell, props.named));
-  const stateText = m(matrixStateLabel(state));
+  const label = (action: ToolAction) => toolActionLabel(action, cell, props.named);
+  const stateText = matrixStateLabel(state);
   const detail = toolCellNote(cell);
   const inNote = needsAttention(state) || state.kind === "found";
   const note: MatrixNote | null = inNote
     ? {
         tone: state.kind === "failed" ? "danger" : state.kind === "sign-in" ? "warning" : "muted",
-        text: detail === null ? stateText : `${stateText}\n${m(detail)}`,
+        text: detail === null ? stateText : `${stateText}\n${detail}`,
       }
     : detail === null
       ? null
-      : { tone: "muted", text: m(detail) };
+      : { tone: "muted", text: detail };
   const actions = menu.map((action) => ({
     id: action,
     title: label(action),
@@ -475,7 +465,7 @@ function CellRow(props: {
     primary === null
       ? undefined
       : primary === "recheck" && cell.environment.gateway.pending
-        ? gt`Checking…`
+        ? "Checking…"
         : label(primary);
   const primaryDisabled = busy || (primary === "recheck" && cell.environment.gateway.pending);
 
@@ -516,7 +506,7 @@ function CellRow(props: {
             <Menu actions={actions} onPressAction={onPressAction}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={gt`Actions for ${{ title }}`}
+                accessibilityLabel={`Actions for ${title}`}
                 className="size-11 items-center justify-center active:opacity-60"
               >
                 <SymbolView
@@ -560,9 +550,7 @@ function CellRow(props: {
     <Menu actions={actions} onPressAction={onPressAction}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={[title, stateText, detail === null ? null : m(detail)]
-          .filter(Boolean)
-          .join(", ")}
+        accessibilityLabel={[title, stateText, detail].filter(Boolean).join(", ")}
         accessibilityState={{ busy }}
         className="active:opacity-60"
       >

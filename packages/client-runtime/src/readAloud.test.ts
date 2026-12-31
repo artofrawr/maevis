@@ -72,7 +72,6 @@ it("keeps the newest reply playing when an older reply's math finishes loading",
         finished: finished.promise,
       };
     },
-    undefined,
     (markdown) => (markdown.includes("$x$") ? math.promise : undefined),
   );
   const settings = { ...DEFAULT_READ_ALOUD_SETTINGS, provider: "system" as const };
@@ -203,7 +202,6 @@ it("starts a buffered reply before its next file is ready and discards that file
       };
     },
     undefined,
-    undefined,
     { bufferedChunkSize: async () => 18 },
   );
   const run = controller.start("1", "First sentence. Second sentence. Third sentence.", {
@@ -312,7 +310,6 @@ it("keeps a reading paused or resumed as it is when a speed change reads it agai
         finished: finished.promise,
       };
     },
-    undefined,
     () => {
       const math = deferred<(tex: string) => string>();
       maths.push(math);

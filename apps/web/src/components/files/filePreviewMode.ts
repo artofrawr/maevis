@@ -3,9 +3,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { ProjectReadFileError } from "@maevis/contracts/project";
 import { mediaFileReference } from "@maevis/client-runtime/media-reference";
 import { isHostPath, workspaceRelativeFilePath } from "@maevis/shared/path";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "~/i18n/messages";
 
 export function resolveFilePreviewPath(path: string | null, cwd: string): string | null {
   if (path === null) return null;
@@ -18,25 +15,20 @@ export const RENDER_MARKDOWN_IN_DIALOG_STORAGE_KEY = "maevis.renderMarkdownInDia
 export const isMarkdownPreviewFile = (path: string): boolean =>
   /\.(?:md|mdx|markdown|mdown|mkd)$/i.test(path);
 
-export function filePreviewReadErrorMessage(
-  error: ProjectReadFileError,
-  resolve: MessageResolver = mSource,
-): string {
+export function filePreviewReadErrorMessage(error: ProjectReadFileError): string {
   switch (error.failure) {
     case "path_not_file":
-      return resolve(msg("The path is a directory or special file, not a regular file."));
+      return "The path is a directory or special file, not a regular file.";
     case "binary_file":
-      return resolve(msg("The file is binary and cannot be displayed as text."));
+      return "The file is binary and cannot be displayed as text.";
     case "workspace_path_outside_root":
-      return resolve(msg("The requested path is outside the workspace."));
+      return "The requested path is outside the workspace.";
     case "resolved_path_outside_root":
-      return resolve(msg("The path resolves to a location outside the workspace."));
+      return "The path resolves to a location outside the workspace.";
     case "operation_failed":
       return error.operation === "realpath-workspace-root"
-        ? resolve(msg("The workspace folder could not be accessed."))
-        : resolve(
-            msg("The file could not be accessed or read. It may be missing or inaccessible."),
-          );
+        ? "The workspace folder could not be accessed."
+        : "The file could not be accessed or read. It may be missing or inaccessible.";
     default:
       return error.message;
   }

@@ -1,12 +1,10 @@
 import { sessionHasLegacyPermissions } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { AnyRouter } from "@tanstack/react-router";
-import { msg } from "gt-react";
 import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
 
 import { getLocalStorageItem, setLocalStorageItem } from "../hooks/useLocalStorage";
-import type { MessageResolver } from "../i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { environmentSummaries } from "../state/presentation";
 import { environmentSession } from "../state/session";
@@ -44,7 +42,6 @@ const dismissalKey = (environmentId: EnvironmentId) =>
 function showPermissionNotice(
   router: AnyRouter,
   { environmentId, label }: LegacyPermissionEnvironment,
-  m: MessageResolver,
 ) {
   const key = dismissalKey(environmentId);
   let withdrawn = false;
@@ -59,16 +56,13 @@ function showPermissionNotice(
     toastManager.close(id);
   };
   const id = toastManager.add({
-    title: m(msg`Permissions have changed for ${{ label }}`),
-    description: m(
-      msg(
-        "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
-      ),
-    ),
+    title: `Permissions have changed for ${label}`,
+    description:
+      "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
     timeout: 0,
     onClose: persistDismissal,
     actionProps: {
-      children: m(msg("Open Sharing & access")),
+      children: "Open Sharing & access",
       onClick: () => {
         dismiss();
         void router.navigate({ to: "/settings/access" });
@@ -76,7 +70,7 @@ function showPermissionNotice(
     },
     data: {
       actionLayout: "stacked-end",
-      secondaryActionProps: { children: m(msg("Dismiss")), onClick: dismiss },
+      secondaryActionProps: { children: "Dismiss", onClick: dismiss },
       secondaryActionVariant: "ghost",
     },
   });
@@ -90,7 +84,7 @@ function showPermissionNotice(
  * Asks once per environment, until dismissed, to re-pair a connection that predates scoped
  * permissions. Removing it, or pairing it again with scoped permissions, withdraws its notice.
  */
-export function startPermissionUpdateNotices(router: AnyRouter, m: MessageResolver): () => void {
+export function startPermissionUpdateNotices(router: AnyRouter): () => void {
   const shown = new Map<EnvironmentId, () => void>();
   const stopShowing = appAtomRegistry.subscribe(
     legacyPermissionEnvironmentsAtom,
@@ -101,7 +95,7 @@ export function startPermissionUpdateNotices(router: AnyRouter, m: MessageResolv
           if (getLocalStorageItem(dismissalKey(environment.environmentId), Schema.Boolean))
             continue;
         } catch {}
-        shown.set(environment.environmentId, showPermissionNotice(router, environment, m));
+        shown.set(environment.environmentId, showPermissionNotice(router, environment));
       }
     },
     { immediate: true },

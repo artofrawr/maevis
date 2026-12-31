@@ -1,7 +1,6 @@
 import type { PreviewCard as PreviewCardPrimitive } from "@base-ui/react/preview-card";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { IssueDetail, IssueRef } from "@maevis/contracts/issue";
-import { T, Var } from "gt-react";
 import { useRef, useState, type ComponentPropsWithoutRef, type ReactElement } from "react";
 
 import { RelativeTime } from "~/components/RelativeTime";
@@ -107,11 +106,7 @@ function IssuePreviewCardBody({ detail }: { detail: IssueDetail }) {
         <PullRequestActorAvatar actor={author} className="size-4" />
         <span className="min-w-0 truncate">{authorLabel}</span>
         <span aria-hidden>·</span>
-        <span className="shrink-0">
-          <T>
-            opened <Var>{createdAt}</Var>
-          </T>
-        </span>
+        <span className="shrink-0">opened {createdAt}</span>
       </div>
     </div>
   );

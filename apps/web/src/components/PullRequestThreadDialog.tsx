@@ -8,8 +8,6 @@ import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import { useDebouncedValue } from "@tanstack/react-pacer";
 import { useRef, useState } from "react";
-import { T, useGT, Var, select, part, useMessages } from "gt-react";
-import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
 
 import {
   readCachedPullRequestResolution,
@@ -78,8 +76,6 @@ export function PullRequestThreadDialog({
   onOpenChange,
   onPrepared,
 }: PullRequestThreadDialogProps) {
-  const m = useMessages();
-  const gt = useGT();
   const referenceInputRef = useRef<HTMLInputElement>(null);
   const [reference, setReference] = useState(initialReference ?? "");
   const [referenceDirty, setReferenceDirty] = useState(false);
@@ -112,7 +108,6 @@ export function PullRequestThreadDialog({
       ? getSourceControlPresentationForKind(referenceForge.definition.kind)
       : getSourceControlPresentation(gitStatus?.sourceControlProvider);
   const terminology = sourceControlPresentation.terminology;
-  const term = changeRequestTermKind(terminology);
   const SourceControlIcon = sourceControlPresentation.Icon;
 
   const parsedReference = parsePullRequestReference(reference);
@@ -175,16 +170,7 @@ export function PullRequestThreadDialog({
         const error = squashAtomCommandFailure(result);
         setCheckoutError({
           target: checkoutTarget,
-          message:
-            thrownErrorMessage(error, m) ??
-            gt`Failed to prepare ${select(
-              { term },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )} thread.`,
+          message: thrownErrorMessage(error) ?? `Failed to prepare ${terminology.singular} thread.`,
         });
       }
       return;
@@ -195,7 +181,7 @@ export function PullRequestThreadDialog({
       pullRequestUrl: result.value.pullRequest.url,
     });
     if (!result.value.isOnPullRequestHead) {
-      toastManager.add(offHeadPullRequestCheckoutToast(terminology, m));
+      toastManager.add(offHeadPullRequestCheckoutToast(terminology));
     }
     onOpenChange(false);
   };
@@ -203,23 +189,9 @@ export function PullRequestThreadDialog({
   const validationMessage = !referenceDirty
     ? null
     : reference.trim().length === 0
-      ? gt`Paste a ${select(
-          { term },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )} URL, checkout command, or enter 123 / #123.`
+      ? `Paste a ${terminology.singular} URL, checkout command, or enter 123 / #123.`
       : parsedReference === null
-        ? gt`Use a ${select(
-            { term },
-            {
-              mr: "merge request",
-              cr: "change request",
-              other: "pull request",
-            },
-          )} URL, checkout command, 123, or #123.`
+        ? `Use a ${terminology.singular} URL, checkout command, 123, or #123.`
         : null;
   const errorMessage =
     (checkoutError?.target === checkoutTarget ? checkoutError.message : null) ??
@@ -245,42 +217,21 @@ export function PullRequestThreadDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center">
             <SourceControlIcon className="me-2 size-4" />
-            {gt`Checkout ${select(
-              { term },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )}`}
+            {`Checkout ${terminology.singular}`}
           </DialogTitle>
           <DialogDescription>
-            {gt`Resolve a ${{ provider: sourceControlPresentation.providerName }} ${select(
-              { term },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )}, then create the draft thread in the main repo or in a dedicated worktree.`}
+            {`Resolve a ${sourceControlPresentation.providerName} ${terminology.singular}, then create the draft thread in the main repo or in a dedicated worktree.`}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div>
             <label className="grid gap-1.5">
               <span className="text-xs font-medium text-foreground capitalize">
-                {gt({ context: "field label, capitalized by CSS" })`${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )}`}
+                {terminology.singular}
               </span>
               <Input
                 ref={referenceInputRef}
-                placeholder={gt`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} URL, checkout command, or #42`}
+                placeholder={`${terminology.shortLabel} URL, checkout command, or #42`}
                 value={reference}
                 onChange={(event) => {
                   setReferenceDirty(true);
@@ -320,23 +271,18 @@ export function PullRequestThreadDialog({
                     {resolvedPullRequest.title}
                   </p>
                   <p className="truncate text-muted-foreground text-xs">
-                    <T>
-                      #<Var>{resolvedPullRequest.number}</Var> ·{" "}
-                      <Var>{resolvedPullRequest.headBranch}</Var> to{" "}
-                      <Var>{resolvedPullRequest.baseBranch}</Var>
-                    </T>
+                    #{resolvedPullRequest.number} · {resolvedPullRequest.headBranch} to{" "}
+                    {resolvedPullRequest.baseBranch}
                   </p>
                 </div>
                 <span className={cn("shrink-0 text-xs capitalize", statusTone)}>
-                  {gt({ context: "pull request state, capitalized by CSS" })`${select(
-                    { state: resolvedPullRequest.state },
-                    {
-                      open: "open",
-                      closed: "closed",
-                      merged: "merged",
-                      other: part`${{ state: resolvedPullRequest.state }}`,
-                    },
-                  )}`}
+                  {resolvedPullRequest.state === "open"
+                    ? "open"
+                    : resolvedPullRequest.state === "closed"
+                      ? "closed"
+                      : resolvedPullRequest.state === "merged"
+                        ? "merged"
+                        : `${resolvedPullRequest.state}`}
                 </span>
               </div>
             </div>
@@ -345,14 +291,7 @@ export function PullRequestThreadDialog({
           {isResolving ? (
             <div className="flex items-center gap-2 text-muted-foreground text-xs">
               <Spinner size="sm" />
-              {gt`Resolving ${select(
-                { term },
-                {
-                  mr: "merge request",
-                  cr: "change request",
-                  other: "pull request",
-                },
-              )}...`}
+              {`Resolving ${terminology.singular}...`}
             </div>
           ) : null}
 
@@ -370,7 +309,7 @@ export function PullRequestThreadDialog({
             onClick={() => onOpenChange(false)}
             disabled={preparePullRequestThreadAction.isPending}
           >
-            {gt`Cancel`}
+            Cancel
           </Button>
           <Button
             type="button"
@@ -385,9 +324,7 @@ export function PullRequestThreadDialog({
               preparePullRequestThreadAction.isPending
             }
           >
-            {preparingMode === "local"
-              ? gt`Preparing local...`
-              : gt({ context: "checkout in the main repo" })`Local`}
+            {preparingMode === "local" ? "Preparing local..." : "Local"}
           </Button>
           <Button
             type="button"
@@ -402,9 +339,7 @@ export function PullRequestThreadDialog({
               preparePullRequestThreadAction.isPending
             }
           >
-            {preparingMode === "worktree"
-              ? gt`Preparing worktree...`
-              : gt({ context: "checkout in a new git worktree" })`Worktree`}
+            {preparingMode === "worktree" ? "Preparing worktree..." : "Worktree"}
           </Button>
         </DialogFooter>
       </DialogPopup>

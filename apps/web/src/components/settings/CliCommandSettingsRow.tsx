@@ -1,5 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-import { msg, T, useMessages } from "gt-react";
 import { useState } from "react";
 
 import {
@@ -12,17 +10,16 @@ import { Button } from "../ui/button";
 
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SettingsRow } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 
 const FAILURE_TITLES = {
-  install: msg("Could not install maevis"),
-  uninstall: msg("Could not remove maevis"),
-  addToPath: msg("Could not add maevis to PATH"),
+  install: "Could not install maevis",
+  uninstall: "Could not remove maevis",
+  addToPath: "Could not add maevis to PATH",
 } as const;
 
 /** The desktop `maevis` command's state, and its actions with a toast on failure. */
 export function useDesktopCliCommand() {
-  const m = useMessages();
   const bridge = getDesktopCliCommandBridge();
   const query = useEnvironmentQuery(bridge ? desktopCliCommandStateAtom : null);
   const [pending, setPending] = useState(false);
@@ -36,11 +33,8 @@ export function useDesktopCliCommand() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(FAILURE_TITLES[action]),
-            description:
-              error instanceof Error
-                ? (thrownErrorMessage(error, m) ?? error.message)
-                : m(msg("Something went wrong.")),
+            title: FAILURE_TITLES[action],
+            description: error instanceof Error ? error.message : "Something went wrong.",
           }),
         );
       })
@@ -55,45 +49,27 @@ export function useDesktopCliCommand() {
 }
 
 export function CliCommandSettingsRow() {
-  const searchableSetting = useSearchableSetting();
   const { state, busy, run } = useDesktopCliCommand();
-  const resolve = useMessages();
 
   if (!state?.supported) return null;
   const installed = state.installedPath !== null;
   const description = state.shadowedBy
-    ? resolve(
-        msg`Another maevis at ${{ path: state.shadowedBy }} runs first in a new terminal. Remove it to use maevis's.`,
-      )
+    ? `Another maevis at ${state.shadowedBy} runs first in a new terminal. Remove it to use maevis's.`
     : state.wslDistro !== undefined
       ? !installed
-        ? resolve(
-            msg`Run maevis's CLI as \`maevis\` from any terminal in WSL (${{ distro: state.wslDistro }}).`,
-          )
+        ? `Run maevis's CLI as \`maevis\` from any terminal in WSL (${state.wslDistro}).`
         : state.onPath
-          ? resolve(
-              msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}. Open a new WSL terminal to use it.`,
-            )
-          : resolve(
-              msg`Installed in WSL (${{ distro: state.wslDistro }}) at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`maevis\`.`,
-            )
+          ? `Installed in WSL (${state.wslDistro}) at ${state.installedPath}. Open a new WSL terminal to use it.`
+          : `Installed in WSL (${state.wslDistro}) at ${state.installedPath}, which is not on your PATH yet. Add its folder to your PATH to run \`maevis\`.`
       : !installed
-        ? resolve(msg("Run maevis's CLI as `maevis` from any terminal."))
+        ? "Run maevis's CLI as `maevis` from any terminal."
         : state.onPath
-          ? resolve(
-              msg`Installed at ${{ path: state.installedPath }}. Open a new terminal to use it.`,
-            )
+          ? `Installed at ${state.installedPath}. Open a new terminal to use it.`
           : state.pathSetup?.added
-            ? resolve(
-                msg`Installed at ${{ path: state.installedPath }} and added to PATH in ${{ file: state.pathSetup.file }}. Open a new terminal to use it.`,
-              )
+            ? `Installed at ${state.installedPath} and added to PATH in ${state.pathSetup.file}. Open a new terminal to use it.`
             : state.pathSetup
-              ? resolve(
-                  msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet.`,
-                )
-              : resolve(
-                  msg`Installed at ${{ path: state.installedPath }}, which is not on your PATH yet. Add its folder to your PATH to run \`maevis\`.`,
-                );
+              ? `Installed at ${state.installedPath}, which is not on your PATH yet.`
+              : `Installed at ${state.installedPath}, which is not on your PATH yet. Add its folder to your PATH to run \`maevis\`.`;
 
   return (
     <SettingsRow
@@ -103,7 +79,7 @@ export function CliCommandSettingsRow() {
         <div className="flex gap-2">
           {state.pathSetup && !state.pathSetup.added ? (
             <Button size="sm" variant="outline" disabled={busy} onClick={() => run("addToPath")}>
-              <T>Add to PATH</T>
+              Add to PATH
             </Button>
           ) : null}
           <Button
@@ -112,9 +88,7 @@ export function CliCommandSettingsRow() {
             disabled={busy || (!installed && Boolean(state.shadowedBy))}
             onClick={() => run(installed ? "uninstall" : "install")}
           >
-            {installed
-              ? resolve(msg({ context: "verb, uninstalls the maevis command" })`Remove`)
-              : resolve(msg({ context: "verb, installs the maevis command" })`Install`)}
+            {installed ? "Remove" : "Install"}
           </Button>
         </div>
       }

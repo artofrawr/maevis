@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT } from "gt-react-native";
 
 import { Toast } from "../../components/ui/Toast";
 import { mobilePreferencesAtom, saveMobilePreferences } from "../../state/preferences";
@@ -11,7 +10,6 @@ import { openStorePage, storeUpdateAtom } from "./storeUpdate";
 export function StoreUpdateToast(props: {
   readonly onCollapsedHeightChange: (height: number) => void;
 }) {
-  const gt = useGT();
   const update = useAtomValue(storeUpdateAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
@@ -25,10 +23,10 @@ export function StoreUpdateToast(props: {
   return (
     <Toast
       key={update}
-      message={gt`Update available`}
+      message="Update available"
       icon="arrow.down.circle"
       singleLine
-      action={{ label: gt`Update`, onPress: openStorePage }}
+      action={{ label: "Update", onPress: openStorePage }}
       dismissMode="swipe"
       onDismiss={() => void savePreferences({ dismissedStoreUpdate: update })}
       onCollapsedHeightChange={props.onCollapsedHeightChange}

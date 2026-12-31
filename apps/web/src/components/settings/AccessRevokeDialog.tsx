@@ -17,7 +17,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import { AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { type M, msg, useGT } from "gt-react";
 import { useState } from "react";
 
 import { appAtomRegistry } from "../../rpc/atomRegistry";
@@ -60,7 +59,6 @@ export const deviceRevokeRun =
   (
     revocation: DeviceRevocation,
     environments: ReadonlyArray<AccessEnvironment>,
-    m: M,
   ): RevokeStep["run"] =>
   async () => {
     const outcome = await revokeDevice(revocation, environments, {
@@ -73,17 +71,16 @@ export const deviceRevokeRun =
           { reportFailure: false },
         ),
     });
-    const failure = deviceRevocationFailure(outcome, revocation.name, m);
+    const failure = deviceRevocationFailure(outcome, revocation.name);
     return failure === null
       ? null
       : {
           ...failure,
-          confirm: m(msg("Try again")),
+          confirm: "Try again",
           failed: true,
           run: deviceRevokeRun(
             revocation,
             outcome.failed.map(({ environment }) => environment),
-            m,
           ),
         };
   };
@@ -95,19 +92,18 @@ const environmentRevokeRun =
     { environmentId, label }: RevokeEnvironment,
     title: string,
     revoke: () => Promise<AtomCommandResult<A, unknown>>,
-    m: M,
     onRevoked?: (value: A) => void,
   ): RevokeStep["run"] =>
   async () => {
     const failed = (message: string): RevokeStep => ({
       title,
       message,
-      confirm: m(msg("Try again")),
+      confirm: "Try again",
       failed: true,
-      run: environmentRevokeRun({ environmentId, label }, title, revoke, m, onRevoked),
+      run: environmentRevokeRun({ environmentId, label }, title, revoke, onRevoked),
     });
     if (!readEnvironmentScope(environmentId, AuthAccessWriteScope)) {
-      return failed(m(msg("This connection does not have permission to manage access.")));
+      return failed("This connection does not have permission to manage access.");
     }
     const result = await revoke();
     if (result._tag === "Success") {
@@ -116,30 +112,26 @@ const environmentRevokeRun =
     }
     const reason = isAtomCommandInterrupted(result)
       ? null
-      : accessFailureMessage(squashAtomCommandFailure(result), label, m);
-    return failed(reason ?? m(msg("The action could not be completed. Try again.")));
+      : accessFailureMessage(squashAtomCommandFailure(result), label);
+    return failed(reason ?? "The action could not be completed. Try again.");
   };
 
-export const sessionRevokeRun = ({ environment, sessions }: AccessPlace, m: M) =>
-  environmentRevokeRun(
-    environment,
-    m(msg("Could not revoke client access")),
-    () =>
-      runAtomCommand(
-        appAtomRegistry,
-        authEnvironment.revokeClient,
-        {
-          environmentId: environment.environmentId,
-          input: { sessionId: sessions[0]!.sessionId },
-        },
-        { reportFailure: false },
-      ),
-    m,
+export const sessionRevokeRun = ({ environment, sessions }: AccessPlace) =>
+  environmentRevokeRun(environment, "Could not revoke client access", () =>
+    runAtomCommand(
+      appAtomRegistry,
+      authEnvironment.revokeClient,
+      {
+        environmentId: environment.environmentId,
+        input: { sessionId: sessions[0]!.sessionId },
+      },
+      { reportFailure: false },
+    ),
   );
 
 /** Signs the other clients out of each environment, and offers to try again where that failed. */
 export const otherClientsRevokeRun =
-  (environments: ReadonlyArray<AccessEnvironment>, m: M): RevokeStep["run"] =>
+  (environments: ReadonlyArray<AccessEnvironment>): RevokeStep["run"] =>
   async () => {
     let revoked = 0;
     const outcome = await revokeOnEnvironments(environments, {
@@ -155,27 +147,22 @@ export const otherClientsRevokeRun =
         return result;
       },
     });
-    const failure = otherClientsRevocationFailure(outcome, m);
+    const failure = otherClientsRevocationFailure(outcome);
     // A partial failure names what was revoked itself.
     if (failure === null) {
       toastManager.add({
         type: "success",
-        title: revokedOtherClientsMessage(revoked, m),
-        description: m(
-          msg("Other paired clients will need a new pairing link before reconnecting."),
-        ),
+        title: revokedOtherClientsMessage(revoked),
+        description: "Other paired clients will need a new pairing link before reconnecting.",
       });
     }
     return failure === null
       ? null
       : {
           ...failure,
-          confirm: m(msg("Try again")),
+          confirm: "Try again",
           failed: true,
-          run: otherClientsRevokeRun(
-            outcome.failed.map(({ environment }) => environment),
-            m,
-          ),
+          run: otherClientsRevokeRun(outcome.failed.map(({ environment }) => environment)),
         };
   };
 
@@ -189,7 +176,6 @@ export function AccessRevokeDialog({
   readonly onStep: (next: RevokeStep | null) => void;
   readonly onDone?: () => void;
 }) {
-  const gt = useGT();
   const [busy, setBusy] = useState(false);
   const confirm = async () => {
     if (step === null) return;
@@ -218,7 +204,7 @@ export function AccessRevokeDialog({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogClose disabled={busy} render={<Button variant="outline" disabled={busy} />}>
-              {step.failed ? gt`Close` : gt`Cancel`}
+              {step.failed ? "Close" : "Cancel"}
             </AlertDialogClose>
             <Button variant="destructive" disabled={busy} onClick={() => void confirm()}>
               {busy ? <Spinner size="sm" /> : null}

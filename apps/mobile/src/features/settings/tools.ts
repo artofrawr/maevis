@@ -14,7 +14,6 @@ import {
   type ToolsProjectGroup,
 } from "@maevis/client-runtime/tools-matrix";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { getMessages, msg } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -111,16 +110,15 @@ export async function runToolWrite(
   done?: () => void,
 ): Promise<void> {
   const outcome = await write(environments);
-  const m = await getMessages();
-  const failure = environmentWriteFailure(outcome, m);
+  const failure = environmentWriteFailure(outcome);
   if (failure === null) {
     done?.();
     return;
   }
   Dialog.alert(failure.title, failure.message, [
-    { text: m(msg("Close")), style: "cancel" },
+    { text: "Close", style: "cancel" },
     {
-      text: m(msg("Try again")),
+      text: "Try again",
       onPress: () =>
         void runToolWrite(
           outcome.failed.map(({ environment }) => environment),

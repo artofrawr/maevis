@@ -3,7 +3,6 @@ import {
   secretRequestPrivacyNote,
 } from "@maevis/client-runtime/secret-request";
 import type { SecretReference } from "@maevis/contracts/secretReference";
-import { T, useGT, useMessages } from "gt-react";
 import {
   ChevronDownIcon,
   EyeIcon,
@@ -79,8 +78,6 @@ export function PastedSecretChips(props: PastedSecretChipsProps) {
 
 function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate: boolean }) {
   const { item, duplicate, busy } = props;
-  const gt = useGT();
-  const messages = useMessages();
   const [revealed, setRevealed] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [name, setName] = useState(item.name);
@@ -94,12 +91,10 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
   if (confirming)
     return (
       <div className="space-y-2 text-xs">
-        <p>
-          <T>The full key will appear in your draft and chat history if you send it.</T>
-        </p>
+        <p>The full key will appear in your draft and chat history if you send it.</p>
         <div className="flex flex-wrap justify-end gap-1">
           <Button type="button" variant="ghost" size="xs" onClick={() => setConfirming(false)}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button
             type="button"
@@ -108,7 +103,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
             size="xs"
             onClick={() => props.onPlain(item.id)}
           >
-            <T>Paste as is</T>
+            Paste as is
           </Button>
         </div>
       </div>
@@ -119,7 +114,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
         <Input
           size="compact"
           font="mono"
-          aria-label={gt`Key name`}
+          aria-label="Key name"
           autoComplete="off"
           spellCheck={false}
           value={name}
@@ -140,7 +135,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
             disabled={!canRename || busy}
             onClick={() => props.onRename(item.id, trimmedName)}
           >
-            <T>Rename</T>
+            Rename
           </Button>
         ) : null}
       </div>
@@ -152,7 +147,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={gt`Show ${{ label: item.name }}`}
+          aria-label={`Show ${item.name}`}
           aria-pressed={revealed}
           onClick={() => setRevealed(!revealed)}
         >
@@ -161,7 +156,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
       </div>
       {duplicate ? (
         <div className="flex flex-wrap items-center justify-between gap-1 text-warning-foreground">
-          <T>Duplicate key name</T>
+          Duplicate key name
           <Button
             type="button"
             size="xs"
@@ -169,13 +164,11 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
             disabled={busy}
             onClick={() => props.onReplace(item.id)}
           >
-            <T>Replace existing</T>
+            Replace existing
           </Button>
         </div>
       ) : null}
-      <p className="text-muted-foreground">
-        {secretRequestPrivacyNote({ delivery: "file" }, messages)}
-      </p>
+      <p className="text-muted-foreground">{secretRequestPrivacyNote({ delivery: "file" })}</p>
       <div className="flex flex-wrap justify-between gap-1">
         <Button
           type="button"
@@ -184,7 +177,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
           disabled={busy}
           onClick={() => props.onRemove(item.id)}
         >
-          <T>Remove</T>
+          Remove
         </Button>
         <Button
           type="button"
@@ -193,7 +186,7 @@ function KeyDetails(props: PastedSecretChipsProps & { item: PastedKey; duplicate
           disabled={busy}
           onClick={() => setConfirming(true)}
         >
-          <T>Paste as is</T>
+          Paste as is
         </Button>
       </div>
     </div>

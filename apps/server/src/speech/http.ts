@@ -249,7 +249,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
         Effect.fn("environment.voice.speakMath")(function* (args) {
           yield* guard(args.endpoint.identifier);
           return {
-            words: yield* mathSpeech.speak(args.payload.formulas, args.payload.language),
+            words: yield* mathSpeech.speak(args.payload.formulas),
           };
         }),
       )

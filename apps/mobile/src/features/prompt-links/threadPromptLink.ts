@@ -3,10 +3,9 @@ import type { NavigationState, PartialState } from "@react-navigation/native";
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { readPrompt, type LinkedPrompt } from "@maevis/shared/promptLinks";
-import { promptLinkErrorMessage } from "@maevis/shared/promptLinksCopy";
+import { promptLinkErrorMessage } from "@maevis/shared/promptLinks";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { getMessages, msg } from "gt-react-native";
 
 import { findStackRoute } from "../../lib/appLinking";
 import { rootNavigationRef } from "../../lib/rootNavigation";
@@ -56,9 +55,7 @@ export function takeThreadPromptLink(
   if (environmentId === null || threadId === null) return nextState;
   const parsed = readPrompt(new URLSearchParams(search));
   if (!parsed.ok) {
-    void getMessages().then((m) =>
-      Dialog.alert(m(msg("Could not open link")), promptLinkErrorMessage(parsed.error, m)),
-    );
+    Dialog.alert("Could not open link", promptLinkErrorMessage(parsed.error));
     return nextState;
   }
   if (parsed.value !== null) {

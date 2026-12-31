@@ -6,7 +6,6 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
-import { T, useGT, Var } from "gt-react-native";
 import { useState } from "react";
 import { useEnvironmentScope } from "../../state/session";
 import { ScrollView, View } from "react-native";
@@ -17,7 +16,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { PendingApprovalCard } from "./PendingApprovalCard";
 
 function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
-  const gt = useGT();
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
   const [responding, setResponding] = useState(false);
@@ -25,9 +23,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
   return (
     <View className="mx-3.5 my-2 gap-2">
       <AppText className="font-maevis-bold text-sm text-foreground">
-        <T>
-          Approval from <Var>{entry.title}</Var>
-        </T>
+        Approval from {entry.title}
       </AppText>
       <PendingApprovalCard
         environmentId={entry.thread.environmentId}
@@ -45,7 +41,7 @@ function ChildApproval({ entry }: { entry: ChildThreadApproval }) {
           if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
             const failure = squashAtomCommandFailure(result);
             setError(
-              failure instanceof Error ? failure.message : gt`Failed to submit approval decision.`,
+              failure instanceof Error ? failure.message : "Failed to submit approval decision.",
             );
           }
           setResponding(false);

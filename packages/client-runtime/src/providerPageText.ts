@@ -1,5 +1,4 @@
 import type { ServerProvider } from "@maevis/contracts/server";
-import { type M, mSource, msg } from "gt-i18n";
 
 import {
   missingProviderProgram,
@@ -39,12 +38,11 @@ export function providerPageStatus(
   provider: ServerProvider | undefined,
   enablement: ProviderInstanceEnablement,
   config: unknown,
-  resolve: M = mSource,
 ): ProviderPageStatus {
   const state = providerCellState(provider, enablement);
   const said = provider?.message?.trim() || provider?.unavailableReason?.trim() || null;
   const enabled = enablement.enabled || enablement.mixed;
-  const summary = getProviderInstanceSummary(provider, enabled, resolve);
+  const summary = getProviderInstanceSummary(provider, enabled);
   const text = summary.account ?? summary.headline;
   const dot = providerStatusTone(provider, enabled);
   // The Account section offers the sign-in, and the install where maevis can do it.
@@ -57,7 +55,7 @@ export function providerPageStatus(
   ) {
     return { dot, text, line: null, full: null };
   }
-  const missing = missingProviderProgram(provider, config, resolve);
+  const missing = missingProviderProgram(provider, config);
   return {
     dot,
     text,
@@ -80,9 +78,9 @@ export interface ProviderVersionRow {
 }
 
 const COMPATIBILITY_REASONS = {
-  graceful: msg("The installed version has limited support."),
-  unsupported: msg("The installed version isn't supported."),
-  broken: msg("The installed version is known to be broken."),
+  graceful: "The installed version has limited support.",
+  unsupported: "The installed version isn't supported.",
+  broken: "The installed version is known to be broken.",
 } as const;
 
 /** The one row that updates or fixes a provider's version, or null when it is fine as it is. */
@@ -103,14 +101,13 @@ export function providerVersionRow(
     readonly error: string | null;
     readonly environment: string;
   },
-  resolve: M = mSource,
 ): ProviderVersionRow | null {
-  const version = providerVersionState(provider, { enabled, dispatching }, resolve);
+  const version = providerVersionState(provider, { enabled, dispatching });
   const { advisory, isUpdating, isReinstall, run } = version;
   const failure = isUpdating ? null : (error ?? version.problem);
   if (isUpdating) {
     return {
-      label: resolve(msg("Updating…")),
+      label: "Updating…",
       does: { kind: "update" },
       isUpdating,
       failure,
@@ -121,19 +118,19 @@ export function providerVersionRow(
   if (advisory === null || !provider.enabled) return null;
   const compatibility = enabled ? provider.compatibilityAdvisory?.status : undefined;
   const reason = isReinstall
-    ? msg("Its installation is missing files.")
+    ? "Its installation is missing files."
     : compatibility === "graceful" || compatibility === "unsupported" || compatibility === "broken"
       ? COMPATIBILITY_REASONS[compatibility]
       : null;
-  const footer = (...parts: ReadonlyArray<Parameters<M>[0] | null>) =>
-    parts.flatMap((part) => (part === null ? [] : [resolve(part)])).join(" ") || null;
+  const footer = (...parts: ReadonlyArray<string | null>) =>
+    parts.flatMap((part) => (part === null ? [] : [part])).join(" ") || null;
   if (run !== null && !locked) {
     const latest = getProviderVersionLabel(provider.versionAdvisory?.latestVersion);
     return {
       label:
         run.targetVersion !== undefined || isReinstall || latest === null
           ? run.label
-          : resolve(msg`Update to ${{ version: latest }}`),
+          : `Update to ${latest}`,
       does: {
         kind: "update",
         ...(run.targetVersion === undefined ? {} : { targetVersion: run.targetVersion }),
@@ -145,11 +142,11 @@ export function providerVersionRow(
   }
   return run === null && advisory.updateCommand !== null
     ? {
-        label: resolve(msg("Copy update command")),
+        label: "Copy update command",
         does: { kind: "copy", command: advisory.updateCommand },
         isUpdating,
         failure,
-        footer: footer(reason, msg`Run it on ${{ environment }}.`),
+        footer: footer(reason, `Run it on ${environment}.`),
       }
     : {
         label: advisory.title,

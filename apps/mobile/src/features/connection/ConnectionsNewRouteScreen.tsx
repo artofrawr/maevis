@@ -1,7 +1,6 @@
 import { useNavigation, StackActions, type StaticScreenProps } from "@react-navigation/native";
 import { relaySetupStateAtom } from "@maevis/client-runtime/state/relay-setup";
 import { readPairingLink } from "@maevis/relay-link";
-import { useGT } from "gt-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
@@ -21,7 +20,6 @@ type ConnectionsNewRouteParams = {
 export function ConnectionsNewRouteScreen({
   route,
 }: StaticScreenProps<ConnectionsNewRouteParams | undefined>) {
-  const gt = useGT();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   // Store builds take only relay links, so no link can supply an attacker-chosen host and token.
@@ -41,7 +39,7 @@ export function ConnectionsNewRouteScreen({
   };
 
   return (
-    <SettingsScreen title={gt`Connect a computer`}>
+    <SettingsScreen title="Connect a computer">
       <ScreenScrollView
         nestedScrollEnabled
         contentInsetAdjustmentBehavior="automatic"

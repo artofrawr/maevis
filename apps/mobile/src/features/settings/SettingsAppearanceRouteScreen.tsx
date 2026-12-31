@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { saveMobilePreferences, usageLimitsShowUsedAtom } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
-import { useGT } from "gt-react-native";
 import { Platform } from "react-native";
 import { AndroidNavigationAppearanceSection } from "./appearance/sections/AndroidNavigationAppearanceSection";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
@@ -18,13 +17,12 @@ import { ThemeAppearanceSection } from "./appearance/sections/ThemeAppearanceSec
 import { ToolCallsAppearanceSection } from "./appearance/sections/ToolCallsAppearanceSection";
 
 export function SettingsAppearanceRouteScreen() {
-  const gt = useGT();
   const insets = useSafeAreaInsets();
   const showUsed = useAtomValue(usageLimitsShowUsedAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
 
   return (
-    <SettingsScreen title={gt`Appearance`}>
+    <SettingsScreen title="Appearance">
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -42,13 +40,13 @@ export function SettingsAppearanceRouteScreen() {
         <ToolCallsAppearanceSection />
         <SettingsSection>
           <SettingsSwitchRow
-            label={gt`Show usage consumed`}
-            subtitle={gt`Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance.`}
+            label="Show usage consumed"
+            subtitle="Fill usage limit bars from 0% to 100% used instead of draining the remaining allowance."
             disabled={showUsed === null}
             value={showUsed === true}
             onValueChange={(value) => void savePreferences({ usageLimitsShowUsed: value })}
           />
-          <SettingsRow icon="text.alignleft" label={gt`Thread rows`} target="SettingsThreadRows" />
+          <SettingsRow icon="text.alignleft" label="Thread rows" target="SettingsThreadRows" />
         </SettingsSection>
       </ScrollView>
     </SettingsScreen>

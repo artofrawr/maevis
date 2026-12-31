@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { AssetImageDimensions, AssetResource } from "@maevis/contracts/assets";
 import type { ThreadId } from "@maevis/contracts/baseSchemas";
 import {
@@ -39,9 +40,6 @@ import {
   maevisToolResultIndicatesFailure,
   type MaevisToolSummaryCall,
 } from "@maevis/client-runtime/maevisToolSummary";
-import { mSource, msg, plural, part } from "gt-i18n";
-import { maevisToolSentence } from "./maevisToolSentences.ts";
-import type { M } from "gt-i18n";
 
 export type WorkLogToolLifecycleStatus = RuntimeItemStatus | "stopped" | "idle";
 
@@ -71,7 +69,6 @@ type CompactionLabelItem = Pick<
 
 export function contextCompactionTokenCounts(
   item: CompactionLabelItem,
-  locale?: string,
 ): { readonly before: string; readonly after: string } | null {
   if (
     item.status === "running" ||
@@ -81,39 +78,31 @@ export function contextCompactionTokenCounts(
     return null;
   }
   return {
-    before: formatTokens(item.beforeTokenCount, locale),
-    after: formatTokens(item.afterTokenCount, locale),
+    before: formatTokens(item.beforeTokenCount),
+    after: formatTokens(item.afterTokenCount),
   };
 }
 
-export function contextCompactionLabel(
-  item: CompactionLabelItem,
-  resolve: M = mSource,
-  locale?: string,
-): string {
-  if (item.status === "failed") return resolve(msg("Context compaction failed"));
+export function contextCompactionLabel(item: CompactionLabelItem): string {
+  if (item.status === "failed") return "Context compaction failed";
   if (item.status === "cancelled" || item.status === "interrupted")
-    return resolve(msg("Context compaction stopped"));
-  if (isOrchestrationV2WorkActive(item.status)) return resolve(msg("Compacting context"));
-  const tokens = contextCompactionTokenCounts(item, locale);
+    return "Context compaction stopped";
+  if (isOrchestrationV2WorkActive(item.status)) return "Compacting context";
+  const tokens = contextCompactionTokenCounts(item);
   return tokens
-    ? resolve(
-        msg`Context compacted ${{ before: tokens.before }} → ${{ after: tokens.after }} tokens`,
-      )
-    : resolve(msg("Context compacted"));
+    ? `Context compacted ${tokens.before} → ${tokens.after} tokens`
+    : "Context compacted";
 }
 
 export function providerErrorPresentation(
   item: Extract<OrchestrationV2TurnItem, { readonly type: "error" }>,
-  resolve: M = mSource,
-  locale?: string,
 ): { readonly label: string; readonly detail: string } {
   if (item.retry === undefined) {
     return {
       label:
         item.failure.class === "usage_limit"
-          ? resolve(msg("Usage limit reached"))
-          : item.title?.trim() || resolve(msg("Provider error")),
+          ? "Usage limit reached"
+          : item.title?.trim() || "Provider error",
       detail: item.failure.message,
     };
   }
@@ -124,45 +113,19 @@ export function providerErrorPresentation(
   const counts = { progress, attempt: item.retry.attempt };
   const label =
     item.status === "running"
-      ? resolve(msg`Retrying provider (${{ progress }})`)
+      ? `Retrying provider (${progress})`
       : item.status === "completed"
-        ? resolve(
-            msg`${plural(
-              { attempt: counts.attempt },
-              {
-                one: part`Provider recovered (${{ progress: counts.progress }} retry)`,
-                other: part`Provider recovered (${{ progress: counts.progress }} retries)`,
-              },
-            )}`,
-          )
+        ? `Provider recovered (${counts.progress} ${counts.attempt === 1 ? "retry" : "retries"})`
         : item.status === "failed"
           ? item.failure.class === "usage_limit"
-            ? resolve(
-                msg`${plural(
-                  { attempt: counts.attempt },
-                  {
-                    one: part`Usage limit reached after ${{ progress: counts.progress }} retry`,
-                    other: part`Usage limit reached after ${{ progress: counts.progress }} retries`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { attempt: counts.attempt },
-                  {
-                    one: part`Provider error after ${{ progress: counts.progress }} retry`,
-                    other: part`Provider error after ${{ progress: counts.progress }} retries`,
-                  },
-                )}`,
-              )
-          : resolve(msg`Provider retry stopped (${{ progress }})`);
+            ? `Usage limit reached after ${counts.progress} ${counts.attempt === 1 ? "retry" : "retries"}`
+            : `Provider error after ${counts.progress} ${counts.attempt === 1 ? "retry" : "retries"}`
+          : `Provider retry stopped (${progress})`;
   const retryDelay =
     item.status === "running" && item.retry.retryDelayMs !== null && item.retry.retryDelayMs > 0
       ? item.retry.retryDelayMs < 1_000
-        ? ` ${resolve(msg`Waiting ${{ delay: item.retry.retryDelayMs }}ms before retry.`)}`
-        : ` ${resolve(
-            msg`Waiting ${{ delay: new Intl.NumberFormat(locale ?? "en-US", { maximumFractionDigits: 1, useGrouping: false }).format(item.retry.retryDelayMs / 1_000) }}s before retry.`,
-          )}`
+        ? ` Waiting ${item.retry.retryDelayMs}ms before retry.`
+        : ` Waiting ${new Intl.NumberFormat(FORMATTING_LOCALE ?? "en-US", { maximumFractionDigits: 1, useGrouping: false }).format(item.retry.retryDelayMs / 1_000)}s before retry.`
       : "";
   return {
     label,
@@ -256,22 +219,11 @@ function workEntryToolOutput(
     : (data?.output ?? data?.result ?? data?.rawOutput ?? data?.content);
 }
 
-function maevisToolStatusKey(status: string | undefined) {
-  return status === "inProgress" ||
-    status === "completed" ||
-    status === "failed" ||
-    status === "declined" ||
-    status === "stopped"
-    ? status
-    : "other";
-}
-
 function resolveMaevisMcpToolPresentation(
   definition: MaevisMcpToolDefinition | null,
   status: string | undefined,
   data: unknown,
   call: MaevisToolSummaryCall,
-  resolve: M,
 ) {
   if (!definition) return null;
   const detail = definition.labels[3];
@@ -300,11 +252,8 @@ function resolveMaevisMcpToolPresentation(
     number > 0
       ? number
       : null;
-  const sentence = maevisToolSentence(definition.labels);
-  const statusKey = maevisToolStatusKey(status);
-  // A tool added to the shared table after `maevisToolSentences.ts` was generated.
   const [action, running, completed] = definition.labels;
-  const fallbackVerb =
+  const verb =
     status === "inProgress"
       ? running
       : status === "completed"
@@ -321,23 +270,12 @@ function resolveMaevisMcpToolPresentation(
       ? maevisToolOutcomeLabel(
           definition.summaryAction,
           call,
-          resolve,
           pullRequestNumber === null ? undefined : { label: shortLabel, number: pullRequestNumber },
         )
       : undefined;
   const displayName =
     outcomeLabel ??
-    (sentence === undefined
-      ? `${fallbackVerb} ${pullRequestNumber === null ? detail : `${shortLabel} #${pullRequestNumber}`}`
-      : pullRequestNumber !== null && sentence.changeRequest !== undefined
-        ? resolve(
-            sentence.changeRequest({
-              status: statusKey,
-              changeRequest: shortLabel,
-              number: String(pullRequestNumber),
-            }),
-          )
-        : resolve(sentence.detail({ status: statusKey })));
+    `${verb} ${pullRequestNumber === null ? detail : `${shortLabel} #${pullRequestNumber}`}`;
   return {
     displayName,
     icon: definition.icon,
@@ -359,34 +297,29 @@ export function liveActivityToolStatus(status: string | undefined, presentTense:
   return "completed";
 }
 
-export function workEntryCommandDescription(entry: WorkLogPresentationEntry, resolve: M) {
+export function workEntryCommandDescription(entry: WorkLogPresentationEntry) {
   const item = entry.structuredPayload;
   if (item?.type !== "command_execution") return undefined;
   const label = item.description?.trim();
   if (!label) return undefined;
   const status = entry.toolLifecycleStatus;
-  if (status === "declined") return resolve(msg`Declined · ${{ label }}`);
-  if (status === "stopped") return resolve(msg`Stopped · ${{ label }}`);
-  if (status === "inProgress") return resolve(msg`Running · ${{ label }}`);
-  if (workEntryDisplayIndicatesToolFailure(entry)) return resolve(msg`Failed · ${{ label }}`);
+  if (status === "declined") return `Declined · ${label}`;
+  if (status === "stopped") return `Stopped · ${label}`;
+  if (status === "inProgress") return `Running · ${label}`;
+  if (workEntryDisplayIndicatesToolFailure(entry)) return `Failed · ${label}`;
   return label;
 }
 
-export function genericCommandStatusLabel(
-  status: ReturnType<typeof liveActivityToolStatus>,
-  resolve: M = mSource,
-) {
-  return resolve(
-    status === "inProgress"
-      ? msg("Running command")
-      : status === "failed"
-        ? msg("Failed command")
-        : status === "declined"
-          ? msg("Declined command")
-          : status === "stopped"
-            ? msg("Stopped command")
-            : msg("Ran command"),
-  );
+export function genericCommandStatusLabel(status: ReturnType<typeof liveActivityToolStatus>) {
+  return status === "inProgress"
+    ? "Running command"
+    : status === "failed"
+      ? "Failed command"
+      : status === "declined"
+        ? "Declined command"
+        : status === "stopped"
+          ? "Stopped command"
+          : "Ran command";
 }
 
 const GENERIC_COMMAND_TITLES = new Set(["Ran command", "Run command", "Command"]);
@@ -397,15 +330,14 @@ export function commandlessCommandLabel(
     "itemType" | "command" | "toolTitle" | "label" | "structuredPayload"
   >,
   status: ReturnType<typeof liveActivityToolStatus>,
-  resolve: M = mSource,
 ): string | null {
   if (entry.itemType !== "command_execution" || entry.command?.trim()) return null;
-  // The provider's own title, before a client substitutes its translated fallback.
+  // The provider's own title, before a client substitutes its fallback.
   const title = (
     entry.structuredPayload ? entry.structuredPayload.title : entry.toolTitle || entry.label
   )?.trim();
   return !title || GENERIC_COMMAND_TITLES.has(normalizeCompactToolLabel(title))
-    ? genericCommandStatusLabel(status, resolve)
+    ? genericCommandStatusLabel(status)
     : null;
 }
 
@@ -415,7 +347,6 @@ export function resolveWorkEntryToolPresentation(
     "label" | "toolTitle" | "toolData" | "toolLifecycleStatus" | "structuredPayload"
   >,
   fallbackStatus?: "inProgress" | "completed",
-  resolve: M = mSource,
 ) {
   const definition = resolveMaevisMcpToolDefinition(
     workEntryToolName(entry),
@@ -424,13 +355,11 @@ export function resolveWorkEntryToolPresentation(
   const output = workEntryToolOutput(entry);
   const failed = definition !== null && maevisToolResultIndicatesFailure(output);
   const status = entry.toolLifecycleStatus ?? fallbackStatus;
-  return resolveMaevisMcpToolPresentation(
-    definition,
-    failed ? "failed" : status,
-    entry.toolData,
-    { input: workEntryToolInput(entry), output, outcome: "completed" },
-    resolve,
-  );
+  return resolveMaevisMcpToolPresentation(definition, failed ? "failed" : status, entry.toolData, {
+    input: workEntryToolInput(entry),
+    output,
+    outcome: "completed",
+  });
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -553,26 +482,18 @@ export function workEntryFileAction(entry: WorkLogPresentationEntry) {
 
 export function workEntryFileLabel(
   entry: WorkLogPresentationEntry,
-  resolve: M,
   label = entry.changedFiles?.[0],
 ): string | undefined {
   const action = workEntryFileAction(entry);
   if (!action || !label) return undefined;
   const status = entry.toolLifecycleStatus;
-  if (status === "declined") return resolve(msg`Declined · ${{ path: label }}`);
-  if (status === "stopped") return resolve(msg`Stopped · ${{ path: label }}`);
+  if (status === "declined") return `Declined · ${label}`;
+  if (status === "stopped") return `Stopped · ${label}`;
   if (status === "failed")
-    return action === "create"
-      ? resolve(msg`Failed to create ${{ label }}`)
-      : resolve(msg`Failed to edit ${{ label }}`);
+    return action === "create" ? `Failed to create ${label}` : `Failed to edit ${label}`;
   if (status === "inProgress")
-    return action === "create"
-      ? resolve(msg`Creating ${{ label }}`)
-      : resolve(msg`Editing ${{ label }}`);
-  if (status === "completed")
-    return action === "create"
-      ? resolve(msg`Created ${{ label }}`)
-      : resolve(msg`Edited ${{ label }}`);
+    return action === "create" ? `Creating ${label}` : `Editing ${label}`;
+  if (status === "completed") return action === "create" ? `Created ${label}` : `Edited ${label}`;
   return undefined;
 }
 
@@ -793,199 +714,62 @@ function toolGroupStepDidNotHappen(
 function summarizeToolGroupAction(
   action: ToolGroupAction,
   entries: ReadonlyArray<WorkLogPresentationEntry>,
-  resolve: M,
 ): string {
   if (action !== "edit" && action !== "command") {
-    return toolGroupActionLabel(action, toolGroupActionCount(action, entries), resolve);
+    return toolGroupActionLabel(action, toolGroupActionCount(action, entries));
   }
   const happened = entries.filter((entry) => !toolGroupStepDidNotHappen(action, entry));
   if (happened.length > 0) {
-    return toolGroupActionLabel(action, toolGroupActionCount(action, happened), resolve);
+    return toolGroupActionLabel(action, toolGroupActionCount(action, happened));
   }
   const count = toolGroupActionCount(action, entries);
   return action === "edit"
-    ? resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Tried to change ${{ count }} file`,
-            other: part`Tried to change ${{ count }} files`,
-          },
-        )}`,
-      )
-    : resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Tried to run ${{ count }} command`,
-            other: part`Tried to run ${{ count }} commands`,
-          },
-        )}`,
-      );
+    ? `Tried to change ${count} ${count === 1 ? "file" : "files"}`
+    : `Tried to run ${count} ${count === 1 ? "command" : "commands"}`;
 }
 
-function toolGroupActionLabel(action: ToolGroupAction, count: number, resolve: M): string {
+function toolGroupActionLabel(action: ToolGroupAction, count: number): string {
   switch (action) {
     case "link-pr":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Linked ${{ count }} pull request`,
-            other: part`Linked ${{ count }} pull requests`,
-          },
-        )}`,
-      );
+      return `Linked ${count} pull ${count === 1 ? "request" : "requests"}`;
     case "unlink-pr":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Unlinked ${{ count }} pull request`,
-            other: part`Unlinked ${{ count }} pull requests`,
-          },
-        )}`,
-      );
+      return `Unlinked ${count} pull ${count === 1 ? "request" : "requests"}`;
     case "watch-pr":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Watching ${{ count }} pull request`,
-            other: part`Watching ${{ count }} pull requests`,
-          },
-        )}`,
-      );
+      return `Watching ${count} pull ${count === 1 ? "request" : "requests"}`;
     case "unwatch-pr":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Stopped watching ${{ count }} pull request`,
-            other: part`Stopped watching ${{ count }} pull requests`,
-          },
-        )}`,
-      );
+      return `Stopped watching ${count} pull ${count === 1 ? "request" : "requests"}`;
     case "list-prs":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            "=1": "Checked linked pull requests",
-            other: part`Checked linked pull requests ${{ count }} times`,
-          },
-        )}`,
-      );
+      return `Checked linked pull requests${count === 1 ? "" : ` ${count} times`}`;
     case "read":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Read ${{ count }} file`,
-            other: part`Read ${{ count }} files`,
-          },
-        )}`,
-      );
+      return `Read ${count} ${count === 1 ? "file" : "files"}`;
     case "edit":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Changed ${{ count }} file`,
-            other: part`Changed ${{ count }} files`,
-          },
-        )}`,
-      );
+      return `Changed ${count} ${count === 1 ? "file" : "files"}`;
     case "command":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Ran ${{ count }} command`,
-            other: part`Ran ${{ count }} commands`,
-          },
-        )}`,
-      );
+      return `Ran ${count} ${count === 1 ? "command" : "commands"}`;
     case "thread-create":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Created ${{ count }} thread`,
-            other: part`Created ${{ count }} threads`,
-          },
-        )}`,
-      );
+      return `Created ${count} ${count === 1 ? "thread" : "threads"}`;
     case "device":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Used device controls ${{ count }} time`,
-            other: part`Used device controls ${{ count }} times`,
-          },
-        )}`,
-      );
+      return `Used device controls ${count} ${count === 1 ? "time" : "times"}`;
     case "browser":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Used browser ${{ count }} time`,
-            other: part`Used browser ${{ count }} times`,
-          },
-        )}`,
-      );
+      return `Used browser ${count} ${count === 1 ? "time" : "times"}`;
     case "search":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Searched the web ${{ count }} time`,
-            other: part`Searched the web ${{ count }} times`,
-          },
-        )}`,
-      );
+      return `Searched the web ${count} ${count === 1 ? "time" : "times"}`;
     case "file-search":
-      return resolve(msg("Searched files"));
+      return "Searched files";
     case "code-search":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Searched code ${{ count }} time`,
-            other: part`Searched code ${{ count }} times`,
-          },
-        )}`,
-      );
+      return `Searched code ${count} ${count === 1 ? "time" : "times"}`;
     case "other":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Used ${{ count }} tool`,
-            other: part`Used ${{ count }} tools`,
-          },
-        )}`,
-      );
+      return `Used ${count} ${count === 1 ? "tool" : "tools"}`;
     case "update":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Received ${{ count }} update`,
-            other: part`Received ${{ count }} updates`,
-          },
-        )}`,
-      );
+      return `Received ${count} ${count === 1 ? "update" : "updates"}`;
   }
 }
 
-function joinClauses(items: ReadonlyArray<string>, resolve: M, locale = "en"): string {
+function joinClauses(items: ReadonlyArray<string>): string {
   if (items.length === 2) {
-    return resolve(msg`${{ first: items[0]! }} and ${{ second: items[1]! }}`);
+    return `${items[0]!} and ${items[1]!}`;
   }
-  return formatConjunctionList(items, locale, resolve);
+  return formatConjunctionList(items);
 }
 
 function maevisToolSummaryCall(entry: WorkLogPresentationEntry): MaevisToolSummaryCall {
@@ -1058,21 +842,14 @@ function summarizedSteps(
   return steps.length > 0 ? steps : entries;
 }
 
-export function summarizeToolGroup(
-  entries: ReadonlyArray<WorkLogPresentationEntry>,
-  resolve: M = mSource,
-  locale?: string,
-): {
+export function summarizeToolGroup(entries: ReadonlyArray<WorkLogPresentationEntry>): {
   summary: string;
   hasFailure: boolean;
 } {
   const toolEntries = entries.filter((entry) => entry.itemType !== "reasoning");
   if (entries.length > 0 && toolEntries.length === 0) {
     return {
-      summary:
-        entries.length === 1
-          ? resolve(msg({ context: "noun, a reasoning step" })`Thought`)
-          : resolve(msg`Thought (×${{ count: entries.length }})`),
+      summary: entries.length === 1 ? "Thought" : `Thought (×${entries.length})`,
       hasFailure: false,
     };
   }
@@ -1106,13 +883,9 @@ export function summarizeToolGroup(
     count: group.entries.length,
     priority: summaryActionPriority(action),
     ...(group.maevisAction
-      ? summarizeMaevisToolCalls(
-          group.maevisAction,
-          group.entries.map(maevisToolSummaryCall),
-          resolve,
-        )
+      ? summarizeMaevisToolCalls(group.maevisAction, group.entries.map(maevisToolSummaryCall))
       : {
-          label: summarizeToolGroupAction(group.action, group.entries, resolve),
+          label: summarizeToolGroupAction(group.action, group.entries),
           failedCount: group.entries.filter(workEntryDisplayIndicatesToolFailure).length,
         }),
   }));
@@ -1124,20 +897,12 @@ export function summarizeToolGroup(
   if (sources.size > 0) {
     const sourceValues = [...sources.values()];
     const sourceNames = [...new Set(sourceValues.map((source) => source.name))];
-    const names = joinClauses(sourceNames, resolve, locale);
+    const names = joinClauses(sourceNames);
     const allIntegrations = sourceValues.every((source) => source.kind === "integration");
     labels.unshift(
       allIntegrations
-        ? resolve(
-            msg`${plural(
-              { count: sourceNames.length },
-              {
-                "=1": part`Used ${{ names }} integration`,
-                other: part`Used ${{ names }} integrations`,
-              },
-            )}`,
-          )
-        : resolve(msg`Used ${{ names }}`),
+        ? `Used ${names} ${sourceNames.length === 1 ? "integration" : "integrations"}`
+        : `Used ${names}`,
     );
   }
   const sourcedCount = entries.filter(
@@ -1148,29 +913,12 @@ export function summarizeToolGroup(
   const remainingCount =
     entries.length - sourcedCount - selected.reduce((count, group) => count + group.count, 0);
   if (remainingCount > 0) {
-    labels.push(
-      resolve(
-        msg`${plural(
-          { count: remainingCount },
-          {
-            one: part`Performed ${{ count: remainingCount }} other action`,
-            other: part`Performed ${{ count: remainingCount }} other actions`,
-          },
-        )}`,
-      ),
-    );
+    labels.push(`Performed ${remainingCount} other ${remainingCount === 1 ? "action" : "actions"}`);
   }
-  // German capitalizes nouns mid-sentence, so only the non-noun starts in the German
-  // catalog's summary labels are lowercased; keep this list in step with that catalog.
-  const isGerman = /^de(?:-|$)/i.test(locale ?? "");
-  const lowercaseGermanLead =
-    /^(?:An|Auf|Nach|Beobachtet|Eingereihte|Geplante|Offene|Verknüpft(?:e)?|Versucht|Set up)\b/u;
   const sentenceLabels = labels.map((label, index) =>
-    index === 0 || (isGerman && !lowercaseGermanLead.test(label))
-      ? label
-      : label.charAt(0).toLowerCase() + label.slice(1),
+    index === 0 ? label : label.charAt(0).toLowerCase() + label.slice(1),
   );
-  const summary = joinClauses(sentenceLabels, resolve, locale);
+  const summary = joinClauses(sentenceLabels);
   return { summary, hasFailure: summaries.some((group) => group.failedCount > 0) };
 }
 

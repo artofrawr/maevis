@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { HeadphonesIcon, PauseIcon } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import { Button } from "~/components/ui/button";
@@ -8,7 +7,6 @@ export function EpubNarration(props: {
   readonly cues: readonly EpubNarrationCue[];
   readonly frame: RefObject<HTMLIFrameElement | null>;
 }) {
-  const gt = useGT();
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -131,11 +129,11 @@ export function EpubNarration(props: {
     <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-2 border-b border-border/60 px-3 py-1">
       <Button size="sm-touch" variant="outline" onClick={toggle}>
         {playing ? <PauseIcon /> : <HeadphonesIcon />}
-        {playing ? gt`Pause narration` : gt`Read aloud`}
+        {playing ? "Pause narration" : "Read aloud"}
       </Button>
       {failed ? (
         <span role="status" className="text-xs">
-          {gt`Could not play narration.`}
+          Could not play narration.
         </span>
       ) : null}
       <audio

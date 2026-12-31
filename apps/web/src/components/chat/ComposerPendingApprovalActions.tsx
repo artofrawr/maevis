@@ -5,14 +5,12 @@ import type {
   ProviderApprovalOption,
 } from "@maevis/contracts/providerPolicy";
 import { PROJECT_APPROVAL_LABEL } from "@maevis/client-runtime/state/thread-requests";
-import { msg, useGT, useMessages } from "gt-react";
 import { memo } from "react";
 import { EllipsisIcon, TriangleAlertIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { composerFloatingLayerProps } from "./composerEventScope";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
-import type { Unresolved } from "~/i18n/messages";
 import { useEnvironmentScope } from "../../state/session";
 
 interface ComposerPendingApprovalActionsProps {
@@ -31,18 +29,18 @@ interface ComposerPendingApprovalActionsProps {
 const DEFAULT_APPROVAL_OPTIONS = [
   {
     decision: "cancel",
-    label: msg({ context: "verb, response to an approval request" })`Cancel`,
+    label: "Cancel",
   },
   {
     decision: "decline",
-    label: msg({ context: "verb, response to an approval request" })`Decline`,
+    label: "Decline",
   },
-  { decision: "acceptForSession", label: msg("Always allow this session") },
+  { decision: "acceptForSession", label: "Always allow this session" },
   {
     decision: "accept",
-    label: msg({ context: "verb, response to an approval request" })`Approve`,
+    label: "Approve",
   },
-] satisfies ReadonlyArray<Unresolved<ProviderApprovalOption>>;
+] satisfies ReadonlyArray<ProviderApprovalOption>;
 
 export const ComposerPendingApprovalActions = memo(function ComposerPendingApprovalActions({
   environmentId,
@@ -53,13 +51,9 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
   options: providerOptions,
   onRespondToApproval,
 }: ComposerPendingApprovalActionsProps) {
-  const gt = useGT();
-  const m = useMessages();
   const canRememberApproval = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
-  // Provider options carry server-authored labels; only the built-in defaults are translated.
   const options: ReadonlyArray<ProviderApprovalOption> =
-    providerOptions ??
-    DEFAULT_APPROVAL_OPTIONS.map((option) => ({ ...option, label: m(option.label) }));
+    providerOptions ?? DEFAULT_APPROVAL_OPTIONS;
   const primaryOptions = options.filter(
     (option) => option.decision === "decline" || option.decision === "accept",
   );
@@ -108,9 +102,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
         <Menu>
           <MenuTrigger
             disabled={disabled || isResponding || !canRespond}
-            render={
-              <Button size="icon-sm" variant="outline" aria-label={gt`More approval options`} />
-            }
+            render={<Button size="icon-sm" variant="outline" aria-label="More approval options" />}
           >
             <EllipsisIcon />
           </MenuTrigger>
@@ -128,7 +120,7 @@ export const ComposerPendingApprovalActions = memo(function ComposerPendingAppro
                 >
                   {option.warning ? <TriangleAlertIcon className="size-3 text-warning" /> : null}
                   <span className="min-w-0 whitespace-normal wrap-break-word">
-                    {option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
+                    {option.scope === "project" ? PROJECT_APPROVAL_LABEL : option.label}
                   </span>
                 </MenuItem>
               );

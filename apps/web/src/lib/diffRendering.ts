@@ -9,10 +9,7 @@ import {
 } from "@pierre/diffs";
 import type { FileDiffMetadata } from "@pierre/diffs/types";
 import type { ThemeSyntax } from "@maevis/shared/themePalettes";
-import { type M, mSource, msg } from "gt-react";
 import { useSyncExternalStore } from "react";
-
-import type { MessageResolver } from "../i18n/messages";
 import {
   getAppliedThemeSyntax,
   notifyThemeSyntaxListeners,
@@ -390,7 +387,6 @@ export function getRenderablePatch(
   patch: string | undefined,
   cacheScope = "diff-panel",
   options: RenderablePatchOptions = {},
-  resolve: MessageResolver = mSource,
 ): RenderablePatch | null {
   if (!patch) return null;
 
@@ -424,7 +420,6 @@ export function getRenderablePatch(
         files,
         sourceFiles,
       };
-      // Only "files" results are cached; "raw" fallbacks carry locale-dependent strings from `resolve`.
       const stored = storeCachedRenderablePatch(
         {
           patch,
@@ -442,13 +437,13 @@ export function getRenderablePatch(
     return {
       kind: "raw",
       text: patch,
-      reason: resolve(msg("Unsupported diff format. Showing raw patch.")),
+      reason: "Unsupported diff format. Showing raw patch.",
     };
   } catch {
     return {
       kind: "raw",
       text: patch,
-      reason: resolve(msg("Failed to parse patch. Showing raw patch.")),
+      reason: "Failed to parse patch. Showing raw patch.",
     };
   }
 }
@@ -465,12 +460,11 @@ export function getRenderablePatchSections(
   }>,
   cacheScope = "diff-panel",
   options: RenderablePatchOptions = {},
-  m: M = mSource,
 ): RenderablePatch | null {
   const files: FileDiffMetadata[] = [];
   const sourceFiles: FileDiffMetadata[] = [];
   for (const section of sections) {
-    const patch = getRenderablePatch(section.diff, `${cacheScope}:${section.key}`, options, m);
+    const patch = getRenderablePatch(section.diff, `${cacheScope}:${section.key}`, options);
     if (patch === null) continue;
     if (patch.kind === "raw") {
       return { ...patch, text: sections.map((entry) => entry.diff).join("\n") };

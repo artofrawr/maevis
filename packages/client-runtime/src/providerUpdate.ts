@@ -3,14 +3,13 @@ import type {
   ServerProviderCompatibilityAdvisory,
   ServerProviderVersionAdvisory,
 } from "@maevis/contracts/server";
-import { type M, mSource, msg } from "gt-i18n";
 
 import { getProviderVersionLabel } from "./providerStatus.ts";
 
 const COMPATIBILITY_TITLES = {
-  graceful: msg("Limited support"),
-  unsupported: msg("Unsupported version"),
-  broken: msg("Known broken version"),
+  graceful: "Limited support",
+  unsupported: "Unsupported version",
+  broken: "Known broken version",
 } as const;
 
 export interface ProviderVersionAdvisory {
@@ -39,7 +38,6 @@ export function getProviderVersionAdvisoryPresentation(
   advisory: ServerProviderVersionAdvisory | undefined,
   compatibility?: ServerProviderCompatibilityAdvisory | undefined,
   showCompatibility = true,
-  resolve: M = mSource,
 ): ProviderVersionAdvisory | null {
   const latestIsIncompatible =
     compatibility?.latestVersionStatus === "broken" ||
@@ -56,12 +54,10 @@ export function getProviderVersionAdvisoryPresentation(
     // Latest package versions cannot be updated into recommendations requiring another package.
     const isAlreadyLatest = advisory?.status === "current";
     return {
-      title: resolve(COMPATIBILITY_TITLES[compatibility.status]),
+      title: COMPATIBILITY_TITLES[compatibility.status],
       detail:
         compatibility.message ??
-        (recommendation
-          ? resolve(msg`Use ${{ version: recommendation }} for full support.`)
-          : resolve(msg("Update for full support."))),
+        (recommendation ? `Use ${recommendation} for full support.` : "Update for full support."),
       updateCommand:
         targetVersion || latestIsIncompatible || isAlreadyLatest
           ? null
@@ -72,10 +68,8 @@ export function getProviderVersionAdvisoryPresentation(
   }
   if (providerUpdateCheckFailed(advisory, compatibility)) {
     return {
-      title: resolve(msg("Could not check for updates")),
-      detail: resolve(
-        msg("This machine could not look up the latest version. A newer one may be out."),
-      ),
+      title: "Could not check for updates",
+      detail: "This machine could not look up the latest version. A newer one may be out.",
       updateCommand: null,
       emphasis: "normal",
       targetVersion: null,
@@ -93,7 +87,7 @@ export function getProviderVersionAdvisoryPresentation(
   const current = getProviderVersionLabel(advisory.currentVersion);
   const latest = getProviderVersionLabel(advisory.latestVersion);
   return {
-    title: resolve(msg("Update available")),
+    title: "Update available",
     detail: advisory.message ?? (current && latest ? `${current} → ${latest}` : latest),
     updateCommand: advisory.updateCommand,
     emphasis: "normal",
@@ -176,7 +170,6 @@ export function providerVersionState(
     /** This client asked for an update whose answer is still out. */
     readonly dispatching: boolean;
   },
-  resolve: M = mSource,
 ): ProviderVersionState {
   const isUpdating = dispatching || (provider !== undefined && isProviderUpdateActive(provider));
   const updateState = provider?.updateState;
@@ -184,7 +177,6 @@ export function providerVersionState(
     provider?.versionAdvisory,
     provider?.compatibilityAdvisory,
     enabled,
-    resolve,
   );
   const reinstallCommand =
     enabled && update === null && provider !== undefined
@@ -195,10 +187,8 @@ export function providerVersionState(
     update ??
     (isReinstall
       ? {
-          title: resolve(msg("Reinstall needed")),
-          detail: resolve(
-            msg("This installation is missing files it needs to start. Reinstall it to fix it."),
-          ),
+          title: "Reinstall needed",
+          detail: "This installation is missing files it needs to start. Reinstall it to fix it.",
           updateCommand: reinstallCommand,
           emphasis: "strong",
           targetVersion: null,
@@ -215,7 +205,7 @@ export function providerVersionState(
   const progress = isUpdating
     ? ((updateState?.status === "queued" || updateState?.status === "running"
         ? updateState.message
-        : null) ?? resolve(msg("Starting update")))
+        : null) ?? "Starting update")
     : null;
   return {
     advisory,
@@ -232,9 +222,9 @@ export function providerVersionState(
       ? null
       : targetVersion !== null
         ? {
-            label: resolve(msg`Install ${{ version: getProviderVersionLabel(targetVersion) }}`),
+            label: `Install ${getProviderVersionLabel(targetVersion) ?? ""}`,
             targetVersion,
           }
-        : { label: isReinstall ? resolve(msg("Reinstall")) : resolve(msg("Update now")) },
+        : { label: isReinstall ? "Reinstall" : "Update now" },
   };
 }

@@ -6,8 +6,6 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestFilesViewedResult, PullRequestRef } from "@maevis/contracts/pullRequest";
 
-import { getMessages, msg } from "gt-react";
-
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import {
   pullRequestEnvironment,
@@ -243,9 +241,7 @@ const filesViewedStore = createFilesViewedStore({
     ),
   refresh: (target) => appAtomRegistry.refresh(filesViewedAtom(target)),
   reportFailure: () =>
-    void getMessages().then((m) =>
-      toastManager.add({ type: "error", title: m(msg("Could not update viewed files")) }),
-    ),
+    void toastManager.add({ type: "error", title: "Could not update viewed files" }),
 });
 
 export function filesViewedScope(target: FilesViewedTarget): FilesViewedScopeHandle {

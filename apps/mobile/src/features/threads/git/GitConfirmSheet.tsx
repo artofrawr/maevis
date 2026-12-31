@@ -5,7 +5,6 @@ import {
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
 import { resolveAutoFeatureBranchName } from "@maevis/shared/git";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { useCallback, useMemo } from "react";
 import { View } from "react-native";
 
@@ -40,8 +39,6 @@ const CONFIRMABLE_ACTIONS: ReadonlyArray<DefaultBranchConfirmableAction> = [
 ];
 
 export function GitConfirmSheet(props: GitConfirmSheetProps) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   const returnToThread = useReturnToThread();
   const repository = gitRepositoryTargetFromRoute(props.route.params);
@@ -77,17 +74,14 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
   const copy = useMemo(
     () =>
       confirmAction && branchName
-        ? resolveDefaultBranchActionDialogCopy(
-            {
-              action: confirmAction,
-              branchName,
-              includesCommit,
-              terminology,
-            },
-            messages,
-          )
+        ? resolveDefaultBranchActionDialogCopy({
+            action: confirmAction,
+            branchName,
+            includesCommit,
+            terminology,
+          })
         : null,
-    [branchName, confirmAction, includesCommit, messages, terminology],
+    [branchName, confirmAction, includesCommit, terminology],
   );
 
   const continuePendingAction = async () => {
@@ -127,25 +121,25 @@ export function GitConfirmSheet(props: GitConfirmSheetProps) {
 
   return (
     <FitSheet
-      header={<SheetHeader title={gt`Confirm action`} onClose={() => navigation.goBack()} />}
+      header={<SheetHeader title="Confirm action" onClose={() => navigation.goBack()} />}
       showsVerticalScrollIndicator={false}
     >
       <SheetIntro
-        eyebrow={gt({ context: "eyebrow label above a confirmation title" })`Confirm`}
-        title={copy?.title ?? gt`Run action on default branch?`}
-        description={copy?.description ?? gt`Choose how to continue.`}
+        eyebrow="Confirm"
+        title={copy?.title ?? "Run action on default branch?"}
+        description={copy?.description ?? "Choose how to continue."}
       />
 
       <View className="gap-3">
         <SheetActionButton
           icon="arrow.right.circle"
-          label={copy?.continueLabel ?? gt`Continue`}
+          label={copy?.continueLabel ?? "Continue"}
           disabled={!canWriteSourceControl || !copy}
           onPress={() => void continuePendingAction()}
         />
         <SheetActionButton
           icon="arrow.branch"
-          label={gt`Feature branch & continue`}
+          label={"Feature branch & continue"}
           disabled={!canCreateFeatureBranch || !copy}
           tone="primary"
           onPress={() => void movePendingActionToFeatureBranch()}

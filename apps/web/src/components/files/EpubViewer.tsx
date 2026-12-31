@@ -1,5 +1,5 @@
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -7,7 +7,6 @@ import {
   PlusIcon,
   RotateCcwIcon,
 } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 import {
   Select,
@@ -44,7 +43,6 @@ function ReadingFrame(props: {
   readonly zoom: number;
   readonly navigate: (location: EpubLocation) => void;
 }) {
-  const gt = useGT();
   const { resolvedTheme } = useTheme();
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
@@ -100,7 +98,7 @@ function ReadingFrame(props: {
             >
               {item.title.trim() ||
                 item.getAttribute("aria-label")?.trim() ||
-                (item.localName === "video" ? gt`Video preview` : gt`Audio preview`)}
+                (item.localName === "video" ? "Video preview" : "Audio preview")}
             </Button>
           ))}
         </div>
@@ -179,9 +177,6 @@ export default function EpubViewer(props: {
   readonly sizeBytes: number | undefined;
   readonly loadPage: (index: number) => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const [location, setLocation] = useState<EpubLocation>({ index: props.book.first });
   const [zoom, setZoom] = useState(1);
   const { index, anchor } = location;
@@ -191,9 +186,7 @@ export default function EpubViewer(props: {
   const result = props.response?.index === index ? props.response.result : undefined;
   const page = result && "html" in result ? result : undefined;
   const chapterLabel = (i: number) =>
-    props.book.chapters[i]?.title ??
-    (i === index ? page?.title : undefined) ??
-    gt`Chapter ${{ number: String(i + 1) }}`;
+    props.book.chapters[i]?.title ?? (i === index ? page?.title : undefined) ?? `Chapter ${i + 1}`;
   const named = new Set(props.book.contents.map((item) => item.index));
   const options: (EpubLocation & { title: string })[] = [
     ...props.book.contents,
@@ -232,7 +225,7 @@ export default function EpubViewer(props: {
           dir={props.book.rtl ? "rtl" : "ltr"}
         >
           <FileSurfaceAction
-            label={gt`Previous chapter`}
+            label="Previous chapter"
             disabled={previous < 0}
             onPress={() => stepChapter(previous)}
           >
@@ -249,10 +242,7 @@ export default function EpubViewer(props: {
                 if (value !== null && options[value]) setLocation(options[value]);
               }}
             >
-              <SelectTrigger
-                aria-label={gt({ context: "noun, book chapter picker" })`Chapter`}
-                size="xs"
-              >
+              <SelectTrigger aria-label="Chapter" size="xs">
                 <SelectValue
                   dir={title && hasRightToLeftLetter(title) ? textDirection(title) : undefined}
                 >
@@ -279,7 +269,7 @@ export default function EpubViewer(props: {
             </Select>
           </div>
           <FileSurfaceAction
-            label={gt`Next chapter`}
+            label="Next chapter"
             disabled={next < 0}
             onPress={() => stepChapter(next)}
           >
@@ -293,11 +283,11 @@ export default function EpubViewer(props: {
       ) : null}
       <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-1 border-b border-border/60 px-3 py-1 text-xs text-muted-foreground max-sm:[&_button]:min-h-11 max-sm:[&_button]:min-w-11">
         <span className="min-w-0 flex-1 tabular-nums" role="status">
-          {gt`Chapter ${{ page: String(index + 1) }} of ${{ count: String(props.book.chapters.length) }}`}
-          {props.sizeBytes ? ` · ${formatAttachmentSize(props.sizeBytes, messages, locale)}` : ""}
+          {`Chapter ${index + 1} of ${props.book.chapters.length}`}
+          {props.sizeBytes ? ` · ${formatAttachmentSize(props.sizeBytes)}` : ""}
         </span>
         <FileSurfaceAction
-          label={gt`Decrease reading size`}
+          label="Decrease reading size"
           disabled={zoom <= 0.5}
           onPress={() => changeZoom(zoom - 0.25, 0.5)}
         >
@@ -305,14 +295,14 @@ export default function EpubViewer(props: {
         </FileSurfaceAction>
         <span className="min-w-10 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
         <FileSurfaceAction
-          label={gt`Increase reading size`}
+          label="Increase reading size"
           disabled={zoom >= 2}
           onPress={() => changeZoom(zoom + 0.25, 2)}
         >
           <PlusIcon className="size-3.5" />
         </FileSurfaceAction>
         <FileSurfaceAction
-          label={gt`Reset reading size`}
+          label="Reset reading size"
           disabled={zoom === 1}
           onPress={() => changeZoom(1, 1)}
         >
@@ -340,12 +330,8 @@ export default function EpubViewer(props: {
             role="alert"
             className="flex flex-1 flex-col items-center justify-center gap-1 px-6 text-center"
           >
-            <p className="text-sm font-medium">
-              <T>No preview for this file</T>
-            </p>
-            <p className="max-w-sm text-xs text-muted-foreground">
-              {previewFailureText(result, messages)}
-            </p>
+            <p className="text-sm font-medium">No preview for this file</p>
+            <p className="max-w-sm text-xs text-muted-foreground">{previewFailureText(result)}</p>
           </div>
         ) : (
           <FileSurfaceLoading />

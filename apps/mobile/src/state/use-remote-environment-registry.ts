@@ -3,7 +3,6 @@ import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Cause from "effect/Cause";
-import { getMessages, useMessages, msg, type M } from "gt-react-native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
@@ -24,7 +23,7 @@ import { useAtomCommand } from "./use-atom-command";
 import { serverEnvironment } from "./server";
 import { connectPairingUrl as connectPairingUrlCommand } from "../connection/onboarding";
 
-type PendingConnectionError = string | { readonly resolve: (m: M) => string } | null;
+type PendingConnectionError = string | { readonly resolve: () => string } | null;
 const pendingConnectionErrorAtom = Atom.make<PendingConnectionError>(null).pipe(
   Atom.keepAlive,
   Atom.withLabel("mobile:pending-connection-error"),
@@ -42,7 +41,6 @@ export interface PairingOutcome {
 
 /** Connects to the computer that made a pairing link and saves it. */
 export async function pairEnvironment(pairingUrl: string): Promise<PairingOutcome> {
-  const m = await getMessages();
   const result = await runAtomCommand(
     appAtomRegistry,
     connectPairingUrlCommand,
@@ -51,14 +49,14 @@ export async function pairEnvironment(pairingUrl: string): Promise<PairingOutcom
   );
   if (AsyncResult.isSuccess(result)) return { ok: true, error: null };
   const error = Cause.squash(result.cause);
-  const message = errorDisplayMessage(error, m) ?? m(msg("Could not connect. Try a new link."));
+  const message = errorDisplayMessage(error) ?? "Could not connect. Try a new link.";
   if (
     error !== null &&
     typeof error === "object" &&
     "reason" in error &&
     error.reason === "unsupported"
   ) {
-    Dialog.alert(m(msg("Client not supported")), message);
+    Dialog.alert("Client not supported", message);
     return { ok: false, error: null };
   }
   return { ok: false, error: message };
@@ -139,8 +137,7 @@ export function useRemoteConnectionStatus() {
   const connectedEnvironments: ReadonlyArray<ConnectedEnvironmentSummary> =
     useWorkspaceEnvironments();
   const pending = useAtomValue(pendingConnectionErrorAtom);
-  const m = useMessages();
-  const pendingConnectionError = typeof pending === "string" ? pending : pending?.resolve(m);
+  const pendingConnectionError = typeof pending === "string" ? pending : pending?.resolve();
 
   return {
     connectedEnvironments,

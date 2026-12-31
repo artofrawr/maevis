@@ -1,37 +1,24 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import type { PullRequestContextMetadata } from "@maevis/contracts/composerContext";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { useGT, useMessages, select } from "gt-react";
 import { ArrowRightIcon } from "lucide-react";
 
 import { cn } from "~/lib/utils";
 
-import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import { resolvePullRequestState } from "./pullRequest/pullRequestPresentation";
 
 export function PullRequestContextDetails({ metadata }: { metadata: PullRequestContextMetadata }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const state = resolvePullRequestState(metadata, messages);
+  const state = resolvePullRequestState(metadata);
   // A context chip carries the change request's URL alone, so the URL names its host.
-  const term = changeRequestTermKind(
-    (
-      sourceControlClients.findByChangeRequestUrl(metadata.url) ??
-      sourceControlClients.get(undefined)
-    ).changeRequest,
-  );
+  const term = (
+    sourceControlClients.findByChangeRequestUrl(metadata.url) ?? sourceControlClients.get(undefined)
+  ).changeRequest;
   return (
     <div className="max-w-80 space-y-1 overflow-hidden py-0.5 text-left">
       <div className="flex items-center gap-1.5 text-xs font-medium">
         <state.Icon className={cn("size-3.5 shrink-0", state.toneClassName)} />
         <span className="text-foreground">
-          {gt`${select(
-            { term },
-            {
-              mr: "Merge request",
-              cr: "Change request",
-              other: "Pull request",
-            },
-          )} #${{ number: metadata.number }}`}
+          {`${capitalizeTerm(term.singular)} #${metadata.number}`}
         </span>
         <span className={state.toneClassName}>{state.label}</span>
       </div>

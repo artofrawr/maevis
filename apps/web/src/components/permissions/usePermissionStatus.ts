@@ -1,4 +1,3 @@
-import { getMessages, msg } from "gt-react";
 import { useState, useSyncExternalStore } from "react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -6,7 +5,7 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { getDocumentActivity, subscribeDocumentActivity } from "~/lib/documentActivity";
 
 const POLL_INTERVAL_MS = 1500;
-const CHECK_FAILED_MESSAGE = msg("Could not check permissions. We'll try again automatically.");
+const CHECK_FAILED_MESSAGE = "Could not check permissions. We'll try again automatically.";
 
 interface PermissionSnapshot<Id extends string> {
   readonly status: Record<Id, boolean>;
@@ -39,7 +38,7 @@ export function createPermissionPoller<Id extends string>(
         try {
           publish({ status: await check(), error: null });
         } catch {
-          publish({ status: snapshot.status, error: (await getMessages())(CHECK_FAILED_MESSAGE) });
+          publish({ status: snapshot.status, error: CHECK_FAILED_MESSAGE });
         }
         checking = false;
       };

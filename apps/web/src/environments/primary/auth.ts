@@ -1,8 +1,4 @@
-import {
-  markedTextEnglish,
-  type MarkedText,
-  thrownErrorMessage,
-} from "@maevis/client-runtime/errors";
+import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { AuthBrowserSessionResult, AuthSessionState } from "@maevis/contracts/auth";
 import {
   EnvironmentHttpCommonError,
@@ -21,7 +17,6 @@ import {
 import { PrimaryEnvironmentHttpClient } from "./httpClient";
 import { readDesktopPrimaryBearerToken } from "./desktopAuth";
 import { runPrimaryHttp } from "../../lib/runtime";
-import { getMessages, msg } from "gt-react";
 
 const PrimaryEnvironmentRequestOperation = Schema.Literals([
   "fetch-session-state",
@@ -63,13 +58,7 @@ export class PrimaryEnvironmentRequestError extends Schema.TaggedError<PrimaryEn
   }
 
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Primary environment request failed during ${{ operation: this.operation }} (HTTP ${{ status: this.status }}).`,
-    ];
+    return `Primary environment request failed during ${this.operation} (HTTP ${this.status}).`;
   }
 }
 
@@ -83,11 +72,7 @@ export class PrimaryEnvironmentPairingCredentialRejectedError extends Schema.Tag
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Invalid pairing token. Check the token and try again.")];
+    return "Invalid pairing token. Check the token and try again.";
   }
 }
 
@@ -99,11 +84,7 @@ export class PrimaryEnvironmentAuthSessionTimeoutError extends Schema.TaggedErro
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Timed out waiting for authenticated session after bootstrap.")];
+    return "Timed out waiting for authenticated session after bootstrap.";
   }
 }
 
@@ -114,11 +95,7 @@ export class PrimaryEnvironmentPairingCredentialRequiredError extends Schema.Tag
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Enter a pairing token to continue.")];
+    return "Enter a pairing token to continue.";
   }
 }
 
@@ -340,11 +317,10 @@ async function bootstrapServerAuth(urlCredential: string | null): Promise<Server
     await waitForAuthenticatedSessionAfterBootstrap();
     return { status: "authenticated" };
   } catch (error) {
-    const m = await getMessages();
     return {
       status: "requires-auth",
       auth: currentSession.auth,
-      errorMessage: thrownErrorMessage(error, m) ?? m(msg("Authentication failed.")),
+      errorMessage: thrownErrorMessage(error) ?? "Authentication failed.",
     };
   }
 }

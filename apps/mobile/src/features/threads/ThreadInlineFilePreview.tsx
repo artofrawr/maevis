@@ -1,9 +1,8 @@
 import { RegistryContext, useAtomMount } from "@effect/atom-react";
 import { useIsFocused } from "@react-navigation/native";
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { useAudioPlayerStatus } from "expo-audio";
-import { useGT, useMessages } from "gt-react-native";
 import { useContext, useEffect, useRef, useState } from "react";
 import { AppState, Pressable, View } from "react-native";
 import type { FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -37,13 +36,10 @@ type PreviewProps = {
 };
 
 function FileCardHeader(props: PreviewProps) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt`Open ${{ name: props.source.name }}`}
+      accessibilityLabel={`Open ${props.source.name ?? ""}`}
       onPress={props.onOpen}
       onLongPress={props.onLongPress}
       className="h-[72px] flex-row items-center gap-3 p-3 active:bg-subtle"
@@ -57,8 +53,8 @@ function FileCardHeader(props: PreviewProps) {
         </Text>
         <Text className="text-xs text-foreground-muted" numberOfLines={1}>
           {props.sizeBytes !== undefined
-            ? gt`Audio · ${{ size: formatAttachmentSize(props.sizeBytes, messages, locale) }}`
-            : gt`Audio`}
+            ? `Audio · ${formatAttachmentSize(props.sizeBytes)}`
+            : "Audio"}
         </Text>
       </View>
       <SymbolView name="chevron.right" size={12} tintColorClassName="accent-foreground-muted" />
@@ -84,14 +80,9 @@ function VoiceMessage(props: {
   readonly onOpen?: () => void;
   readonly onLongPress?: () => void;
 }) {
-  const gt = useGT();
   const progress = props.progress ?? 0;
-  const name = gt`Audio`;
-  const toggleLabel = props.playing
-    ? gt`Pause audio`
-    : props.failed
-      ? gt`Retry audio`
-      : gt`Play audio`;
+  const name = "Audio";
+  const toggleLabel = props.playing ? "Pause audio" : props.failed ? "Retry audio" : "Play audio";
   const wave = (
     <View className="flex-row" style={{ width: 66 }}>
       <SymbolView name="waveform" size={22} tintColor="#ffffff" />
@@ -134,7 +125,7 @@ function VoiceMessage(props: {
       </Pressable>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={props.onOpen ? gt`Open ${{ name }}` : toggleLabel}
+        accessibilityLabel={props.onOpen ? `Open ${name}` : toggleLabel}
         accessibilityValue={{ text: timestamp(props.duration) }}
         onPress={props.onOpen ?? props.onToggle}
         onLongPress={props.onLongPress}
@@ -158,7 +149,6 @@ function InlineAudio(
     readonly onPlaybackActivityChange?: (active: boolean) => void;
   },
 ) {
-  const gt = useGT();
   const { onPlaybackActivityChange } = props;
   // An empty source keeps native buffering off until the user explicitly plays.
   const player = usePlaybackAudioPlayer(null);
@@ -325,7 +315,7 @@ function InlineAudio(
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            playing ? gt`Pause audio` : error || status.error ? gt`Retry audio` : gt`Play audio`
+            playing ? "Pause audio" : error || status.error ? "Retry audio" : "Play audio"
           }
           accessibilityState={{ busy }}
           onPress={toggle}
@@ -347,9 +337,9 @@ function InlineAudio(
           </View>
           <Text className="text-xs text-foreground-muted" numberOfLines={1}>
             {error || status.error
-              ? gt`Unavailable · tap play to retry`
+              ? "Unavailable · tap play to retry"
               : busy
-                ? gt`Loading…`
+                ? "Loading…"
                 : `${timestamp(status.currentTime)} / ${status.isLoaded ? timestamp(status.duration) : "--:--"}`}
           </Text>
         </View>

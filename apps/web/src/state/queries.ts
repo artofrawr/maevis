@@ -1,6 +1,5 @@
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
-import { useMessages, msg } from "gt-react";
 import {
   type CheckpointDiffTarget,
   type ComposerPathSearchTarget,
@@ -40,8 +39,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { useEffect, useState } from "react";
-
-import type { MessageResolver } from "../i18n/messages";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { useFilesystemReadAccess } from "./filesystem";
 import { orchestrationEnvironment } from "./orchestration";
@@ -266,9 +263,7 @@ const vcsRefPagesAtom = Atom.family((pagesKey: string) => {
   );
 });
 
-export function usePaginatedBranches(target: VcsRefTarget, providedResolve?: MessageResolver) {
-  const currentMessages = useMessages();
-  const resolve = providedResolve ?? currentMessages;
+export function usePaginatedBranches(target: VcsRefTarget) {
   // Leave unkeyed; mismatches already reset cursors, and a seeded key would break caching across the hook.
   const [pagination, setPagination] = useState<{
     readonly targetKey: string | null;
@@ -322,8 +317,7 @@ export function usePaginatedBranches(target: VcsRefTarget, providedResolve?: Mes
       ? (() => {
           const cause = Cause.squash(failed.cause);
           return (
-            (cause instanceof Error ? errorDisplayMessage(cause, resolve) : null) ??
-            resolve(msg("Failed to load refs."))
+            (cause instanceof Error ? errorDisplayMessage(cause) : null) ?? "Failed to load refs."
           );
         })()
       : null;
@@ -381,10 +375,7 @@ export function useProjectPathSearch(
   target: ProjectPathSearchTarget,
   limit: number,
   options?: { readonly allowEmptyQuery?: boolean },
-  providedResolve?: MessageResolver,
 ) {
-  const currentMessages = useMessages();
-  const resolve = providedResolve ?? currentMessages;
   const allowEmptyQuery = options?.allowEmptyQuery === true;
   const normalizedTarget = {
     environmentId: target.environmentId,
@@ -394,7 +385,7 @@ export function useProjectPathSearch(
     imageOnly: target.imageOnly,
   };
   const debouncedTarget = useDebouncedValue(normalizedTarget, PROJECT_PATH_SEARCH_DEBOUNCE_MS);
-  const fileAccess = useFilesystemReadAccess(debouncedTarget.environmentId, resolve);
+  const fileAccess = useFilesystemReadAccess(debouncedTarget.environmentId);
   const { canReadFiles } = fileAccess;
   const searchTarget =
     debouncedTarget.environmentId !== null &&
@@ -414,7 +405,6 @@ export function useProjectPathSearch(
       : null;
   const result = useEnvironmentQuery(
     canReadFiles && searchTarget !== null ? projectEnvironment.searchEntries(searchTarget) : null,
-    resolve,
   );
   const hasTarget = searchTarget !== null;
   // A new query keeps showing the last entries from the same folder until its answer arrives.
@@ -450,7 +440,7 @@ export function useProjectPathSearch(
         ? null
         : canReadFiles
           ? result.error
-          : (fileAccess.error ?? resolve(msg("This connection cannot search host files."))),
+          : (fileAccess.error ?? "This connection cannot search host files."),
     isPending:
       !areProjectPathSearchTargetsEqual(normalizedTarget, debouncedTarget) ||
       (hasTarget && (fileAccess.isPending || result.isPending)),
@@ -461,18 +451,8 @@ export function useProjectPathSearch(
   };
 }
 
-export function useComposerPathSearch(
-  target: ComposerPathSearchTarget,
-  providedResolve?: MessageResolver,
-) {
-  const currentMessages = useMessages();
-  const resolve = providedResolve ?? currentMessages;
-  return useProjectPathSearch(
-    target,
-    COMPOSER_PATH_SEARCH_LIMIT,
-    { allowEmptyQuery: true },
-    resolve,
-  );
+export function useComposerPathSearch(target: ComposerPathSearchTarget) {
+  return useProjectPathSearch(target, COMPOSER_PATH_SEARCH_LIMIT, { allowEmptyQuery: true });
 }
 
 interface ProjectContentSearchTarget {
@@ -484,14 +464,9 @@ interface ProjectContentSearchTarget {
   readonly useRegex: boolean;
 }
 
-export function useProjectContentSearch(
-  target: ProjectContentSearchTarget,
-  providedResolve?: MessageResolver,
-) {
-  const currentMessages = useMessages();
-  const resolve = providedResolve ?? currentMessages;
+export function useProjectContentSearch(target: ProjectContentSearchTarget) {
   const hasTarget = target.environmentId !== null && target.cwd !== null;
-  const fileAccess = useFilesystemReadAccess(target.environmentId, resolve);
+  const fileAccess = useFilesystemReadAccess(target.environmentId);
   const canReadFiles = hasTarget && fileAccess.canReadFiles;
   const isCheckingAccess = hasTarget && fileAccess.isPending;
   // Preserve query whitespace; trim only to detect blank input.
@@ -519,7 +494,6 @@ export function useProjectContentSearch(
           },
         })
       : null,
-    resolve,
   );
   // A longer query keeps showing the last matches for the same folder and options until it answers.
   const sourceKey = JSON.stringify([
@@ -564,11 +538,9 @@ export function useProjectContentSearch(
       !hasTarget || isCheckingAccess
         ? null
         : !canReadFiles
-          ? (fileAccess.error ?? resolve(msg("This connection cannot search host files.")))
+          ? (fileAccess.error ?? "This connection cannot search host files.")
           : queryTooLong
-            ? resolve(
-                msg`Search is limited to ${{ count: PROJECT_SEARCH_CONTENTS_QUERY_MAX_LENGTH }} characters.`,
-              )
+            ? `Search is limited to ${PROJECT_SEARCH_CONTENTS_QUERY_MAX_LENGTH} characters.`
             : result.error,
     isPending:
       isCheckingAccess ||

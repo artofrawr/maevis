@@ -37,8 +37,7 @@ describe("PR attachments", () => {
       ],
     } as MarkdownNode;
     expect(
-      pullRequestDescriptionContent(document, [], undefined, (url) => `https://forge.dev${url}`)
-        .attachments,
+      pullRequestDescriptionContent(document, [], (url) => `https://forge.dev${url}`).attachments,
     ).toEqual([
       { uri: "https://forge.dev/uploads/shot.png", caption: "Screenshot", kind: "image" },
       { uri: "https://forge.dev/uploads/demo.mp4", caption: "Demo", kind: "video" },

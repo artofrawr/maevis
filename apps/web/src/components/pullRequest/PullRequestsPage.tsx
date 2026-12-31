@@ -39,7 +39,6 @@ import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { ArrowDownUpIcon, LayersIcon, Plug2Icon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
 
 import { useEffect, useEffectEvent, useRef, useState, type ComponentProps } from "react";
 
@@ -83,12 +82,7 @@ import {
   type PullRequestFilterOption,
 } from "./PullRequestListFilters";
 import { PullRequestCompactFilterMenu } from "./PullRequestCompactFilterMenu";
-import {
-  INVOLVEMENT_TABS,
-  resolveFilterOptions,
-  SORT_OPTIONS,
-  STATE_TABS,
-} from "./pullRequestListOptions";
+import { INVOLVEMENT_TABS, SORT_OPTIONS, STATE_TABS } from "./pullRequestListOptions";
 import { PullRequestsColumn } from "./PullRequestsColumn";
 import { PullRequestListGroups } from "./PullRequestListGroups";
 import { pullRequestPanelReference } from "./usePullRequestDetail";
@@ -212,8 +206,6 @@ function usePendingListEntries(
 }
 
 export function PullRequestsPage() {
-  const gt = useGT();
-  const resolve = useMessages();
   const search = useSearch({ from: "/_chat/pull-requests" });
   const sort = search.sort ?? "ready";
   const statsPolicy: PullRequestStatsPolicy =
@@ -1309,8 +1301,8 @@ export function PullRequestsPage() {
   const searchInput = (
     <PullRequestSearchInput
       value={search.q ?? ""}
-      label={gt`Search pull requests`}
-      placeholder={gt`Search pull requests, or label:bug`}
+      label="Search pull requests"
+      placeholder="Search pull requests, or label:bug"
       busy={typedQuery.length > 0 && (!querySettled || showingCarried)}
       onChange={(query) => updateListScope({ q: query || undefined })}
       onSubmit={(query) => openPullRequestReference(query) || submitQuery(query)}
@@ -1330,7 +1322,7 @@ export function PullRequestsPage() {
       rightPanelAvailable={rightPanelAvailable}
       rightPanelOpen={rightPanelState.isOpen}
       rightPanelShortcutLabel={shortcutLabelForCommand(keybindings, "rightPanel.toggle")}
-      rightPanelUnavailableLabel={gt`Select a pull request first`}
+      rightPanelUnavailableLabel="Select a pull request first"
       onToggleTerminal={() => undefined}
       onToggleRightPanel={toggleRightPanel}
     />
@@ -1354,7 +1346,7 @@ export function PullRequestsPage() {
     </div>
   );
   const listError = listQuery.error
-    ? `${environmentLabels.get(listQuery.error.environmentId) || gt`Environment`}: ${listQuery.error.message}`
+    ? `${environmentLabels.get(listQuery.error.environmentId) || "Environment"}: ${listQuery.error.message}`
     : null;
   const settingsEnvironmentId = pullRequestAuthenticationSettingsProvider(listQuery.error?.failure)
     ? listQuery.error?.environmentId
@@ -1366,14 +1358,14 @@ export function PullRequestsPage() {
   const listBody = (
     <>
       {!capabilityKnown ? (
-        <PullRequestListGhost rows={7} caption={gt`Loading pull requests…`} />
+        <PullRequestListGhost rows={7} caption="Loading pull requests…" />
       ) : !pullRequestsSupported ? (
         <PullRequestsUnavailableState
-          title={gt`Pull requests unavailable`}
-          error={gt`Update your maevis servers to browse pull requests.`}
+          title="Pull requests unavailable"
+          error="Update your maevis servers to browse pull requests."
         />
       ) : firstLoad ? (
-        <PullRequestListGhost rows={7} caption={gt`Loading pull requests…`} />
+        <PullRequestListGhost rows={7} caption="Loading pull requests…" />
       ) : listError && shownCount === 0 ? (
         <PullRequestsUnavailableState
           error={listError}
@@ -1423,7 +1415,7 @@ export function PullRequestsPage() {
 
       {listError && shownCount > 0 ? (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-warning/30 bg-warning-surface px-3 py-2 text-xs">
-          <span>{gt`${{ error: listError }} Showing the last pull requests loaded.`}</span>
+          <span>{`${listError} Showing the last pull requests loaded.`}</span>
           <div className="flex shrink-0 items-center gap-2">
             {settingsEnvironmentId ? (
               <Button
@@ -1433,11 +1425,11 @@ export function PullRequestsPage() {
                   <Link to="/settings/source-control" search={{ machine: settingsEnvironmentId }} />
                 }
               >
-                {gt`Open settings`}
+                Open settings
               </Button>
             ) : null}
             <Button size="xs" variant="outline" onClick={listQuery.retry}>
-              <T>Retry</T>
+              Retry
             </Button>
           </div>
         </div>
@@ -1447,7 +1439,7 @@ export function PullRequestsPage() {
           {loadingMore ? (
             <span className="flex items-center gap-2">
               <Spinner aria-hidden size="sm" />
-              {sentCursors === null ? gt`Updating pull requests` : gt`Loading more`}
+              {sentCursors === null ? "Updating pull requests" : "Loading more"}
             </span>
           ) : canContinue || pageSize < MAX_PAGE_SIZE ? (
             <Button
@@ -1456,19 +1448,17 @@ export function PullRequestsPage() {
               onClick={loadMore}
               disabled={listQuery.isPending || showingCarried}
             >
-              <T>Load more pull requests</T>
+              Load more pull requests
             </Button>
           ) : (
-            <span>
-              <T>Narrow your search to find more pull requests.</T>
-            </span>
+            <span>Narrow your search to find more pull requests.</span>
           )}
         </div>
       ) : null}
     </>
   );
   const hostMenuOptions: ReadonlyArray<PullRequestFilterOption<string>> = [
-    { value: "", label: gt({ context: "all hosts" })`All`, Icon: Plug2Icon },
+    { value: "", label: "All", Icon: Plug2Icon },
     ...hostEntries.map((entry) => {
       const summary = "configured" in entry ? entry : undefined;
       return {
@@ -1477,12 +1467,12 @@ export function PullRequestsPage() {
         Icon: getSourceControlPresentationForKind(entry.kind).Icon,
         ...(summary === undefined || summary.configured
           ? {}
-          : { unavailable: summary.detail ?? gt`This host could not be read.` }),
+          : { unavailable: summary.detail ?? "This host could not be read." }),
       };
     }),
   ];
   const serverMenuOptions: ReadonlyArray<PullRequestFilterOption<string>> = [
-    { value: "", label: gt`All servers`, Icon: LayersIcon },
+    { value: "", label: "All servers", Icon: LayersIcon },
     ...capableEnvironments.map((environment) => ({
       value: environment.environmentId,
       label: environment.label,
@@ -1491,12 +1481,12 @@ export function PullRequestsPage() {
   ];
   const sortMenu = (
     <PullRequestCompactFilterMenu
-      label={gt`Sort pull requests`}
+      label="Sort pull requests"
       triggerIcon={<ArrowDownUpIcon aria-hidden className="size-4" />}
-      triggerLabel={gt({ context: "verb, sort a list" })`Sort`}
+      triggerLabel="Sort"
       outlined
       value={sort}
-      options={resolveFilterOptions(SORT_OPTIONS, resolve)}
+      options={SORT_OPTIONS}
       onChange={(next) => updateListScope({ sort: next })}
     />
   );
@@ -1504,10 +1494,10 @@ export function PullRequestsPage() {
     <PullRequestFiltersMenuInSidebarOrder
       onOpenChange={setFiltersOpen}
       state={search.state}
-      stateOptions={resolveFilterOptions(STATE_TABS, resolve)}
+      stateOptions={STATE_TABS}
       onState={(state) => updateListScope({ state })}
       involvement={search.involvement}
-      involvementOptions={resolveFilterOptions(INVOLVEMENT_TABS, resolve)}
+      involvementOptions={INVOLVEMENT_TABS}
       onInvolvement={(involvement) => updateListScope({ involvement })}
       filters={pullRequestMenuFilters(typedParsed.filters, menuFilters)}
       onFilters={(value) => {

@@ -6,7 +6,6 @@ import { isProviderSkillUserInvocable } from "@maevis/client-runtime/providerSki
 import { pastedSecretReferenceFiles } from "@maevis/client-runtime/secret-request";
 import { filePreviewKind } from "@maevis/shared/filePreview";
 import { videoMimeType } from "@maevis/shared/video";
-import { type M, mSource, msg } from "gt-react-native";
 import {
   assistantCitationLabel,
   collectAssistantCitations,
@@ -51,16 +50,13 @@ export function assistantCitationDraftWithinLimit(text: string): boolean {
 
 export function composerContextSendBlockReason(
   context?: OrchestrationMessageContext,
-  m: M = mSource,
 ): string | null {
   if (!context) return null;
   if (context.records.length > COMPOSER_CONTEXT_MAX_RECORDS) {
-    return m(
-      msg`Remove context items until there are at most ${{ max: COMPOSER_CONTEXT_MAX_RECORDS }}.`,
-    );
+    return `Remove context items until there are at most ${COMPOSER_CONTEXT_MAX_RECORDS}.`;
   }
   return !isMessageContext(context) || decodeMessageContext(context)._tag === "None"
-    ? m(msg("This draft has too much context to send. Remove some context items and try again."))
+    ? "This draft has too much context to send. Remove some context items and try again."
     : null;
 }
 

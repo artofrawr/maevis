@@ -23,7 +23,6 @@ import type {
 } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -49,8 +48,6 @@ export function useProviderInstanceEditor(
   /** Null without a selected project. */
   projectIds: readonly ProjectId[] | null,
 ) {
-  const gt = useGT();
-  const m = useMessages();
   const { environmentId } = environment;
   const { settings } = environment.serverConfig;
   const providers =
@@ -112,20 +109,19 @@ export function useProviderInstanceEditor(
         const result = settleProviderInstanceSave(
           await mutate({ environmentId, input: { patch, providerInstanceMutation } }),
           providerInstanceMutation,
-          m,
         );
         const reply = result.saved && result.instance ? { instance: result.instance } : null;
         setSaves((current) => finishProviderInstanceSave(current, reply));
         return { saved: result.saved, error: result.saved ? null : result.error };
       },
-      { saved: false, error: gt`Another change is still being saved. Try again.` },
+      { saved: false, error: "Another change is still being saved. Try again." },
     );
   }
 
   /** For a control without a place of its own for an error. */
   async function saveNow(next: ProviderInstanceConfig) {
     const { saved, error } = await save(next);
-    if (error !== null) Dialog.alert(gt`Could not save provider settings`, error);
+    if (error !== null) Dialog.alert("Could not save provider settings", error);
     return saved;
   }
 
@@ -146,10 +142,10 @@ export function useProviderInstanceEditor(
         ),
       );
       if (result._tag === "Failure") {
-        const error = providerInstanceFailureText(result, m);
+        const error = providerInstanceFailureText(result);
         if (error !== null) {
           Dialog.alert(
-            row.isDefault ? gt`Could not reset provider` : gt`Could not remove provider`,
+            row.isDefault ? "Could not reset provider" : "Could not remove provider",
             error,
           );
         }
@@ -162,9 +158,8 @@ export function useProviderInstanceEditor(
       if (agentId === null) return true;
       const cleanup = await uninstallAgent({ environmentId, input: { agentId } });
       if (cleanup._tag === "Failure") {
-        const error = providerInstanceFailureText(cleanup, m);
-        if (error !== null)
-          Dialog.alert(gt`Provider removed, but its installed files remain`, error);
+        const error = providerInstanceFailureText(cleanup);
+        if (error !== null) Dialog.alert("Provider removed, but its installed files remain", error);
       }
       return true;
     }, false);

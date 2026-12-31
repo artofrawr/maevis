@@ -1,5 +1,4 @@
-import { mSource, msg, type M } from "gt-i18n";
-import { errorDisplayMessage, translatableMessage } from "../errors/translatable.ts";
+import { errorDisplayMessage } from "../errors/errorText.ts";
 import type { QueryPersistence } from "./queryPersistence.ts";
 import { createCommandPermissions } from "./commandPermissions.ts";
 import { followStreamInEnvironment } from "./environmentStreams.ts";
@@ -434,12 +433,11 @@ export function squashAtomCommandFailure(result: {
   return typeof squashed === "string" ? new Error(squashed) : squashed;
 }
 
-export function atomCommandFailureMessage(
-  result: { readonly cause: Cause.Cause<unknown> },
-  resolve: M = mSource,
-): string {
+export function atomCommandFailureMessage(result: {
+  readonly cause: Cause.Cause<unknown>;
+}): string {
   const error = squashAtomCommandFailure(result);
-  return errorDisplayMessage(error, resolve) ?? String(error);
+  return errorDisplayMessage(error) ?? String(error);
 }
 
 export async function settleAsyncResult<A, E>(
@@ -907,13 +905,12 @@ export function createEnvironmentQueryAtomFamily<R, ER, Input, A, E>(
                 // The variable stays `environmentId`: its name is part of the translation key.
                 return yield* new EnvironmentRpcUnavailableError({
                   environmentId: target.environmentId,
-                  ...translatableMessage(
+                  message:
                     connectionState.phase === "offline"
-                      ? msg`Environment ${{ environmentId: environmentName }} is offline.`
+                      ? `Environment ${environmentName} is offline.`
                       : connectionState.phase === "blocked"
-                        ? msg`Environment ${{ environmentId: environmentName }} is blocked.`
-                        : msg`Environment ${{ environmentId: environmentName }} is not connected.`,
-                  ),
+                        ? `Environment ${environmentName} is blocked.`
+                        : `Environment ${environmentName} is not connected.`,
                 });
               });
           }

@@ -4,7 +4,6 @@ import * as Layer from "effect/Layer";
 import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { mSource } from "gt-i18n";
 import { describe, expect, it } from "@effect/vitest";
 
 import {
@@ -40,20 +39,18 @@ describe("scopedSwitch", () => {
   const names = (list: ReadonlyArray<{ readonly label: string }>) => list.map(({ label }) => label);
 
   it("is off while environments differ, and then turns on only the others", () => {
-    const state = scopedSwitch(
-      [target("mac", true), target("mini", true), target("hetzner-1", false)],
-      mSource,
-    );
+    const state = scopedSwitch([
+      target("mac", true),
+      target("mini", true),
+      target("hetzner-1", false),
+    ]);
     expect(state).toMatchObject({ value: false, note: "Mixed · off on hetzner-1" });
     expect(names(state.writes(true))).toEqual(["hetzner-1"]);
   });
 
   it("neither writes to nor counts an environment that can't be changed", () => {
     const hostOnly = { on: "Only there", off: null };
-    const state = scopedSwitch(
-      [target("mac", true), target("hetzner-1", false, hostOnly)],
-      mSource,
-    );
+    const state = scopedSwitch([target("mac", true), target("hetzner-1", false, hostOnly)]);
     expect(state).toMatchObject({
       value: true,
       mixed: false,
@@ -62,7 +59,7 @@ describe("scopedSwitch", () => {
       details: "hetzner-1: Only there",
     });
     expect(names(state.writes(false))).toEqual(["mac"]);
-    expect(scopedSwitch([target("hetzner-1", false, hostOnly)], mSource)).toMatchObject({
+    expect(scopedSwitch([target("hetzner-1", false, hostOnly)])).toMatchObject({
       disabled: true,
       note: "Only there",
       details: null,
@@ -72,7 +69,7 @@ describe("scopedSwitch", () => {
   it("gives the reason, not Mixed, when none of the differing environments can be changed", () => {
     const locked = { on: "Locked", off: "Locked" };
     expect(
-      scopedSwitch([target("mac", true, locked), target("mini", false, locked)], mSource),
+      scopedSwitch([target("mac", true, locked), target("mini", false, locked)]),
     ).toMatchObject({
       mixed: false,
       disabled: true,

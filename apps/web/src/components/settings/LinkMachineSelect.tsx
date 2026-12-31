@@ -4,7 +4,6 @@ import {
   linkPairingNotice,
 } from "@maevis/client-runtime/link-request";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { T, useGT, useMessages } from "gt-react";
 import { CloudOffIcon } from "lucide-react";
 import { useId } from "react";
 
@@ -32,10 +31,9 @@ export function LinkPairingWait({
   readonly disabled: boolean;
   readonly onUseCode: () => void;
 }) {
-  const messages = useMessages();
   const retryNow = useAtomCommand(environmentCatalog.retryNow);
   const setEnabled = useAtomCommand(environmentCatalog.setEnabled);
-  const notice = linkPairingNotice(pairing, machine, messages);
+  const notice = linkPairingNotice(pairing, machine);
   const disabledTarget = pairing.kind === "unavailable" && pairing.reason === "disabled";
   const reconnect = () =>
     // A retry does nothing while the environment is switched off.
@@ -57,13 +55,13 @@ export function LinkPairingWait({
               disabled={disabled}
               onClick={() => void reconnect()}
             >
-              {disabledTarget ? <T>Turn on</T> : <T>Reconnect</T>}
+              {disabledTarget ? "Turn on" : "Reconnect"}
             </Button>
           </AlertAction>
         ) : null}
       </Alert>
       <Button type="button" size="xs" variant="ghost-muted" disabled={disabled} onClick={onUseCode}>
-        <T>Use a pairing code instead</T>
+        Use a pairing code instead
       </Button>
     </div>
   );
@@ -78,18 +76,15 @@ export function LinkCodeField(props: {
   readonly disabled: boolean;
   readonly onChange: (code: string) => void;
 }) {
-  const gt = useGT();
   const { machineName } = props;
   return (
     <label className="block space-y-1.5">
-      <span className="block text-xs font-medium text-foreground">
-        <T>Pairing code</T>
-      </span>
+      <span className="block text-xs font-medium text-foreground">Pairing code</span>
       <Input
         data-broadcast-field
         value={props.value}
         onChange={(event) => props.onChange(event.target.value)}
-        placeholder={gt`Paste the code`}
+        placeholder="Paste the code"
         disabled={props.disabled}
         autoComplete="one-time-code"
         nativeInput
@@ -97,9 +92,9 @@ export function LinkCodeField(props: {
       />
       <span className="block text-xs text-muted-foreground">
         {props.denied ? (
-          <>{gt`Your session on ${{ machine: machineName }} cannot create pairing codes.`} </>
+          <>{`Your session on ${machineName} cannot create pairing codes.`} </>
         ) : null}
-        {gt`On ${{ machine: machineName }}, run "maevis auth pairing create", or create a code in Settings → Sharing & access.`}
+        {`On ${machineName}, run "maevis auth pairing create", or create a code in Settings → Sharing & access.`}
       </span>
     </label>
   );
@@ -107,18 +102,17 @@ export function LinkCodeField(props: {
 
 /** Whether a machine is linked already, or how this app knows it when not connected to it. */
 export function LinkMachineBadge({ machine }: { readonly machine: LinkableMachine }) {
-  const gt = useGT();
   if (machine.linked) {
     return (
       <Badge variant="success" size="sm">
-        <T>Linked</T>
+        Linked
       </Badge>
     );
   }
   if (machine.connected) return null;
   return (
     <Badge variant="outline" size="sm">
-      {gt`Not connected`}
+      Not connected
     </Badge>
   );
 }
@@ -146,12 +140,11 @@ export function LinkMachineSelect({
   readonly onChange: (value: EnvironmentId) => void;
   readonly disabled: boolean;
 }) {
-  const gt = useGT();
   const labelId = useId();
   return (
     <div className="space-y-1.5">
       <span id={labelId} className="block text-xs font-medium text-foreground">
-        <T>Machine</T>
+        Machine
       </span>
       <Select
         value={value}
@@ -164,11 +157,7 @@ export function LinkMachineSelect({
           <SelectValue>
             {(selected: string | null) => {
               const machine = machines.find((candidate) => candidate.environmentId === selected);
-              return machine === undefined ? (
-                gt`Choose a machine`
-              ) : (
-                <MachineName machine={machine} />
-              );
+              return machine === undefined ? "Choose a machine" : <MachineName machine={machine} />;
             }}
           </SelectValue>
         </SelectTrigger>

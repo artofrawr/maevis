@@ -19,7 +19,6 @@ import {
   pullRequestWatchTaskId,
 } from "@maevis/shared/orchestrationV2PendingBackgroundWork";
 import * as Haptics from "expo-haptics";
-import { T, Var, useGT, useMessages, plural, part } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,8 +67,6 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
   const navigation = useNavigation();
   const openLinkedRead = useOpenLinkedThreadRead();
   const insets = useSafeAreaInsets();
-  const gt = useGT();
-  const m = useMessages();
   const target = route.params;
   const threadRef = scopeThreadRef(target.environmentId, target.threadId);
   const thread = useAtomValue(environmentThreadShells.threadShellAtom(threadRef));
@@ -78,7 +75,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
     threadRef,
     makeBackgroundWorkTurnItemsSelector(pendingTasks),
   );
-  const presentation = presentPendingBackgroundWork(pendingTasks, m);
+  const presentation = presentPendingBackgroundWork(pendingTasks);
   const requests = useChildThreadInputs(threadRef);
   const streams = useCommandOutputStreaming(target.environmentId);
   const { themeAppearance } = useAppearancePreferences();
@@ -143,7 +140,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
   };
   return (
     <View collapsable={false} className="flex-1 bg-sheet">
-      <SheetHeader title={gt`Background work`} onClose={() => navigation.goBack()} />
+      <SheetHeader title="Background work" onClose={() => navigation.goBack()} />
       <ScreenContent>
         <ScrollView
           nestedScrollEnabled
@@ -154,15 +151,14 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
         >
           {presentation === null ? (
             <Text className="pt-6 text-center text-sm text-foreground-muted">
-              <T>Nothing running in the background.</T>
+              Nothing running in the background.
             </Text>
           ) : null}
           {agents.length > 0 ? (
             <View className="pb-2">
-              <Text
-                accessibilityRole="header"
-                className="py-1.5 font-maevis-bold text-sm"
-              >{gt`Subagents`}</Text>
+              <Text accessibilityRole="header" className="py-1.5 font-maevis-bold text-sm">
+                Subagents
+              </Text>
               {agents.map((row) => {
                 const { agent, request, item } = row;
                 const child = subagentThreadTarget(
@@ -171,14 +167,14 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
                   reach.ownConnection,
                   reach.isLinked,
                 );
-                const info = agent ? resolveSubagentRowPresentation(agent, !!child, m) : null;
+                const info = agent ? resolveSubagentRowPresentation(agent, !!child) : null;
                 const title = agent?.title ? info?.title : item.label;
                 const progress = subagentCardDetail(info?.detail || agent?.prompt.slice(0, 500));
                 const status =
                   request && child
                     ? request.hasPendingApprovals
-                      ? gt`Open approval`
-                      : gt`Open question`
+                      ? "Open approval"
+                      : "Open question"
                     : info?.statusLabel;
                 return (
                   <Pressable
@@ -229,8 +225,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
                 const elapsed = execution?.startedAt ? (
                   <AgentElapsed environmentId={target.environmentId} subagent={execution} />
                 ) : null;
-                const actionLabel =
-                  title ?? gt({ context: "noun, a running shell command" })`Command`;
+                const actionLabel = title ?? "Command";
                 return (
                   <View key={item.taskId} className="gap-1.5">
                     {showHeader ? (
@@ -246,13 +241,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
                           className="min-w-0 flex-1 font-maevis-medium text-sm"
                           numberOfLines={2}
                         >
-                          {item.needsUserAction ? (
-                            <T>
-                              Waiting on you · <Var>{actionLabel}</Var>
-                            </T>
-                          ) : (
-                            title
-                          )}
+                          {item.needsUserAction ? <>Waiting on you · {actionLabel}</> : title}
                         </Text>
                         {elapsed}
                       </View>
@@ -286,7 +275,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
             <View className={cn(rows.length > 0 && "border-t border-border pt-1")}>
               <View className="min-h-11 flex-row items-center justify-between gap-2">
                 <Text accessibilityRole="header" className="shrink font-maevis-bold text-sm">
-                  {gt`${plural({ count }, { one: part`Watching ${{ count }} pull request`, other: part`Watching ${{ count }} pull requests` })}`}
+                  {`Watching ${count} pull ${count === 1 ? "request" : "requests"}`}
                 </Text>
                 {count > 3 ? (
                   <Pressable
@@ -296,7 +285,7 @@ export function ThreadBackgroundWorkSheet({ route }: StaticScreenProps<Backgroun
                     onPress={() => setExpanded(!expanded)}
                   >
                     <Text className="text-xs text-foreground-muted">
-                      {expanded ? gt`Show less` : gt`Show ${{ count: count - 3 }} more`}
+                      {expanded ? "Show less" : `Show ${count - 3} more`}
                     </Text>
                   </Pressable>
                 ) : null}
@@ -332,10 +321,9 @@ function BackgroundCommand({
   theme: "light" | "dark";
   elapsed: ReactNode;
 }) {
-  const gt = useGT();
   const [expanded, setExpanded] = useState(false);
   const [clipped, setClipped] = useState(false);
-  const toggleLabel = expanded ? gt`Show less` : gt`Show more`;
+  const toggleLabel = expanded ? "Show less" : "Show more";
   return (
     <View className="flex-row items-start gap-2 bg-row-hover px-3 py-2">
       <Pressable
@@ -377,19 +365,17 @@ function WatchRow({
   showRepository: boolean;
   onOpen: (url: string) => Promise<boolean>;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const pr = link.snapshot;
-  const state = pr ? pullRequestStatus(pr, m) : null;
+  const state = pr ? pullRequestStatus(pr) : null;
   const checks =
     pr?.state === "open" && pr.checksState ? pullRequestChecksStatus(pr.checksState) : null;
-  const conflict = pr ? pullRequestConflict(pr, m) : null;
+  const conflict = pr ? pullRequestConflict(pr) : null;
   const review =
     pr?.state === "open" && pr.reviewDecision
-      ? pullRequestListReviewStatus(
-          { reviewDecision: pr.reviewDecision, viewerReviewRequested: false },
-          m,
-        )
+      ? pullRequestListReviewStatus({
+          reviewDecision: pr.reviewDecision,
+          viewerReviewRequested: false,
+        })
       : null;
   const reviewLabel =
     pr?.reviewDecision === "changes-requested" ? review?.accessibleLabel : review?.label;
@@ -406,10 +392,10 @@ function WatchRow({
         review?.accessibleLabel,
         checks
           ? pr?.checksState === "passing"
-            ? gt`checks passing`
+            ? "checks passing"
             : pr?.checksState === "failing"
-              ? gt`checks failing`
-              : gt`checks pending`
+              ? "checks failing"
+              : "checks pending"
           : null,
       ]
         .filter(Boolean)

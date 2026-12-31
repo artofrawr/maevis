@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import {
   descriptionDraftInForce,
@@ -10,7 +9,6 @@ import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { PullRequestDetail } from "@maevis/contracts/pullRequest";
 import { setMarkdownTaskChecked } from "@maevis/shared/markdownTaskEdits";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMessages, useGT } from "gt-react-native";
 import { useRef, useState } from "react";
 import * as Dialog from "../../components/ui/Dialog";
 import { composerPullRequests } from "../../state/pull-requests";
@@ -23,9 +21,7 @@ export function usePullRequestDescription(
   pr: PullRequestDetail | null,
   canEdit: boolean,
 ) {
-  const m = useMessages();
   const target = pullRequestTarget(params);
-  const gt = useGT();
   const update = useAtomCommand(composerPullRequests.update, { reportFailure: false });
   const refreshDetail = useAtomRefresh(composerPullRequests.detail(target));
   const reading = useAtomValue(composerPullRequests.detailReadVersion(target));
@@ -46,8 +42,8 @@ export function usePullRequestDescription(
     if (AsyncResult.isFailure(response)) {
       const cause = squashAtomCommandFailure(response);
       Dialog.alert(
-        gt`Could not save the description`,
-        cause instanceof Error ? (errorDisplayMessage(cause, m) ?? cause.message) : gt`Try again.`,
+        "Could not save the description",
+        cause instanceof Error ? cause.message : "Try again.",
       );
     }
     if (savesRunning.current === 0) refreshDetail();

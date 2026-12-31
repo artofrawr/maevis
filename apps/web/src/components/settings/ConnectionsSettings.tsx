@@ -1,13 +1,11 @@
 import { delegatableScopes } from "@maevis/client-runtime/environment-access";
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
-import { managedCapabilityDenial } from "@maevis/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@maevis/contracts/managedPolicy";
 import { SessionPermissions } from "./SessionPermissions";
 import { Navigate, useLocation, useNavigate } from "@tanstack/react-router";
 import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { type ReactNode, useState } from "react";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
 import {
   AuthAccessWriteScope,
   AuthEnvironmentMaintainScope,
@@ -29,7 +27,7 @@ import {
 import { useAccessEnvironment } from "./useAccessEnvironment";
 import { SettingsPageContainer, SettingsRow, SettingsSection } from "./settingsLayout";
 import { ManagedByOrganization } from "../ManagedPolicy";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import {
@@ -87,11 +85,10 @@ const BACKEND_VALUE_WSL_OFF = "backend:wsl-off";
 
 // Subscribes on its own so desktop download progress does not re-render the page.
 function LocalVersionStatusLabel() {
-  const m = useMessages();
   const updateState = useDesktopUpdateState();
   return (
     <span className="text-xs text-muted-foreground">
-      {resolveLocalVersionStatusLabel(updateState, m)}
+      {resolveLocalVersionStatusLabel(updateState)}
     </span>
   );
 }
@@ -113,8 +110,6 @@ const ENVIRONMENT_FALLBACKS = {
 /** Who may reach one environment, and what it offers them. */
 export function AccessSettings() {
   const { search } = useSettingsScope();
-  const gt = useGT();
-  const m = useMessages();
   const navigate = useNavigate();
   const machine = search.machine === undefined ? null : EnvironmentId.make(search.machine);
   const { candidates, environment } = useAccessEnvironment(machine);
@@ -124,7 +119,7 @@ export function AccessSettings() {
     return (
       <SettingsPageContainer>
         <div className="flex flex-wrap items-center gap-3 px-3 text-sm text-muted-foreground sm:px-4">
-          <p>{m(msg("This environment is no longer available."))}</p>
+          <p>This environment is no longer available.</p>
           <Button
             size="xs"
             variant="outline"
@@ -136,7 +131,7 @@ export function AccessSettings() {
               })
             }
           >
-            {gt`All environments`}
+            All environments
           </Button>
         </div>
       </SettingsPageContainer>
@@ -218,9 +213,6 @@ function ConnectionsSettingsContent({
     readonly sharing: PairingLinkSharing;
   }) => ReactNode;
 }) {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const m = useMessages();
   const desktopBridge = window.desktopBridge;
   const { environments } = useEnvironments();
   const primaryEnvironment = usePrimaryEnvironment();
@@ -252,7 +244,7 @@ function ConnectionsSettingsContent({
   const [pendingWslChange, setPendingWslChange] = useState<PendingWslChange | null>(null);
   const isWslConfirmDialogOpen = pendingWslChange !== null;
   const primaryServerConfig = primaryEnvironment?.serverConfig ?? null;
-  const primaryVersionMismatch = resolveServerConfigVersionMismatch(primaryServerConfig, m);
+  const primaryVersionMismatch = resolveServerConfigVersionMismatch(primaryServerConfig);
   const primaryServerUpdateState = useAtomValue(
     serverEnvironment.updateStateAtom(primaryEnvironmentId),
   );
@@ -261,7 +253,6 @@ function ConnectionsSettingsContent({
   const canManageLocalBackend = isPrimaryAccess && !isLocalEnvironmentDisabled() && canMaintain;
   const desktopWsl = useEnvironmentQuery(
     canManageLocalBackend && desktopBridge ? desktopWslAccessStateAtom : null,
-    m,
   );
   const desktopWslState = desktopWsl.data;
   const desktopWslError = desktopWslMutationError ?? desktopWsl.error;
@@ -282,15 +273,12 @@ function ConnectionsSettingsContent({
       setDesktopWslState(settled.value);
     } else {
       const error = Cause.squash(settled.cause);
-      const message =
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : gt`Failed to update WSL backend.`;
+      const message = error instanceof Error ? error.message : "Failed to update WSL backend.";
       setDesktopWslMutationError(message);
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not change WSL backend`,
+          title: "Could not change WSL backend",
           description: message,
         }),
       );
@@ -389,7 +377,7 @@ function ConnectionsSettingsContent({
         return (
           <SettingsRow
             {...searchableSetting("wsl-backend")}
-            description={gt`Couldn't load the WSL backend state.`}
+            description="Couldn't load the WSL backend state."
             status={<span className="block text-destructive">{desktopWslError}</span>}
             control={
               <Button
@@ -398,7 +386,7 @@ function ConnectionsSettingsContent({
                 onClick={loadWslState}
                 disabled={isLoadingWslState}
               >
-                {isLoadingWslState ? gt`Retrying…` : gt`Retry`}
+                {isLoadingWslState ? "Retrying…" : "Retry"}
               </Button>
             }
           />
@@ -413,7 +401,7 @@ function ConnectionsSettingsContent({
       return (
         <SettingsRow
           {...searchableSetting("wsl-backend")}
-          description={gt`WSL is unavailable, so Windows is running instead. Turn WSL off to clear this preference.`}
+          description="WSL is unavailable, so Windows is running instead. Turn WSL off to clear this preference."
           status={
             desktopWslError ? (
               <span className="block text-destructive">{desktopWslError}</span>
@@ -426,7 +414,7 @@ function ConnectionsSettingsContent({
               disabled={isUpdatingWslBackend}
               onClick={() => handleSelectWslMode(BACKEND_VALUE_WSL_OFF)}
             >
-              <T>Switch to Windows</T>
+              Switch to Windows
             </Button>
           }
         />
@@ -439,23 +427,21 @@ function ConnectionsSettingsContent({
       : (desktopWslState.distro ?? defaultDistroName ?? BACKEND_VALUE_DEFAULT_WSL);
     const selectLabel =
       selectValue === BACKEND_VALUE_WSL_OFF
-        ? gt({ context: "WSL backend is off" })`Off`
+        ? "Off"
         : selectValue === BACKEND_VALUE_DEFAULT_WSL
-          ? gt`Default distro`
+          ? "Default distro"
           : selectValue;
     return (
       <>
         <SettingsRow
           {...searchableSetting("wsl-backend")}
-          description={gt`Run the selected WSL distro alongside Windows. Projects remain on their current filesystem.`}
+          description="Run the selected WSL distro alongside Windows. Projects remain on their current filesystem."
           status={
             desktopWslError ? (
               <span className="block text-destructive">{desktopWslError}</span>
             ) : desktopWslState.preflightError ? (
               <span className="block text-destructive">
-                <T>
-                  WSL backend couldn't start: <Var>{desktopWslState.preflightError}</Var>
-                </T>
+                WSL backend couldn't start: {desktopWslState.preflightError}
               </span>
             ) : null
           }
@@ -470,24 +456,24 @@ function ConnectionsSettingsContent({
               <SelectTrigger
                 size="sm"
                 className="w-full sm:w-56"
-                aria-label={gt`WSL backend`}
+                aria-label="WSL backend"
                 disabled={isUpdatingWslBackend}
               >
                 <SelectValue>{selectLabel}</SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
                 <SelectItem hideIndicator value={BACKEND_VALUE_WSL_OFF}>
-                  {gt({ context: "WSL backend is off" })`Off`}
+                  Off
                 </SelectItem>
                 {desktopWslState.distros.length === 0 ? (
                   <SelectItem hideIndicator value={BACKEND_VALUE_DEFAULT_WSL}>
-                    <T>Default distro</T>
+                    Default distro
                   </SelectItem>
                 ) : (
                   desktopWslState.distros.map((distro) => (
                     <SelectItem hideIndicator key={distro.name} value={distro.name}>
                       {distro.name}
-                      {distro.isDefault ? ` ${gt`(default)`}` : ""}
+                      {distro.isDefault ? " (default)" : ""}
                     </SelectItem>
                   ))
                 )}
@@ -497,15 +483,15 @@ function ConnectionsSettingsContent({
         />
         {desktopWslState.enabled ? (
           <SettingsRow
-            title={gt`WSL only`}
-            description={gt`Run only the WSL backend. maevis restarts when this changes.`}
+            title="WSL only"
+            description="Run only the WSL backend. maevis restarts when this changes."
             className="bg-muted/20 pl-7 sm:pl-8"
             control={
               <Switch
                 checked={desktopWslState.wslOnly}
                 disabled={isUpdatingWslBackend}
                 onCheckedChange={(checked) => handleToggleWslOnly(checked)}
-                aria-label={gt`Run WSL only`}
+                aria-label="Run WSL only"
               />
             }
           />
@@ -533,9 +519,9 @@ function ConnectionsSettingsContent({
   ) : null;
   const accessPolicy = accessServerConfig?.managedPolicy;
   const previewTunnelDenial =
-    managedCapabilityDenial(accessPolicy, "previewTunnel", m) ??
+    managedCapabilityDenial(accessPolicy, "previewTunnel") ??
     (accessPolicy !== undefined && isManagedSettingPath(accessPolicy, "enablePreviewTunnel")
-      ? gt`Managed by ${{ organization: accessPolicy.organization }}.`
+      ? `Managed by ${accessPolicy.organization}.`
       : undefined);
   const primarySettings = (
     <>
@@ -559,7 +545,7 @@ function ConnectionsSettingsContent({
           })}
           <SettingsSection
             {...searchableSetting("connections-environment")}
-            title={accessEnvironment?.label ?? gt`This computer`}
+            title={accessEnvironment?.label ?? "This computer"}
             icon={
               <EnvironmentMachineIcon
                 aria-hidden
@@ -578,7 +564,7 @@ function ConnectionsSettingsContent({
                         type="button"
                         variant="ghost-muted"
                         size="icon-xs"
-                        aria-label={gt`More actions for this computer`}
+                        aria-label="More actions for this computer"
                       />
                     }
                   >
@@ -595,9 +581,7 @@ function ConnectionsSettingsContent({
                         }
                       >
                         {accessEnvironment.pinned ? <PinOffIcon /> : <PinIcon />}
-                        {accessEnvironment.pinned
-                          ? gt({ context: "verb, unpin an environment" })`Unpin`
-                          : gt({ context: "verb, pin an environment" })`Pin`}
+                        {accessEnvironment.pinned ? "Unpin" : "Pin"}
                       </MenuItem>
                     ) : null}
                     <EnvironmentIconMenu
@@ -606,7 +590,7 @@ function ConnectionsSettingsContent({
                     />
                     <MenuItem onClick={() => setRenameEnvironmentId(accessEnvironmentId)}>
                       <PencilIcon />
-                      <T>Rename…</T>
+                      Rename…
                     </MenuItem>
                   </MenuPopup>
                 </Menu>
@@ -620,7 +604,7 @@ function ConnectionsSettingsContent({
             ) : null}
             {canManageLocalBackend ? (
               <SettingsRow
-                title={gt`Version`}
+                title="Version"
                 description={
                   primaryServerUpdateState.status !== "idle" ? (
                     <ServerUpdateProgress state={primaryServerUpdateState} />
@@ -630,11 +614,11 @@ function ConnectionsSettingsContent({
                         ? null
                         : primaryEnvironment?.connection.phase === "connected"
                           ? primaryServerConfig.environment.serverVersion
-                          : gt`Last known host version ${{ version: primaryServerConfig.environment.serverVersion }}`,
+                          : `Last known host version ${primaryServerConfig.environment.serverVersion}`,
                       primaryEnvironment?.displayUrl ?? null,
                     ]
                       .filter((value): value is string => value !== null)
-                      .join(" · ") || gt`Loading…`
+                      .join(" · ") || "Loading…"
                   )
                 }
                 control={
@@ -645,9 +629,7 @@ function ConnectionsSettingsContent({
                       size="sm"
                       environmentId={primaryEnvironmentId}
                       serverLabel={
-                        primaryEnvironment
-                          ? gt`${{ environment: primaryEnvironment.label }} server`
-                          : gt`server`
+                        primaryEnvironment ? `${primaryEnvironment.label} server` : "server"
                       }
                       selfUpdate={resolveServerSelfUpdateCapability(primaryServerConfig)}
                       installation={
@@ -657,8 +639,8 @@ function ConnectionsSettingsContent({
                       targetVersion={primaryVersionMismatch.clientVersion}
                       label={
                         primaryServerUpdateState.status === "failed"
-                          ? gt`Retry update`
-                          : gt`Update to ${{ version: primaryVersionMismatch.clientVersion }}`
+                          ? "Retry update"
+                          : `Update to ${primaryVersionMismatch.clientVersion}`
                       }
                     />
                   ) : primaryServerUpdateState.status === "idle" && primaryServerConfig ? (
@@ -674,13 +656,13 @@ function ConnectionsSettingsContent({
             {accessServerConfig?.environment.capabilities.previewTunnelSetting ? (
               <SettingsRow
                 title={searchableSetting("preview-tunnel").title}
-                description={gt`Lets other devices open this computer's local servers through port forwarding.`}
+                description="Lets other devices open this computer's local servers through port forwarding."
                 managed={previewTunnelDenial}
                 control={
                   <Switch
                     checked={allowsPreviewTunnel(accessServerConfig)}
                     disabled={!canWriteAccess}
-                    aria-label={gt`Allow the preview tunnel`}
+                    aria-label="Allow the preview tunnel"
                     onCheckedChange={(enabled) =>
                       void updateAccessSettings({ enablePreviewTunnel: enabled })
                     }
@@ -691,7 +673,7 @@ function ConnectionsSettingsContent({
             {accessEnvironment ? (
               <details className="group px-3 sm:px-4">
                 <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-                  <T>Permissions</T>
+                  Permissions
                   <ChevronRightIcon
                     aria-hidden
                     className="size-3 text-muted-foreground group-open:rotate-90"
@@ -717,28 +699,28 @@ function ConnectionsSettingsContent({
                 <AlertDialogTitle>
                   {pendingWslChange?.kind === "disable"
                     ? pendingWslChange.wasWslOnly
-                      ? gt`Turn off WSL and switch back to Windows?`
-                      : gt`Disable WSL backend?`
+                      ? "Turn off WSL and switch back to Windows?"
+                      : "Disable WSL backend?"
                     : pendingWslChange?.kind === "distro"
-                      ? gt`Switch WSL distro?`
+                      ? "Switch WSL distro?"
                       : pendingWslChange?.kind === "enable"
-                        ? gt`Start the WSL backend`
+                        ? "Start the WSL backend"
                         : pendingWslChange?.nextValue
-                          ? gt`Run only the WSL backend?`
-                          : gt`Re-enable the Windows backend?`}
+                          ? "Run only the WSL backend?"
+                          : "Re-enable the Windows backend?"}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
                   {pendingWslChange?.kind === "disable"
                     ? pendingWslChange.wasWslOnly
-                      ? gt`maevis will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL.`
-                      : gt`The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in maevis until you re-enable WSL.`
+                      ? "maevis will restart on the Windows backend. Threads and projects opened against WSL stay safe inside the distro and become available again when you re-enable WSL."
+                      : "The WSL backend will stop. Threads and projects opened against WSL stay safe inside the distro, but they'll be unavailable in maevis until you re-enable WSL."
                     : pendingWslChange?.kind === "distro"
-                      ? gt`maevis will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted.`
+                      ? "maevis will restart the WSL backend on the new distro. Sessions still running on the current distro will be interrupted."
                       : pendingWslChange?.kind === "enable"
-                        ? gt`Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings.`
+                        ? "Run the WSL backend alongside the Windows one, or stop the Windows backend and use only WSL? You can change this later from Settings."
                         : pendingWslChange?.nextValue
-                          ? gt`maevis will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again.`
-                          : gt`maevis will restart and bring the Windows backend back up alongside WSL.`}
+                          ? "maevis will restart and start only the WSL backend. Your Windows-side projects won't be accessible until you turn this off again."
+                          : "maevis will restart and bring the Windows backend back up alongside WSL."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -746,7 +728,7 @@ function ConnectionsSettingsContent({
                   disabled={isUpdatingWslBackend}
                   render={<Button variant="outline" disabled={isUpdatingWslBackend} />}
                 >
-                  <T>Cancel</T>
+                  Cancel
                 </AlertDialogClose>
                 {pendingWslChange?.kind === "enable" ? (
                   <>
@@ -758,10 +740,10 @@ function ConnectionsSettingsContent({
                       {isUpdatingWslBackend ? (
                         <>
                           <Spinner size="sm" />
-                          <T>Applying…</T>
+                          Applying…
                         </>
                       ) : (
-                        gt`Use only WSL`
+                        "Use only WSL"
                       )}
                     </Button>
                     <Button
@@ -772,10 +754,10 @@ function ConnectionsSettingsContent({
                       {isUpdatingWslBackend ? (
                         <>
                           <Spinner size="sm" />
-                          <T>Applying…</T>
+                          Applying…
                         </>
                       ) : (
-                        gt`Run both backends`
+                        "Run both backends"
                       )}
                     </Button>
                   </>
@@ -793,20 +775,20 @@ function ConnectionsSettingsContent({
                     {isUpdatingWslBackend ? (
                       <>
                         <Spinner size="sm" />
-                        <T>Applying…</T>
+                        Applying…
                       </>
                     ) : pendingWslChange?.kind === "disable" ? (
                       pendingWslChange.wasWslOnly ? (
-                        gt`Switch to Windows`
+                        "Switch to Windows"
                       ) : (
-                        gt`Disable WSL`
+                        "Disable WSL"
                       )
                     ) : pendingWslChange?.kind === "distro" ? (
-                      gt`Switch distro`
+                      "Switch distro"
                     ) : pendingWslChange?.nextValue ? (
-                      gt`Restart and enable`
+                      "Restart and enable"
                     ) : (
-                      gt`Restart and disable`
+                      "Restart and disable"
                     )}
                   </Button>
                 )}
@@ -817,8 +799,8 @@ function ConnectionsSettingsContent({
       ) : (
         <SettingsSection {...searchableSetting("connections-environment")}>
           <SettingsRow
-            title={gt`No environment selected`}
-            description={gt`Connect an environment to view its settings and access.`}
+            title="No environment selected"
+            description="Connect an environment to view its settings and access."
           />
         </SettingsSection>
       )}

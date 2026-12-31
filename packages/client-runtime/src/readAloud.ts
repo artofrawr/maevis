@@ -34,7 +34,6 @@ import {
   type SpeakMath,
 } from "@maevis/shared/read-aloud";
 import { prepareReadAloudEmoji } from "./readAloudEmoji.ts";
-import { mSource, msg, type M } from "gt-i18n";
 
 const WARM_INTERVAL_MS = 4 * 60_000;
 
@@ -490,7 +489,6 @@ export function createReadAloudController(
     signal: AbortSignal,
     from?: number,
   ) => Promise<SpeechPlayback>,
-  getMessages: () => Promise<M> = async () => mSource,
   /** Words for the reply's formulas when replies render them, so they are not read as TeX. */
   prepareMath: (markdown: string) => SpeakMath | undefined | Promise<SpeakMath | undefined> = () =>
     undefined,
@@ -732,10 +730,7 @@ export function createReadAloudController(
       if (active === owner) release();
     } catch (error) {
       if (active !== owner) return;
-      const message =
-        error instanceof Error
-          ? error.message
-          : (await getMessages())(msg("Could not read this response."));
+      const message = error instanceof Error ? error.message : "Could not read this response.";
       if (active !== owner) return;
       release();
       publish({ id, status: "error", error: message });
@@ -796,10 +791,9 @@ export function createReadAloudController(
         }
       } catch {
         if (active !== owner) return;
-        const resolve = await getMessages();
         if (active === owner) {
           release();
-          publish({ id, status: "error", error: resolve(msg("Could not resume speech.")) });
+          publish({ id, status: "error", error: "Could not resume speech." });
         }
       }
     },

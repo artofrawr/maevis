@@ -1,4 +1,3 @@
-import { T, msg, useMessages, useGT } from "gt-react-native";
 import * as Function from "effect/Function";
 import {
   feedbackCardPreview,
@@ -28,7 +27,7 @@ import { ThemedSwitch } from "../../components/ui/ThemedSwitch";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
 
-const TITLE = msg("Feedback for the maevis team");
+const TITLE = "Feedback for the maevis team";
 const LOCK_SYMBOL: AppSymbolName = { ios: "lock", android: "lock" };
 
 export function FeedbackRequestCard(props: {
@@ -36,11 +35,10 @@ export function FeedbackRequestCard(props: {
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
   readonly iconColor: ColorValue;
 }) {
-  const m = useMessages();
   const { item, visibility } = props.projectedItem;
   const [open, setOpen] = useState(false);
   if (item.type !== "feedback_request") return null;
-  const display = feedbackRequestDisplay(item, visibility, m);
+  const display = feedbackRequestDisplay(item, visibility);
   if (display.kind === "pending") {
     return <PendingFeedbackRequest environmentId={props.environmentId} item={item} />;
   }
@@ -60,7 +58,7 @@ export function FeedbackRequestCard(props: {
       >
         <SymbolView name={icon} size={13} tintColor={props.iconColor} type="monochrome" />
         <Text className="flex-1 font-sans text-sm text-foreground-muted" numberOfLines={2}>
-          {m(TITLE)} · {display.label}
+          {TITLE} · {display.label}
         </Text>
       </Pressable>
       {open ? <FeedbackPreview preview={item.preview} /> : null}
@@ -72,8 +70,6 @@ function PendingFeedbackRequest(props: {
   readonly environmentId: EnvironmentId;
   readonly item: FeedbackRequestItem;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const answer = useAtomCommand(serverEnvironment.answerFeedbackRequest, {
     label: "answer feedback request",
     reportFailure: false,
@@ -107,7 +103,7 @@ function PendingFeedbackRequest(props: {
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
     Function.pipe(
       squashAtomCommandFailure(result),
-      (failure) => feedbackRequestFailureMessage(failure, m),
+      (failure) => feedbackRequestFailureMessage(failure),
       setError,
     );
   };
@@ -116,24 +112,22 @@ function PendingFeedbackRequest(props: {
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
       <View className="gap-1">
         <Text className="font-maevis-bold text-base text-foreground">
-          <T>Send this report to the maevis team?</T>
+          Send this report to the maevis team?
         </Text>
         <Text className="font-sans text-xs text-foreground-muted">
-          <T>This is everything that leaves your machine. Nothing is sent unless you tap Send.</T>
+          This is everything that leaves your machine. Nothing is sent unless you tap Send.
         </Text>
       </View>
       {props.item.conversationTrace !== undefined ? (
         <View className="flex-row items-center gap-3">
           <View className="flex-1 gap-0.5">
-            <Text className="font-sans text-sm text-foreground">
-              <T>Include the conversation</T>
-            </Text>
+            <Text className="font-sans text-sm text-foreground">Include the conversation</Text>
             <Text className="font-sans text-xs text-foreground-muted">
-              {feedbackConversationHint(props.item.conversationTrace, m)}
+              {feedbackConversationHint(props.item.conversationTrace)}
             </Text>
           </View>
           <ThemedSwitch
-            accessibilityLabel={gt`Include the conversation`}
+            accessibilityLabel="Include the conversation"
             disabled={submitting || !canAnswer}
             onValueChange={setIncludeConversation}
             value={includeConversation}
@@ -147,18 +141,18 @@ function PendingFeedbackRequest(props: {
         </Text>
       ) : !canAnswer ? (
         <Text className="font-sans text-xs text-foreground-muted">
-          <T>Only someone who can run agents on this machine can send or decline it.</T>
+          Only someone who can run agents on this machine can send or decline it.
         </Text>
       ) : null}
       <Button
-        label={gt`Send`}
+        label="Send"
         tone="primary"
         fullWidth
         disabled={submitting || !canAnswer}
         onPress={() => void send("send")}
       />
       <Button
-        label={gt`Don't send`}
+        label="Don't send"
         tone="text"
         disabled={submitting || !canAnswer}
         onPress={() => void send("decline")}
@@ -168,13 +162,10 @@ function PendingFeedbackRequest(props: {
 }
 
 function FeedbackPreview({ preview }: { readonly preview: AgentFeedbackPreview }) {
-  const m = useMessages();
-  const gt = useGT();
-
   const [outlineOpen, setOutlineOpen] = useState(false);
   return (
     <View className="gap-2">
-      {feedbackPreviewFields(preview, m).map((field) => (
+      {feedbackPreviewFields(preview).map((field) => (
         <View key={field.label} className="gap-0.5">
           <Text className="font-sans text-xs text-foreground-muted">{field.label}</Text>
           <Text selectable className="font-sans text-sm text-foreground">
@@ -190,11 +181,11 @@ function FeedbackPreview({ preview }: { readonly preview: AgentFeedbackPreview }
             onPress={() => setOutlineOpen((value) => !value)}
           >
             <Text className="font-sans text-xs text-foreground-muted">
-              {feedbackTraceSummary(preview.trace, m)} · {outlineOpen ? gt`Hide` : gt`Show`}
+              {feedbackTraceSummary(preview.trace)} · {outlineOpen ? "Hide" : "Show"}
             </Text>
           </Pressable>
           {outlineOpen
-            ? feedbackTraceLines(preview.trace, m).map((entry) => (
+            ? feedbackTraceLines(preview.trace).map((entry) => (
                 <View key={entry.key} className="gap-0.5">
                   <Text className="font-mono text-xs text-foreground-muted">{entry.line}</Text>
                   {entry.text !== undefined ? (

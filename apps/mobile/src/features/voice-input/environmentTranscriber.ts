@@ -1,6 +1,3 @@
-import { translatableMessage } from "@maevis/client-runtime/errors";
-import { msg } from "gt-react-native";
-
 import {
   VoiceTranscriptionError,
   throwIfVoiceTranscriptionAborted,
@@ -20,7 +17,7 @@ export function createEnvironmentTranscriber(input: {
     if (!input.canSend()) {
       throw new VoiceTranscriptionError({
         code: "cancelled",
-        ...translatableMessage(msg("Your transcription choice changed.")),
+        message: "Your transcription choice changed.",
       });
     }
   }
@@ -51,7 +48,7 @@ export function createEnvironmentTranscriber(input: {
           if (!decoded.length || (!m4a && decoded.length % 2)) {
             throw new VoiceTranscriptionError({
               code: "transcription-failed",
-              ...translatableMessage(msg("This recording couldn’t be read. Try recording again.")),
+              message: "This recording couldn’t be read. Try recording again.",
             });
           }
           const text = await input.upload(m4a ? { m4a: decoded } : { s16le: decoded }, signal);

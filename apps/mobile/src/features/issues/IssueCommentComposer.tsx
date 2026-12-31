@@ -7,7 +7,6 @@ import {
 } from "@maevis/client-runtime/state/issues";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { IssueCommentAudience } from "@maevis/contracts/issue";
-import { useMessages, useGT } from "gt-react-native";
 import { useContext, useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import Animated from "react-native-reanimated";
@@ -62,8 +61,6 @@ export function IssueCommentComposer(props: {
   readonly onHeightChange: (height: number) => void;
   readonly onFocusChange: (focused: boolean) => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const registry = useContext(RegistryContext);
   const draftAtom = issueCommentDraftAtom(props.environmentId, props.issueUrl);
   const { audience, body: draft, posting } = useAtomValue(draftAtom);
@@ -95,7 +92,7 @@ export function IssueCommentComposer(props: {
     onChangeDraftMessage: changeDraft,
     onChangeSelection: setSelection,
   });
-  const voicePresentation = resolveVoiceComposerPresentation(voiceInput.state, m);
+  const voicePresentation = resolveVoiceComposerPresentation(voiceInput.state);
   // The bars cover the draft from the start of recording until the transcript lands.
   const dictationCoversDraft =
     !voiceInput.draftHadText &&
@@ -129,7 +126,7 @@ export function IssueCommentComposer(props: {
   const sendButton = (
     <ComposerActionButton
       size={chrome.controlSize}
-      accessibilityLabel={posting ? gt`Posting comment` : gt`Post comment`}
+      accessibilityLabel={posting ? "Posting comment" : "Post comment"}
       icon="arrow.up"
       variant="primary"
       disabled={!canSend}
@@ -147,7 +144,7 @@ export function IssueCommentComposer(props: {
         if (!locked) changeDraft(text);
       }}
       onSelectionChange={setSelection}
-      placeholder={gt`Leave a comment`}
+      placeholder="Leave a comment"
       onFocus={() => {
         setFocused(true);
         props.onFocusChange(true);
@@ -157,7 +154,7 @@ export function IssueCommentComposer(props: {
         props.onFocusChange(false);
       }}
       onSubmit={() => void send()}
-      submitTitle={gt({ context: "verb, posts the comment" })`Comment`}
+      submitTitle="Comment"
       {...(props.audiences
         ? {
             singleLineCentered: false,
@@ -172,18 +169,18 @@ export function IssueCommentComposer(props: {
   );
   const audienceMenu = props.audiences ? (
     <Menu
-      title={gt`Comment audience`}
+      title="Comment audience"
       style={{ flexShrink: 1, minWidth: 0 }}
       actions={[
         {
           id: "internal",
-          title: gt`Internal note`,
+          title: "Internal note",
           state: audience === "internal" ? "on" : "off",
           attributes: { disabled: locked },
         },
         {
           id: "public",
-          title: gt`Reply to customer`,
+          title: "Reply to customer",
           state: audience === "public" ? "on" : "off",
           attributes: { disabled: locked },
         },
@@ -197,7 +194,7 @@ export function IssueCommentComposer(props: {
       <View pointerEvents="none">
         <ComposerInlineControl
           size={chrome.controlSize}
-          label={audience === "internal" ? gt`Internal note` : gt`Reply to customer`}
+          label={audience === "internal" ? "Internal note" : "Reply to customer"}
         />
       </View>
     </Menu>
@@ -330,7 +327,7 @@ export function IssueCommentComposer(props: {
                     {/* TalkBack orders siblings by position; outside this row the editor reads after Send. */}
                     <Animated.View
                       accessible={dictationCoversDraft || undefined}
-                      accessibilityLabel={dictationCoversDraft ? gt`Leave a comment` : undefined}
+                      accessibilityLabel={dictationCoversDraft ? "Leave a comment" : undefined}
                       style={compactEditor.editorStyle}
                     >
                       {coverableEditor}

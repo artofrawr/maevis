@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import {
   clampFileAttachmentUploadBytes,
   fileAttachmentTooLargeMessage,
@@ -11,7 +10,6 @@ import {
 import { imageMimeType } from "@maevis/shared/image";
 import * as Schema from "effect/Schema";
 import type { ResolvedSharePayload, SharePayload } from "expo-sharing";
-import { type M, mSource, getMessages, msg, plural, part } from "gt-react-native";
 
 import { DraftComposerAttachmentSchema } from "../../lib/composer-image-schema";
 import { fitComposerImage } from "../../lib/composerImageFit";
@@ -126,13 +124,10 @@ export interface IncomingShareFileReader {
   readonly readSize?: (uri: string) => Promise<number | null>;
 }
 
-export function selectIncomingShareAttachments(
-  input: {
-    readonly attachments: ReadonlyArray<DraftComposerAttachment>;
-    readonly maxFileAttachmentBytes: number | null;
-  },
-  m: M = mSource,
-): {
+export function selectIncomingShareAttachments(input: {
+  readonly attachments: ReadonlyArray<DraftComposerAttachment>;
+  readonly maxFileAttachmentBytes: number | null;
+}): {
   readonly attachments: ReadonlyArray<DraftComposerAttachment>;
   readonly warnings: ReadonlyArray<string>;
 } {
@@ -145,16 +140,12 @@ export function selectIncomingShareAttachments(
       continue;
     }
     if (input.maxFileAttachmentBytes === null) {
-      warnings.push(
-        m(
-          msg`'${{ name: attachment.name }}' was skipped because this server does not support files.`,
-        ),
-      );
+      warnings.push(`'${attachment.name}' was skipped because this server does not support files.`);
       continue;
     }
     const maxFileAttachmentBytes = clampFileAttachmentUploadBytes(input.maxFileAttachmentBytes);
     if (attachment.sizeBytes > maxFileAttachmentBytes) {
-      warnings.push(fileAttachmentTooLargeMessage(attachment.name, maxFileAttachmentBytes, m));
+      warnings.push(fileAttachmentTooLargeMessage(attachment.name, maxFileAttachmentBytes));
       continue;
     }
     attachments.push(attachment);
@@ -163,19 +154,16 @@ export function selectIncomingShareAttachments(
   return { attachments, warnings };
 }
 
-export function selectIncomingShareAttachmentsForServer(
-  input: {
-    readonly attachments: ReadonlyArray<DraftComposerAttachment>;
-    readonly serverConfig: {
-      readonly environment: {
-        readonly capabilities: {
-          readonly fileAttachments?: { readonly maxUploadBytes: number };
-        };
+export function selectIncomingShareAttachmentsForServer(input: {
+  readonly attachments: ReadonlyArray<DraftComposerAttachment>;
+  readonly serverConfig: {
+    readonly environment: {
+      readonly capabilities: {
+        readonly fileAttachments?: { readonly maxUploadBytes: number };
       };
-    } | null;
-  },
-  m: M = mSource,
-):
+    };
+  } | null;
+}):
   | { readonly status: "pending" }
   | {
       readonly status: "ready";
@@ -190,13 +178,10 @@ export function selectIncomingShareAttachmentsForServer(
   const maxFileAttachmentBytes = capabilities?.fileAttachments?.maxUploadBytes ?? null;
   return {
     status: "ready",
-    ...selectIncomingShareAttachments(
-      {
-        attachments: input.attachments,
-        maxFileAttachmentBytes,
-      },
-      m,
-    ),
+    ...selectIncomingShareAttachments({
+      attachments: input.attachments,
+      maxFileAttachmentBytes,
+    }),
   };
 }
 
@@ -283,7 +268,6 @@ export async function buildIncomingShareDraft(input: {
   readonly createdAt: string;
   readonly resizeImages?: boolean;
 }): Promise<IncomingShareDraft> {
-  const m = await getMessages();
   const attachments: DraftComposerAttachment[] = [];
   const warnings: string[] = [];
   const consumedResolvedPayloadIndexes = new Set<number>();
@@ -309,22 +293,8 @@ export async function buildIncomingShareDraft(input: {
       if (!warnedAttachmentLimit) {
         warnings.push(
           payload.shareType === "image"
-            ? m(
-                msg`${plural(
-                  { count: PROVIDER_SEND_TURN_MAX_ATTACHMENTS },
-                  {
-                    other: part`Only the first ${{ count: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} shared images were attached.`,
-                  },
-                )}`,
-              )
-            : m(
-                msg`${plural(
-                  { count: PROVIDER_SEND_TURN_MAX_ATTACHMENTS },
-                  {
-                    other: part`Only the first ${{ count: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} shared files were attached.`,
-                  },
-                )}`,
-              ),
+            ? `Only the first ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} shared images were attached.`
+            : `Only the first ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} shared files were attached.`,
         );
         warnedAttachmentLimit = true;
       }
@@ -343,7 +313,7 @@ export async function buildIncomingShareDraft(input: {
       fallbackName(uri, index, mimeType);
     if (payload.shareType !== "image") {
       if (!uri) {
-        warnings.push(m(msg("One shared file could not be read.")));
+        warnings.push("One shared file could not be read.");
         continue;
       }
       let persistedFileUri: string | undefined;
@@ -358,21 +328,21 @@ export async function buildIncomingShareDraft(input: {
           sizeBytes = (await input.fileReader.readSize?.(persistedFileUri)) ?? null;
         }
         if (sizeBytes === null) {
-          warnings.push(m(msg`The size of '${{ name }}' could not be determined.`));
+          warnings.push(`The size of '${name}' could not be determined.`);
           if (persistedFileUri) {
             await releaseOwnedFiles(input.fileReader, [persistedFileUri]);
           }
           continue;
         }
         if (sizeBytes <= 0) {
-          warnings.push(m(msg`'${{ name }}' is empty or could not be read.`));
+          warnings.push(`'${name}' is empty or could not be read.`);
           if (persistedFileUri) {
             await releaseOwnedFiles(input.fileReader, [persistedFileUri]);
           }
           continue;
         }
         if (sizeBytes > PROVIDER_SEND_TURN_MAX_FILE_BYTES) {
-          warnings.push(fileAttachmentTooLargeMessage(name, PROVIDER_SEND_TURN_MAX_FILE_BYTES, m));
+          warnings.push(fileAttachmentTooLargeMessage(name, PROVIDER_SEND_TURN_MAX_FILE_BYTES));
           if (persistedFileUri) {
             await releaseOwnedFiles(input.fileReader, [persistedFileUri]);
           }
@@ -386,14 +356,12 @@ export async function buildIncomingShareDraft(input: {
             sizeBytes = storedSize;
           }
           if (sizeBytes <= 0) {
-            warnings.push(m(msg`'${{ name }}' is empty or could not be read.`));
+            warnings.push(`'${name}' is empty or could not be read.`);
             await releaseOwnedFiles(input.fileReader, [persistedFileUri]);
             continue;
           }
           if (sizeBytes > PROVIDER_SEND_TURN_MAX_FILE_BYTES) {
-            warnings.push(
-              fileAttachmentTooLargeMessage(name, PROVIDER_SEND_TURN_MAX_FILE_BYTES, m),
-            );
+            warnings.push(fileAttachmentTooLargeMessage(name, PROVIDER_SEND_TURN_MAX_FILE_BYTES));
             await releaseOwnedFiles(input.fileReader, [persistedFileUri]);
             continue;
           }
@@ -408,11 +376,7 @@ export async function buildIncomingShareDraft(input: {
         });
         retainedFileUri = persistedFileUri ?? uri;
       } catch (error) {
-        warnings.push(
-          error instanceof Error
-            ? (errorDisplayMessage(error, m) ?? error.message)
-            : m(msg`Could not read '${{ name }}'.`),
-        );
+        warnings.push(error instanceof Error ? error.message : `Could not read '${name}'.`);
         if (persistedFileUri !== undefined) {
           await releaseOwnedFiles(input.fileReader, [persistedFileUri]);
         }
@@ -425,13 +389,13 @@ export async function buildIncomingShareDraft(input: {
       continue;
     }
     if (!uri || !mimeType.startsWith("image/")) {
-      warnings.push(m(msg("One shared item was not a supported image.")));
+      warnings.push("One shared item was not a supported image.");
       await releaseOwnedFiles(input.fileReader, [uri, payload.value]);
       continue;
     }
     const supportedImageMimeType = imageMimeType({ name, mimeType });
     if (supportedImageMimeType === null) {
-      warnings.push(m(msg`'${{ name }}' is not a supported image type.`));
+      warnings.push(`'${name}' is not a supported image type.`);
       await releaseOwnedFiles(input.fileReader, [uri, payload.value]);
       continue;
     }
@@ -440,7 +404,7 @@ export async function buildIncomingShareDraft(input: {
       resolved?.contentSize !== undefined &&
       resolved.contentSize > PROVIDER_SEND_TURN_MAX_IMAGE_BYTES
     ) {
-      warnings.push(m(msg`'${{ name }}' exceeds the 10 MB attachment limit.`));
+      warnings.push(`'${name}' exceeds the 10 MB attachment limit.`);
       await releaseOwnedFiles(input.fileReader, [uri, payload.value]);
       continue;
     }
@@ -459,22 +423,22 @@ export async function buildIncomingShareDraft(input: {
       const base64 = fitted?.base64 ?? sharedBase64;
       const decodedSize = estimateBase64ByteSize(base64);
       if (decodedSize <= 0) {
-        warnings.push(m(msg`'${{ name }}' is empty or could not be read.`));
+        warnings.push(`'${name}' is empty or could not be read.`);
         continue;
       }
       if (decodedSize > PROVIDER_SEND_TURN_MAX_IMAGE_BYTES) {
-        warnings.push(m(msg`'${{ name }}' exceeds the 10 MB attachment limit.`));
+        warnings.push(`'${name}' exceeds the 10 MB attachment limit.`);
         continue;
       }
       if (input.fileReader.persistFile) {
         persistedImageUri = await input.fileReader.persistFile(fitted?.uri ?? uri, name);
         const sizeBytes = (await input.fileReader.readSize?.(persistedImageUri)) ?? null;
         if (sizeBytes === null || sizeBytes <= 0) {
-          warnings.push(m(msg`'${{ name }}' is empty or could not be read.`));
+          warnings.push(`'${name}' is empty or could not be read.`);
           continue;
         }
         if (sizeBytes > PROVIDER_SEND_TURN_MAX_IMAGE_BYTES) {
-          warnings.push(fileAttachmentTooLargeMessage(name, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES, m));
+          warnings.push(fileAttachmentTooLargeMessage(name, PROVIDER_SEND_TURN_MAX_IMAGE_BYTES));
           continue;
         }
         attachments.push({
@@ -501,7 +465,7 @@ export async function buildIncomingShareDraft(input: {
         previewUri: dataUrl,
       });
     } catch {
-      warnings.push(m(msg`Could not read '${{ name }}'.`));
+      warnings.push(`Could not read '${name}'.`);
     } finally {
       await releaseOwnedFiles(
         input.fileReader,

@@ -1,7 +1,6 @@
 import { Alert, AlertDescription } from "../ui/alert";
 import type { AuthSessionState } from "@maevis/contracts/auth";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
-import { type M, msg, T, useGT, useMessages } from "gt-react";
 import React, { startTransition, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
@@ -12,15 +11,13 @@ import {
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
-import type { MessageResolver } from "../../i18n/messages";
 
 export function PairingPendingSurface() {
-  const gt = useGT();
   return (
     <StandalonePage>
       <StandalonePageHeader
-        title={gt`Pairing with this environment`}
-        description={gt`Validating the pairing link and preparing your session.`}
+        title="Pairing with this environment"
+        description="Validating the pairing link and preparing your session."
       />
     </StandalonePage>
   );
@@ -35,8 +32,6 @@ export function PairingRouteSurface({
   initialErrorMessage?: string;
   onAuthenticated: () => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const [autoPairToken] = useState(peekPairingTokenFromUrl);
   const [credential, setCredential] = useState(autoPairToken ?? "");
   const [errorMessage, setErrorMessage] = useState(initialErrorMessage ?? "");
@@ -49,7 +44,7 @@ export function PairingRouteSurface({
 
     const submitError = await submitServerAuthCredential(nextCredential).then(
       () => null,
-      (error) => errorMessageFromUnknown(error, messages),
+      (error) => errorMessageFromUnknown(error),
     );
 
     setIsSubmitting(false);
@@ -87,14 +82,14 @@ export function PairingRouteSurface({
   return (
     <StandalonePage>
       <StandalonePageHeader
-        title={gt`Pair with this environment`}
-        description={describeAuthGate(auth.bootstrapMethods, messages)}
+        title="Pair with this environment"
+        description={describeAuthGate(auth.bootstrapMethods)}
       />
 
       <form className="mt-6 space-y-4" onSubmit={(event) => void handleSubmit(event)}>
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor="pairing-token">
-            <T>Pairing token</T>
+            Pairing token
           </label>
           <Input
             id="pairing-token"
@@ -104,7 +99,7 @@ export function PairingRouteSurface({
             disabled={isSubmitting}
             nativeInput
             onChange={(event) => setCredential(event.currentTarget.value)}
-            placeholder={gt`Paste a one-time token or pairing secret`}
+            placeholder="Paste a one-time token or pairing secret"
             spellCheck={false}
             data-broadcast-field
             value={credential}
@@ -119,7 +114,7 @@ export function PairingRouteSurface({
 
         <div className="flex flex-wrap gap-2">
           <Button disabled={isSubmitting} size="sm" type="submit">
-            {isSubmitting ? gt`Pairing...` : gt`Continue`}
+            {isSubmitting ? "Pairing..." : "Continue"}
           </Button>
           <Button
             disabled={isSubmitting}
@@ -127,68 +122,48 @@ export function PairingRouteSurface({
             size="sm"
             variant="outline"
           >
-            <T>Reload app</T>
+            Reload app
           </Button>
         </div>
       </form>
 
       <div className="mt-6 rounded-lg border border-border/70 bg-background/55 px-3 py-3 text-xs leading-relaxed text-muted-foreground">
-        {describeSupportedMethods(auth.bootstrapMethods, messages)}
+        {describeSupportedMethods(auth.bootstrapMethods)}
       </div>
     </StandalonePage>
   );
 }
 
-function errorMessageFromUnknown(error: unknown, m: M): string {
-  const detail = errorDisplayMessage(error, m);
+function errorMessageFromUnknown(error: unknown): string {
+  const detail = errorDisplayMessage(error);
   if (detail !== null) return detail;
 
   if (typeof error === "string" && error.trim().length > 0) {
     return error;
   }
 
-  return m(msg("Authentication failed."));
+  return "Authentication failed.";
 }
 
-function describeAuthGate(
-  bootstrapMethods: ReadonlyArray<string>,
-  resolve: MessageResolver,
-): string {
+function describeAuthGate(bootstrapMethods: ReadonlyArray<string>): string {
   if (bootstrapMethods.includes("desktop-bootstrap")) {
-    return resolve(
-      msg("This environment expects a trusted pairing credential before the app can connect."),
-    );
+    return "This environment expects a trusted pairing credential before the app can connect.";
   }
 
-  return resolve(msg("Enter a pairing token to start a session with this environment."));
+  return "Enter a pairing token to start a session with this environment.";
 }
 
-function describeSupportedMethods(
-  bootstrapMethods: ReadonlyArray<string>,
-  resolve: MessageResolver,
-): string {
+function describeSupportedMethods(bootstrapMethods: ReadonlyArray<string>): string {
   if (
     bootstrapMethods.includes("desktop-bootstrap") &&
     bootstrapMethods.includes("one-time-token")
   ) {
-    return resolve(
-      msg(
-        "Desktop-managed pairing and one-time pairing tokens are both accepted for this environment.",
-      ),
-    );
+    return "Desktop-managed pairing and one-time pairing tokens are both accepted for this environment.";
   }
 
   if (bootstrapMethods.includes("desktop-bootstrap")) {
-    return resolve(
-      msg(
-        "This environment is desktop-managed. Open it from the desktop app or paste a bootstrap credential if one was issued explicitly.",
-      ),
-    );
+    return "This environment is desktop-managed. Open it from the desktop app or paste a bootstrap credential if one was issued explicitly.";
   }
 
-  return resolve(
-    msg(
-      "This environment accepts one-time pairing tokens. Pairing links can open this page directly, or you can paste the token here.",
-    ),
-  );
+  return "This environment accepts one-time pairing tokens. Pairing links can open this page directly, or you can paste the token here.";
 }

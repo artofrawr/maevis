@@ -8,7 +8,6 @@ import {
 import { scopedThreadKey } from "@maevis/client-runtime/environment";
 import { useAtomValue } from "@effect/atom-react";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
-import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { useRef, useState } from "react";
 
 import { usePullRequestPreviewTarget } from "~/lib/openPullRequestLink";
@@ -105,7 +104,6 @@ function LinkPullRequestPreview({
   projectId: ProjectId | undefined;
   link: ResolvedLink;
 }) {
-  const messages = useMessages();
   // Typing a URL resolves a new number per keystroke; only ask the host once it settles.
   const settledUrl = useDebouncedValue(link.url, 300);
   const target = usePullRequestPreviewTarget(environmentId, settledUrl, projectId);
@@ -119,10 +117,10 @@ function LinkPullRequestPreview({
     </p>
   );
   if (preview === null) return identity;
-  const state = resolvePullRequestState(
-    { state: preview.state, isDraft: preview.isDraft ?? false },
-    messages,
-  );
+  const state = resolvePullRequestState({
+    state: preview.state,
+    isDraft: preview.isDraft ?? false,
+  });
   const author = preview.author?.login ?? "ghost";
   return (
     <div className="flex min-w-0 items-center gap-2.5 rounded-lg border px-3 py-2.5">
@@ -133,9 +131,7 @@ function LinkPullRequestPreview({
         </p>
         {identity}
         <p className="truncate text-muted-foreground text-xs">
-          <T>
-            <Var>{author}</Var> wants to merge into <Var>{preview.baseBranch}</Var>
-          </T>
+          {author} wants to merge into {preview.baseBranch}
         </p>
       </div>
       <span className="shrink-0 text-muted-foreground text-xs">{state.label}</span>
@@ -144,8 +140,6 @@ function LinkPullRequestPreview({
 }
 
 function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullRequestDialogProps) {
-  const gt = useGT();
-  const resolveMessage = useMessages();
   const inputRef = useRef<HTMLInputElement>(null);
   const submittingRef = useRef(false);
   const [reference, setReference] = useState("");
@@ -171,14 +165,11 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
     }
   }
 
-  const resolved = resolveLinkPullRequestInput(
-    {
-      reference,
-      project: ownProject,
-      hasProject: (reference) => linking.canLink(reference.url),
-    },
-    resolveMessage,
-  );
+  const resolved = resolveLinkPullRequestInput({
+    reference,
+    project: ownProject,
+    hasProject: (reference) => linking.canLink(reference.url),
+  });
 
   const submit = async () => {
     if (submittingRef.current) return;
@@ -194,10 +185,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
     setPending(false);
     if (result._tag === "Failure") {
       const error = squashAtomCommandFailure(result);
-      setSubmitError(
-        thrownErrorMessage(error, resolveMessage) ??
-          resolveMessage(msg("Could not link the pull request.")),
-      );
+      setSubmitError(thrownErrorMessage(error) ?? "Could not link the pull request.");
       return;
     }
     onOpenChange(false);
@@ -206,9 +194,9 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
   const validation = !dirty
     ? null
     : reference.trim().length === 0
-      ? gt`Paste a pull request URL or enter 123 / #123.`
+      ? "Paste a pull request URL or enter 123 / #123."
       : resolved === null
-        ? gt`Use a pull request URL, 123, or #123.`
+        ? "Use a pull request URL, 123, or #123."
         : "error" in resolved
           ? resolved.error
           : null;
@@ -217,10 +205,8 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
     <Dialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
       <DialogPopup className="max-w-110" initialFocus={inputRef}>
         <DialogHeader>
-          <DialogTitle>
-            <T>Link pull request</T>
-          </DialogTitle>
-          <DialogDescription>{gt`Paste a pull request URL or enter 123 / #123.`}</DialogDescription>
+          <DialogTitle>Link pull request</DialogTitle>
+          <DialogDescription>Paste a pull request URL or enter 123 / #123.</DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div>
@@ -231,7 +217,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
               <InputGroupInput
                 ref={inputRef}
                 font="mono"
-                placeholder={gt`Pull request URL or #42`}
+                placeholder="Pull request URL or #42"
                 value={reference}
                 readOnly={pending}
                 onChange={(event) => {
@@ -282,7 +268,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
             onClick={() => onOpenChange(false)}
             disabled={pending}
           >
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button
             type="button"
@@ -290,7 +276,7 @@ function LinkPullRequestDialog({ open, threadRef, onOpenChange }: LinkPullReques
             onClick={() => void submit()}
             disabled={pending || resolved === null || "error" in resolved}
           >
-            {pending ? gt`Linking...` : gt({ context: "verb, button" })`Link`}
+            {pending ? "Linking..." : "Link"}
           </Button>
         </DialogFooter>
       </DialogPopup>

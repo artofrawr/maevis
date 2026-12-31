@@ -8,7 +8,6 @@ import {
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { useContext, useMemo } from "react";
-import { msg, useMessages } from "gt-react-native";
 
 import type { ThreadCheckpointSummary } from "@maevis/client-runtime/state/thread-checkpoints";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
@@ -59,7 +58,6 @@ export function useReviewSections(input: {
   readonly reviewCache: ReviewCacheForThread;
 }) {
   const { environmentId, reviewCache, threadId } = input;
-  const messages = useMessages();
   const enabled = input.enabled ?? true;
   const preferences = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
@@ -70,15 +68,12 @@ export function useReviewSections(input: {
     environmentId === undefined ? null : environmentSession.sessionStateAtom(environmentId),
   );
   const fileEnvironment = useEnvironmentConnection(environmentId ?? null);
-  const fileAccess = resolveFilesystemReadAccess(
-    {
-      isCatalogReady: fileEnvironment.isReady,
-      connection: fileEnvironment.connection,
-      session: fileAccessSession.data,
-      sessionError: fileAccessSession.error,
-    },
-    messages,
-  );
+  const fileAccess = resolveFilesystemReadAccess({
+    isCatalogReady: fileEnvironment.isReady,
+    connection: fileEnvironment.connection,
+    session: fileAccessSession.data,
+    sessionError: fileAccessSession.error,
+  });
   const { canReadFiles } = fileAccess;
   const { selectedThreadCwd } = useSelectedThreadWorktree();
   const { selectedThreadDetailRef, selectedThreadProject } = useThreadSelection();
@@ -149,7 +144,6 @@ export function useReviewSections(input: {
       "branch-range": gitSectionState(fileAccess.isPending, branchPreview),
     },
     ...(selectedThreadProject ? { rootName: selectedThreadProject.title } : {}),
-    resolve: messages,
   });
   const selectedSectionId = resolveReviewSelectedSectionId(
     cachedSections,
@@ -244,7 +238,7 @@ export function useReviewSections(input: {
         ? activeTurnDiff.error
         : (selectedGitPreview?.error ?? null)) ??
       (selectedSection === null && !fileAccess.isPending && !canReadFiles
-        ? (fileAccess.error ?? messages(msg("This connection cannot read local diffs.")))
+        ? (fileAccess.error ?? "This connection cannot read local diffs.")
         : null),
     isSelectedSectionPending:
       selectedSection?.kind === "turn"

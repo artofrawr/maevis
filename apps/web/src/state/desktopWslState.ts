@@ -6,9 +6,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { msg } from "gt-react";
-
-import { markedTextEnglish, type MarkedText } from "@maevis/client-runtime/errors";
 
 type DesktopWslStateBridge = Pick<DesktopBridge, "getWslState">;
 const WSL_SEARCH_STALE_TIME_MS = 30_000;
@@ -18,11 +15,7 @@ class DesktopWslStateUnavailableError extends Schema.TaggedError<DesktopWslState
   {},
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Desktop WSL state is unavailable.")];
+    return "Desktop WSL state is unavailable.";
   }
 }
 
@@ -31,11 +24,7 @@ class DesktopWslStateLoadError extends Schema.TaggedError<DesktopWslStateLoadErr
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Failed to load WSL state.")];
+    return "Failed to load WSL state.";
   }
 }
 

@@ -23,8 +23,6 @@ import {
 } from "@maevis/shared/reviewCommentFormat";
 
 import type { ReviewRenderableFile, ReviewRenderableLineRow } from "./reviewModel";
-import { mSource, msg } from "gt-react-native";
-import type { MessageResolver } from "../../i18n/messages";
 
 export {
   buildReviewCommentTarget,
@@ -224,43 +222,6 @@ function readNonNegativeInteger(value: string | undefined): number | null {
   return Number(value);
 }
 
-/** A stored "12 to 18" range label in the UI language, as the web chip shows it. */
-export function reviewCommentRangeText(rangeLabel: string, resolve: MessageResolver): string {
-  const range = /^([+-]?L?\d+) to ([+-]?L?\d+)$/u.exec(rangeLabel);
-  return range === null
-    ? rangeLabel
-    : resolve(
-        msg({
-          context: "a range of lines in a file or diff",
-        })`${{ start: range[1]! }} to ${{ end: range[2]! }}`,
-      );
-}
-
-const REVIEW_SECTION_TITLES: ReadonlyMap<string, string> = new Map([
-  ["File comment", msg("File comment")],
-  ["File excerpt", msg("File excerpt")],
-  ["Review guide", msg("Review guide")],
-]);
-
-/** A stored review comment `sectionTitle` in the UI language; the record itself stays English. */
-export function reviewCommentSectionText(sectionTitle: string, resolve: MessageResolver): string {
-  const known = REVIEW_SECTION_TITLES.get(sectionTitle);
-  if (known !== undefined) return resolve(known);
-  const number = /^PR #(\d+) review$/u.exec(sectionTitle)?.[1];
-  return number === undefined ? sectionTitle : resolve(msg`PR #${{ number }} review`);
-}
-
-/** A review comment chip's stored "app.ts +3 to +5" label with its range in the UI language. */
-export function reviewCommentChipLabel(
-  label: string,
-  rangeLabel: string,
-  resolve: MessageResolver,
-): string {
-  return label.endsWith(` ${rangeLabel}`)
-    ? `${label.slice(0, -rangeLabel.length)}${reviewCommentRangeText(rangeLabel, resolve)}`
-    : label;
-}
-
 interface ReviewCommentBlock {
   readonly start: number;
   readonly end: number;
@@ -271,11 +232,7 @@ interface ReviewCommentBlock {
  * The `<review_comment>` blocks of `value`, in order. `masked` is `value` with chip references
  * blanked, since a chip label containing the closing tag would otherwise truncate a block.
  */
-function parseReviewCommentBlocks(
-  value: string,
-  masked: string,
-  resolve: MessageResolver,
-): ReviewCommentBlock[] {
+function parseReviewCommentBlocks(value: string, masked: string): ReviewCommentBlock[] {
   const blocks: ReviewCommentBlock[] = [];
   for (const span of legacyReviewCommentSpans(masked)) {
     const openingEnd = masked.indexOf(">", span.start);
@@ -297,15 +254,11 @@ function parseReviewCommentBlocks(
       comment: {
         id: `review-comment:${blocks.length}:${sectionId}:${filePath}:${startIndex}:${endIndex}`,
         sectionId,
-        sectionTitle:
-          attributes.sectionTitle?.trim() ||
-          resolve(msg({ context: "review comment section" })`Review`),
+        sectionTitle: attributes.sectionTitle?.trim() || "Review",
         filePath,
         startIndex: Math.min(startIndex, endIndex),
         endIndex: Math.max(startIndex, endIndex),
-        rangeLabel: attributes.rangeLabel?.trim()
-          ? reviewCommentRangeText(attributes.rangeLabel.trim(), resolve)
-          : resolve(msg({ context: "review comment range" })`line`),
+        rangeLabel: attributes.rangeLabel?.trim() ? attributes.rangeLabel.trim() : "line",
         ...parseLegacyReviewCommentBody(value.slice(bodyStart, bodyEnd)),
       },
     });
@@ -325,14 +278,13 @@ export function reviewCommentComposerDraft(target: ReviewCommentTarget, comment:
 export function parseReviewInlineComments(
   value: string,
   context?: OrchestrationMessageContext,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ReviewInlineComment> {
   const comments: ReviewInlineComment[] = [];
   // Mask chip delimiters: labels containing </review_comment> would otherwise truncate the block.
   const masked = replaceComposerContextReferences(value, (reference) =>
     " ".repeat(reference.source.length),
   );
-  for (const block of parseReviewCommentBlocks(value, masked, resolve)) {
+  for (const block of parseReviewCommentBlocks(value, masked)) {
     comments.push(block.comment);
   }
   const referencedIds = new Set(
@@ -356,7 +308,7 @@ export function parseReviewInlineComments(
       filePath: record.filePath,
       startIndex: record.startIndex,
       endIndex: record.endIndex,
-      rangeLabel: reviewCommentRangeText(record.rangeLabel, resolve),
+      rangeLabel: record.rangeLabel,
       text: record.text,
       diff: record.diff,
       ...(record.fenceLanguage !== undefined ? { fenceLanguage: record.fenceLanguage } : {}),
@@ -399,14 +351,13 @@ export function relocateDraftReviewComments(
 
 export function parseReviewCommentMessageSegments(
   value: string,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<ReviewCommentMessageSegment> {
   const segments: ReviewCommentMessageSegment[] = [];
   let cursor = 0;
   const masked = replaceComposerContextReferences(value, (reference) =>
     " ".repeat(reference.source.length),
   );
-  for (const block of parseReviewCommentBlocks(value, masked, resolve)) {
+  for (const block of parseReviewCommentBlocks(value, masked)) {
     const beforeText = value.slice(cursor, block.start);
     if (beforeText.length > 0) {
       segments.push({

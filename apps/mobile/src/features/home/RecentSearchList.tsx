@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import {
   I18nManager,
   Platform,
@@ -23,7 +22,6 @@ export function RecentSearchList(props: {
   readonly contentInsetAdjustmentBehavior?: "automatic" | "never";
   readonly contentContainerStyle?: StyleProp<ViewStyle>;
 }) {
-  const gt = useGT();
   const { queries, clear } = useThreadSearchHistory();
   if (!props.active || queries.length === 0) return null;
 
@@ -44,7 +42,7 @@ export function RecentSearchList(props: {
     >
       <NativeScrollView
         style={{ flex: 1 }}
-        accessibilityLabel={gt`Recent searches`}
+        accessibilityLabel="Recent searches"
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="none"
         showsVerticalScrollIndicator={false}
@@ -107,7 +105,7 @@ export function RecentSearchList(props: {
               )}
               style={{ fontSize: 15, lineHeight: 20, opacity: 0.75 }}
             >
-              {gt`Clear search history`}
+              Clear search history
             </AppText>
           </Pressable>
         </View>

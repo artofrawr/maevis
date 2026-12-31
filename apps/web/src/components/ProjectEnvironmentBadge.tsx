@@ -1,6 +1,5 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
-import { useGT } from "gt-react";
 
 import type { SidebarProjectSnapshot } from "~/sidebarProjectGrouping";
 import { EnvironmentMachineIcon } from "./EnvironmentMachineIcon";
@@ -11,12 +10,11 @@ export function ProjectEnvironmentBadge(props: {
   readonly primaryEnvironmentId: EnvironmentId | null;
   readonly machineByEnvironmentId: ReadonlyMap<EnvironmentId, EnvironmentMachineKind>;
 }) {
-  const gt = useGT();
   const remoteMembers = props.group.memberProjects
     .filter((member) => member.environmentId !== props.primaryEnvironmentId)
     .map((member) => ({
       ...member,
-      environmentLabel: member.environmentLabel ?? gt({ context: "machine location" })`Remote`,
+      environmentLabel: member.environmentLabel ?? "Remote",
     }))
     .sort((a, b) => a.environmentLabel.localeCompare(b.environmentLabel));
   const first = remoteMembers[0];
@@ -26,7 +24,7 @@ export function ProjectEnvironmentBadge(props: {
     .filter((label, index, all) => all.indexOf(label) === index)
     .join(", ");
   const alsoHere = remoteMembers.length < props.group.memberProjects.length;
-  const description = alsoHere ? gt`Also on ${{ labels }}` : gt`On ${{ labels }}`;
+  const description = alsoHere ? `Also on ${labels}` : `On ${labels}`;
   return (
     <SharedTooltipTrigger
       render={

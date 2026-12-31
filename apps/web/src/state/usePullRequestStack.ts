@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
 import { ThreadPullRequestLink } from "@maevis/contracts/threadPullRequest";
-import { useMessages } from "gt-react";
 import * as Atom from "effect/reactivity/Atom";
 import * as Schema from "effect/Schema";
 import { savedPullRequestStack } from "@maevis/client-runtime/pull-request-stack";
@@ -32,19 +31,17 @@ export function usePullRequestStack(
   environmentId: EnvironmentId,
   reference: PullRequestRef | null,
 ) {
-  const resolve = useMessages();
   const links = useAtomValue(environmentPullRequestLinksAtom(environmentId));
   const saved = reference === null ? null : savedPullRequestStack(links, reference);
   const query = useEnvironmentQuery(
     reference === null ? null : pullRequestStackAtom({ environmentId, input: reference }),
-    resolve,
   );
   const answered = useAtomValue(
     reference === null
       ? NOT_ANSWERED
       : pullRequestStackAtom.answered({ environmentId, input: reference }),
   );
-  const view = pullRequestStackView(query, saved, resolve);
+  const view = pullRequestStackView(query, saved);
   // A saved answer paints; merging waits for this session's own host answer.
   return { ...query, ...view, isFresh: view.isFresh && answered };
 }

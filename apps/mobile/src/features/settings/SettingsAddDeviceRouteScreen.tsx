@@ -8,7 +8,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as DateTime from "effect/DateTime";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -41,8 +40,6 @@ const relayDevices = () =>
 
 /** Shows a one-time code for another phone, browser or desktop app, then lets it in. */
 export function SettingsAddDeviceRouteScreen() {
-  const gt = useGT();
-  const m = useMessages();
   const insets = useSafeAreaInsets();
   useWatchRelays();
   const pairingComputer = usePairingComputer();
@@ -68,8 +65,7 @@ export function SettingsAddDeviceRouteScreen() {
     }
     if (isAtomCommandInterrupted(result)) return;
     setError(
-      errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-        gt`Could not make a link. Try again.`,
+      errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not make a link. Try again.",
     );
   };
   const makeLink = (environmentId: EnvironmentId) =>
@@ -86,7 +82,7 @@ export function SettingsAddDeviceRouteScreen() {
   }, [computer]);
 
   return (
-    <SettingsScreen title={gt`Add a device`}>
+    <SettingsScreen title="Add a device">
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -97,13 +93,14 @@ export function SettingsAddDeviceRouteScreen() {
         <NewDevices knownKeys={knownKeys} />
         {computer === null ? (
           <Text className="px-2 text-base text-foreground-muted">
-            <T>One of your computers must be connected.</T>
+            One of your computers must be connected.
           </Text>
         ) : link !== null && !expired ? (
           <>
             <QrCode url={link.url} />
             <Text textRole="footnote" className="px-2 text-center text-foreground-muted">
-              {gt`Scan this with the other device's camera, or open the link there. It works once, for 15 minutes. Then approve the device here.`}
+              Scan this with the other device's camera, or open the link there. It works once, for
+              15 minutes. Then approve the device here.
             </Text>
             <ShareButtons text={link.url} target="pairing link" link />
           </>
@@ -118,10 +115,10 @@ export function SettingsAddDeviceRouteScreen() {
                   : "px-2 text-base text-danger-foreground"
               }
             >
-              {error ?? gt`This link has expired.`}
+              {error ?? "This link has expired."}
             </Text>
             <Button
-              label={gt`New link`}
+              label="New link"
               tone="primary"
               fullWidth
               onPress={() => renewLink(pairingComputer ?? computer)}
@@ -139,7 +136,6 @@ export function SettingsAddDeviceRouteScreen() {
 
 /** Devices that appeared since this screen opened: first with their code, then as let in. */
 function NewDevices({ knownKeys }: { readonly knownKeys: ReadonlySet<string> }) {
-  const gt = useGT();
   const views = useAtomValue(relayViewsAtom) ?? [];
   const rows = views
     .filter((relay) => relay.approved)
@@ -153,11 +149,7 @@ function NewDevices({ knownKeys }: { readonly knownKeys: ReadonlySet<string> }) 
     <SettingsSection separated>
       {rows.map(({ relay, device }) =>
         device.approved ? (
-          <ListRowLayout
-            key={device.id}
-            icon="checkmark"
-            label={gt`${{ device: device.name }} is ready`}
-          />
+          <ListRowLayout key={device.id} icon="checkmark" label={`${device.name} is ready`} />
         ) : (
           <WaitingDeviceRow key={device.id} relay={relay} device={device} />
         ),

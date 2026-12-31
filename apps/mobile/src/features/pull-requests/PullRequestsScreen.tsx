@@ -9,7 +9,6 @@ import {
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
 import { useNavigation } from "@react-navigation/native";
-import { useGT } from "gt-react-native";
 import { use, useMemo, useRef, useState, type ReactNode } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { Keyboard, Platform, Pressable, View } from "react-native";
@@ -105,7 +104,6 @@ export function PullRequestsScreen(
   } = {},
 ) {
   const navigation = useNavigation();
-  const gt = useGT();
   const primaryColumn = use(NativePrimaryColumnContext);
   const workspace = useWorkspaceTabControls()!;
   const tab = useWorkspaceTabsSelector((state) => state.tabs.pullRequests)!;
@@ -361,7 +359,7 @@ export function PullRequestsScreen(
                   write={(pullRequestSavedViews) => ({ pullRequestSavedViews })}
                   list="pullRequest"
                   suggestedName={
-                    controls.involvement === "reviewing" ? gt`PRs Requesting My Review` : ""
+                    controls.involvement === "reviewing" ? "PRs Requesting My Review" : ""
                   }
                   matches={pullRequestViewMatches}
                   scope={{
@@ -395,7 +393,7 @@ export function PullRequestsScreen(
                 {result.data.errors.map((error) => (
                   <PullRequestListError
                     key={`${error.environmentId} ${error.projectTitle} ${error.message}`}
-                    message={`${error.projectTitle || environments.find((environment) => environment.environmentId === error.environmentId)?.environmentLabel || gt({ context: "fallback name for a server" })`Environment`}: ${error.message}`}
+                    message={`${error.projectTitle || environments.find((environment) => environment.environmentId === error.environmentId)?.environmentLabel || "Environment"}: ${error.message}`}
                   />
                 ))}
               </View>
@@ -407,15 +405,15 @@ export function PullRequestsScreen(
             <View className="items-center py-5">
               <AppActivityIndicator
                 colorClassName="accent-icon"
-                accessibilityLabel={gt`Loading more pull requests`}
+                accessibilityLabel="Loading more pull requests"
               />
             </View>
           ) : result.loadMoreError ? (
             <View className="items-center gap-2 px-8 py-4">
               <Text className="text-xs text-foreground-muted">{result.loadMoreError}</Text>
               <Button
-                label={gt`Try again`}
-                accessibilityLabel={gt`Retry loading more pull requests`}
+                label="Try again"
+                accessibilityLabel="Retry loading more pull requests"
                 onPress={() => void result.loadMore(true)}
               />
             </View>
@@ -423,8 +421,8 @@ export function PullRequestsScreen(
             // A filtered page can be too short to scroll, which leaves nothing to reach the end of.
             <View className="items-center py-4">
               <Button
-                label={gt`Load more`}
-                accessibilityLabel={gt`Load more pull requests`}
+                label="Load more"
+                accessibilityLabel="Load more pull requests"
                 onPress={() => void result.loadMore()}
               />
             </View>
@@ -440,22 +438,22 @@ export function PullRequestsScreen(
               <EmptyState
                 title={
                   result.error
-                    ? gt`Couldn't load pull requests`
+                    ? "Couldn't load pull requests"
                     : targets.length && connectedTargets.length === 0
-                      ? gt`Environment offline`
+                      ? "Environment offline"
                       : targets.length
                         ? query
-                          ? gt`No results`
-                          : gt`No matching pull requests`
-                        : gt`Connect a computer`
+                          ? "No results"
+                          : "No matching pull requests"
+                        : "Connect a computer"
                 }
                 detail={
                   result.error ??
                   (targets.length && connectedTargets.length === 0
-                    ? gt`Reconnect to load pull requests that aren't saved on this device.`
+                    ? "Reconnect to load pull requests that aren't saved on this device."
                     : targets.length
-                      ? gt`Pull requests from the selected environments' projects appear here.`
-                      : gt`Connect a computer in Settings to see its pull requests.`)
+                      ? "Pull requests from the selected environments' projects appear here."
+                      : "Connect a computer in Settings to see its pull requests.")
                 }
                 variant="plain"
               />

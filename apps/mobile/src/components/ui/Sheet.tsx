@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import { useId, useState } from "react";
 import { Platform, View } from "react-native";
 import { FormSheet, ScreenStack, ScreenStackHeaderRightView } from "react-native-screens";
@@ -29,7 +28,6 @@ import { useControlTheme } from "./useControlTheme";
 
 /** Native presentation. Scrollable children use automatic insets beneath the iOS header. */
 export function Sheet(props: SheetProps) {
-  const gt = useGT();
   const containerStyle = useResolveClassNames("bg-sheet");
   const { colors } = useControlTheme();
   const screenId = useId();
@@ -63,7 +61,7 @@ export function Sheet(props: SheetProps) {
   const closeItem = {
     type: "button" as const,
     icon: { name: "xmark" as const, type: "sfSymbol" as const },
-    accessibilityLabel: confirm ? gt`Cancel` : gt`Close ${{ title: props.title }}`,
+    accessibilityLabel: confirm ? "Cancel" : `Close ${props.title}`,
     identifier: `app-sheet-close-${screenId}`,
     disabled: props.dismissDisabled,
     onPress: close,

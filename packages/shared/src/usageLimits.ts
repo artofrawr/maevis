@@ -5,6 +5,7 @@ import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type {
   UsageLimitsReport,
   ProviderConsumeResetCreditInput,
+  ServerProviderResetCredits,
   ServerProviderUsageLimits,
   ServerProviderUsageWindow,
   UsageLimitSourceAccount,
@@ -26,6 +27,8 @@ import * as DateTime from "effect/DateTime";
 import { isMachineLocalUrlHost } from "./hostClassification.ts";
 
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 // Seat-based Codex plans spend credits only after their plan windows. An empty
 // credit balance is a hard limit only on plans without those windows.
@@ -181,10 +184,7 @@ export type LimitPresentations = ReadonlyMap<
   }
 >;
 
-export function collectExternalUsageLinks(
-  presentations: LimitPresentations,
-  accountLabel = (provider: string, environment: string) => `${provider} on ${environment}`,
-) {
+export function collectExternalUsageLinks(presentations: LimitPresentations) {
   const links = new Map<
     string,
     {
@@ -199,10 +199,7 @@ export function collectExternalUsageLinks(
     for (const provider of providersWithLimits(presentation.serverConfig?.providers ?? [])) {
       const external = provider.usageLimits?.externalUsage;
       if (external && provider.auth.status !== "unauthenticated") {
-        const account = accountLabel(
-          provider.displayName ?? provider.instanceId,
-          presentation.entry.target.label,
-        );
+        const account = `${provider.displayName ?? provider.instanceId} on ${presentation.entry.target.label}`;
         const key = `${provider.driver}\0${external.url}`;
         const existing = links.get(key);
         links.set(key, {
@@ -764,38 +761,20 @@ function poolWindows(accounts: readonly LimitAccount[], now: number): readonly L
   return pools.sort((left, right) => compareUsageWindows(left, right));
 }
 
-const DEFAULT_LIMIT_NOTICE_COPY = {
-  needsUsageAccess: () => "Allow usage access to show this agent's limits.",
-  unsupported: () => "This account has no subscription limits.",
-  probeFailed: () => "Could not read limits.",
-  noLimitsReported: () => "No limits reported.",
-  unreadProviders: (source: string, providers: string) =>
-    `${source}: No Codex, Claude, or Grok accounts. Skipped ${providers}.`,
-  noAccountsReported: (source: string) => `${source}: No accounts reported.`,
-};
-
-type LimitNoticeCopy = typeof DEFAULT_LIMIT_NOTICE_COPY;
-
-export function limitsNotice(
-  limits: ServerProviderUsageLimits,
-  copy: LimitNoticeCopy = DEFAULT_LIMIT_NOTICE_COPY,
-): string | null {
+export function limitsNotice(limits: ServerProviderUsageLimits): string | null {
   if (limits.needsUsageAccess) {
-    return copy.needsUsageAccess();
+    return "Allow usage access to show this agent's limits.";
   }
   if (limits.unavailable?.reason === "unsupported") {
-    return limits.unavailable.message ?? copy.unsupported();
+    return limits.unavailable.message ?? "This account has no subscription limits.";
   }
   if (limits.unavailable?.reason === "probeFailed") {
-    return limits.unavailable.message ?? copy.probeFailed();
+    return limits.unavailable.message ?? "Could not read limits.";
   }
-  return limits.windows.length === 0 ? copy.noLimitsReported() : null;
+  return limits.windows.length === 0 ? "No limits reported." : null;
 }
 
-export function collectLimitNotices(
-  presentations: LimitPresentations,
-  copy: LimitNoticeCopy = DEFAULT_LIMIT_NOTICE_COPY,
-): readonly string[] {
+export function collectLimitNotices(presentations: LimitPresentations): readonly string[] {
   const label = (environmentLabel: string, subject: string) =>
     presentations.size > 1 ? `${environmentLabel} · ${subject}` : subject;
   const notices = new Set<string>();
@@ -813,7 +792,7 @@ export function collectLimitNotices(
       ) {
         continue;
       }
-      const notice = limits ? limitsNotice(limits, copy) : null;
+      const notice = limits ? limitsNotice(limits) : null;
       const name = provider.displayName?.trim() || String(provider.driver);
       if (notice) notices.add(`${label(environmentLabel, name)}: ${notice}`);
     }
@@ -822,21 +801,18 @@ export function collectLimitNotices(
         notices.add(`${label(environmentLabel, source.label)}: ${source.error}`);
       } else if (source.accounts.length === 0 && source.unreadProviders?.length) {
         notices.add(
-          copy.unreadProviders(
-            label(environmentLabel, source.label),
-            source.unreadProviders.join(", "),
-          ),
+          `${label(environmentLabel, source.label)}: No Codex, Claude, or Grok accounts. Skipped ${source.unreadProviders.join(", ")}.`,
         );
       } else if (
         (source.kind === "http" ? (source.quotaAccounts?.length ?? 0) : source.accounts.length) ===
         0
       ) {
-        notices.add(copy.noAccountsReported(label(environmentLabel, source.label)));
+        notices.add(`${label(environmentLabel, source.label)}: No accounts reported.`);
       }
       for (const account of source.accounts) {
         const name = failedAccounts.get(account);
         if (name === undefined) continue;
-        const notice = limitsNotice(account.usageLimits, copy);
+        const notice = limitsNotice(account.usageLimits);
         notices.add(`${label(environmentLabel, source.label)} · ${name}: ${notice}`);
       }
     }
@@ -1174,4 +1150,82 @@ export function collectProviderUsageLimits(
     }
   }
   return { createdAt: DateTime.formatIso(DateTime.makeUnsafe(now)), accounts, notices };
+}
+
+export function formatDuration(ms: number): string {
+  const remaining = Math.max(0, ms);
+  const days = Math.floor(remaining / DAY);
+  const hours = Math.floor((remaining % DAY) / HOUR);
+  const minutes = Math.floor((remaining % HOUR) / MINUTE);
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${minutes}m`;
+  // Time still left under a minute counts as a minute, so a countdown never reads "0m" early.
+  return `${remaining > 0 ? Math.max(1, minutes) : 0}m`;
+}
+
+export function resetCreditChoices(
+  credits: ServerProviderResetCredits,
+  input: ProviderConsumeResetCreditInput,
+  now: number,
+  compact = false,
+): ReadonlyArray<ResetCreditChoice> {
+  const expiresIn = (at: string | undefined) => (at ? formatDuration(Date.parse(at) - now) : null);
+  if (credits.options && "instanceId" in input) {
+    return credits.options.map((option) => {
+      const expires = expiresIn(option.expiresAt);
+      const values = { label: option.label, count: option.availableCount };
+      return {
+        key: option.creditId,
+        summary: expires
+          ? `${values.label} · ${values.count} left · expires in ${expires}`
+          : `${values.label} · ${values.count} left`,
+        actionLabel: "Use",
+        confirmDescription: `${option.label}: ${option.description} This cannot be undone.`,
+        availableCount: option.availableCount,
+        input: { ...input, creditId: option.creditId },
+      };
+    });
+  }
+  const count = credits.availableCount;
+  const expires = expiresIn(credits.nextExpiresAt);
+  return [
+    {
+      key: "next",
+      summary:
+        count === 0
+          ? "No reset credits banked"
+          : compact
+            ? expires
+              ? `${count} banked · expires in ${expires}`
+              : `${count} banked`
+            : expires
+              ? `${count} reset ${count === 1 ? "credit" : "credits"} banked · next expires in ${expires}`
+              : `${count} reset ${count === 1 ? "credit" : "credits"} banked`,
+      actionLabel: "Use reset",
+      confirmDescription:
+        "This redeems one credit on your account and clears the current rate-limit windows. It cannot be undone.",
+      availableCount: count,
+      input,
+    },
+  ];
+}
+
+/**
+ * `full` reads "resets in 2h 5m", `in` reads "in 2h 5m", `refill` reads "↻ 2h 5m".
+ */
+export function formatResetsIn(
+  window: ServerProviderUsageWindow,
+  now: number,
+  style: "full" | "in" | "refill" = "full",
+): string | null {
+  const countdown = resetCountdown(window, now);
+  if (countdown === null) return null;
+  if (countdown.kind === "now") return "resets now";
+  if (countdown.kind === "momentarily") return "Resets momentarily";
+  const duration = formatDuration(countdown.ms);
+  if (style === "in") {
+    return `in ${duration}`;
+  }
+  if (style === "refill") return `↻ ${duration}`;
+  return `resets in ${duration}`;
 }

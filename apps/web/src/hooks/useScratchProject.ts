@@ -10,7 +10,6 @@ import {
 import type { EnvironmentProject } from "@maevis/client-runtime/state/shell";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { getMessages, msg } from "gt-react";
 import { useContext } from "react";
 
 import { stackedThreadToast, toastManager } from "~/components/ui/toast";
@@ -23,12 +22,11 @@ import { projectEnvironment } from "~/state/projects";
 import { type NewThreadHandler, useNewThreadHandler } from "./useHandleNewThread";
 
 async function reportScratchFailure(error: unknown, title?: string) {
-  const m = await getMessages();
   toastManager.add(
     stackedThreadToast({
       type: "error",
-      title: title ?? m(msg("Could not start without a project")),
-      description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
+      title: title ?? "Could not start without a project",
+      description: thrownErrorMessage(error) ?? "An error occurred.",
     }),
   );
 }

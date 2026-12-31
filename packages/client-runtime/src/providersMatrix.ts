@@ -17,7 +17,6 @@ import {
 } from "@maevis/contracts/server";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { type M, msg, type Msg, part, plural } from "gt-i18n";
 
 import type {
   EnvironmentPresentation,
@@ -271,7 +270,7 @@ function matchAccounts(cells: ReadonlyArray<ProviderCell>): ReadonlyArray<Match>
 
 const MIXED: MatrixState = {
   kind: "off",
-  text: msg({ context: "on in some checkouts, off in others" })`Mixed`,
+  text: "Mixed",
 };
 
 export function providerCellState(
@@ -281,7 +280,7 @@ export function providerCellState(
   if (!enabled && !mixed) return { kind: "off" };
   if (provider === undefined) return { kind: "unknown", failed: false };
   if (!isProviderAvailable(provider)) {
-    return { kind: "failed", text: msg({ context: "provider status" })`Unavailable` };
+    return { kind: "failed", text: "Unavailable" };
   }
   if (provider.status === "disabled") {
     // The device has it off, so nothing checked it for the project that turns it on.
@@ -291,16 +290,14 @@ export function providerCellState(
   if (provider.driver !== "acpRegistry" && isProviderCheckPending(provider)) {
     return { kind: "unknown", failed: false };
   }
-  if (!provider.installed) return { kind: "failed", text: msg("Not installed") };
+  if (!provider.installed) return { kind: "failed", text: "Not installed" };
   if (provider.auth.status === "unauthenticated") return { kind: "sign-in" };
   const status = getProviderStatusKey({ ...provider, enabled: true });
   if (status === "error") {
-    return { kind: "failed", text: msg({ context: "provider status" })`Unavailable` };
+    return { kind: "failed", text: "Unavailable" };
   }
-  if (status === "warning") return { kind: "failed", text: msg("Needs attention") };
-  return mixed
-    ? MIXED
-    : { kind: "on", text: msg({ context: "a provider that can be used" })`Ready` };
+  if (status === "warning") return { kind: "failed", text: "Needs attention" };
+  return mixed ? MIXED : { kind: "on", text: "Ready" };
 }
 
 /** The agents of the ACP Registry are providers of their own. */
@@ -424,7 +421,7 @@ function accountRows(
         match.cells.find((cell) => cell.environment.environmentId === environmentId)?.state ??
           (config === null
             ? { kind: "unknown", failed: false }
-            : { kind: "none", text: msg("Not set up") }),
+            : { kind: "none", text: "Not set up" }),
       );
     }
     return {
@@ -526,18 +523,20 @@ export interface ProviderNote {
 export const providerEnvironmentState = (
   row: ProviderAccountRow,
   environment: ProvidersEnvironment,
-): string | Msg | null =>
+): string | null =>
   row.cells.some((cell) => cell.environment.environmentId === environment.environmentId)
     ? null
     : matrixStateLabel(matrixState(row, environment));
 
 /** How an account is doing on one environment: its plan, or what it needs. One line. */
-export function providerCellNote(cell: ProviderCell, resolve: M): ProviderNote {
+export function providerCellNote(cell: ProviderCell): ProviderNote {
   const { environment, instance, projectIds, provider, enabled } = cell;
-  const { enablementNote, summary } = describeProviderInstance(
-    { config: environment.config, providers: environment.providers, row: instance, projectIds },
-    resolve,
-  );
+  const { enablementNote, summary } = describeProviderInstance({
+    config: environment.config,
+    providers: environment.providers,
+    row: instance,
+    projectIds,
+  });
   const dot = providerStatusTone(provider, enabled);
   const says = summary.account ?? summary.headline;
   return {
@@ -550,8 +549,8 @@ export function providerCellNote(cell: ProviderCell, resolve: M): ProviderNote {
 }
 
 /** The second line of a plain row: how the account is doing, or how many environments it needs you on. */
-export function providerRowNote(row: ProviderAccountRow, resolve: M): ProviderNote | null {
-  const notes = row.cells.map((cell) => providerCellNote(cell, resolve));
+export function providerRowNote(row: ProviderAccountRow): ProviderNote | null {
+  const notes = row.cells.map((cell) => providerCellNote(cell));
   const [first, ...others] = notes;
   if (
     first === undefined ||
@@ -563,46 +562,26 @@ export function providerRowNote(row: ProviderAccountRow, resolve: M): ProviderNo
   if (failed > 0) {
     return {
       dot: notes.some(({ dot }) => dot === "danger") ? "danger" : "warning",
-      text: resolve(
-        msg`${plural(
-          { count: failed },
-          {
-            one: part`${{ count: failed }} needs attention`,
-            other: part`${{ count: failed }} need attention`,
-          },
-        )}`,
-      ),
+      text: `${failed} ${failed === 1 ? "needs" : "need"} attention`,
     };
   }
   const signIn = states.filter((kind) => kind === "sign-in").length;
   if (signIn > 0) {
     return {
       dot: "warning",
-      text: resolve(
-        msg`${plural(
-          { count: signIn },
-          {
-            one: part`${{ count: signIn }} needs sign-in`,
-            other: part`${{ count: signIn }} need sign-in`,
-          },
-        )}`,
-      ),
+      text: `${signIn} ${signIn === 1 ? "needs" : "need"} sign-in`,
     };
   }
   return notes.find(({ dot }) => dot === "success") ?? first;
 }
 
 /** The version an account runs, or null while its environments differ. */
-export function providerRowVersion(row: ProviderAccountRow, resolve: M): MatrixAside | null {
+export function providerRowVersion(row: ProviderAccountRow): MatrixAside | null {
   const versions = new Set(row.cells.map(({ provider }) => installedProviderVersion(provider)));
   const [text] = versions;
   if (versions.size !== 1 || text == null) return null;
   const notices = row.cells.flatMap(({ provider, enabled }) => {
-    const { advisory, problem } = providerVersionState(
-      provider,
-      { enabled, dispatching: false },
-      resolve,
-    );
+    const { advisory, problem } = providerVersionState(provider, { enabled, dispatching: false });
     const says = problem ?? advisory?.title;
     const strong = problem !== null || (enabled && hasProviderCompatibilityWarning(provider));
     return says === undefined
@@ -626,20 +605,20 @@ export function providerRowVersion(row: ProviderAccountRow, resolve: M): MatrixA
 
 /** Why a session can't change a setting of an environment's providers, in one short line, or null. */
 export function providerSettingLock({ canManage, config }: ProvidersEnvironment, path: string) {
-  if (!canManage) return msg("View only");
+  if (!canManage) return "View only";
   const policy = config?.managedPolicy;
   return policy !== undefined && isManagedSettingPath(policy, path)
-    ? msg`Managed by ${{ organization: policy.organization }}.`
+    ? `Managed by ${policy.organization}.`
     : null;
 }
 
 /** Says which environments this session can only look at. */
 export function providersReadOnlyNote(
   environments: ReadonlyArray<ProvidersEnvironment>,
-): string | Msg | undefined {
+): string | undefined {
   const locked = environments.filter(({ config, canManage }) => config !== null && !canManage);
   if (locked.length === 0) return undefined;
   return locked.length === 1
-    ? msg`This session can view ${{ environment: locked[0]!.label }}'s providers but can't change their settings.`
-    : msg`This session can view providers but can't change their settings on: ${{ environments: locked.map(({ label }) => label).join(", ") }}`;
+    ? `This session can view ${locked[0]!.label}'s providers but can't change their settings.`
+    : `This session can view providers but can't change their settings on: ${locked.map(({ label }) => label).join(", ")}`;
 }

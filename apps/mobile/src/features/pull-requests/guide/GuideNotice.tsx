@@ -1,5 +1,4 @@
 import { Button } from "../../../components/ui/Button";
-import { T, useGT, useMessages, Var } from "gt-react-native";
 import { View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
 import { AppText as Text } from "../../../components/ui/AppText";
@@ -11,9 +10,7 @@ import type { useReviewGuide } from "./useReviewGuide";
 const NOTICE_ENTER = FadeIn.delay(180).duration(120).reduceMotion(ReduceMotion.System);
 
 export function GuideNotice({ state }: { readonly state: ReturnType<typeof useReviewGuide> }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const notice = guideNoticeState(state, messages);
+  const notice = guideNoticeState(state);
   if (notice.kind === "ready") return null;
   const compact = state.data?.guide != null;
   const failed = notice.kind === "failed" || notice.kind === "unavailable";
@@ -36,7 +33,7 @@ export function GuideNotice({ state }: { readonly state: ReturnType<typeof useRe
           tintColorClassName={failed ? "accent-danger-foreground" : "accent-icon-muted"}
         />
         <Text className="text-base font-maevis-semibold">
-          {compact ? notice.title : gt`Review guide`}
+          {compact ? notice.title : "Review guide"}
         </Text>
       </View>
       <View style={compact ? undefined : { minHeight: 100 }} className="pt-3 pb-4">
@@ -54,21 +51,17 @@ export function GuideNotice({ state }: { readonly state: ReturnType<typeof useRe
         ) : (
           <Text className="text-xs text-foreground-muted">
             {notice.kind === "failed"
-              ? gt`Reconnect or ask someone with write access to retry.`
-              : gt`Writing a guide requires a connection and write access.`}
+              ? "Reconnect or ask someone with write access to retry."
+              : "Writing a guide requires a connection and write access."}
           </Text>
         )}
         {notice.kind === "writing" && state.data?.run?._tag === "Running" ? (
           <Text className="shrink text-xs text-foreground-muted">
-            <T>
-              Started{" "}
-              <Var>
-                {new Date(state.data.run.startedAt).toLocaleTimeString([], {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Var>
-            </T>
+            Started{" "}
+            {new Date(state.data.run.startedAt).toLocaleTimeString([], {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
           </Text>
         ) : null}
       </View>

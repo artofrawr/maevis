@@ -5,7 +5,6 @@ import type { OrchestrationMessageContext } from "@maevis/contracts/composerCont
 import type { ModelSelection } from "@maevis/contracts/modelSelection";
 import * as Equal from "effect/Equal";
 import { useAtomValue } from "@effect/atom-react";
-import { msg } from "gt-react-native";
 import {
   replaceComposerContextReferences,
   stripAttachmentOnlyBootstrapPrompt,
@@ -155,8 +154,8 @@ function exitQueuedRunEdit(threadKey: string, edit: QueuedRunEdit): void {
   setThreadComposerError(
     threadKey,
     recovery === "kept"
-      ? msg("That message already started. Your edit is back in the composer.")
-      : msg("That message already started, so the edit was discarded."),
+      ? "That message already started. Your edit is back in the composer."
+      : "That message already started, so the edit was discarded.",
   );
 }
 

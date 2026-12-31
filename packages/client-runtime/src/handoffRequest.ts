@@ -1,5 +1,3 @@
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 import type { AuthMcpClientAccess } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { OrchestrationV2TurnItem } from "@maevis/contracts/orchestrationV2";
@@ -20,26 +18,22 @@ export type HandoffRequestDisplay =
 export function handoffRequestDisplay(
   item: Pick<HandoffRequestItem, "handoffStatus" | "acceptedLabel">,
   visibility: "local" | "inherited" | "synthetic",
-  resolve: M = mSource,
 ): HandoffRequestDisplay {
   switch (item.handoffStatus) {
     case "pending":
       return visibility === "local"
         ? { kind: "pending" }
-        : { kind: "pending-elsewhere", label: resolve(msg("Waiting in the original thread")) };
+        : { kind: "pending-elsewhere", label: "Waiting in the original thread" };
     case "accepted":
       return {
         kind: "answered",
         accepted: true,
-        label:
-          item.acceptedLabel === undefined
-            ? resolve(msg("Accepted"))
-            : resolve(msg`Accepted for ${{ machine: item.acceptedLabel }}`),
+        label: item.acceptedLabel === undefined ? "Accepted" : `Accepted for ${item.acceptedLabel}`,
       };
     case "declined":
-      return { kind: "answered", accepted: false, label: resolve(msg("Declined")) };
+      return { kind: "answered", accepted: false, label: "Declined" };
     case "cancelled":
-      return { kind: "answered", accepted: false, label: resolve(msg("Closed")) };
+      return { kind: "answered", accepted: false, label: "Closed" };
   }
 }
 

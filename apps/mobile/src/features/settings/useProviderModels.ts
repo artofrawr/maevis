@@ -15,7 +15,6 @@ import { AuthSettingsWriteScope } from "@maevis/contracts/auth";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerSettingsPatch } from "@maevis/contracts/settings";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -33,8 +32,6 @@ export function useProviderModels(
   instanceId: ProviderInstanceId,
   readOnly: boolean,
 ) {
-  const gt = useGT();
-  const m = useMessages();
   const { environmentId, serverConfig } = environment;
   const { settings } = serverConfig;
   const { projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
@@ -51,10 +48,12 @@ export function useProviderModels(
   if (writes !== storedWrites) setWrites(writes);
   if (row === undefined) return null;
 
-  const description = describeProviderInstance(
-    { config: serverConfig, providers, row, projectIds },
-    m,
-  );
+  const description = describeProviderInstance({
+    config: serverConfig,
+    providers,
+    row,
+    projectIds,
+  });
   const lists = providerModelLists({
     description,
     providers,
@@ -87,8 +86,8 @@ export function useProviderModels(
       );
       if (result._tag === "Success") return;
       Dialog.alert(
-        gt`Model preferences not saved`,
-        providerInstanceFailureText(result, m) ?? gt`The connection dropped before this finished.`,
+        "Model preferences not saved",
+        providerInstanceFailureText(result) ?? "The connection dropped before this finished.",
       );
     },
   };

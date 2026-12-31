@@ -1,5 +1,3 @@
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 import type { CheckpointScopeId, RunId } from "@maevis/contracts/baseSchemas";
 import type { ThreadTurnRepositoryDiff } from "@maevis/contracts/checkpointDiff";
 import type { VcsStatusResult } from "@maevis/contracts/git";
@@ -678,20 +676,17 @@ export interface WorktreeRepositorySelection {
  * them up to `TASK_FOLDER_DEFAULT_REPOSITORIES_MAX`, none above. Chosen paths the project no
  * longer tracks are dropped once its folders are known.
  */
-export function resolveWorktreeRepositorySelection(
-  input: {
-    /** Null while the project's tracked folders are still loading. */
-    readonly choices: ReadonlyArray<WorktreeRepositoryChoice> | null;
-    readonly chosen: ReadonlyArray<string> | undefined;
-  },
-  resolve: M = mSource,
-): WorktreeRepositorySelection {
+export function resolveWorktreeRepositorySelection(input: {
+  /** Null while the project's tracked folders are still loading. */
+  readonly choices: ReadonlyArray<WorktreeRepositoryChoice> | null;
+  readonly chosen: ReadonlyArray<string> | undefined;
+}): WorktreeRepositorySelection {
   const { choices, chosen } = input;
   if (choices === null) {
     const selected = chosen ?? [];
     return {
       selected,
-      label: resolve(msg("Repositories")),
+      label: "Repositories",
       needsChoice: false,
       strategyRepositories: chosen?.map((path) => ({ path })),
     };
@@ -707,20 +702,12 @@ export function resolveWorktreeRepositorySelection(
   return {
     selected,
     label: needsChoice
-      ? resolve(msg("Choose repositories"))
+      ? "Choose repositories"
       : selected.length === 0
-        ? resolve(msg("No repositories"))
+        ? "No repositories"
         : selected.length !== 1 && selected.length === choices.length
-          ? resolve(msg("All repositories"))
-          : resolve(
-              msg`${plural(
-                { count: selected.length },
-                {
-                  one: part`${{ count: selected.length }} repository`,
-                  other: part`${{ count: selected.length }} repositories`,
-                },
-              )}`,
-            ),
+          ? "All repositories"
+          : `${selected.length} ${selected.length === 1 ? "repository" : "repositories"}`,
     needsChoice,
     strategyRepositories: chosen === undefined ? undefined : selected.map((path) => ({ path })),
   };
@@ -834,8 +821,7 @@ function patchInFolder(patch: string, folder: string): string {
       const after =
         line === `Binary files ${paths[0]} and /dev/null differ` ? "/dev/null" : paths[1];
       return line === `Binary files ${before} and ${after} differ`
-        ? // oxlint-disable-next-line maevis/no-untranslated-copy -- a line of Git patch text, parsed as a diff
-          `Binary files ${pathInFolder(before, folder, "a/")} and ${pathInFolder(after, folder, "b/")} differ`
+        ? `Binary files ${pathInFolder(before, folder, "a/")} and ${pathInFolder(after, folder, "b/")} differ`
         : line;
     })
     .join("\n");

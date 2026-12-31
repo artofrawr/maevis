@@ -1,4 +1,3 @@
-import { msg, useMessages } from "gt-react-native";
 import { Platform } from "react-native";
 import type { PullRequestDetail } from "@maevis/contracts/pullRequest";
 import {
@@ -15,10 +14,9 @@ export function usePullRequestAgentActions(
   pr: PullRequestDetail | null,
   filePath?: string,
 ) {
-  const m = useMessages();
   const links = usePullRequestThreads(params, pr, filePath);
   const connected = usePullRequestConnected(params.environmentId);
-  const actions = pr ? pullRequestAgentActions(pr, links.canWatch, m) : [];
+  const actions = pr ? pullRequestAgentActions(pr, links.canWatch) : [];
   const disabled = links.busy || !pr || (connected && links.isPending && !links.threads.length);
   const start = (task: PullRequestAgentTask, threadId?: string) => {
     if (disabled) return;
@@ -34,7 +32,7 @@ export function usePullRequestAgentActions(
   const chooseThread =
     links.threads.length > 1 || links.threads.some((thread) => thread.settled || thread.archivedAt);
   const threadActions = (task: PullRequestAgentTask) =>
-    pullRequestAgentThreadActions(links.threads, task, links.canAsk, m);
+    pullRequestAgentThreadActions(links.threads, task, links.canAsk);
   const menuAction = (task: PullRequestAgentTask) => {
     const action = actions.find((action) => action.task === task);
     const items = threadActions(task);
@@ -45,13 +43,13 @@ export function usePullRequestAgentActions(
             (item) =>
               item.subactions?.map((child) => ({
                 ...child,
-                title: m(msg`Settled: ${{ title: child.title }}`),
+                title: `Settled: ${child.title}`,
               })) ?? [item],
           )
         : items;
     return {
       id: task,
-      title: action?.title ?? m(msg("Open thread")),
+      title: action?.title ?? "Open thread",
       image: action?.icon,
       attributes: { disabled: disabled || !links.canAsk || action?.disabled },
       ...(chooseThread ? { subactions } : {}),

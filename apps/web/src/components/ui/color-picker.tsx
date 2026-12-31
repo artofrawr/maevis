@@ -1,4 +1,3 @@
-import { T, useGT } from "gt-react";
 import {
   useId,
   useRef,
@@ -98,7 +97,6 @@ export function ColorSaturationValuePlane({
   className,
   variant = "inset",
 }: ColorControlProps<HsvColor> & { variant?: "inset" | "edge" }) {
-  const gt = useGT();
   const instructionsId = useId();
   const saturationRef = useRef<HTMLInputElement>(null);
   const { handlers, thumbRef, thumbTransition } = useColorDrag(
@@ -134,7 +132,7 @@ export function ColorSaturationValuePlane({
 
   return (
     <div
-      aria-label={gt`${{ label }} saturation and brightness`}
+      aria-label={`${label} saturation and brightness`}
       role="group"
       className={cn(
         "relative cursor-crosshair touch-none overflow-hidden forced-color-adjust-none bg-[linear-gradient(to_top,#000,transparent),linear-gradient(to_right,#fff,transparent)] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-inset has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-popover",
@@ -147,23 +145,13 @@ export function ColorSaturationValuePlane({
       {...handlers}
     >
       <span id={instructionsId} className="sr-only">
-        <T>
-          Use arrow keys to adjust the focused value. Hold Shift for larger steps. Use Home and End
-          for the minimum and maximum. Press Tab to move between saturation and brightness.
-        </T>
+        Use arrow keys to adjust the focused value. Hold Shift for larger steps. Use Home and End
+        for the minimum and maximum. Press Tab to move between saturation and brightness.
       </span>
       {(
         [
-          [
-            "s",
-            gt`${{ label }} saturation`,
-            gt`Saturation ${{ value: Math.round(value.s * 100) }}%`,
-          ],
-          [
-            "v",
-            gt`${{ label }} brightness`,
-            gt`Brightness ${{ value: Math.round(value.v * 100) }}%`,
-          ],
+          ["s", `${label} saturation`, `Saturation ${Math.round(value.s * 100)}%`],
+          ["v", `${label} brightness`, `Brightness ${Math.round(value.v * 100)}%`],
         ] as const
       ).map(([axis, axisLabel, axisValueText]) => (
         <label key={axis} className="contents">

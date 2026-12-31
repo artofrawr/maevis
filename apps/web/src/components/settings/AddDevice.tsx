@@ -7,7 +7,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import type { MachineRelayPairingLink } from "@maevis/contracts/environmentHttp";
 import * as DateTime from "effect/DateTime";
-import { T, useGT, useMessages } from "gt-react";
 import { CircleCheckIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -33,8 +32,6 @@ import { usePairingComputer } from "./useRelayComputers";
 
 /** Lets a phone or browser in: its link first, then the device itself for approval. */
 export function AddDevice() {
-  const gt = useGT();
-  const m = useMessages();
   const pairingComputer = usePairingComputer();
   const makeLink = useAtomCommand(machineRelayEnvironment.pairingLink, { reportFailure: false });
   const views = useAtomValue(relayViewsAtom);
@@ -53,15 +50,14 @@ export function AddDevice() {
     setLink(null);
     setError(null);
     if (pairingComputer === null) {
-      setError(gt`One of your computers must be connected.`);
+      setError("One of your computers must be connected.");
       return;
     }
     const result = await makeLink({ environmentId: pairingComputer, input: {} });
     if (result._tag === "Success") return setLink(result.value);
     if (isAtomCommandInterrupted(result)) return;
     setError(
-      errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-        gt`Could not make a link. Try again.`,
+      errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not make a link. Try again.",
     );
   };
 
@@ -77,16 +73,14 @@ export function AddDevice() {
     >
       <DialogTrigger render={<Button size="xs" />}>
         <PlusIcon aria-hidden className="size-3" />
-        <T>Add a device</T>
+        Add a device
       </DialogTrigger>
       <DialogPopup className="max-w-md">
         <DialogHeader>
-          <DialogTitle>
-            <T>Add a device</T>
-          </DialogTitle>
+          <DialogTitle>Add a device</DialogTitle>
           {arrived.length === 0 ? (
             <DialogDescription>
-              <T>Scan this with the phone app, or open the link in a browser.</T>
+              Scan this with the phone app, or open the link in a browser.
             </DialogDescription>
           ) : null}
         </DialogHeader>
@@ -105,7 +99,7 @@ export function AddDevice() {
                     className="flex items-center gap-2 text-sm font-medium"
                   >
                     <CircleCheckIcon aria-hidden className="size-4 shrink-0 text-success" />
-                    {gt`${{ device: device.name }} is ready`}
+                    {`${device.name} is ready`}
                   </p>
                 ) : (
                   <div key={device.key} className="rounded-xl border">
@@ -116,12 +110,10 @@ export function AddDevice() {
             </DialogPanel>
             <DialogFooter variant="bare">
               {arrived.every(({ device }) => device.approved) ? (
-                <Button onClick={() => setOpen(false)}>
-                  <T>Done</T>
-                </Button>
+                <Button onClick={() => setOpen(false)}>Done</Button>
               ) : (
                 <Button variant="outline" onClick={() => setOpen(false)}>
-                  <T>Later</T>
+                  Later
                 </Button>
               )}
             </DialogFooter>
@@ -141,17 +133,16 @@ function DeviceLink({
   readonly error: string | null;
   readonly onNewLink: () => void;
 }) {
-  const gt = useGT();
   const nowMs = useNowSecond();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   if (error !== null || (link !== null && DateTime.toEpochMillis(link.expiresAt) <= nowMs)) {
     return (
       <div className="flex flex-col items-start gap-3">
         <p role="alert" className="text-sm text-destructive">
-          {error ?? gt`This link has expired.`}
+          {error ?? "This link has expired."}
         </p>
         <Button size="sm" onClick={onNewLink}>
-          {error === null ? gt`Make a new link` : gt`Try again`}
+          {error === null ? "Make a new link" : "Try again"}
         </Button>
       </div>
     );
@@ -160,20 +151,18 @@ function DeviceLink({
     return (
       <div role="status" className="flex items-center gap-2 text-sm">
         <Spinner size="sm" />
-        <T>Making a link…</T>
+        Making a link…
       </div>
     );
   }
   return (
     <div data-broadcast-private className="flex flex-col items-center gap-4 text-center">
-      <QRCodeSvg value={link.url} size={208} marginSize={3} title={gt`Pairing code`} />
+      <QRCodeSvg value={link.url} size={208} marginSize={3} title="Pairing code" />
       <Button size="sm" variant="outline" onClick={() => copyToClipboard(link.url, undefined)}>
-        {isCopied ? gt`Copied` : gt`Copy link`}
+        {isCopied ? "Copied" : "Copy link"}
       </Button>
       <p className="text-xs text-muted-foreground">
-        <T>
-          It works once, for 15 minutes. Don't share it: whoever opens it can use your computer.
-        </T>
+        It works once, for 15 minutes. Don't share it: whoever opens it can use your computer.
       </p>
     </div>
   );

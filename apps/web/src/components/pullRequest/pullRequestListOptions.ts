@@ -11,61 +11,50 @@ import {
   PenLineIcon,
   UserLockIcon,
 } from "lucide-react";
-import { msg, type Msg } from "gt-react";
-
-import type { MessageResolver, Unresolved } from "~/i18n/messages";
 
 import type { PullRequestFilterOption } from "./PullRequestListFilters";
 import type { PullRequestListSort } from "./pullRequestListPreferences";
 import { PullRequestGlyph } from "./pullRequestIcons";
 
 export const INVOLVEMENT_TABS = [
-  { value: "all", label: msg({ context: "pull request filter" })`All`, Icon: LayersIcon },
+  { value: "all", label: "All", Icon: LayersIcon },
   {
     value: "reviewing",
-    label: msg({ context: "pull request filter" })`Reviewing`,
+    label: "Reviewing",
     Icon: EyeIcon,
   },
   {
     value: "authored",
-    label: msg({ context: "pull request filter" })`Authored`,
+    label: "Authored",
     Icon: PenLineIcon,
   },
-] as const satisfies ReadonlyArray<Unresolved<PullRequestFilterOption<PullRequestInvolvement>>>;
+] as const satisfies ReadonlyArray<PullRequestFilterOption<PullRequestInvolvement>>;
 
 export const STATE_TABS = [
-  { value: "all", label: msg({ context: "pull request filter" })`All`, Icon: LayersIcon },
+  { value: "all", label: "All", Icon: LayersIcon },
   {
     value: "open",
-    label: msg({ context: "pull request state" })`Open`,
+    label: "Open",
     Icon: PullRequestGlyph.pullRequest,
   },
   {
     value: "closed",
-    label: msg({ context: "pull request state" })`Closed`,
+    label: "Closed",
     Icon: PullRequestGlyph.closed,
   },
   {
     value: "merged",
-    label: msg({ context: "pull request state" })`Merged`,
+    label: "Merged",
     Icon: PullRequestGlyph.merged,
   },
-] as const satisfies ReadonlyArray<Unresolved<PullRequestFilterOption<PullRequestListState>>>;
+] as const satisfies ReadonlyArray<PullRequestFilterOption<PullRequestListState>>;
 
 export const SORT_OPTIONS = [
-  { value: "ready", label: msg("Merge readiness"), Icon: ListChecksIcon },
-  { value: "blocked", label: msg("Blocked on me"), Icon: UserLockIcon },
-  { value: "updated", label: msg("Recently updated"), Icon: ClockIcon },
-  { value: "newest", label: msg("Newest shown"), Icon: CalendarArrowDownIcon },
-  { value: "oldest", label: msg("Oldest shown"), Icon: CalendarArrowUpIcon },
-  { value: "largest", label: msg("Largest shown"), Icon: Maximize2Icon },
-  { value: "smallest", label: msg("Smallest shown"), Icon: Minimize2Icon },
-] as const satisfies ReadonlyArray<Unresolved<PullRequestFilterOption<PullRequestListSort>>>;
-
-/** Static option tables hold `msg()` labels; components resolve them with `useMessages()`. */
-export function resolveFilterOptions<Option extends { readonly label: string | Msg }>(
-  options: ReadonlyArray<Option>,
-  resolve: MessageResolver,
-): (Omit<Option, "label"> & { readonly label: string })[] {
-  return options.map((option) => ({ ...option, label: resolve(option.label) }));
-}
+  { value: "ready", label: "Merge readiness", Icon: ListChecksIcon },
+  { value: "blocked", label: "Blocked on me", Icon: UserLockIcon },
+  { value: "updated", label: "Recently updated", Icon: ClockIcon },
+  { value: "newest", label: "Newest shown", Icon: CalendarArrowDownIcon },
+  { value: "oldest", label: "Oldest shown", Icon: CalendarArrowUpIcon },
+  { value: "largest", label: "Largest shown", Icon: Maximize2Icon },
+  { value: "smallest", label: "Smallest shown", Icon: Minimize2Icon },
+] as const satisfies ReadonlyArray<PullRequestFilterOption<PullRequestListSort>>;

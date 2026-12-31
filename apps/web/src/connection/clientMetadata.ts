@@ -76,7 +76,6 @@ export function clientPresentationMetadata(input: {
 }): AuthClientPresentationMetadata {
   if (input.desktopBridge !== undefined) {
     return {
-      // oxlint-disable-next-line maevis/no-untranslated-copy -- client label stored on the server
       label: "Maevis Desktop",
       deviceType: "desktop",
       os: clientOsFromElectronPlatform(input.desktopBridge.getClientPlatform()),
@@ -86,7 +85,6 @@ export function clientPresentationMetadata(input: {
   }
 
   return {
-    // oxlint-disable-next-line maevis/no-untranslated-copy -- client label stored on the server
     label: "maevis Web",
     deviceType: browserDeviceType(input.identity),
     os: browserClientOs(input.identity),

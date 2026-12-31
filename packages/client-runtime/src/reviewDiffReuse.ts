@@ -1,9 +1,8 @@
 export interface ReviewDiffCache<Diff> {
-  /** The kept diff while its text and locale are unchanged, otherwise what `parse` returns. */
+  /** The kept diff while its text is unchanged, otherwise what `parse` returns. */
   readonly getOrParse: (input: {
     readonly key: string;
     readonly text: string | null | undefined;
-    readonly locale: string;
     readonly parse: () => Diff;
   }) => Diff;
   readonly clear: () => void;
@@ -20,10 +19,7 @@ export function createReviewDiffCache<Diff>(options: {
   readonly maxCharacters: number;
 }): ReviewDiffCache<Diff> {
   // Least recently used first.
-  const kept = new Map<
-    string,
-    { readonly text: string; readonly locale: string; readonly diff: Diff }
-  >();
+  const kept = new Map<string, { readonly text: string; readonly diff: Diff }>();
   let characters = 0;
   const remove = (key: string) => {
     characters -= kept.get(key)?.text.length ?? 0;
@@ -31,14 +27,11 @@ export function createReviewDiffCache<Diff>(options: {
   };
 
   return {
-    getOrParse: ({ key, text, locale, parse }) => {
+    getOrParse: ({ key, text, parse }) => {
       // A section has no text while it loads again; its kept diff may still match what arrives.
       if (!text) return options.empty;
       const previous = kept.get(key);
-      const entry =
-        previous?.text === text && previous.locale === locale
-          ? previous
-          : { text, locale, diff: parse() };
+      const entry = previous?.text === text ? previous : { text, diff: parse() };
       remove(key);
       if (text.length > options.maxCharacters) return entry.diff;
       kept.set(key, entry);

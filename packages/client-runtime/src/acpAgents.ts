@@ -11,9 +11,8 @@ import type { ProviderInstanceConfig } from "@maevis/contracts/providerInstance"
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { type M, msg, type Msg } from "gt-i18n";
 
-import { errorDisplayMessage } from "./errors/translatable.ts";
+import { errorDisplayMessage } from "./errors/errorText.ts";
 import { providerClients } from "./providerClients.ts";
 import { readProviderConfigText } from "./providerInstanceSettings.ts";
 import type { ProvidersEnvironment } from "./providersMatrix.ts";
@@ -102,7 +101,7 @@ export const acpAgentSearchKey = (
 export interface AcpAgentChoice {
   readonly agent: AcpRegistrySearchAgent;
   /** Where it is already added, or can't run. */
-  readonly note: Msg | string | null;
+  readonly note: string | null;
   /** Every chosen environment has it. */
   readonly added: boolean;
 }
@@ -114,7 +113,6 @@ const MAX_CHOICES = 60;
 export function acpAgentChoices(
   searches: ReadonlyArray<AcpAgentSearch>,
   environments: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M,
 ) {
   const labels = (ids: ReadonlyArray<EnvironmentId>) =>
     environments
@@ -141,9 +139,9 @@ export function acpAgentChoices(
       note: added
         ? null
         : having.length > 0
-          ? msg`Already added on ${{ environments: labels(having.map(({ environmentId }) => environmentId)) }}`
+          ? `Already added on ${labels(having.map(({ environmentId }) => environmentId))}`
           : without.length > 0
-            ? msg`Not available on ${{ environments: labels(without.map(({ environmentId }) => environmentId)) }}`
+            ? `Not available on ${labels(without.map(({ environmentId }) => environmentId))}`
             : null,
     };
   });
@@ -156,8 +154,7 @@ export function acpAgentChoices(
       failed === undefined || failed.cause === null
         ? null
         : Cause.hasInterruptsOnly(failed.cause)
-          ? resolve(msg("The connection dropped before this finished."))
-          : (errorDisplayMessage(Cause.squash(failed.cause), resolve) ??
-            resolve(msg("The environment request failed."))),
+          ? "The connection dropped before this finished."
+          : (errorDisplayMessage(Cause.squash(failed.cause)) ?? "The environment request failed."),
   };
 }

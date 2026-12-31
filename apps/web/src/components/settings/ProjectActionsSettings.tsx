@@ -1,5 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-
 import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
 import { scopedSettingsTargetMember } from "./scopedSettings";
 import { AuthSettingsWriteScope } from "@maevis/contracts/auth";
@@ -11,7 +9,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import { DEFAULT_RESOLVED_KEYBINDINGS } from "@maevis/shared/keybindings";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
-import { useMessages, T, useGT } from "gt-react";
 import { useState } from "react";
 import { useMaevisProjectFileState } from "../../hooks/useMaevisProjectFileScripts";
 import { textDirection } from "../../textDirection";
@@ -47,8 +44,6 @@ import { useSettingsScope } from "./SettingsScopeContext";
 const ACTION_SETTING_KEYS = ["defaultProjectScripts"] as const;
 
 export function ProjectActionsSettings() {
-  const m = useMessages();
-  const gt = useGT();
   const { scope, targets, target } = useSettingsScope();
   const { environments } = useEnvironments();
   const representativeConfig = target
@@ -117,10 +112,7 @@ export function ProjectActionsSettings() {
         scriptId: null,
         initial: payload,
         ...(createdScriptId ? { createdScriptId } : {}),
-        error:
-          error instanceof Error
-            ? (thrownErrorMessage(error, m) ?? error.message)
-            : gt`Failed to import action.`,
+        error: error instanceof Error ? error.message : "Failed to import action.",
       });
     }
   };
@@ -144,16 +136,14 @@ export function ProjectActionsSettings() {
             />
           }
         >
-          <T>Import scripts</T>
+          Import scripts
           <ChevronDownIcon className="size-3.5" />
         </MenuTrigger>
         <MenuPopup align="end">
           <MenuGroup>
-            <MenuGroupLabel>
-              <T>Import from maevis.json</T>
-            </MenuGroupLabel>
+            <MenuGroupLabel>Import from maevis.json</MenuGroupLabel>
             <p className="px-2 pb-2 text-pretty text-sm text-muted-foreground">
-              <T>Add actions declared by this checkout without editing them first.</T>
+              Add actions declared by this checkout without editing them first.
             </p>
           </MenuGroup>
           <MenuSeparator />
@@ -181,10 +171,10 @@ export function ProjectActionsSettings() {
   return (
     <SettingsSection
       id="project-actions"
-      title={isEnvironmentScope ? gt`Default actions` : gt`Actions`}
+      title={isEnvironmentScope ? "Default actions" : "Actions"}
       description={
         isEnvironmentScope
-          ? gt`Inherited by every project on this environment unless overridden.`
+          ? "Inherited by every project on this environment unless overridden."
           : undefined
       }
       headerAction={
@@ -197,8 +187,8 @@ export function ProjectActionsSettings() {
     >
       {mixed ? (
         <SettingsRow
-          title={gt`Different actions across checkouts`}
-          description={gt`Narrow the selection above to one checkout to edit its list. Adding an action here adds it to every selected checkout.`}
+          title="Different actions across checkouts"
+          description="Narrow the selection above to one checkout to edit its list. Adding an action here adds it to every selected checkout."
         />
       ) : (
         <ProjectActionsList
@@ -215,13 +205,13 @@ export function ProjectActionsSettings() {
         title={
           <span className="inline-flex items-center gap-2">
             <PlusIcon className="size-3.5 text-muted-foreground" />
-            {gt`Add action`}
+            Add action
           </span>
         }
         description={
           isEnvironmentScope
-            ? gt`Runs in each project's checkout or worktree, with an optional shortcut.`
-            : gt`Runs in this checkout or its worktree, with an optional shortcut.`
+            ? "Runs in each project's checkout or worktree, with an optional shortcut."
+            : "Runs in this checkout or its worktree, with an optional shortcut."
         }
         onResetOverride={() => void persist(() => null)}
         control={
@@ -232,14 +222,14 @@ export function ProjectActionsSettings() {
             onClick={() => setRequest({ scriptId: null, initial: EMPTY_PROJECT_SCRIPT_INPUT })}
           >
             <PlusIcon className="size-3.5" />
-            {gt({ context: "verb, adds a project action" })`Add`}
+            Add
           </Button>
         }
       />
       {maevisFile.status === "invalid" ? (
         <SettingsRow
-          title={gt`maevis.json is invalid`}
-          description={gt`A maevis.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values.`}
+          title="maevis.json is invalid"
+          description="A maevis.json exists in this checkout but fails to parse, so every action and icon it declares is ignored. Check the JSON syntax and icon values."
           className="text-warning"
         />
       ) : null}

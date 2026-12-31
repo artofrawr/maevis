@@ -6,7 +6,6 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { T, useGT, useMessages } from "gt-react";
 import { CircleCheckIcon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -29,8 +28,6 @@ import { Spinner } from "../ui/spinner";
 
 /** Shows the one command that brings a new computer onto the relay, and waits for it to arrive. */
 export function AddComputerDialog({ relayUrl }: { readonly relayUrl: string }) {
-  const gt = useGT();
-  const m = useMessages();
   const createJoin = useAtomCommand(relaySetup.createComputerJoin, { reportFailure: false });
   const [open, setOpen] = useState(false);
   // The link lets a computer in, so it lives only in this dialog's state.
@@ -44,8 +41,7 @@ export function AddComputerDialog({ relayUrl }: { readonly relayUrl: string }) {
     if (result._tag === "Success") return setJoin(result.value);
     if (isAtomCommandInterrupted(result)) return;
     setError(
-      errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-        gt`Could not make a link. Try again.`,
+      errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not make a link. Try again.",
     );
   };
 
@@ -59,7 +55,7 @@ export function AddComputerDialog({ relayUrl }: { readonly relayUrl: string }) {
     >
       <DialogTrigger render={<Button size="xs" />}>
         <PlusIcon aria-hidden className="size-3" />
-        <T>Add a computer</T>
+        Add a computer
       </DialogTrigger>
       <DialogPopup className="max-w-lg">
         {open && join !== null ? (
@@ -67,15 +63,13 @@ export function AddComputerDialog({ relayUrl }: { readonly relayUrl: string }) {
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>
-                <T>Add a computer</T>
-              </DialogTitle>
+              <DialogTitle>Add a computer</DialogTitle>
             </DialogHeader>
             <DialogPanel>
               {error === null ? (
                 <div role="status" className="flex items-center gap-2 text-sm">
                   <Spinner size="sm" />
-                  <T>Making a link…</T>
+                  Making a link…
                 </div>
               ) : (
                 <p role="alert" className="text-sm text-destructive">
@@ -85,9 +79,7 @@ export function AddComputerDialog({ relayUrl }: { readonly relayUrl: string }) {
             </DialogPanel>
             {error === null ? null : (
               <DialogFooter>
-                <Button onClick={() => void invite()}>
-                  <T>Try again</T>
-                </Button>
+                <Button onClick={() => void invite()}>Try again</Button>
               </DialogFooter>
             )}
           </>
@@ -106,7 +98,6 @@ function Invitation({
   readonly onNewLink: () => void;
   readonly onDone: () => void;
 }) {
-  const gt = useGT();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const arrival = AsyncResult.getOrElse(useAtomValue(relaySetup.computerArrival(join)), () => null);
   if (arrival?.kind === "arrived") {
@@ -116,17 +107,13 @@ function Invitation({
           <DialogTitle>
             <span role="status" className="flex items-center gap-2">
               <CircleCheckIcon aria-hidden className="size-5 shrink-0 text-success" />
-              {gt`${{ computer: arrival.label }} is ready`}
+              {`${arrival.label} is ready`}
             </span>
           </DialogTitle>
-          <DialogDescription>
-            <T>All your approved devices can use it now.</T>
-          </DialogDescription>
+          <DialogDescription>All your approved devices can use it now.</DialogDescription>
         </DialogHeader>
         <DialogFooter variant="bare">
-          <Button onClick={onDone}>
-            <T>Done</T>
-          </Button>
+          <Button onClick={onDone}>Done</Button>
         </DialogFooter>
       </>
     );
@@ -135,17 +122,11 @@ function Invitation({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>
-            <T>This link has expired</T>
-          </DialogTitle>
-          <DialogDescription>
-            <T>No computer used it in time.</T>
-          </DialogDescription>
+          <DialogTitle>This link has expired</DialogTitle>
+          <DialogDescription>No computer used it in time.</DialogDescription>
         </DialogHeader>
         <DialogFooter variant="bare">
-          <Button onClick={onNewLink}>
-            <T>Make a new link</T>
-          </Button>
+          <Button onClick={onNewLink}>Make a new link</Button>
         </DialogFooter>
       </>
     );
@@ -153,26 +134,24 @@ function Invitation({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>
-          <T>Add a computer</T>
-        </DialogTitle>
+        <DialogTitle>Add a computer</DialogTitle>
         <DialogDescription>
-          <T>Run this on the new computer. The command works once, for 15 minutes.</T>
+          Run this on the new computer. The command works once, for 15 minutes.
         </DialogDescription>
       </DialogHeader>
       <DialogPanel data-broadcast-private>
         <InstallMaevisCommands command={join.command} />
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-          <T>Does it have the desktop app? Paste the link there, under Environments.</T>
+          Does it have the desktop app? Paste the link there, under Environments.
           <Button size="xs" variant="outline" onClick={() => copyToClipboard(join.link, undefined)}>
-            {isCopied ? gt`Copied` : gt`Copy link`}
+            {isCopied ? "Copied" : "Copy link"}
           </Button>
         </div>
       </DialogPanel>
       <DialogFooter className="sm:justify-start">
         <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
           <Spinner size="sm" />
-          <T>Waiting for the computer…</T>
+          Waiting for the computer…
         </div>
       </DialogFooter>
     </>

@@ -1,6 +1,5 @@
-import { T, useGT, useMessages, plural, part } from "gt-react-native";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { cloudSpeechDisclosure } from "@maevis/shared/speechCopy";
+import { cloudSpeechDisclosure } from "@maevis/shared/speech";
 import { setCloudSpeechKey } from "@maevis/client-runtime/voice-input";
 import { OpenRouterSignIn } from "./OpenRouterSignIn";
 import { VoiceStatusRow } from "./VoiceModelSection";
@@ -57,18 +56,17 @@ export function CloudVoiceChoice({
   open,
   onOpenChange,
 }: Props & { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const gt = useGT();
   const usable = useAtomValue(cloudVoiceConnectionAtom(environment.environmentId)) !== null;
   return (
     <>
       <ListChoiceRow
-        label={gt`Cloud provider`}
+        label="Cloud provider"
         description={
           active
             ? `${CLOUD_SPEECH_LABELS[active.provider]}${active.provider === "openrouter" ? ` · ${active.model}` : ""}`
             : usable
-              ? gt`Use your own API key`
-              : gt`Not connected`
+              ? "Use your own API key"
+              : "Not connected"
         }
         selected={active !== null}
         disabled={!usable}
@@ -87,15 +85,12 @@ export function CloudVoiceChoice({
 
 /** The status line for a cloud destination: which provider transcribes, and through what. */
 export function CloudVoiceStatus({ environment, active }: Props & { active: CloudDestination }) {
-  const gt = useGT();
   const usable = useAtomValue(cloudVoiceConnectionAtom(environment.environmentId)) !== null;
   return (
     <VoiceStatusRow
       label={`${CLOUD_SPEECH_LABELS[active.provider]}${active.provider === "openrouter" ? ` · ${active.model}` : ""}`}
       description={
-        usable
-          ? gt`Audio is sent through ${{ environment: environment.label }} using its API key.`
-          : gt`Not connected`
+        usable ? `Audio is sent through ${environment.label} using its API key.` : "Not connected"
       }
     />
   );
@@ -115,7 +110,6 @@ function ModelPicker({
   disabled: boolean;
   onChange: (model: CloudSpeechModelId) => void;
 }) {
-  const gt = useGT();
   const delisted = current !== undefined && !models.some((model) => model.id === current);
   return (
     <CatalogPicker
@@ -123,18 +117,16 @@ function ModelPicker({
       value={value}
       disabled={disabled}
       onChange={(model) => onChange(model.id)}
-      title={gt`Model`}
+      title="Model"
       footer={
         delisted
-          ? gt`${{ provider: "OpenRouter" }} no longer lists ${{ model: current }}. Dictation stays off until you choose another model.`
+          ? `OpenRouter no longer lists ${current}. Dictation stays off until you choose another model.`
           : undefined
       }
-      searchLabel={gt`Search ${{ provider: "OpenRouter" }} models`}
-      placeholder={gt`Search transcription models`}
-      empty={<T>No transcription model matches.</T>}
-      showAllLabel={(count) =>
-        gt`${plural({ count }, { one: part`Show all ${{ count }} models`, other: part`Show all ${{ count }} models` })}`
-      }
+      searchLabel="Search OpenRouter models"
+      placeholder="Search transcription models"
+      empty="No transcription model matches."
+      showAllLabel={(count) => `Show all ${count} models`}
     />
   );
 }
@@ -146,8 +138,6 @@ function Separated({ children }: { children: ReactNode }) {
 
 /** The provider sheet: pick a provider, add or replace its key, and choose an OpenRouter model. */
 export function CloudVoiceSheet({ environment, active, onClose }: Props & { onClose: () => void }) {
-  const gt = useGT();
-  const messages = useMessages();
   const id = environment.environmentId;
   const connection = useAtomValue(cloudVoiceConnectionAtom(id));
   const keys = useAtomValue(cloudVoiceKeysAtom(id));
@@ -167,7 +157,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
     canUseReferences &&
     hasFeatureFlag(environment.serverConfig, "secretProviders") &&
     environment.serverConfig?.secretReferences
-      ? configuredSecretSources(environment.serverConfig.settings.secretProviders, messages)
+      ? configuredSecretSources(environment.serverConfig.settings.secretProviders)
       : [];
   const source = sources.find((candidate) => candidate.id === sourceId);
   const credential =
@@ -185,8 +175,8 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
       commit();
     } catch {
       Dialog.alert(
-        gt`Could not enable cloud dictation`,
-        gt`Check device storage and choose the provider again.`,
+        "Could not enable cloud dictation",
+        "Check device storage and choose the provider again.",
       );
     }
   };
@@ -220,8 +210,8 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
     } catch {
       setSaving(false);
       Dialog.alert(
-        gt`Could not update the API key`,
-        gt`Check the environment connection and your settings permissions.`,
+        "Could not update the API key",
+        "Check the environment connection and your settings permissions.",
       );
       return;
     }
@@ -238,10 +228,10 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
           <ListActionRow
             label={
               !connection
-                ? gt`Environment not connected`
+                ? "Environment not connected"
                 : keys._tag === "Failure"
-                  ? gt`Could not load keys · Retry`
-                  : gt`Checking API keys…`
+                  ? "Could not load keys · Retry"
+                  : "Checking API keys…"
             }
             disabled={!connection || keys._tag !== "Failure"}
             onPress={reload}
@@ -252,9 +242,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
     if (!editing)
       return (
         <>
-          <ListSection
-            footer={gt`Audio is sent through ${{ environment: environment.label }} using its API key.`}
-          >
+          <ListSection footer={`Audio is sent through ${environment.label} using its API key.`}>
             {CloudSpeechProvider.literals.map((provider, index) => {
               const label = CLOUD_SPEECH_LABELS[provider];
               const routed = provider === "openrouter";
@@ -272,14 +260,14 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
                   disabled={key === undefined || (!key && !canManage) || saving}
                   description={
                     key === undefined
-                      ? gt`Update the environment to use this provider`
+                      ? "Update the environment to use this provider"
                       : isActive && key && canManage
-                        ? gt`Tap to manage key`
+                        ? "Tap to manage key"
                         : key
-                          ? gt`API key saved`
+                          ? "API key saved"
                           : canManage
-                            ? gt`Add an API key to use this provider`
-                            : gt`Ask an environment administrator to add an API key`
+                            ? "Add an API key to use this provider"
+                            : "Ask an environment administrator to add an API key"
                   }
                   onPress={() => {
                     if (!key) return edit(provider, true);
@@ -288,9 +276,9 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
                       return;
                     }
                     Dialog.confirm({
-                      title: gt`Use ${{ provider: label }} for dictation?`,
-                      message: gt`${{ disclosure: cloudSpeechDisclosure(provider, environment.label, messages) }} Select This device to stop sharing.`,
-                      confirmText: gt`Use ${{ provider: label }}`,
+                      title: `Use ${label} for dictation?`,
+                      message: `${cloudSpeechDisclosure(provider, environment.label)} Select This device to stop sharing.`,
+                      confirmText: `Use ${label}`,
                       onConfirm: () =>
                         enable(
                           pendingCloudVoiceChoice(id, provider, routed ? routedModel : undefined),
@@ -314,12 +302,12 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
                 }}
               />
             ) : (
-              <ListSection title={gt`Model`}>
+              <ListSection title="Model">
                 <ListActionRow
                   label={
                     AsyncResult.isFailure(models)
-                      ? gt`Could not load models · Retry`
-                      : gt`Loading transcription models…`
+                      ? "Could not load models · Retry"
+                      : "Loading transcription models…"
                   }
                   disabled={!AsyncResult.isFailure(models)}
                   onPress={reloadModels}
@@ -333,7 +321,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
     const label = CLOUD_SPEECH_LABELS[provider];
     const company = CLOUD_SPEECH_PROVIDER_NAMES[provider];
     const routed = provider === "openrouter";
-    const disclosure = cloudSpeechDisclosure(provider, environment.label, messages);
+    const disclosure = cloudSpeechDisclosure(provider, environment.label);
     const key = saved[provider];
     const isActive = active?.provider === provider;
     const original = environment.serverConfig?.settings.cloudSpeechCredentials?.[provider];
@@ -360,19 +348,19 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
     };
     const keyFooter =
       draft && !credential
-        ? (source?.invalidReferenceMessage ?? gt`Enter a valid API key.`)
+        ? (source?.invalidReferenceMessage ?? "Enter a valid API key.")
         : routed
           ? key && !credential
-            ? gt`Uses the API key saved on this environment. The model choice applies only to this device.`
+            ? "Uses the API key saved on this environment. The model choice applies only to this device."
             : undefined
           : editing.enable
             ? undefined
-            : gt`Updates the ${{ company }} key on ${{ environment: environment.label }}. Your dictation destination stays the same.`;
+            : `Updates the ${company} key on ${environment.label}. Your dictation destination stays the same.`;
     return (
       <>
         <Text className="px-2 text-sm text-foreground-muted">{disclosure}</Text>
         {canManage ? (
-          <ListSection title={gt`API key`} footer={keyFooter}>
+          <ListSection title="API key" footer={keyFooter}>
             <View className="gap-3 px-4 py-3">
               {routed && connection && (
                 <OpenRouterSignIn
@@ -388,7 +376,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
               {sources.length > 0 && (
                 <View className="flex-row flex-wrap gap-2">
                   <Chip
-                    label={gt({ context: "enter the secret value directly" })`Value`}
+                    label="Value"
                     size="small"
                     selected={sourceId === null}
                     disabled={saving}
@@ -414,14 +402,10 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
               )}
               <TextInput
                 key={sourceId ?? "literal"}
-                accessibilityLabel={
-                  sourceId
-                    ? gt`${{ provider: label }} API key reference`
-                    : gt`${{ provider: label }} API key`
-                }
+                accessibilityLabel={sourceId ? `${label} API key reference` : `${label} API key`}
                 placeholder={
                   source?.referencePlaceholder ??
-                  (key ? gt`Saved key · enter a new one to replace` : gt`API key`)
+                  (key ? "Saved key · enter a new one to replace" : "API key")
                 }
                 secureTextEntry={sourceId === null}
                 autoCapitalize="none"
@@ -444,7 +428,7 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
           <ListSection>
             {routed && !key && !canManage ? (
               <ListActionRow
-                label={gt`Ask an administrator to add an ${{ provider: "OpenRouter" }} key`}
+                label="Ask an administrator to add an OpenRouter key"
                 disabled
                 onPress={() => {}}
               />
@@ -453,11 +437,11 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
                 label={
                   routed
                     ? isActive
-                      ? gt`Save`
-                      : gt`Save and enable`
+                      ? "Save"
+                      : "Save and enable"
                     : editing.enable
-                      ? gt`Save and enable`
-                      : gt`Save key`
+                      ? "Save and enable"
+                      : "Save key"
                 }
                 loading={saving}
                 disabled={routed ? !routedReady : !credential}
@@ -468,13 +452,13 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
               <Separated>
                 <ListActionRow
                   tone="danger"
-                  label={gt`Remove key from environment`}
+                  label="Remove key from environment"
                   disabled={saving}
                   onPress={() =>
                     Dialog.confirm({
-                      title: gt`Remove the ${{ provider: label }} key from ${{ environment: environment.label }}?`,
-                      message: gt`Everyone using it for dictation will lose access.`,
-                      confirmText: gt`Remove key`,
+                      title: `Remove the ${label} key from ${environment.label}?`,
+                      message: "Everyone using it for dictation will lose access.",
+                      confirmText: "Remove key",
                       destructive: true,
                       onConfirm: () => void changeKey(provider, null),
                     })
@@ -485,14 +469,14 @@ export function CloudVoiceSheet({ environment, active, onClose }: Props & { onCl
           </ListSection>
         ) : null}
         <ListSection>
-          <ListActionRow label={gt`Back to providers`} disabled={saving} onPress={reset} />
+          <ListActionRow label="Back to providers" disabled={saving} onPress={reset} />
         </ListSection>
       </>
     );
   })();
   return (
     <Sheet
-      title={editing ? CLOUD_SPEECH_LABELS[editing.provider] : gt`Cloud providers`}
+      title={editing ? CLOUD_SPEECH_LABELS[editing.provider] : "Cloud providers"}
       onClose={onClose}
       dismissDisabled={saving}
     >

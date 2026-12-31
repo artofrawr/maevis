@@ -5,7 +5,6 @@ import {
   connectionRoutes,
 } from "@maevis/client-runtime/connection";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
-import { mSource, msg, useMessages } from "gt-react";
 import type { ReactNode } from "react";
 
 import { cn } from "~/lib/utils";
@@ -13,34 +12,30 @@ import type { EnvironmentPresentation } from "~/state/environments";
 import { usePreparedConnection } from "~/state/session";
 import { isDesktopLocalConnectionTarget } from "~/connection/desktopLocal";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
-import type { MessageResolver } from "../../i18n/messages";
 import { textDirection } from "~/textDirection";
 
 export function environmentTransportLabel(
   environment: EnvironmentPresentation,
   activeTarget: ConnectionTarget | null = null,
-  resolve: MessageResolver = mSource,
 ): string {
   const { entry } = environment;
-  if (entry.target._tag === "PrimaryConnectionTarget") return resolve(msg("This computer"));
+  if (entry.target._tag === "PrimaryConnectionTarget") return "This computer";
   if (isDesktopLocalConnectionTarget(entry.target)) return "WSL";
   const routes = connectionRoutes(entry);
   const active =
     activeTarget === null
       ? undefined
       : routes.find((route) => connectionRouteId(route.target) === connectionRouteId(activeTarget));
-  return connectionRouteLabelText(active ?? routes[0]!, resolve);
+  return connectionRouteLabelText(active ?? routes[0]!);
 }
 
 function useEnvironmentTransportLabel(environment: EnvironmentPresentation): string {
   const prepared = usePreparedConnection(environment.environmentId);
-  const resolve = useMessages();
   return environmentTransportLabel(
     environment,
     environment.connection.phase === "connected" && prepared._tag === "Some"
       ? prepared.value.target
       : null,
-    resolve,
   );
 }
 

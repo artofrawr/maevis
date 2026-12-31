@@ -7,7 +7,6 @@ import type { PullRequestSummary, PullRequestRef } from "@maevis/contracts/pullR
 import type { ThreadPullRequestLink } from "@maevis/contracts/threadPullRequest";
 import { pullRequestWatchTaskId } from "@maevis/shared/orchestrationV2PendingBackgroundWork";
 import * as Atom from "effect/reactivity/Atom";
-import { useGT, useMessages, plural, part } from "gt-react";
 import { useState, type MouseEvent } from "react";
 
 import { cn } from "~/lib/utils";
@@ -82,17 +81,15 @@ function WatchedPullRequest({
   showRepository: boolean;
   onOpen: (event: MouseEvent<HTMLElement>) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const title = pr.title ?? `${link.repository} #${link.number}`;
-  const state = resolvePullRequestState(pr, m);
+  const state = resolvePullRequestState(pr);
   const checksState = pr.state === "open" ? pr.checksState : null;
   const review = pr.reviewDecision ? reviewDecisionPresentation(pr.reviewDecision) : null;
   const status =
     pr.state !== "open" ? null : pr.mergeability === "conflicting" && pr.baseBranch ? (
-      <span className="text-destructive-foreground">{gt`Conflicts with ${{ baseBranch: pr.baseBranch }}`}</span>
+      <span className="text-destructive-foreground">{`Conflicts with ${pr.baseBranch}`}</span>
     ) : review ? (
-      <span className={review.toneClassName}>{m(review.label)}</span>
+      <span className={review.toneClassName}>{review.label}</span>
     ) : null;
   return (
     <div className={THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS}>
@@ -176,7 +173,6 @@ export function WatchedPullRequests({
   tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>;
   onClose?: () => void;
 }) {
-  const gt = useGT();
   const [expanded, setExpanded] = useState(true);
   const count = tasks.length;
   const remaining = count - WATCH_PREVIEW_LIMIT;
@@ -212,13 +208,7 @@ export function WatchedPullRequests({
     <section>
       <div className="flex min-h-7 items-center justify-between gap-2 px-2">
         <h3 className="text-sm font-bold">
-          {gt`${plural(
-            { count },
-            {
-              one: part`Watching ${{ count }} pull request`,
-              other: part`Watching ${{ count }} pull requests`,
-            },
-          )}`}
+          {`Watching ${count} pull ${count === 1 ? "request" : "requests"}`}
         </h3>
         {remaining > 0 ? (
           <span className="shrink-0 text-xs">
@@ -227,7 +217,7 @@ export function WatchedPullRequests({
               aria-expanded={expanded}
               onClick={() => setExpanded(!expanded)}
             >
-              {expanded ? gt`Show less` : gt`Show ${{ count: remaining }} more`}
+              {expanded ? "Show less" : `Show ${remaining} more`}
             </InlineButton>
           </span>
         ) : null}

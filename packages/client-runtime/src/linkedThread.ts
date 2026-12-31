@@ -12,8 +12,6 @@ import * as Exit from "effect/Exit";
 import * as Queue from "effect/Queue";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import { subscriptionRetryDelay } from "./rpc/client.ts";
 import {
@@ -77,26 +75,23 @@ export type LinkedThreadConnection =
   | { readonly kind: "connected" }
   | { readonly kind: "offline" | "not-added"; readonly title: string; readonly detail: string };
 
-export function linkedThreadConnection(
-  input: {
-    readonly label: string;
-    /** The client's own saved connection to the thread's environment, when it has one. */
-    readonly own: { readonly connected: boolean } | undefined;
-  },
-  resolve: M = mSource,
-): LinkedThreadConnection {
+export function linkedThreadConnection(input: {
+  readonly label: string;
+  /** The client's own saved connection to the thread's environment, when it has one. */
+  readonly own: { readonly connected: boolean } | undefined;
+}): LinkedThreadConnection {
   const { label, own } = input;
   if (own?.connected === true) return { kind: "connected" };
   return own === undefined
     ? {
         kind: "not-added",
-        title: resolve(msg`${{ label }} is not in this app`),
-        detail: resolve(msg`Add ${{ label }} to your relay to reply here.`),
+        title: `${label} is not in this app`,
+        detail: `Add ${label} to your relay to reply here.`,
       }
     : {
         kind: "offline",
-        title: resolve(msg`This app is not connected to ${{ label }}`),
-        detail: resolve(msg`Start maevis on ${{ label }} to reply here.`),
+        title: `This app is not connected to ${label}`,
+        detail: `Start maevis on ${label} to reply here.`,
       };
 }
 
@@ -126,17 +121,14 @@ export interface LinkedThreadFailure {
 export function linkedThreadFailure(
   error: unknown,
   names: { readonly via: string; readonly label: string },
-  resolve: M = mSource,
 ): LinkedThreadFailure {
   const via = names.via;
   const serverMessage = hasStringField(error, "message") ? error.message : "";
   if (!hasStringField(error, "_tag") || error._tag !== "PeerLinkThreadReadError") {
     // An environment from before this read answers with an unknown method.
     return {
-      title: resolve(msg`Could not read this thread through ${{ via }}`),
-      detail:
-        serverMessage ||
-        resolve(msg`${{ via }} may need an update before it can read linked threads.`),
+      title: `Could not read this thread through ${via}`,
+      detail: serverMessage || `${via} may need an update before it can read linked threads.`,
       retryable: true,
     };
   }
@@ -146,52 +138,46 @@ export function linkedThreadFailure(
   switch (reason) {
     case "disabled":
       return {
-        title: resolve(msg`Linked environments is off on ${{ via }}`),
+        title: `Linked environments is off on ${via}`,
         // Older versions turn links off in Labs; newer ones only by policy, which names itself.
         detail:
           serverMessage ||
-          resolve(
-            msg`Turn it on in ${{ via }}'s Settings → Labs to read threads on the machines it links to.`,
-          ),
+          `Turn it on in ${via}'s Settings → Labs to read threads on the machines it links to.`,
         retryable,
       };
     case "unknown_link":
       return {
-        title: resolve(msg`${{ via }} is no longer linked to ${{ label }}`),
-        detail: resolve(
-          msg`Link it again in ${{ via }}'s Settings → Connections to read its threads from here.`,
-        ),
+        title: `${via} is no longer linked to ${label}`,
+        detail: `Link it again in ${via}'s Settings → Connections to read its threads from here.`,
         retryable,
       };
     case "expired":
       return {
-        title: resolve(msg`The link from ${{ via }} to ${{ label }} expired`),
-        detail: resolve(
-          msg`Link it again in ${{ via }}'s Settings → Connections with a new pairing code.`,
-        ),
+        title: `The link from ${via} to ${label} expired`,
+        detail: `Link it again in ${via}'s Settings → Connections with a new pairing code.`,
         retryable,
       };
     case "rejected":
       return {
-        title: resolve(msg`${{ label }} refused the read`),
+        title: `${label} refused the read`,
         detail: serverMessage,
         retryable,
       };
     case "thread_not_found":
       return {
-        title: resolve(msg`This thread is no longer on ${{ label }}`),
-        detail: resolve(msg("It may have been deleted there.")),
+        title: `This thread is no longer on ${label}`,
+        detail: "It may have been deleted there.",
         retryable,
       };
     case "incompatible":
       return {
-        title: resolve(msg`${{ label }} needs an update`),
+        title: `${label} needs an update`,
         detail: serverMessage,
         retryable,
       };
     default:
       return {
-        title: resolve(msg`${{ label }} is not answering ${{ via }}`),
+        title: `${label} is not answering ${via}`,
         detail: serverMessage,
         retryable,
       };

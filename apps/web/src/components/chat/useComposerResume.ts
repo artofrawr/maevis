@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import type { EnvironmentId, RunId } from "@maevis/contracts/baseSchemas";
@@ -52,7 +51,6 @@ interface ComposerResumeInput {
  * in its queue. Shares the per-route send lock with the composer's send paths.
  */
 export function useComposerResume(input: ComposerResumeInput) {
-  const m = useMessages();
   const {
     environmentId,
     routeThreadKey,
@@ -146,10 +144,7 @@ export function useComposerResume(input: ComposerResumeInput) {
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const error = squashAtomCommandFailure(result);
-        setThreadError(
-          threadId,
-          thrownErrorMessage(error, m) ?? m(msg("Could not resume thread.")),
-        );
+        setThreadError(threadId, thrownErrorMessage(error) ?? "Could not resume thread.");
       }
     } else {
       clearUsageLimitsFor(routeThreadKey);

@@ -11,8 +11,6 @@ import { isUncPath } from "@maevis/shared/path";
 import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
 import { normalizeProjectPathForComparison, preferredPathSeparator } from "./projects.ts";
 import { scratchProjectDefaultLabel } from "./scratchProjectTitle.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 const SCRATCH_PROJECT_SCOPE_KEY = "\0no-project";
 
@@ -531,15 +529,12 @@ function memberWithResolvedIdentity<TProject extends EnvironmentProject>(
   };
 }
 
-export function buildProjectGroups<TProject extends EnvironmentProject>(
-  input: {
-    readonly projects: ReadonlyArray<TProject>;
-    readonly settings: ProjectGroupingSettings;
-    readonly preferredEnvironmentId?: EnvironmentId | null;
-    readonly groupScratchProjects?: boolean;
-  },
-  resolve: M = mSource,
-): ReadonlyArray<ProjectGroup<TProject>> {
+export function buildProjectGroups<TProject extends EnvironmentProject>(input: {
+  readonly projects: ReadonlyArray<TProject>;
+  readonly settings: ProjectGroupingSettings;
+  readonly preferredEnvironmentId?: EnvironmentId | null;
+  readonly groupScratchProjects?: boolean;
+}): ReadonlyArray<ProjectGroup<TProject>> {
   const resolvedPhysicalProjects = resolvePhysicalProjects(
     input.projects,
     input.settings,
@@ -597,8 +592,8 @@ export function buildProjectGroups<TProject extends EnvironmentProject>(
       key,
       label:
         (input.groupScratchProjects && representative.isScratch
-          ? resolve(msg("No project"))
-          : scratchProjectDefaultLabel(representative, resolve)) ??
+          ? "No project"
+          : scratchProjectDefaultLabel(representative)) ??
         (members.length > 1
           ? deriveProjectGroupLabel({
               groupKey: key,

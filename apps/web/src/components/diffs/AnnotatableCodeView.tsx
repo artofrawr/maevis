@@ -9,7 +9,6 @@ import type {
 import type { CodeViewHandle, CodeViewProps } from "@pierre/diffs/react";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
-import { useGT } from "gt-react";
 import { QuoteIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode, type Ref } from "react";
 
@@ -92,7 +91,6 @@ function DiffCommentDraftComposer({
   onCancel,
   onSubmit,
 }: DiffCommentDraftComposerProps) {
-  const gt = useGT();
   const [text, setText] = useState(() => draftTextStore.get(entryId));
   const handleTextChange = (nextText: string) => {
     draftTextStore.set(entryId, nextText);
@@ -111,9 +109,7 @@ function DiffCommentDraftComposer({
       onComment={(submittedText) => onSubmit(entryId, submittedText)}
       onDelete={() => onCancel(entryId)}
       secondaryAction={{
-        label: gt({
-          context: "verb, quotes selected code into the prompt",
-        })`Quote`,
+        label: "Quote",
         icon: <QuoteIcon className="size-3" aria-hidden="true" />,
         allowEmpty: true,
         onAction: (submittedText) => onSubmit(entryId, submittedText),

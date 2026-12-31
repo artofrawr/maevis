@@ -9,7 +9,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { ThreadHandoffProjectChoice } from "@maevis/contracts/rpc";
 import { withoutRemoteUrlCredentials } from "@maevis/shared/cloneUrl";
 import { projectsWithRepository } from "@maevis/shared/repositoryProjects";
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 
 import { ListChoiceRow } from "../../components/ui/ListChoiceRow";
@@ -25,7 +24,6 @@ export function useHandoffProject(
   projectChoices?: ReadonlyArray<ThreadHandoffProjectChoice>,
   turnItemId?: TurnItemId,
 ) {
-  const gt = useGT();
   const navigation = useNavigation();
   const thread = useThreadShell(threadRef);
   const source = useProject(
@@ -77,7 +75,7 @@ export function useHandoffProject(
         : undefined,
     picker:
       needsProject && candidates.length > 0 ? (
-        <SettingsSection title={gt`Choose a project`}>
+        <SettingsSection title="Choose a project">
           {candidates.map((candidate, index) => (
             <ListChoiceRow
               key={candidate.id}

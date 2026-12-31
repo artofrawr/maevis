@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { appSignInTargetForRemote } from "@maevis/client-runtime/source-control-clients";
 import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
-import { getMessages, msg } from "gt-react";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { sourceControlEnvironment } from "../state/sourceControl";
@@ -15,7 +14,6 @@ export async function suggestAppAccessForRemote(
   environmentId: EnvironmentId,
   remoteUrl: string,
 ): Promise<void> {
-  const m = await getMessages();
   const target = appSignInTargetForRemote(remoteUrl);
   if (target === null) return;
   const result = await runAtomCommand(
@@ -28,12 +26,10 @@ export async function suggestAppAccessForRemote(
   const owner = target.input.repository.split("/")[0] ?? target.input.repository;
   const id = toastManager.add({
     type: "info",
-    title: m(msg`Give ${{ appName: target.appSignIn.appName }} access to ${{ owner }}`),
-    description: m(
-      msg`It isn't installed there, so GitHub requests for ${{ repository: target.input.repository }} use your own login and its lower rate limit.`,
-    ),
+    title: `Give ${target.appSignIn.appName} access to ${owner}`,
+    description: `It isn't installed there, so GitHub requests for ${target.input.repository} use your own login and its lower rate limit.`,
     actionProps: {
-      children: m(msg("Install")),
+      children: "Install",
       onClick: () => {
         toastManager.close(id);
         window.open(target.appSignIn.installUrl, "_blank", "noopener,noreferrer");

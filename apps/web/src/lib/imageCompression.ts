@@ -4,9 +4,7 @@ import {
   IMAGE_ATTACHMENT_MAX_EDGE,
 } from "@maevis/client-runtime/image-attachment-size";
 import { isHeicImage } from "@maevis/shared/image";
-import { msg } from "gt-react";
 
-import { translatableError } from "@maevis/client-runtime/errors";
 import { base64Bytes } from "./base64";
 import { loadHeicDecoder } from "./heicDecoder";
 import {
@@ -173,10 +171,10 @@ export function readFileAsDataUrl(file: Blob): Promise<string> {
         resolve(reader.result);
         return;
       }
-      reject(translatableError(msg("Could not read image data.")));
+      reject(new Error("Could not read image data."));
     });
     reader.addEventListener("error", () => {
-      reject(reader.error ?? translatableError(msg("Failed to read image.")));
+      reject(reader.error ?? new Error("Failed to read image."));
     });
     reader.readAsDataURL(file);
   });

@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from "lucide-react";
 import { Button } from "./ui/button";
@@ -31,7 +30,6 @@ export function FindBar({
   onClose,
   className,
 }: FindBarProps) {
-  const gt = useGT();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- focuses and selects the input DOM node when the bar opens or a find shortcut fires
@@ -89,7 +87,7 @@ export function FindBar({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label={gt`Previous match`}
+            aria-label="Previous match"
             disabled={navigationDisabled}
             onClick={() => onStep(false)}
           >
@@ -98,13 +96,13 @@ export function FindBar({
           <Button
             size="icon-xs"
             variant="ghost"
-            aria-label={gt`Next match`}
+            aria-label="Next match"
             disabled={navigationDisabled}
             onClick={() => onStep(true)}
           >
             <ChevronDownIcon />
           </Button>
-          <Button size="icon-xs" variant="ghost" aria-label={gt`Close find`} onClick={onClose}>
+          <Button size="icon-xs" variant="ghost" aria-label="Close find" onClick={onClose}>
             <XIcon />
           </Button>
         </InputGroupAddon>

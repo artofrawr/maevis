@@ -16,8 +16,6 @@ import type {
   PullRequestListResult,
   PullRequestListStatsInput,
 } from "@maevis/contracts/pullRequest";
-import { mSource, msg, plural, part } from "gt-react-native";
-import type { MessageResolver } from "../../i18n/messages";
 
 export const PR_LIST_PAGE_SIZE = 30;
 export {
@@ -289,33 +287,32 @@ export function appendPullRequestListPage(
 
 export function pullRequestListReviewStatus(
   entry: Pick<PullRequestListEntry, "reviewDecision" | "viewerReviewRequested">,
-  resolve: MessageResolver = mSource,
 ) {
   if (entry.reviewDecision === "changes-requested")
     return {
-      label: resolve(msg({ context: "review status badge: changes requested" })`Changes`),
-      accessibleLabel: resolve(msg("Changes requested")),
+      label: "Changes",
+      accessibleLabel: "Changes requested",
       icon: "person.fill.xmark",
       tint: "accent-danger-foreground",
     } as const;
   if (entry.reviewDecision === "approved")
     return {
-      label: resolve(msg({ context: "review status badge" })`Approved`),
-      accessibleLabel: resolve(msg("Reviews approved")),
+      label: "Approved",
+      accessibleLabel: "Reviews approved",
       icon: "person.fill.checkmark",
       tint: "accent-adaptive-emerald-600-400",
     } as const;
   if (entry.viewerReviewRequested)
     return {
-      label: resolve(msg("Your review")),
-      accessibleLabel: resolve(msg("Your review requested")),
+      label: "Your review",
+      accessibleLabel: "Your review requested",
       icon: "person.badge.clock",
       tint: "accent-warning-foreground",
     } as const;
   if (entry.reviewDecision === "review-required")
     return {
-      label: resolve(msg({ context: "review status badge: review required" })`Review`),
-      accessibleLabel: resolve(msg("Review required")),
+      label: "Review",
+      accessibleLabel: "Review required",
       icon: "person.badge.clock",
       tint: "accent-icon-muted",
     } as const;
@@ -324,21 +321,6 @@ export function pullRequestListReviewStatus(
 
 export function pullRequestListDiffStatsLabel(
   entry: Pick<PullRequestListEntry, "additions" | "deletions">,
-  resolve: MessageResolver = mSource,
 ) {
-  return resolve(
-    msg`${plural(
-      { additions: entry.additions },
-      {
-        one: part`${{ additions: entry.additions }} addition`,
-        other: part`${{ additions: entry.additions }} additions`,
-      },
-    )}, ${plural(
-      { deletions: entry.deletions },
-      {
-        one: part`${{ deletions: entry.deletions }} deletion`,
-        other: part`${{ deletions: entry.deletions }} deletions`,
-      },
-    )}`,
-  );
+  return `${entry.additions} ${entry.additions === 1 ? "addition" : "additions"}, ${entry.deletions} ${entry.deletions === 1 ? "deletion" : "deletions"}`;
 }

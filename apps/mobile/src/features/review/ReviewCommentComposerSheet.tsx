@@ -7,7 +7,6 @@ import {
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { TextInputWrapper } from "expo-paste-input";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
-import { useMessages, T, useGT, plural, part } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View, useWindowDimensions } from "react-native";
 import * as Dialog from "../../components/ui/Dialog";
@@ -50,9 +49,7 @@ type ReviewCommentComposerSheetProps = StaticScreenProps<{
 }>;
 
 export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProps) {
-  const m = useMessages();
   const navigation = useNavigation();
-  const gt = useGT();
   const { width } = useWindowDimensions();
   const { themeAppearance: selectedTheme } = useAppearancePreferences();
   const target = useReviewCommentTarget();
@@ -112,17 +109,11 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
   const selectionLabel =
     selectedLines.length === 1
       ? firstNumber !== null
-        ? gt`Line ${{ line: firstNumber }}`
-        : gt`File comment`
+        ? `Line ${firstNumber}`
+        : "File comment"
       : firstNumber !== null && lastNumber !== null && firstNumber < lastNumber
-        ? gt`Lines ${{ first: firstNumber }}-${{ last: lastNumber }}`
-        : gt`${plural(
-            { count: selectedLines.length },
-            {
-              one: part`${{ count: selectedLines.length }} lines selected`,
-              other: part`${{ count: selectedLines.length }} lines selected`,
-            },
-          )}`;
+        ? `Lines ${firstNumber}-${lastNumber}`
+        : `${selectedLines.length} lines selected`;
   const previewHeight = Math.max(
     Math.min(selectedLines.length, REVIEW_COMMENT_PREVIEW_MAX_LINES) * codeSurface.rowHeight,
     codeSurface.rowHeight,
@@ -146,7 +137,7 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
       if (result === null) return;
       appendImages(result.attachments, addition);
       if (result.error && isMountedRef.current) {
-        Dialog.alert(gt`Could not paste image`, result.error);
+        Dialog.alert("Could not paste image", result.error);
       }
     })().finally(() => endAttachmentAddition(addition));
   });
@@ -180,15 +171,12 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
     }
 
     if (
-      !appendReviewCommentToDraft(
-        {
-          environmentId,
-          threadId,
-          draft: reviewCommentComposerDraft(target, text),
-          attachments: attachmentsRef.current,
-        },
-        m,
-      )
+      !appendReviewCommentToDraft({
+        environmentId,
+        threadId,
+        draft: reviewCommentComposerDraft(target, text),
+        attachments: attachmentsRef.current,
+      })
     ) {
       return;
     }
@@ -210,32 +198,26 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
 
   return (
     <View className="flex-1 bg-sheet">
-      <SheetHeader title={gt`Add Comment`} onClose={dismissComposer} />
+      <SheetHeader title="Add Comment" onClose={dismissComposer} />
       <KeyboardSheetBody
         toolbar={
           target ? (
             <>
               <ComposerAttachmentButton disabled={pickingImages} onPickMedia={handlePickImages}>
-                <ControlPill
-                  disabled={pickingImages}
-                  accessibilityLabel={gt`Add image`}
-                  icon="plus"
-                />
+                <ControlPill disabled={pickingImages} accessibilityLabel="Add image" icon="plus" />
               </ComposerAttachmentButton>
               <View className="flex-1" />
               <ControlPill
-                accessibilityLabel={gt({
-                  context: "verb, quotes selected code into the prompt",
-                })`Quote`}
+                accessibilityLabel="Quote"
                 icon="quote.bubble"
-                label={gt({ context: "verb, quotes selected code into the prompt" })`Quote`}
+                label="Quote"
                 disabled={!canQuote}
                 onPress={handleQuote}
               />
               <ControlPill
-                accessibilityLabel={gt({ context: "verb, submit button" })`Comment`}
+                accessibilityLabel="Comment"
                 icon="arrow.up"
-                label={gt({ context: "verb, submit button" })`Comment`}
+                label="Comment"
                 variant="primary"
                 disabled={!canSubmit}
                 onPress={handleSubmit}
@@ -246,11 +228,9 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
       >
         {!target ? (
           <View className="rounded-[22px] border border-border bg-card px-4 py-5">
-            <Text className="text-base font-maevis-bold text-foreground">
-              <T>No selection</T>
-            </Text>
+            <Text className="text-base font-maevis-bold text-foreground">No selection</Text>
             <Text className="mt-1 text-sm leading-normal text-foreground-muted">
-              <T>Select a diff line or range first.</T>
+              Select a diff line or range first.
             </Text>
           </View>
         ) : (
@@ -317,9 +297,7 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
             </View>
 
             <View className="min-h-0 flex-1 gap-2">
-              <Text className="text-sm font-maevis-bold text-foreground">
-                <T context="noun, field label">Comment</T>
-              </Text>
+              <Text className="text-sm font-maevis-bold text-foreground">Comment</Text>
               <View className="min-h-[132px] flex-1 overflow-hidden rounded-[20px] border border-border bg-card">
                 <View className="min-h-0 flex-1 px-4 pt-3.5">
                   <TextInputWrapper onPaste={handleNativePaste} style={{ flex: 1, minHeight: 0 }}>
@@ -327,7 +305,7 @@ export function ReviewCommentComposerSheet(props: ReviewCommentComposerSheetProp
                       autoFocus
                       multiline
                       scrollEnabled
-                      placeholder={gt`Leave a comment...`}
+                      placeholder="Leave a comment..."
                       textAlignVertical="top"
                       value={commentText}
                       onChangeText={setCommentText}

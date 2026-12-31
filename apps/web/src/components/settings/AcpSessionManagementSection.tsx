@@ -1,4 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import {
   canImportAcpSession,
   canSignOutOfAcpAgent,
@@ -25,7 +24,6 @@ import {
   type AtomCommandResult,
 } from "@maevis/client-runtime/state/runtime";
 import { useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
-import { type M, msg, T, useGT, useMessages } from "gt-react";
 
 import { ensureLocalApi } from "../../localApi";
 import { serverEnvironment } from "../../state/server";
@@ -43,22 +41,18 @@ interface AcpSessionProject {
   readonly workspaceRoot: string;
 }
 
-function reportFailure(title: string, result: AtomCommandResult<unknown, unknown>, m: M) {
+function reportFailure(title: string, result: AtomCommandResult<unknown, unknown>) {
   if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
   const error = squashAtomCommandFailure(result);
   toastManager.add({
     type: "error",
     title,
-    description:
-      error instanceof Error
-        ? (thrownErrorMessage(error, m) ?? error.message)
-        : m(msg("The ACP operation failed.")),
+    description: error instanceof Error ? error.message : "The ACP operation failed.",
   });
 }
 
 function parseProviderHeaders(
   text: string,
-  m: M,
 ):
   | { readonly ok: true; readonly headers: Record<string, string> | undefined }
   | { readonly ok: false; readonly error: string } {
@@ -69,10 +63,7 @@ function parseProviderHeaders(
   } catch (error) {
     return {
       ok: false,
-      error:
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : m(msg("Headers must be valid JSON.")),
+      error: error instanceof Error ? error.message : "Headers must be valid JSON.",
     };
   }
   if (
@@ -81,7 +72,7 @@ function parseProviderHeaders(
     Array.isArray(parsed) ||
     !Object.values(parsed).every((value) => typeof value === "string")
   ) {
-    return { ok: false, error: m(msg("Headers must be a JSON object with string values.")) };
+    return { ok: false, error: "Headers must be a JSON object with string values." };
   }
   return { ok: true, headers: parsed as Record<string, string> };
 }
@@ -121,8 +112,6 @@ function InstanceSessionManagement(
     readonly onProjectChange: (projectId: ProjectId) => void;
   },
 ) {
-  const m = useMessages();
-  const gt = useGT();
   const canOperate = useEnvironmentScope(props.environmentId, AuthOrchestrationOperateScope);
   const canRead = useEnvironmentScope(props.environmentId, AuthOrchestrationReadScope);
   const { projectId } = props;
@@ -201,7 +190,7 @@ function InstanceSessionManagement(
     const generation = projectGeneration.current;
     const result = await list?.load(listSessions, cursor);
     if (result && generation === projectGeneration.current) {
-      reportFailure(gt`Could not list ACP sessions`, result, m);
+      reportFailure("Could not list ACP sessions", result);
     }
   };
 
@@ -213,17 +202,17 @@ function InstanceSessionManagement(
     if (result._tag === "Success") {
       toastManager.add({
         type: "success",
-        title: result.value.imported ? gt`ACP session imported` : gt`ACP session already imported`,
+        title: result.value.imported ? "ACP session imported" : "ACP session already imported",
       });
     }
-    reportFailure(gt`Could not import ACP session`, result, m);
+    reportFailure("Could not import ACP session", result);
   };
 
   const deleteNativeSession = async (session: AcpRegistrySession) => {
     const generation = projectGeneration.current;
     if (deletingId !== null || session.importedThreadId !== null) return;
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      gt`Permanently delete native ACP session "${{ session: session.title ?? session.sessionId }}"?`,
+      `Permanently delete native ACP session "${session.title ?? session.sessionId}"?`,
       { variant: "destructive" },
     );
     if (
@@ -234,7 +223,7 @@ function InstanceSessionManagement(
       return;
     const result = await list?.deleteSession(session, deleteSession);
     if (result && generation === projectGeneration.current) {
-      reportFailure(gt`Could not delete ACP session`, result, m);
+      reportFailure("Could not delete ACP session", result);
     }
   };
 
@@ -266,7 +255,7 @@ function InstanceSessionManagement(
       );
       return;
     }
-    reportFailure(gt`Could not list ACP providers`, result, m);
+    reportFailure("Could not list ACP providers", result);
   };
 
   const saveProvider = async (provider: AcpRegistryConfigurableProvider) => {
@@ -280,11 +269,11 @@ function InstanceSessionManagement(
       return;
     const draft = providerDrafts[provider.providerId];
     if (draft === undefined || draft.apiType.length === 0 || draft.baseUrl.length === 0) return;
-    const parsedHeaders = parseProviderHeaders(draft.headers, m);
+    const parsedHeaders = parseProviderHeaders(draft.headers);
     if (!parsedHeaders.ok) {
       toastManager.add({
         type: "error",
-        title: gt`Invalid provider headers`,
+        title: "Invalid provider headers",
         description: parsedHeaders.error,
       });
       return;
@@ -308,7 +297,7 @@ function InstanceSessionManagement(
       await loadProviders(provider.providerId);
       return;
     }
-    reportFailure(gt`Could not configure ACP provider`, result, m);
+    reportFailure("Could not configure ACP provider", result);
   };
 
   const disableConfiguredProvider = async (provider: AcpRegistryConfigurableProvider) => {
@@ -316,7 +305,7 @@ function InstanceSessionManagement(
     if (projectId === null || savingProviderId !== null || loadingProviders || provider.required)
       return;
     const confirmed = await ensureLocalApi().dialogs.confirm(
-      gt`Disable ACP provider "${{ provider: provider.providerId }}"?`,
+      `Disable ACP provider "${provider.providerId}"?`,
       { variant: "destructive" },
     );
     if (
@@ -336,7 +325,7 @@ function InstanceSessionManagement(
       await loadProviders(provider.providerId);
       return;
     }
-    reportFailure(gt`Could not disable ACP provider`, result, m);
+    reportFailure("Could not disable ACP provider", result);
   };
 
   const logoutProvider = async () => {
@@ -351,17 +340,17 @@ function InstanceSessionManagement(
       list?.clear();
       return;
     }
-    reportFailure(gt`Could not log out of ACP agent`, result, m);
+    reportFailure("Could not log out of ACP agent", result);
   };
 
   return (
     <div className="grid gap-3">
       <SettingsRow
-        title={gt`Native sessions`}
-        description={gt`Resume agent-owned conversations as maevis threads.`}
+        title="Native sessions"
+        description="Resume agent-owned conversations as maevis threads."
         status={
           canList && props.projects.length === 0
-            ? gt`Add a project before importing sessions.`
+            ? "Add a project before importing sessions."
             : undefined
         }
         control={
@@ -374,7 +363,7 @@ function InstanceSessionManagement(
                 disabled={props.readOnly || loggingOut}
                 onClick={() => void logoutProvider()}
               >
-                {loggingOut ? gt`Logging out` : gt`Log out`}
+                {loggingOut ? "Logging out" : "Log out"}
               </Button>
             ) : null}
             {canList && props.projects.length > 0 ? (
@@ -387,11 +376,7 @@ function InstanceSessionManagement(
                     props.onProjectChange(value as ProjectId);
                   }}
                 >
-                  <SelectTrigger
-                    aria-label={gt`Project for ACP sessions`}
-                    className="w-40"
-                    size="sm"
-                  >
+                  <SelectTrigger aria-label="Project for ACP sessions" className="w-40" size="sm">
                     <SelectValue
                       dir={selectedProject ? textDirection(selectedProject.title) : undefined}
                     >
@@ -413,7 +398,7 @@ function InstanceSessionManagement(
                   disabled={!canRead || loading || projectId === null}
                   onClick={() => void loadSessions()}
                 >
-                  {loading ? gt`Loading` : sessions.length === 0 ? gt`List sessions` : gt`Refresh`}
+                  {loading ? "Loading" : sessions.length === 0 ? "List sessions" : "Refresh"}
                 </Button>
               </>
             ) : null}
@@ -451,10 +436,10 @@ function InstanceSessionManagement(
                         onClick={() => void importNativeSession(session)}
                       >
                         {!needsAcpSessionImport(session)
-                          ? gt`Imported`
+                          ? "Imported"
                           : importingId === session.sessionId
-                            ? gt`Importing`
-                            : gt({ context: "verb" })`Import`}
+                            ? "Importing"
+                            : "Import"}
                       </Button>
                       {canDelete ? (
                         <Button
@@ -466,9 +451,7 @@ function InstanceSessionManagement(
                           }
                           onClick={() => void deleteNativeSession(session)}
                         >
-                          {deletingId === session.sessionId
-                            ? gt`Deleting`
-                            : gt({ context: "verb, deletes a session" })`Delete`}
+                          {deletingId === session.sessionId ? "Deleting" : "Delete"}
                         </Button>
                       ) : null}
                     </div>
@@ -486,7 +469,7 @@ function InstanceSessionManagement(
                 disabled={!canRead || loading}
                 onClick={() => void loadSessions(nextCursor)}
               >
-                {loading ? gt`Loading` : gt`Load more`}
+                {loading ? "Loading" : "Load more"}
               </Button>
             ) : null}
           </>
@@ -497,11 +480,9 @@ function InstanceSessionManagement(
         <div className="grid gap-3 border-t border-border/60 px-3 py-3 sm:px-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-xs font-medium text-foreground">
-                <T>Agent providers</T>
-              </p>
+              <p className="text-xs font-medium text-foreground">Agent providers</p>
               <p className="text-xs text-muted-foreground">
-                <T>Configure non-secret routing. Headers are write-only.</T>
+                Configure non-secret routing. Headers are write-only.
               </p>
             </div>
             <Button
@@ -513,11 +494,7 @@ function InstanceSessionManagement(
               }
               onClick={() => void loadProviders()}
             >
-              {loadingProviders
-                ? gt`Loading`
-                : providers.length === 0
-                  ? gt`List providers`
-                  : gt`Refresh`}
+              {loadingProviders ? "Loading" : providers.length === 0 ? "List providers" : "Refresh"}
             </Button>
           </div>
 
@@ -530,11 +507,7 @@ function InstanceSessionManagement(
                 props.onProjectChange(value as ProjectId);
               }}
             >
-              <SelectTrigger
-                aria-label={gt`Project for ACP providers`}
-                className="min-w-48"
-                size="xs"
-              >
+              <SelectTrigger aria-label="Project for ACP providers" className="min-w-48" size="xs">
                 <SelectValue
                   dir={selectedProject ? textDirection(selectedProject.title) : undefined}
                 >
@@ -572,10 +545,8 @@ function InstanceSessionManagement(
                           {provider.providerId}
                         </p>
                         <p className="text-3xs text-muted-foreground">
-                          {provider.current === null
-                            ? gt({ context: "ACP provider status" })`Disabled`
-                            : gt`Configured`}
-                          {provider.required ? ` · ${gt`Required`}` : ""}
+                          {provider.current === null ? "Disabled" : "Configured"}
+                          {provider.required ? " · Required" : ""}
                         </p>
                       </div>
                       <div className="flex items-center gap-1">
@@ -592,9 +563,7 @@ function InstanceSessionManagement(
                           }
                           onClick={() => void saveProvider(provider)}
                         >
-                          {savingProviderId === provider.providerId
-                            ? gt`Saving`
-                            : gt({ context: "verb" })`Save`}
+                          {savingProviderId === provider.providerId ? "Saving" : "Save"}
                         </Button>
                         {!provider.required && provider.current !== null ? (
                           <Button
@@ -606,7 +575,7 @@ function InstanceSessionManagement(
                             }
                             onClick={() => void disableConfiguredProvider(provider)}
                           >
-                            <T>Disable</T>
+                            Disable
                           </Button>
                         ) : null}
                       </div>
@@ -619,10 +588,7 @@ function InstanceSessionManagement(
                           if (value !== null) updateDraft({ apiType: value });
                         }}
                       >
-                        <SelectTrigger
-                          aria-label={gt`${{ provider: provider.providerId }} protocol`}
-                          size="sm"
-                        >
+                        <SelectTrigger aria-label={`${provider.providerId} protocol`} size="sm">
                           <SelectValue>{draft.apiType}</SelectValue>
                         </SelectTrigger>
                         <SelectPopup>
@@ -636,7 +602,7 @@ function InstanceSessionManagement(
                       <Input
                         size="sm"
                         type="url"
-                        aria-label={gt`${{ provider: provider.providerId }} base URL`}
+                        aria-label={`${provider.providerId} base URL`}
                         placeholder="https://api.example.com"
                         value={draft.baseUrl}
                         disabled={props.readOnly || savingProviderId !== null}
@@ -646,8 +612,8 @@ function InstanceSessionManagement(
                     <Input
                       size="sm"
                       type="password"
-                      aria-label={gt`${{ provider: provider.providerId }} write-only headers JSON`}
-                      placeholder={gt`Write-only headers JSON, e.g. ${{ example: '{"Authorization":"Bearer …"}' }}`}
+                      aria-label={`${provider.providerId} write-only headers JSON`}
+                      placeholder={'Write-only headers JSON, e.g. {"Authorization":"Bearer …"}'}
                       value={draft.headers}
                       disabled={props.readOnly || savingProviderId !== null}
                       onValueChange={(value) => updateDraft({ headers: value })}

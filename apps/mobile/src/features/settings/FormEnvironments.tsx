@@ -6,7 +6,6 @@ import {
 } from "@maevis/client-runtime/environment-form";
 import type { MatrixEnvironment } from "@maevis/client-runtime/environment-matrix";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { type Msg, useGT, useMessages } from "gt-react-native";
 
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { ListChoiceRow } from "../../components/ui/ListChoiceRow";
@@ -17,19 +16,17 @@ export function FormEnvironments<Environment extends MatrixEnvironment>(props: {
   readonly targets: ReturnType<typeof environmentFormTargets<Environment, unknown>>;
   readonly attempted: boolean;
   readonly saving: boolean;
-  readonly note: (entry: FormEnvironment<Environment>) => string | Msg | null;
+  readonly note: (entry: FormEnvironment<Environment>) => string | null;
   readonly onToggle: (environmentId: EnvironmentId) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { targets, saving } = props;
   const fixedNote = environmentFormFixedNote(targets);
   return (
     <ListSection
       separated
-      title={gt`Environments`}
-      problem={environmentFormProblem(targets, props.attempted && !saving, m)}
-      footer={fixedNote === null ? undefined : m(fixedNote)}
+      title="Environments"
+      problem={environmentFormProblem(targets, props.attempted && !saving)}
+      footer={fixedNote === null ? undefined : fixedNote}
     >
       {targets.listed.map((entry) => {
         const { environment, picked, saved, blocked } = entry;
@@ -46,7 +43,7 @@ export function FormEnvironments<Environment extends MatrixEnvironment>(props: {
                 tintColorClassName="accent-icon-muted"
               />
             }
-            {...(note === null ? {} : { description: m(note) })}
+            {...(note === null ? {} : { description: note })}
             {...(blocked === null ? {} : { dimmed: true })}
             selected={saved || picked}
             // One that can't take it can still be let go of.

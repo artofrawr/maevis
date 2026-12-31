@@ -1,7 +1,6 @@
 import { scopedThreadKey, scopeThreadRef } from "@maevis/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@maevis/client-runtime/state/models";
 import { threadSearchMatchKey } from "@maevis/client-runtime/state/thread-search";
-import { useGT } from "gt-react";
 import { ArrowUpLeftIcon } from "lucide-react";
 import type { ComponentProps, RefObject } from "react";
 import { createStore, useStore } from "zustand";
@@ -46,7 +45,6 @@ export function SidebarRecentSearches(props: {
   onHighlight: (index: number) => void;
   onSelect: (query: string) => void;
 }) {
-  const gt = useGT();
   const activeIndex = useStore(props.highlight, ({ key }) =>
     activeSearchResultIndex(props.queries, key, true),
   );
@@ -55,7 +53,7 @@ export function SidebarRecentSearches(props: {
     <ul
       id="sidebar-thread-search-results"
       role="listbox"
-      aria-label={gt`Recent searches`}
+      aria-label="Recent searches"
       className="flex flex-col gap-px"
     >
       {props.queries.map((query, index) => (
@@ -122,7 +120,6 @@ export function SidebarThreadSearchResults({
   onContextMenu: RowProps["onContextMenu"];
   onFileDropThreads: RowProps["onFileDropThreads"];
 }) {
-  const gt = useGT();
   const highlight = useStore(props.highlight);
   const activeIndex = activeSearchResultIndex(props.resultKeys, highlight.key, false);
   const scrollIntoView = highlight.scrollIntoView || highlight.key === props.lostHighlightKey;
@@ -131,7 +128,7 @@ export function SidebarThreadSearchResults({
       ref={listRef}
       id="sidebar-thread-search-results"
       role="listbox"
-      aria-label={gt`Thread search results`}
+      aria-label="Thread search results"
       className="flex flex-col gap-px"
     >
       {props.results.map((thread, index) => {

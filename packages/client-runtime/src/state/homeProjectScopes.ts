@@ -6,7 +6,6 @@ import type {
 } from "@maevis/contracts/settings";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
-import { mSource, type M } from "gt-i18n";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
 import {
@@ -45,28 +44,22 @@ function getProjectSortTimestamp(
         Number.NEGATIVE_INFINITY);
 }
 
-export function buildHomeProjectScopes(
-  input: {
-    readonly projects: ReadonlyArray<EnvironmentProject>;
-    readonly environmentId: EnvironmentId | null;
-    readonly projectGroupingMode: SidebarProjectGroupingMode;
-  },
-  resolve: M = mSource,
-): ReadonlyArray<HomeProjectScope> {
+export function buildHomeProjectScopes(input: {
+  readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly environmentId: EnvironmentId | null;
+  readonly projectGroupingMode: SidebarProjectGroupingMode;
+}): ReadonlyArray<HomeProjectScope> {
   const projects = input.projects.filter(
     (project) => input.environmentId === null || project.environmentId === input.environmentId,
   );
-  return buildProjectGroups(
-    {
-      projects,
-      groupScratchProjects: true,
-      settings: {
-        sidebarProjectGroupingMode: input.projectGroupingMode,
-        sidebarProjectGroupingOverrides: {},
-      },
+  return buildProjectGroups({
+    projects,
+    groupScratchProjects: true,
+    settings: {
+      sidebarProjectGroupingMode: input.projectGroupingMode,
+      sidebarProjectGroupingOverrides: {},
     },
-    resolve,
-  ).map((group) => {
+  }).map((group) => {
     return {
       key: group.key,
       title: group.label,
@@ -208,23 +201,17 @@ export function sortHomeProjectScopes(input: {
 }
 
 /** Home's project order across every environment, in the shape `sortProjectsByGroupOrder` takes. */
-export function homeProjectGroupOrder(
-  input: {
-    readonly projects: ReadonlyArray<EnvironmentProject>;
-    readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-    readonly projectGroupingMode: SidebarProjectGroupingMode;
-  },
-  resolve: M = mSource,
-) {
+export function homeProjectGroupOrder(input: {
+  readonly projects: ReadonlyArray<EnvironmentProject>;
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly projectGroupingMode: SidebarProjectGroupingMode;
+}) {
   return sortHomeProjectScopes({
-    scopes: buildHomeProjectScopes(
-      {
-        projects: input.projects,
-        environmentId: null,
-        projectGroupingMode: input.projectGroupingMode,
-      },
-      resolve,
-    ),
+    scopes: buildHomeProjectScopes({
+      projects: input.projects,
+      environmentId: null,
+      projectGroupingMode: input.projectGroupingMode,
+    }),
     threads: input.threads,
     pendingTasks: [],
     projectSortOrder: "updated_at",

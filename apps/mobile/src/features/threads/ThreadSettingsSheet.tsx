@@ -3,7 +3,6 @@ import {
   getTraitSelectChange,
 } from "@maevis/client-runtime/model-traits";
 import { Menu } from "../../components/ui/Menu";
-import { T, useGT, useLocale, useMessages, plural, part } from "gt-react-native";
 import * as Dialog from "../../components/ui/Dialog";
 import { createV5StackNavigator as createNativeStackNavigator } from "../../native/createV5StackNavigator";
 import { useSheetStackOptions } from "../layout/nested-stacks";
@@ -119,7 +118,6 @@ import {
   providerSectionIsCollapsed,
 } from "./thread-settings-sheet-state";
 import { formatProviderUpdateRequiredNotice } from "@maevis/client-runtime/providerUpdateRequiredModels";
-import type { MessageResolver } from "../../i18n/messages";
 
 /** Keep measured size changes stable; let catalog mutations return underflowing filtered lists to the top. */
 const THREAD_SETTINGS_MAINTAIN_VISIBLE_CONTENT_POSITION = {
@@ -146,7 +144,6 @@ function ProviderHeader(props: {
   readonly modelCount: number;
   readonly onToggle: () => void;
 }) {
-  const gt = useGT();
   const content = (
     <>
       {props.detail ? (
@@ -179,13 +176,7 @@ function ProviderHeader(props: {
   if (props.collapsible) {
     return (
       <Pressable
-        accessibilityLabel={gt`${{ provider: props.label }}, ${plural(
-          { count: props.modelCount },
-          {
-            one: part`${{ count: props.modelCount }} model`,
-            other: part`${{ count: props.modelCount }} models`,
-          },
-        )}`}
+        accessibilityLabel={`${props.label}, ${props.modelCount} ${props.modelCount === 1 ? "model" : "models"}`}
         accessibilityRole="button"
         accessibilityState={{ expanded: !props.collapsed }}
         className="mx-4 mt-1 flex-row items-center gap-2 rounded-xl px-1 pt-2 active:opacity-60"
@@ -341,8 +332,6 @@ const ThreadSettingsSessionContext = createContext<ThreadSettingsSessionValue | 
 function ThreadSettingsSessionProvider(
   props: ThreadSettingsSessionProps & { readonly children: ReactNode },
 ) {
-  const gt = useGT();
-  const messages = useMessages();
   const registry = use(RegistryContext);
   const preferences = useAtomValue(mobilePreferencesAtom);
   const configs = useAtomValue(environmentServerConfigsAtom);
@@ -500,10 +489,8 @@ function ThreadSettingsSessionProvider(
     withManagedRuntimeModeLimits(
       runtimeModeChoicesForSupportedModes(appliedModel?.supportedRuntimeModes),
       [config?.managedPolicy],
-      messages,
     ),
     appliedRuntimeModeLimits,
-    messages,
   );
   const compatibleRuntimeMode = compatibleRuntimeModeForChoices(
     props.runtimeMode,
@@ -549,8 +536,8 @@ function ThreadSettingsSessionProvider(
     });
     if (selection && !canCommitPendingModel(selection, props.providerGroups)) {
       Dialog.alert(
-        gt`Model unavailable`,
-        gt`Set up this provider on web or desktop, or select another model.`,
+        "Model unavailable",
+        "Set up this provider on web or desktop, or select another model.",
       );
       return;
     }
@@ -762,8 +749,6 @@ function subProviderCatalogItems(
 
 function buildThreadSettingsCatalogItems(
   session: ThreadSettingsSessionValue,
-  resolve: MessageResolver,
-  locale: string,
 ): ThreadSettingsCatalogItem[] {
   const searching = session.searchQuery.trim().length > 0;
   const groups = session.providerGroups;
@@ -795,12 +780,7 @@ function buildThreadSettingsCatalogItems(
       }
     }
     if (group.updateRequired) {
-      const text = formatProviderUpdateRequiredNotice(
-        group.updateRequired,
-        session.searchQuery,
-        resolve,
-        locale,
-      );
+      const text = formatProviderUpdateRequiredNotice(group.updateRequired, session.searchQuery);
       if (text) items.push({ kind: "notice", key: `notice:${group.providerKey}`, text });
     }
   }
@@ -813,8 +793,6 @@ function ThreadSettingsOptionsItem(props: {
   readonly animationsReady: boolean;
   readonly showModel: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const session = useThreadSettingsSession();
   const configs = useAtomValue(environmentServerConfigsAtom);
   const selectedProvider = session.environmentId
@@ -827,9 +805,7 @@ function ThreadSettingsOptionsItem(props: {
     <View className="px-[10px] pt-[10px] pb-[12px]">
       <ChatGptSharingStatus provider={selectedProvider} />
       <View className="mb-1.5 flex-row items-center gap-1.5 pl-1.5">
-        <Text className="text-xs font-maevis-semibold text-foreground-muted">
-          <T>Options</T>
-        </Text>
+        <Text className="text-xs font-maevis-semibold text-foreground-muted">Options</Text>
         {props.showModel && session.currentModelLabel ? (
           <Text className="shrink text-xs text-foreground-muted" numberOfLines={1}>
             {`· ${session.currentModelLabel}`}
@@ -879,8 +855,8 @@ function ThreadSettingsOptionsItem(props: {
                     onPress: () => {
                       if (primary && session.promptTraits.ultrathinkInBodyText) {
                         Dialog.alert(
-                          gt`Reasoning controlled by prompt`,
-                          gt`Your prompt contains "ultrathink" in the text. Remove it to change this option.`,
+                          "Reasoning controlled by prompt",
+                          'Your prompt contains "ultrathink" in the text. Remove it to change this option.',
                         );
                         return;
                       }
@@ -909,17 +885,17 @@ function ThreadSettingsOptionsItem(props: {
         <Animated.View layout={THREAD_SETTINGS_OPTIONS_LAYOUT_TRANSITION}>
           <OptionMenu
             isLast
-            label={gt({ context: "agent permission mode setting" })`Runtime`}
+            label="Runtime"
             value={(() => {
               const label = session.runtimeModeChoices.find(
                 (choice) => choice.mode === session.runtimeMode,
               )?.label;
-              return label === undefined ? undefined : m(label);
+              return label;
             })()}
             choices={session.runtimeModeChoices.map((choice) => ({
               id: choice.mode,
-              label: m(choice.label),
-              description: choice.disabledReason ?? m(choice.description),
+              label: choice.label,
+              description: choice.disabledReason ?? choice.description,
               disabled: choice.disabledReason !== undefined,
               selected: choice.mode === session.runtimeMode,
               onPress: () => session.onUpdateRuntimeMode(choice.mode),
@@ -932,12 +908,11 @@ function ThreadSettingsOptionsItem(props: {
 }
 
 function ModelRail() {
-  const gt = useGT();
   const session = useThreadSettingsSession();
   const choices = [
     {
       key: FAVORITES_SECTION_KEY,
-      label: gt({ context: "section heading for favorite models" })`Favorites`,
+      label: "Favorites",
       model: undefined,
     },
     ...session.providerGroups.map((group) => ({
@@ -1030,9 +1005,6 @@ function ThreadSettingsMainContent(props: {
   readonly bottomInset: number;
   readonly topInset: number;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useLocale();
   const session = useThreadSettingsSession();
   const refreshProvidersCommand = useAtomCommand(serverEnvironment.refreshProviders, {
     reportFailure: false,
@@ -1071,8 +1043,8 @@ function ThreadSettingsMainContent(props: {
       })
       .then((result) => {
         setIsRefreshingProviders(false);
-        const error = providerCatalogRefreshError(result, m);
-        if (error) Dialog.alert(gt`Could not refresh models`, error);
+        const error = providerCatalogRefreshError(result);
+        if (error) Dialog.alert("Could not refresh models", error);
       });
   };
   const [listLoaded, setListLoaded] = useState(false);
@@ -1080,7 +1052,7 @@ function ThreadSettingsMainContent(props: {
   const reducedMotion = useReducedMotion();
   const reduceMotionEnabled = useReduceMotionEnabled();
   const animationsReady = listLoaded && !reducedMotion && !reduceMotionEnabled;
-  const catalogItems = buildThreadSettingsCatalogItems(session, m, locale);
+  const catalogItems = buildThreadSettingsCatalogItems(session);
   const [height, setHeight] = useState(0);
   const searching = session.searchQuery.trim().length > 0;
   const pinsOptions =
@@ -1124,8 +1096,7 @@ function ThreadSettingsMainContent(props: {
             className="shrink text-xs font-maevis-semibold text-foreground-muted"
             numberOfLines={1}
           >
-            {item.group?.providerLabel ??
-              gt({ context: "section heading for favorite models" })`Favorites`}
+            {item.group?.providerLabel ?? "Favorites"}
           </Text>
         </View>
       );
@@ -1139,9 +1110,7 @@ function ThreadSettingsMainContent(props: {
           onPress={() => session.toggleProvider(item.key)}
         >
           <Text className="text-[15px] text-foreground-muted">
-            {item.expanded
-              ? gt({ context: "collapses the list of older models" })`Show less`
-              : gt({ context: "expands the list of older models" })`Show more`}
+            {item.expanded ? "Show less" : "Show more"}
           </Text>
         </Pressable>
       );
@@ -1159,10 +1128,10 @@ function ThreadSettingsMainContent(props: {
       return (
         <Text className="p-4 text-[15px] text-foreground-muted">
           {searching
-            ? gt`No matching models`
+            ? "No matching models"
             : session.rail === FAVORITES_SECTION_KEY
-              ? gt`No favorite models`
-              : gt`No available models`}
+              ? "No favorite models"
+              : "No available models"}
         </Text>
       );
     }
@@ -1225,7 +1194,6 @@ function ThreadSettingsMainContent(props: {
 const ThreadSettingsPickerStack = createNativeStackNavigator<{ ThreadSettingsModels: undefined }>();
 
 function ThreadSettingsModelsScreen() {
-  const gt = useGT();
   const session = useThreadSettingsSession();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
@@ -1233,8 +1201,8 @@ function ThreadSettingsModelsScreen() {
   const search: AppBarSearch = {
     value: session.searchQuery,
     onChangeText: session.setSearchQuery,
-    placeholder: gt`Find a model`,
-    clearAccessibilityLabel: gt`Clear model search`,
+    placeholder: "Find a model",
+    clearAccessibilityLabel: "Clear model search",
     mode: "inline",
     compactToolbar: true,
   };
@@ -1279,7 +1247,6 @@ export function ThreadSettingsPickerScreen(props: ThreadSettingsSessionProps) {
 export function ExistingThreadSettingsRouteScreen({
   route,
 }: StaticScreenProps<ExistingThreadSettingsRouteParams>) {
-  const m = useMessages();
   const navigation = useNavigation<NativeStackNavigationProp<Record<string, object | undefined>>>();
   // Reads the same environmentId/threadId params as the Thread route beneath it.
   const { selectedThread, selectedThreadDetailRef, selectedEnvironmentRuntime } =
@@ -1318,7 +1285,7 @@ export function ExistingThreadSettingsRouteScreen({
     selectedThread.projectId,
   );
   const updateModelSelection = (selection: ModelSelection) =>
-    selectThreadModel(route.params, selection, m);
+    selectThreadModel(route.params, selection);
 
   return (
     <ThreadSettingsPickerScreen

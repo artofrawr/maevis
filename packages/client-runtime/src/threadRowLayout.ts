@@ -10,7 +10,6 @@ import {
   type StoredSidebarRowLayout,
 } from "@maevis/shared/sidebarRowLayout";
 import type { ServerSettings } from "@maevis/contracts/settings";
-import { msg } from "gt-i18n";
 
 export type {
   SidebarRowCollapsibleLine,
@@ -21,27 +20,25 @@ export type {
 };
 
 export const SIDEBAR_ROW_ITEMS = [
-  { id: "title", label: msg("Thread title") },
-  { id: "projectIcon", label: msg("Project icon") },
-  { id: "projectName", label: msg("Project name") },
-  { id: "environment", label: msg("Environment") },
-  { id: "branch", label: msg("Branch and worktree") },
-  { id: "terminals", label: msg("Running terminals") },
-  { id: "pullRequest", label: msg("Pull request") },
-  { id: "issues", label: msg("Linked issues") },
+  { id: "title", label: "Thread title" },
+  { id: "projectIcon", label: "Project icon" },
+  { id: "projectName", label: "Project name" },
+  { id: "environment", label: "Environment" },
+  { id: "branch", label: "Branch and worktree" },
+  { id: "terminals", label: "Running terminals" },
+  { id: "pullRequest", label: "Pull request" },
+  { id: "issues", label: "Linked issues" },
   {
     id: "agents",
-    label: msg({ context: "the AI provider running a thread, shown as its logo" })`Provider`,
+    label: "Provider",
   },
-  { id: "subagents", label: msg("Running subagents") },
+  { id: "subagents", label: "Running subagents" },
   // A thread's status, such as Working or Done, shows in the time's place.
   {
     id: "time",
-    label: msg({
-      context: "how long ago a thread was active, or its status such as Working",
-    })`Time and status`,
+    label: "Time and status",
   },
-  { id: "spacer", label: msg({ context: "flexible empty space in a layout" })`Spacer` },
+  { id: "spacer", label: "Spacer" },
 ] as const satisfies ReadonlyArray<{ readonly id: SidebarRowItemId; readonly label: unknown }>;
 
 /** The forms an item can take, in their default-first order; empty for items with one look. */

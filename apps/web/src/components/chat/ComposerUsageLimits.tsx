@@ -1,11 +1,8 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { UsageLimitsReport } from "@maevis/contracts/providerUsageLimits";
 import type { TimestampFormat } from "@maevis/contracts/settings";
-import { limitsNotice } from "@maevis/shared/usageLimitsCopy";
-import { mSource, msg, T, useGT, useMessages, plural, part } from "gt-react";
+import { limitsNotice } from "@maevis/shared/usageLimits";
 import { GaugeIcon } from "lucide-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 import { ensureLocalApi } from "../../localApi";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { Button } from "../ui/button";
@@ -27,7 +24,6 @@ function accountLabel(account: UsageLimitsReport["accounts"][number]): string {
 }
 
 function AccountSummary({ account }: { readonly account: UsageLimitsReport["accounts"][number] }) {
-  const gt = useGT();
   const label = accountLabel(account);
   return (
     <>
@@ -35,9 +31,9 @@ function AccountSummary({ account }: { readonly account: UsageLimitsReport["acco
         <RedactedSensitiveText
           key={label}
           value={label}
-          ariaLabel={gt`Toggle account label visibility`}
-          revealTooltip={gt`Click to reveal account`}
-          hideTooltip={gt`Click to hide account`}
+          ariaLabel="Toggle account label visibility"
+          revealTooltip="Click to reveal account"
+          hideTooltip="Click to hide account"
           className="max-w-full truncate align-bottom font-sans text-xs leading-normal"
         />
       ) : (
@@ -53,79 +49,62 @@ export function usageLimitsBannerItem(
   report: UsageLimitsReport,
   environmentId: EnvironmentId,
   onDismiss: () => void,
-  resolve: MessageResolver = mSource,
 ): ComposerBannerStackItem {
   const [first] = report.accounts;
   const single = report.accounts.length === 1 && first ? first : null;
   const summary = single ? (
     <AccountSummary account={single} />
   ) : (
-    resolve(
-      msg`${plural(
-        { count: report.accounts.length },
-        {
-          one: part`${{ count: report.accounts.length }} account`,
-          other: part`${{ count: report.accounts.length }} accounts`,
-        },
-      )}`,
-    )
+    `${report.accounts.length} ${report.accounts.length === 1 ? "account" : "accounts"}`
   );
   return {
     id,
     variant: "info",
     icon: <GaugeIcon />,
-    title: resolve(msg("Usage limits")),
+    title: "Usage limits",
     description: summary,
-    dismissLabel: resolve(msg("Dismiss usage limits")),
+    dismissLabel: "Dismiss usage limits",
     onDismiss,
     children: <UsageLimitsBannerBody report={report} environmentId={environmentId} />,
   };
 }
 
-export function modelFallbackBannerItem(
-  {
-    fallbackModelName,
-    defaultProviderName,
-    defaultModelName,
-    resetsAt,
-    timestampFormat,
-    onUseDefault,
-    onDismiss,
-  }: {
-    readonly fallbackModelName: string;
-    readonly defaultProviderName: string;
-    readonly defaultModelName: string;
-    readonly resetsAt: string | null;
-    readonly timestampFormat: TimestampFormat;
-    readonly onUseDefault: () => void;
-    readonly onDismiss: () => void;
-  },
-  resolve: MessageResolver = mSource,
-): ComposerBannerStackItem {
+export function modelFallbackBannerItem({
+  fallbackModelName,
+  defaultProviderName,
+  defaultModelName,
+  resetsAt,
+  timestampFormat,
+  onUseDefault,
+  onDismiss,
+}: {
+  readonly fallbackModelName: string;
+  readonly defaultProviderName: string;
+  readonly defaultModelName: string;
+  readonly resetsAt: string | null;
+  readonly timestampFormat: TimestampFormat;
+  readonly onUseDefault: () => void;
+  readonly onDismiss: () => void;
+}): ComposerBannerStackItem {
   return {
     id: "fallback-model",
     variant: "info",
     icon: <GaugeIcon />,
-    title: resolve(msg`Using ${{ model: fallbackModelName }}`),
+    title: `Using ${fallbackModelName}`,
     description: resetsAt
-      ? resolve(
-          msg`${{ provider: defaultProviderName }} is out of usage · resets ${{
-            time: formatUpcomingTimestamp(
-              resetsAt,
-              timestampFormat,
-              Date.now(),
-              undefined,
-              resolve,
-            ),
-          }}`,
-        )
-      : resolve(msg`${{ provider: defaultProviderName }} is out of usage`),
+      ? `${defaultProviderName} is out of usage · resets ${formatUpcomingTimestamp(
+          resetsAt,
+          timestampFormat,
+          Date.now(),
+          undefined,
+        )}`
+      : `${defaultProviderName} is out of usage`,
     actions: (
       <Button size="xs" variant="ghost" onClick={onUseDefault}>
-        {resolve(msg`Use ${{ model: defaultModelName }}`)}
+        {`Use ${defaultModelName}`}
       </Button>
     ),
-    dismissLabel: resolve(msg("Dismiss fallback model notice")),
+    dismissLabel: "Dismiss fallback model notice",
     onDismiss,
   };
 }
@@ -137,7 +116,6 @@ function UsageLimitsBannerBody({
   readonly report: UsageLimitsReport;
   readonly environmentId: EnvironmentId;
 }) {
-  const messages = useMessages();
   const now = Date.parse(report.createdAt);
   return (
     <ComposerBanner.Scroll>
@@ -146,7 +124,7 @@ function UsageLimitsBannerBody({
           const resetCreditInput =
             account.resetCreditInput ??
             (account.instanceId ? { instanceId: account.instanceId } : undefined);
-          const notice = limitsNotice(account.limits, messages);
+          const notice = limitsNotice(account.limits);
           const externalUsage = account.limits.externalUsage;
           return (
             <div key={account.id} className="flex min-w-0 flex-col gap-1">
@@ -173,7 +151,7 @@ function UsageLimitsBannerBody({
                   className="self-start"
                   onClick={() => void ensureLocalApi().shell.openExternal(externalUsage.url)}
                 >
-                  <T>Manage usage</T>
+                  Manage usage
                 </Button>
               ) : null}
               {resetCreditInput && account.limits.resetCredits ? (

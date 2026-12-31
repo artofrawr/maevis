@@ -5,7 +5,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId, ProjectId, ThreadId } from "@maevis/contracts/baseSchemas";
 import * as Haptics from "expo-haptics";
-import { msg, T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,7 +22,7 @@ import { threadHandoffEnvironment } from "../../state/threadHandoff";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useQueuedThreadKeys } from "../../state/use-thread-outbox";
 
-const TITLE = msg("Continue on another machine");
+const TITLE = "Continue on another machine";
 
 type HandoffTarget = { readonly environmentId: EnvironmentId; readonly threadId: ThreadId };
 
@@ -33,8 +32,6 @@ type HandoffTarget = { readonly environmentId: EnvironmentId; readonly threadId:
  */
 export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) {
   const { environmentId, threadId } = route.params;
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const targets = useEnvironmentQuery(
@@ -64,7 +61,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
     }
     if (isAtomCommandInterrupted(result)) return;
     const failure = squashAtomCommandFailure(result);
-    setError(failure instanceof Error ? failure.message : gt`Could not move the thread.`);
+    setError(failure instanceof Error ? failure.message : "Could not move the thread.");
   };
 
   const options = targets.data?.options ?? [];
@@ -85,23 +82,21 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
       contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 16) + 8 }}
     >
       <Text className="pb-2 text-sm leading-normal text-foreground-secondary">
-        <T>
-          The thread moves with its conversation and its code, including commits you have not pushed
-          and uncommitted changes. This copy becomes read-only.
-        </T>
+        The thread moves with its conversation and its code, including commits you have not pushed
+        and uncommitted changes. This copy becomes read-only.
       </Text>
       {outboxWaiting ? (
         <Text accessibilityRole="alert" className="pt-2 text-sm text-danger-foreground">
-          <T>A message is still waiting to send from this device. Send or discard it first.</T>
+          A message is still waiting to send from this device. Send or discard it first.
         </Text>
       ) : null}
       {targets.data === null ? (
         <Text className="pt-4 text-sm text-foreground-muted">
-          {targets.error ?? gt`Asking linked machines…`}
+          {targets.error ?? "Asking linked machines…"}
         </Text>
       ) : options.length === 0 ? (
         <Text className="pt-4 text-sm text-foreground-muted">
-          <T>This machine has no linked machines. Link one in Settings on desktop or web.</T>
+          This machine has no linked machines. Link one in Settings on desktop or web.
         </Text>
       ) : (
         options.map((option) => {
@@ -122,9 +117,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
               className="border-b border-border py-3.5 active:opacity-70 disabled:opacity-50"
             >
               <Text className="text-base font-maevis-bold text-foreground">
-                {starting === option.environmentId
-                  ? gt`Moving to ${{ machine: option.label }}…`
-                  : option.label}
+                {starting === option.environmentId ? `Moving to ${option.label}…` : option.label}
               </Text>
               {option.reason === null ? null : (
                 <Text className="text-xs text-foreground-muted">{option.reason}</Text>
@@ -136,7 +129,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
       {project.picker}
       {needsProject && picked !== undefined && (project.clone || project.projectId) ? (
         <Button
-          label={project.clone ? gt`Add project and move` : gt`Move`}
+          label={project.clone ? "Add project and move" : "Move"}
           tone="primary"
           disabled={starting !== null || outboxWaiting}
           onPress={() => {
@@ -156,7 +149,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
   if (Platform.OS === "ios") {
     return (
       <View collapsable={false} className="flex-1 bg-sheet">
-        <SheetHeader presentation="native" title={m(TITLE)} onClose={close} />
+        <SheetHeader presentation="native" title={TITLE} onClose={close} />
         {content}
       </View>
     );
@@ -165,7 +158,7 @@ export function ThreadHandoffSheet({ route }: StaticScreenProps<HandoffTarget>) 
   return (
     <View collapsable={false} className="flex-1 bg-header">
       <NativeStackScreenOptions options={{ sheetCornerRadius: 28 }} />
-      <AppBar sheet title={m(TITLE)} hideBottomBorder onBack={close} />
+      <AppBar sheet title={TITLE} hideBottomBorder onBack={close} />
       <ScreenContent>{content}</ScreenContent>
     </View>
   );

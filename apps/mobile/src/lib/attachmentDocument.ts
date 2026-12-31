@@ -1,16 +1,9 @@
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import {
-  errorDisplayMessage,
-  MarkedText,
-  messageFromError,
-  translatableMessage,
-  translatableError,
-} from "@maevis/client-runtime/errors";
+import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import * as Dialog from "../components/ui/Dialog";
-import { msg, useMessages } from "gt-react-native";
 import { filePreviewDelimiter, parseDelimitedPreview } from "@maevis/shared/delimitedPreview";
 import type { AssetResource } from "@maevis/contracts/assets";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
@@ -70,7 +63,7 @@ async function readAttachmentText(
       key.environmentId === null
         ? null
         : await refreshAssetUrl(key.environmentId, key.resource, signal).catch(() => null);
-    if (!refreshed) throw translatableError(msg("Reconnect to this environment and try again."));
+    if (!refreshed) throw new Error("Reconnect to this environment and try again.");
     target = refreshed;
   }
   const response = await fetch(target, {
@@ -89,7 +82,6 @@ class AttachmentTextReadError extends Schema.TaggedError<AttachmentTextReadError
   "AttachmentTextReadError",
   {
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.Defect(),
   },
 ) {}
@@ -108,9 +100,7 @@ export const attachmentTextAtom = Atom.family((key: AttachmentTextKey) =>
         }),
       catch: (cause) =>
         new AttachmentTextReadError({
-          ...(cause instanceof Error
-            ? messageFromError(cause)
-            : translatableMessage(msg("Could not read this file."))),
+          message: cause instanceof Error ? cause.message : "Could not read this file.",
           cause,
         }),
     }),
@@ -130,7 +120,6 @@ export function useAttachmentDocument(input: {
   readonly environmentId: EnvironmentId | null;
   readonly attachment: FileBackedComposerAttachment | null;
 }) {
-  const resolve = useMessages();
   const richKind = filePreviewKind(input);
   const kind =
     richKind === "epub" && !input.attachment && input.environmentId
@@ -189,7 +178,7 @@ export function useAttachmentDocument(input: {
   const openNative = needsText && isFilePreviewDecodeError(readError?.cause);
   const contentError =
     readError && !openNative
-      ? (errorDisplayMessage(readError, resolve) ?? resolve(msg("Could not read this file.")))
+      ? (errorDisplayMessage(readError) ?? "Could not read this file.")
       : null;
   const table =
     content && delimiter
@@ -203,14 +192,13 @@ export function useAttachmentDocument(input: {
   });
   const error = attachment
     ? localPreview.error &&
-      (errorDisplayMessage(localPreview.error, resolve) ??
-        resolve(msg("The local file is unavailable.")))
+      (errorDisplayMessage(localPreview.error) ?? "The local file is unavailable.")
     : remoteUrl === null && AsyncResult.isFailure(remote)
-      ? (errorDisplayMessage(Option.getOrNull(AsyncResult.error(remote)), resolve) ??
-        resolve(msg("The attachment is unavailable.")))
+      ? (errorDisplayMessage(Option.getOrNull(AsyncResult.error(remote))) ??
+        "The attachment is unavailable.")
       : null;
   const [loadFailed, setLoadFailed] = useState(false);
-  const loadError = loadFailed && !needsText ? resolve(msg("Could not read this file.")) : null;
+  const loadError = loadFailed && !needsText ? "Could not read this file." : null;
   const retriedLoad = useRef(false);
   const [loadedRevision, setLoadedRevision] = useState(-1);
   if (needsText && loadedRevision !== -1) setLoadedRevision(-1);
@@ -251,10 +239,7 @@ export function useAttachmentDocument(input: {
     setSharing(false);
     if (AsyncResult.isFailure(result)) {
       const cause = squashAtomCommandFailure(result);
-      Dialog.alert(
-        resolve(msg("Could not share file")),
-        errorDisplayMessage(cause, resolve) ?? resolve(msg("Please try again.")),
-      );
+      Dialog.alert("Could not share file", errorDisplayMessage(cause) ?? "Please try again.");
     }
   };
   return {

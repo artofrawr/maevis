@@ -6,9 +6,6 @@ import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { msg } from "gt-react";
-
-import { markedTextEnglish, type MarkedText } from "@maevis/client-runtime/errors";
 
 import { APP_VERSION } from "../branding";
 
@@ -24,13 +21,7 @@ export class DesktopUpdateStateReadError extends Schema.TaggedError<DesktopUpdat
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Failed to read the initial desktop update state after ${{ count: this.attemptCount }} attempts.`,
-    ];
+    return `Failed to read the initial desktop update state after ${this.attemptCount} attempts.`;
   }
 }
 

@@ -17,7 +17,6 @@ import {
 } from "@maevis/client-runtime/text-generators";
 import type { TextGeneratorConfig } from "@maevis/contracts/settings";
 import { useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
 
@@ -66,17 +65,15 @@ export function TextGeneratorsSection(props: {
   /** Hides the list. An open sheet stays, with what was typed in it. */
   readonly hidden: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const { environments, online } = props;
-  const rows = buildTextGeneratorRows(environments, m);
+  const rows = buildTextGeneratorRows(environments);
   const [adding, setAdding] = useState(false);
   return (
     <>
       {props.hidden ? null : (
         <EnvironmentMatrix
-          title={gt`Text generators`}
+          title="Text generators"
           rows={rows}
           environments={online}
           renderIcon={({ config }) => <TextGeneratorIcon config={config} />}
@@ -84,21 +81,15 @@ export function TextGeneratorsSection(props: {
           onOpen={({ key }) =>
             pushSettingsPage(navigation, "SettingsTextGenerator", { generatorKey: key })
           }
-          footer={gt`Write titles and commit messages without starting an agent.`}
+          footer="Write titles and commit messages without starting an agent."
         >
           {rows.length > 0 ? null : (
             <Text textRole="body" className="px-4 py-3 text-foreground-muted">
-              {online.some(({ config }) => config === null)
-                ? gt`Loading…`
-                : gt`No text generators yet`}
+              {online.some(({ config }) => config === null) ? "Loading…" : "No text generators yet"}
             </Text>
           )}
           {online.some((environment) => textGeneratorLock(environment) === null) ? (
-            <ListActionRow
-              icon="plus"
-              label={gt`Add text generator`}
-              onPress={() => setAdding(true)}
-            />
+            <ListActionRow icon="plus" label="Add text generator" onPress={() => setAdding(true)} />
           ) : null}
         </EnvironmentMatrix>
       )}
@@ -119,14 +110,12 @@ export function TextGeneratorSheet(props: {
   readonly editing: TextGeneratorRow | null;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { environments, editing } = props;
   const [form, setForm] = useState(() => textGeneratorForm(environments, editing));
   const [closed, setClosed] = useState(false);
   const scroll = useRef<SheetFormHandle | null>(null);
   const { targets, secretSources, problems, asksBaseUrl, needsKey, storedKey, keyNote, generator } =
-    textGeneratorView(form, environments, m);
+    textGeneratorView(form, environments);
   const { fixed } = targets;
   const saving = form.choice.saving.size > 0;
   // A save whose reply was lost completes when its environment reconnects and reports it.
@@ -163,20 +152,20 @@ export function TextGeneratorSheet(props: {
     if (outcome.failed.length === 0 && targets.waiting.length === 0) setClosed(true);
     else scroll.current?.scrollToSection(0);
   };
-  const keyLabel = needsKey ? gt`API key` : gt`API key (optional)`;
+  const keyLabel = needsKey ? "API key" : "API key (optional)";
   return (
     <Sheet
-      title={editing === null ? gt`Add text generator` : gt`Edit text generator`}
+      title={editing === null ? "Add text generator" : "Edit text generator"}
       fullHeight
       open={!done}
       dismissDisabled={saving}
       onCloseRequest={
         hasTextGeneratorInput(form) && !targets.complete
           ? () =>
-              Dialog.alert(gt`Discard changes?`, gt`Your unsaved changes will be lost.`, [
-                { text: gt`Keep editing`, style: "cancel" },
+              Dialog.alert("Discard changes?", "Your unsaved changes will be lost.", [
+                { text: "Keep editing", style: "cancel" },
                 {
-                  text: gt`Discard changes`,
+                  text: "Discard changes",
                   style: "destructive",
                   onPress: () => setClosed(true),
                 },
@@ -184,7 +173,7 @@ export function TextGeneratorSheet(props: {
           : undefined
       }
       confirm={{
-        label: editing === null ? gt`Add` : gt`Save`,
+        label: editing === null ? "Add" : "Save",
         loading: saving,
         disabled: targets.chosen.length === 0 && targets.waiting.length > 0,
         onPress: () => void save(),
@@ -206,12 +195,12 @@ export function TextGeneratorSheet(props: {
           />
         ) : null}
         {editing === null ? (
-          <ListSection title={gt`Service`} separated>
+          <ListSection title="Service" separated>
             {TEXT_GENERATOR_PRESETS.map((preset) => (
               <ListChoiceRow
                 key={preset.id}
                 leading={<TextGeneratorIcon config={preset} />}
-                label={preset.id === "custom" ? gt`Custom` : m(preset.label)}
+                label={preset.id === "custom" ? "Custom" : preset.label}
                 selected={form.preset === preset.id}
                 disabled={fixed}
                 onPress={() => change({ preset: preset.id })}
@@ -222,8 +211,8 @@ export function TextGeneratorSheet(props: {
         <ListSection separated problem={form.attempted ? problems.get("baseUrl") : undefined}>
           {asksBaseUrl ? (
             <ListInputRow
-              label={gt`URL`}
-              accessibilityLabel={gt`Base URL`}
+              label="URL"
+              accessibilityLabel="Base URL"
               keyboard="url"
               placeholder="http://localhost:11434/v1"
               value={form.baseUrl}
@@ -232,9 +221,9 @@ export function TextGeneratorSheet(props: {
             />
           ) : null}
           <ListInputRow
-            label={gt`Name`}
-            accessibilityLabel={gt`Name (optional)`}
-            placeholder={gt({ context: "a field that can be left empty" })`Optional`}
+            label="Name"
+            accessibilityLabel="Name (optional)"
+            placeholder="Optional"
             value={form.label}
             disabled={fixed}
             onChangeText={(label) => change({ label })}
@@ -244,7 +233,7 @@ export function TextGeneratorSheet(props: {
           title={keyLabel}
           setting={{
             label: keyLabel,
-            description: keyNote ?? gt`Stored on the environment and never returned to the app.`,
+            description: keyNote ?? "Stored on the environment and never returned to the app.",
             placeholder: undefined,
             secret: true,
             stored: storedKey,

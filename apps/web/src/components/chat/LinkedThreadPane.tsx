@@ -4,7 +4,6 @@ import {
   linkedThreadFailure,
 } from "@maevis/client-runtime/linked-thread";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
-import { T, useGT, useMessages, Var } from "gt-react";
 import { EyeIcon, UnplugIcon } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
@@ -40,7 +39,6 @@ function LinkedThreadComposer(props: {
   readonly notice?: ComposerBannerStackItem | null;
 }) {
   const { label, via } = props;
-  const gt = useGT();
   return (
     <div className="chat-composer-lane flex shrink-0 flex-col gap-1 pt-1.5 pb-4 sm:pt-2 sm:pb-5">
       {props.notice ? <ComposerBannerStack items={[props.notice]} detached /> : null}
@@ -50,14 +48,10 @@ function LinkedThreadComposer(props: {
             <ReadOnlyComposerBar>
               <ReadOnlyComposerLead>
                 <EyeIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />
-                <span className="min-w-0 truncate font-medium text-foreground">
-                  <T>Read-only</T>
-                </span>
+                <span className="min-w-0 truncate font-medium text-foreground">Read-only</span>
               </ReadOnlyComposerLead>
               <ReadOnlyComposerStatus role="status">
-                {props.working
-                  ? gt`On ${{ label }} via ${{ via }} · Working`
-                  : gt`On ${{ label }} via ${{ via }}`}
+                {props.working ? `On ${label} via ${via} · Working` : `On ${label} via ${via}`}
               </ReadOnlyComposerStatus>
             </ReadOnlyComposerBar>
           </div>
@@ -86,16 +80,14 @@ export function LinkedThread(props: {
   readonly renderHeader?: (title: string) => ReactNode;
 }) {
   const { surface, panelRef } = props;
-  const gt = useGT();
-  const m = useMessages();
-  const via = useEnvironmentLabel(surface.viaEnvironmentId) ?? gt`this environment`;
+  const via = useEnvironmentLabel(surface.viaEnvironmentId) ?? "this environment";
   const { view, error, retry } = useLinkedThreadView(panelRef, surface, props.visible);
   const [turnItemSource] = useState(() => linkedThreadItemSource(surface));
   const label = surface.label;
   const projection = view?.thread.projection ?? null;
   const saved = useEnvironmentLabel(surface.environmentId) !== null;
   const connected = useEnvironmentConnected(surface.environmentId);
-  const connection = linkedThreadConnection({ label, own: saved ? { connected } : undefined }, m);
+  const connection = linkedThreadConnection({ label, own: saved ? { connected } : undefined });
   const connectNotice: ComposerBannerStackItem | null =
     connection.kind === "connected"
       ? null
@@ -109,24 +101,24 @@ export function LinkedThread(props: {
             ? {
                 actions: (
                   <Button size="xs" variant="ghost" render={<Link to="/settings/connections" />}>
-                    <T>Add a computer</T>
+                    Add a computer
                   </Button>
                 ),
               }
             : {}),
         };
-  const failure = error === null ? null : linkedThreadFailure(error, { via, label }, m);
+  const failure = error === null ? null : linkedThreadFailure(error, { via, label });
   const retryAction = failure?.retryable ? (
     <AlertAction>
       <Button size="sm" variant="outline" onClick={retry}>
-        <T>Try again</T>
+        Try again
       </Button>
     </AlertAction>
   ) : null;
   // A file or visual lives on the linked environment, which this client has no way to ask.
   const renderHtmlRender = useStableCallback(() => (
     <p className="chat-content-lane text-xs text-muted-foreground">
-      {gt`Open this thread on ${{ label }} to see this visual.`}
+      {`Open this thread on ${label} to see this visual.`}
     </p>
   ));
   const working = projection !== null && isLinkedThreadWorking(projection);
@@ -136,7 +128,7 @@ export function LinkedThread(props: {
       : {
           hasMoreHistory: true,
           loading: view.history.loading,
-          error: view.history.failed ? gt`Could not load earlier turns. Try again.` : null,
+          error: view.history.failed ? "Could not load earlier turns. Try again." : null,
           onLoadEarlier: view.loadEarlier,
         };
   return (
@@ -148,7 +140,7 @@ export function LinkedThread(props: {
       {props.renderHeader?.(
         linkedThreadTitle(
           { title: projection?.thread.title || surface.title },
-          gt`Thread on ${{ label }}`,
+          `Thread on ${label}`,
         ),
       )}
       {projection === null ? (
@@ -158,9 +150,7 @@ export function LinkedThread(props: {
               {failure === null ? (
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Spinner size="sm" />
-                  <T>
-                    Reading from <Var>{label}</Var>…
-                  </T>
+                  Reading from {label}…
                 </div>
               ) : (
                 <Alert variant="error">
@@ -193,7 +183,7 @@ export function LinkedThread(props: {
                     <Alert variant="warning">
                       <AlertTitle>{failure.title}</AlertTitle>
                       <AlertDescription>
-                        {failure.detail} <T>Showing what was read before.</T>
+                        {failure.detail} Showing what was read before.
                       </AlertDescription>
                       {retryAction}
                     </Alert>
@@ -235,9 +225,7 @@ export function LinkedThreadPane(props: {
             onClose={props.onClose}
             trailing={
               <span className="shrink-0 text-2xs text-muted-foreground">
-                <T>
-                  on <Var>{props.surface.label}</Var>
-                </T>
+                on {props.surface.label}
               </span>
             }
           />

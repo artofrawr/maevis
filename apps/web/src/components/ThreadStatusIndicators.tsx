@@ -1,4 +1,4 @@
-import { changeRequestTermKind, type ChangeRequestTermKind } from "./pullRequest/changeRequestTerm";
+import { type ChangeRequestTerminology } from "@maevis/client-runtime/source-control-clients";
 import {
   scopeProjectRef,
   scopedThreadKey,
@@ -28,9 +28,7 @@ import type {
   ThreadLinkedPullRequest,
   ThreadPullRequestLink,
 } from "@maevis/contracts/threadPullRequest";
-import { mSource, msg, T, useGT, useMessages, Var, plural, part, select } from "gt-react";
 import { FolderGit2Icon, TerminalIcon } from "lucide-react";
-import type { MessageResolver } from "../i18n/messages";
 import {
   useEnvironmentLabel,
   useEnvironmentMachineKind,
@@ -200,7 +198,6 @@ export function useThreadDisplayedPullRequest(
   branchPr: ThreadPr = null,
   branchSourceControlProvider?: VcsStatusResult["sourceControlProvider"],
 ) {
-  const m = useMessages();
   const supportsLinks = useSupportsMultiplePullRequests(environmentId);
   const linkedStatus = useLinkedThreadPullRequest(
     environmentId,
@@ -226,7 +223,6 @@ export function useThreadDisplayedPullRequest(
     status: prStatusIndicator(
       pr,
       linkedStatus?.sourceControlProvider ?? branchSourceControlProvider,
-      m,
     ),
     number: currentLink?.number ?? pr?.number,
     url: currentLink?.url ?? pr?.url,
@@ -280,106 +276,17 @@ type PullRequestBadgeState = ThreadPullRequestBadge["state"];
 function stackBadgeLabel(
   state: PullRequestBadgeState,
   count: number,
-  term: ChangeRequestTermKind,
-  resolve: MessageResolver,
+  term: ChangeRequestTerminology,
 ): string {
   switch (state) {
     case "open":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, open`,
-            other: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, open`,
-          },
-        )}`,
-      );
+      return `Stack of ${count} ${term.plural}, open`;
     case "draft":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, draft`,
-            other: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, draft`,
-          },
-        )}`,
-      );
+      return `Stack of ${count} ${term.plural}, draft`;
     case "closed":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, closed`,
-            other: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, closed`,
-          },
-        )}`,
-      );
+      return `Stack of ${count} ${term.plural}, closed`;
     case "merged":
-      return resolve(
-        msg`${plural(
-          { count },
-          {
-            one: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, merged`,
-            other: part`Stack of ${{ count }} ${select(
-              { term },
-              {
-                mr: "merge requests",
-                cr: "change requests",
-                other: "pull requests",
-              },
-            )}, merged`,
-          },
-        )}`,
-      );
+      return `Stack of ${count} ${term.plural}, merged`;
   }
 }
 
@@ -387,148 +294,79 @@ function moreLinkedBadgeLabel(
   state: PullRequestBadgeState,
   tooltip: string,
   others: number,
-  resolve: MessageResolver,
 ): string {
   switch (state) {
     case "open":
-      return resolve(
-        msg`${plural(
-          { others },
-          {
-            one: part`${{ tooltip }}, and ${{ others }} more linked; overall open`,
-            other: part`${{ tooltip }}, and ${{ others }} more linked; overall open`,
-          },
-        )}`,
-      );
+      return `${tooltip}, and ${others} more linked; overall open`;
     case "draft":
-      return resolve(
-        msg`${plural(
-          { others },
-          {
-            one: part`${{ tooltip }}, and ${{ others }} more linked; overall draft`,
-            other: part`${{ tooltip }}, and ${{ others }} more linked; overall draft`,
-          },
-        )}`,
-      );
+      return `${tooltip}, and ${others} more linked; overall draft`;
     case "closed":
-      return resolve(
-        msg`${plural(
-          { others },
-          {
-            one: part`${{ tooltip }}, and ${{ others }} more linked; overall closed`,
-            other: part`${{ tooltip }}, and ${{ others }} more linked; overall closed`,
-          },
-        )}`,
-      );
+      return `${tooltip}, and ${others} more linked; overall closed`;
     case "merged":
-      return resolve(
-        msg`${plural(
-          { others },
-          {
-            one: part`${{ tooltip }}, and ${{ others }} more linked; overall merged`,
-            other: part`${{ tooltip }}, and ${{ others }} more linked; overall merged`,
-          },
-        )}`,
-      );
+      return `${tooltip}, and ${others} more linked; overall merged`;
   }
 }
 
 function prStatusLabels(
   state: PullRequestBadgeState,
-  term: ChangeRequestTermKind,
+  term: ChangeRequestTerminology,
   number: number,
-  resolve: MessageResolver,
 ): { readonly label: string; readonly tooltipLead: string } {
   switch (state) {
     case "open":
       return {
-        label: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} open`,
-        ),
-        tooltipLead: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} #${{ number }} - Open`,
-        ),
+        label: `${term.shortLabel} open`,
+        tooltipLead: `${term.shortLabel} #${number} - Open`,
       };
     case "draft":
       return {
-        label: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} draft`,
-        ),
-        tooltipLead: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} #${{ number }} - Draft`,
-        ),
+        label: `${term.shortLabel} draft`,
+        tooltipLead: `${term.shortLabel} #${number} - Draft`,
       };
     case "closed":
       return {
-        label: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} closed`,
-        ),
-        tooltipLead: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} #${{ number }} - Closed`,
-        ),
+        label: `${term.shortLabel} closed`,
+        tooltipLead: `${term.shortLabel} #${number} - Closed`,
       };
     case "merged":
       return {
-        label: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} merged`,
-        ),
-        tooltipLead: resolve(
-          msg`${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} #${{ number }} - Merged`,
-        ),
+        label: `${term.shortLabel} merged`,
+        tooltipLead: `${term.shortLabel} #${number} - Merged`,
       };
   }
 }
 
-function resolveThreadPullRequestBadgePresentation(
-  {
-    badge,
-    number,
-    url,
-    status,
-  }: {
-    readonly badge: ThreadPullRequestBadge | null;
-    readonly number?: number | undefined;
-    readonly url?: string | undefined;
-    readonly status: PrStatusIndicator | null;
-  },
-  resolve: MessageResolver = mSource,
-): ThreadPullRequestBadgePresentation | null {
+function resolveThreadPullRequestBadgePresentation({
+  badge,
+  number,
+  url,
+  status,
+}: {
+  readonly badge: ThreadPullRequestBadge | null;
+  readonly number?: number | undefined;
+  readonly url?: string | undefined;
+  readonly status: PrStatusIndicator | null;
+}): ThreadPullRequestBadgePresentation | null {
   const terminology = changeRequestTerminologyForUrl(url);
   if (badge?.kind === "stack") {
     const aggregate = PULL_REQUEST_STATE_PRESENTATION[badge.state];
     return {
       Icon: PullRequestGlyph.stack,
       toneClassName: aggregate.toneClassName,
-      label: stackBadgeLabel(
-        badge.state,
-        badge.layers,
-        changeRequestTermKind(terminology),
-        resolve,
-      ),
+      label: stackBadgeLabel(badge.state, badge.layers, terminology),
       text: badge.layers,
       more: badge.layers - 1,
     };
   }
   if (number === undefined || url === undefined) return null;
 
-  const tooltip =
-    status?.tooltip ??
-    resolve(
-      msg`${select(
-        { term: changeRequestTermKind(terminology) },
-        {
-          mr: "MR",
-          cr: "change request",
-          other: "PR",
-        },
-      )} #${{ number }}, status pending`,
-    );
+  const tooltip = status?.tooltip ?? `${terminology.shortLabel} #${number}, status pending`;
   if (badge?.kind === "pull-request" && badge.others > 0) {
     const aggregate = PULL_REQUEST_STATE_PRESENTATION[badge.state];
     return {
       Icon: aggregate.Icon,
       toneClassName: aggregate.toneClassName,
-      label: moreLinkedBadgeLabel(badge.state, tooltip, badge.others, resolve),
+      label: moreLinkedBadgeLabel(badge.state, tooltip, badge.others),
       text: `+${badge.others + 1}`,
       more: badge.others,
     };
@@ -567,8 +405,7 @@ export function ThreadPullRequestBadgeControl({
   onOpenPullRequest: (event: MouseEvent<HTMLElement>, url?: string) => void;
   side?: ThreadLinkBadgeSide | undefined;
 }) {
-  const m = useMessages();
-  const presentation = resolveThreadPullRequestBadgePresentation({ badge, number, url, status }, m);
+  const presentation = resolveThreadPullRequestBadgePresentation({ badge, number, url, status });
   if (presentation === null) return null;
   return (
     <PullRequestBadge
@@ -728,13 +565,7 @@ function LinkedItemsOverflow({
 }) {
   if (hidden <= 0) return null;
   if (!onShowAll) {
-    return (
-      <div className="px-1 pt-1 text-muted-foreground">
-        <T>
-          +<Var>{hidden}</Var> more
-        </T>
-      </div>
-    );
+    return <div className="px-1 pt-1 text-muted-foreground">+{hidden} more</div>;
   }
   return (
     <Button
@@ -750,9 +581,7 @@ function LinkedItemsOverflow({
         onShowAll();
       }}
     >
-      <T>
-        +<Var>{hidden}</Var> more in Linked items
-      </T>
+      +{hidden} more in Linked items
     </Button>
   );
 }
@@ -778,7 +607,6 @@ export function ThreadLinkedIssueBadgeControl({
   onActivate?: (() => void) | undefined;
   side?: ThreadLinkBadgeSide | undefined;
 }) {
-  const gt = useGT();
   const firstIssue = issues[0];
   const issueCount = issues.length;
   const issueState = useSidebarLinkedIssueState(environmentId, liveStatus ? issues : undefined);
@@ -786,15 +614,9 @@ export function ThreadLinkedIssueBadgeControl({
   const issueLabel =
     issueCount === 1 && firstIssue
       ? issueStatus
-        ? gt`Issue ${{ key: firstIssue.displayKey }}: ${{ title: firstIssue.title }}, ${{ state: issueStatus.label }}`
-        : gt`Issue ${{ key: firstIssue.displayKey }}: ${{ title: firstIssue.title }}`
-      : gt`${plural(
-          { count: issueCount },
-          {
-            one: part`${{ count: issueCount }} linked issue`,
-            other: part`${{ count: issueCount }} linked issues`,
-          },
-        )}`;
+        ? `Issue ${firstIssue.displayKey}: ${firstIssue.title}, ${issueStatus.label}`
+        : `Issue ${firstIssue.displayKey}: ${firstIssue.title}`
+      : `${issueCount} linked ${issueCount === 1 ? "issue" : "issues"}`;
   const control = useRender({
     render,
     props: {
@@ -847,15 +669,12 @@ export function ThreadPullRequestsMiniList({
   onOpenPullRequest?: (event: MouseEvent<HTMLAnchorElement>, url: string) => void;
   onShowAll?: (() => void) | undefined;
 }) {
-  const gt = useGT();
   const { shown, hiddenCount } = previewChains(openFirstPullRequestListLines(pullRequests));
   if (shown.length === 0) return null;
   // A thread can link stacks from more than one host, so each stack names its own.
   const stackTerm = (lines: ReadonlyArray<PullRequestListLine>) =>
-    changeRequestTermKind(
-      sourceControlClients.findByChangeRequestUrl(lines[0]!.link.url)?.changeRequest ??
-        sourceControlClients.get(undefined).changeRequest,
-    );
+    sourceControlClients.findByChangeRequestUrl(lines[0]!.link.url)?.changeRequest ??
+    sourceControlClients.get(undefined).changeRequest;
   // Interactive rows carry their own hover padding; the stack heading lines up with them.
   const inset = onOpenPullRequest ? "px-1" : undefined;
   const row = (line: PullRequestListLine) => (
@@ -883,23 +702,9 @@ export function ThreadPullRequestsMiniList({
             >
               <div className={cn("flex min-w-0 items-center gap-2 text-muted-foreground", inset)}>
                 <PullRequestGlyph.stack aria-hidden className="size-3 shrink-0" />
-                <span className="shrink-0 text-foreground">
-                  <T context="noun, a stack of pull requests">Stack</T>
-                </span>
+                <span className="shrink-0 text-foreground">Stack</span>
                 <span className="min-w-0 truncate">
-                  {gt`${plural(
-                    { count: lines.length },
-                    {
-                      one: part`${{ count: lines.length }} ${select(
-                        { term: stackTerm(lines) },
-                        { mr: "merge request", cr: "change request", other: "pull request" },
-                      )}`,
-                      other: part`${{ count: lines.length }} ${select(
-                        { term: stackTerm(lines) },
-                        { mr: "merge requests", cr: "change requests", other: "pull requests" },
-                      )}`,
-                    },
-                  )}`}
+                  {`${lines.length} ${lines.length === 1 ? stackTerm(lines).singular : stackTerm(lines).plural}`}
                 </span>
               </div>
               <ul
@@ -937,7 +742,6 @@ function LinkedPullRequestMiniListItem({
   line: PullRequestListLine;
   onOpenPullRequest: ((event: MouseEvent<HTMLAnchorElement>, url: string) => void) | undefined;
 }) {
-  const m = useMessages();
   const pr = useLinkedPullRequestStatus(environmentId, projectId, line.link)?.pr ?? null;
   return (
     <ThreadPullRequestMiniListItem
@@ -947,7 +751,7 @@ function LinkedPullRequestMiniListItem({
       presentation={
         pr === null
           ? null
-          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false }, m)
+          : resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft ?? false })
       }
       onOpenPullRequest={onOpenPullRequest}
     />
@@ -1005,22 +809,20 @@ function ThreadPullRequestMiniListItem({
 export function prStatusIndicator(
   pr: ThreadPr,
   provider: VcsStatusResult["sourceControlProvider"] | null | undefined,
-  resolve: MessageResolver = mSource,
 ): PrStatusIndicator | null {
   if (!pr) return null;
-  const term = changeRequestTermKind(sourceControlClients.get(provider?.kind).changeRequest);
-  const state = resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft === true }, resolve);
+  const term = sourceControlClients.get(provider?.kind).changeRequest;
+  const state = resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft === true });
   const { label, tooltipLead } = prStatusLabels(
     pr.state === "open" && pr.isDraft === true ? "draft" : pr.state,
     term,
     pr.number,
-    resolve,
   );
   return {
     label,
     colorClass: state.toneClassName,
     Icon: state.Icon,
-    tooltip: resolve(msg`${{ tooltipLead }}: ${{ title: pr.title }}`),
+    tooltip: `${tooltipLead}: ${pr.title}`,
     tooltipLead,
     tooltipTitle: pr.title,
     url: pr.url,
@@ -1035,8 +837,7 @@ export function ChangeRequestStatusIcon({
   readonly isDraft?: boolean | undefined;
   readonly className?: string | undefined;
 }) {
-  const m = useMessages();
-  const presentation = resolvePullRequestState({ state, isDraft }, m);
+  const presentation = resolvePullRequestState({ state, isDraft });
   return <presentation.Icon className={className} />;
 }
 
@@ -1095,13 +896,12 @@ export function resolveDisplayedThreadPrProvider(input: {
 
 export function terminalStatusFromRunningIds(
   runningTerminalIds: ReadonlyArray<string>,
-  resolve: MessageResolver = mSource,
 ): TerminalStatusIndicator | null {
   if (runningTerminalIds.length === 0) {
     return null;
   }
   return {
-    label: resolve(msg("Terminal process running")),
+    label: "Terminal process running",
     colorClass: "text-teal-600 dark:text-teal-300/90",
     pulse: true,
   };
@@ -1126,18 +926,10 @@ export function ThreadTerminalStatusButton({
   terminalIds: readonly string[];
   onThreadActivate: (threadRef: ScopedThreadRef) => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const terminalId = terminalIds[0];
   if (terminalId === undefined) return null;
-  const status = terminalStatusFromRunningIds(terminalIds, messages);
-  const label = gt`${plural(
-    { count: terminalIds.length },
-    {
-      one: part`${{ count: terminalIds.length }} terminal process running. Open terminal`,
-      other: part`${{ count: terminalIds.length }} terminal processes running. Open terminal`,
-    },
-  )}`;
+  const status = terminalStatusFromRunningIds(terminalIds);
+  const label = `${terminalIds.length} terminal ${terminalIds.length === 1 ? "process" : "processes"} running. Open terminal`;
   return (
     <SharedTooltipTrigger
       render={
@@ -1179,7 +971,6 @@ export function ThreadWorktreeIndicator({
 }: {
   thread: Pick<SidebarThreadSummary, "id" | "branch" | "worktreePath">;
 }) {
-  const gt = useGT();
   const worktreePath = thread.worktreePath?.trim();
   if (!worktreePath) {
     return null;
@@ -1187,8 +978,8 @@ export function ThreadWorktreeIndicator({
 
   const displayPath = formatWorktreePathForDisplay(worktreePath);
   const tooltip = thread.branch
-    ? gt`Worktree: ${{ path: displayPath }} (${{ branch: thread.branch }})`
-    : gt`Worktree: ${{ path: displayPath }}`;
+    ? `Worktree: ${displayPath} (${thread.branch})`
+    : `Worktree: ${displayPath}`;
 
   return (
     <SharedTooltipTrigger
@@ -1209,8 +1000,7 @@ export function ThreadWorktreeIndicator({
 }
 
 function ThreadStatusLabel({ status }: { status: ThreadStatusPill }) {
-  const m = useMessages();
-  const label = m(status.label);
+  const label = status.label;
   return (
     <SharedTooltipTrigger
       render={
@@ -1233,8 +1023,6 @@ function ThreadStatusLabel({ status }: { status: ThreadStatusPill }) {
 }
 
 export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummary }) {
-  const gt = useGT();
-  const m = useMessages();
   const { leaseLiveStatus, rowRef } = useSidebarRowSubscriptionLease(false);
   // A new ref callback would detach and reattach the row, and each reattach sets lease state.
   const statusRef = useStableCallback((node: HTMLSpanElement | null) =>
@@ -1288,7 +1076,6 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
   const prStatus = prStatusIndicator(
     pr,
     linkedPullRequest?.sourceControlProvider ?? resolveDisplayedThreadPrProvider(displayedPrInput),
-    m,
   );
   const threadStatus = resolveThreadStatusPill({
     thread: {
@@ -1331,14 +1118,7 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
       {pendingLink ? (
         <PullRequestGlyph.pullRequest
           className="size-3 text-muted-foreground"
-          aria-label={gt`${select(
-            { term: changeRequestTermKind(changeRequestTerminologyForUrl(pendingLink.url)) },
-            {
-              mr: "MR",
-              cr: "change request",
-              other: "PR",
-            },
-          )} #${{ number: pendingLink.number }}, status pending`}
+          aria-label={`${changeRequestTerminologyForUrl(pendingLink.url).shortLabel} #${pendingLink.number}, status pending`}
         />
       ) : null}
       {threadStatus ? <ThreadStatusLabel status={threadStatus} /> : null}
@@ -1347,8 +1127,6 @@ export function ThreadRowLeadingStatus({ thread }: { thread: SidebarThreadSummar
 }
 
 export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSummary }) {
-  const gt = useGT();
-  const m = useMessages();
   const runningTerminalIds = useThreadRunningTerminalIds({
     environmentId: thread.environmentId,
     threadId: thread.id,
@@ -1356,11 +1134,9 @@ export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSumma
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const isRemoteThread = thread.environmentId !== primaryEnvironmentId;
   const remoteEnvLabel = useEnvironmentLabel(isRemoteThread ? thread.environmentId : null);
-  const threadEnvironmentLabel = isRemoteThread
-    ? (remoteEnvLabel ?? gt({ context: "machine location" })`Remote`)
-    : null;
+  const threadEnvironmentLabel = isRemoteThread ? (remoteEnvLabel ?? "Remote") : null;
   const remoteMachine = useEnvironmentMachineKind(isRemoteThread ? thread.environmentId : null);
-  const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds, m);
+  const terminalStatus = terminalStatusFromRunningIds(runningTerminalIds);
 
   if (!terminalStatus && !isRemoteThread) {
     return null;
@@ -1389,7 +1165,7 @@ export function ThreadRowTrailingStatus({ thread }: { thread: SidebarThreadSumma
         <SharedTooltipTrigger
           render={
             <span
-              aria-label={threadEnvironmentLabel ?? gt({ context: "machine location" })`Remote`}
+              aria-label={threadEnvironmentLabel ?? "Remote"}
               className="inline-flex items-center justify-center"
             />
           }
@@ -1444,7 +1220,6 @@ export function ThreadSearchPullRequestNumber({
     thread.branchPullRequest,
     thread.projectId,
   );
-  const m = useMessages();
   const badge = useSharedThreadPullRequestBadge(
     thread.environmentId,
     thread.projectId,
@@ -1476,17 +1251,14 @@ export function ThreadSearchPullRequestNumber({
     visibleThreadPullRequests(thread.pullRequests ?? []).some(
       (link) => match !== undefined && referencesNameLink(match.references, link.url),
     );
-  const presentation = resolveThreadPullRequestBadgePresentation(
-    {
-      badge: inGroup ? badge : null,
-      number,
-      url: matchesCurrent
-        ? url
-        : match?.references.find((reference) => /^https?:\/\//.test(reference)),
-      status: matchesCurrent ? prStatusIndicator(pr, linked?.sourceControlProvider, m) : null,
-    },
-    m,
-  );
+  const presentation = resolveThreadPullRequestBadgePresentation({
+    badge: inGroup ? badge : null,
+    number,
+    url: matchesCurrent
+      ? url
+      : match?.references.find((reference) => /^https?:\/\//.test(reference)),
+    status: matchesCurrent ? prStatusIndicator(pr, linked?.sourceControlProvider) : null,
+  });
   if (presentation === null) return null;
   // Only stacks omit the number in their accessible label.
   const label =

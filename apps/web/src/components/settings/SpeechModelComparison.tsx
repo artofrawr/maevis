@@ -1,14 +1,11 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { speechLanguageLabel } from "@maevis/client-runtime/speech-model-search";
 import type { EnvironmentSpeechModel, SpeechBenchmarkTier } from "@maevis/contracts/speech";
-import { T, useLocale, Var } from "gt-react";
 
-import { useFormattingLocale } from "../../i18n/I18nProvider";
 import { compareLanguageLabels } from "./SpeechLanguageSelect";
 
-export function useSpeechModelSizeFormatter() {
-  const locale = useFormattingLocale();
-  return (bytes: number) =>
-    `${Math.round(bytes / 1024 / 1024).toLocaleString(locale, { useGrouping: false })} MB`;
+export function formatSpeechModelSize(bytes: number): string {
+  return `${Math.round(bytes / 1024 / 1024).toLocaleString(FORMATTING_LOCALE, { useGrouping: false })} MB`;
 }
 
 const commonLanguages = [
@@ -42,17 +39,13 @@ const commonLanguages = [
   "yo",
 ];
 
-export function orderSpeechLanguages(
-  languages: readonly string[],
-  preferred: readonly string[],
-  locale = "en",
-) {
+export function orderSpeechLanguages(languages: readonly string[], preferred: readonly string[]) {
   const order = [...new Set([...preferred, ...commonLanguages])];
   const rank = new Map(order.map((code, index) => [code, index]));
   return languages.toSorted(
     (left, right) =>
       (rank.get(left) ?? order.length) - (rank.get(right) ?? order.length) ||
-      compareLanguageLabels(left, right, locale),
+      compareLanguageLabels(left, right),
   );
 }
 
@@ -68,8 +61,7 @@ export function ModelBenchmarks({
   /** Plain facts, such as language count and size, shown after the scores. */
   facts: readonly string[];
 }) {
-  const locale = useLocale();
-  const decimal = new Intl.NumberFormat(useFormattingLocale(), { maximumFractionDigits: 2 });
+  const decimal = new Intl.NumberFormat(FORMATTING_LOCALE, { maximumFractionDigits: 2 });
   const data = model.benchmark;
   const seconds = tier === undefined ? undefined : data?.secondsPer30s[tier];
   const visible = !data
@@ -86,17 +78,13 @@ export function ModelBenchmarks({
         return (
           <span key={code}>
             {score ? (
-              <T>
-                <Var>{speechLanguageLabel(code, locale)}</Var>:{" "}
-                <strong className="font-medium text-foreground">
-                  <Var>{score.grade}</Var>
-                </strong>{" "}
-                (<Var>{decimal.format(score.errorPercent)}</Var>% error)
-              </T>
+              <>
+                {speechLanguageLabel(code)}:{" "}
+                <strong className="font-medium text-foreground">{score.grade}</strong> (
+                {decimal.format(score.errorPercent)}% error)
+              </>
             ) : (
-              <T>
-                <Var>{speechLanguageLabel(code, locale)}</Var>: not benchmarked
-              </T>
+              <>{speechLanguageLabel(code)}: not benchmarked</>
             )}
           </span>
         );
@@ -104,17 +92,15 @@ export function ModelBenchmarks({
       {data ? (
         <span>
           {seconds === undefined ? (
-            <T>Speed: update server for this benchmark</T>
+            "Speed: update server for this benchmark"
           ) : seconds === null ? (
-            <T>Speed: not benchmarked</T>
+            "Speed: not benchmarked"
           ) : (
-            <T>
+            <>
               Speed:{" "}
-              <strong className="font-medium text-foreground">
-                <Var>{decimal.format(seconds)}</Var> s
-              </strong>{" "}
-              / 30 s
-            </T>
+              <strong className="font-medium text-foreground">{decimal.format(seconds)} s</strong> /
+              30 s
+            </>
           )}
         </span>
       ) : null}

@@ -1,8 +1,8 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { resolvePullRequestDetailChecks } from "@maevis/client-runtime/pull-request-checks";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../pullRequest/changeRequestTerm";
-import { T, useGT, useMessages, Var, select, plural, part as gtPart } from "gt-react";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { PullRequestChangeBreakdownRows } from "../pullRequest/PullRequestChangeBreakdownStat";
 import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { preloadPullRequestDetailPanel } from "./rightPanelSurfacePreload";
@@ -115,9 +115,7 @@ export function ThreadDetailsPrRow({
   /** Fix and Resolve write here instead of checking the pull request out in a new thread. */
   composerTarget?: ComposerThreadTarget | undefined;
 }) {
-  const gt = useGT();
-  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
-  const m = useMessages();
+  const formatCount = new Intl.NumberFormat(FORMATTING_LOCALE).format;
   const serverConfigs = useServerConfigs();
   const supportsPullRequests = serverConfigs.get(environmentId) !== undefined;
   const repository = sourceControlClients.repositorySelector(project?.repositoryIdentity);
@@ -153,7 +151,6 @@ export function ThreadDetailsPrRow({
   const terminology = sourceControlClients.get(
     detail?.provider ?? project?.repositoryIdentity?.provider,
   ).changeRequest;
-  const term = changeRequestTermKind(terminology);
   const open = reference !== null && (detail?.state ?? pr?.state) === "open";
   const refreshKey = `${environmentId}:${project?.id}:${reference?.host}:${reference?.repository}:${number}`;
   useLiveRefresh(
@@ -199,7 +196,7 @@ export function ThreadDetailsPrRow({
       : resolveThreadPanelPullRequestAction(detail);
   const mergeBlockedReason =
     rowAction === "merge" && detail?.unresolvedThreadsBlockMerge
-      ? gt`Resolve all threads before merging`
+      ? "Resolve all threads before merging"
       : null;
   if (confirmingMerge && (rowAction !== "merge" || mergeBlockedReason !== null)) {
     setConfirmingMerge(false);
@@ -224,8 +221,8 @@ export function ThreadDetailsPrRow({
     writeHandoffToComposer(composerTarget, task);
     toastManager.add({
       type: "success",
-      title: gt`Added to the composer`,
-      description: gt`The task is in the composer. Read it over, then send.`,
+      title: "Added to the composer",
+      description: "The task is in the composer. Read it over, then send.",
     });
   };
 
@@ -266,13 +263,10 @@ export function ThreadDetailsPrRow({
   const statePresentation =
     detail === null
       ? null
-      : resolvePullRequestState(
-          {
-            state: detail.state,
-            isDraft: detail.isDraft,
-          },
-          m,
-        );
+      : resolvePullRequestState({
+          state: detail.state,
+          isDraft: detail.isDraft,
+        });
   const icon = statePresentation ? (
     <statePresentation.Icon
       aria-hidden
@@ -289,59 +283,22 @@ export function ThreadDetailsPrRow({
 
   const stateLabel = (
     statePresentation ??
-    (pr ? resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft === true }, m) : null)
+    (pr ? resolvePullRequestState({ state: pr.state, isDraft: pr.isDraft === true }) : null)
   )?.label.toLowerCase();
   const title = (detail?.title ?? pr?.title)?.trim();
   const openAriaLabel =
     stateLabel && title
-      ? gt`${select(
-          { term },
-          {
-            mr: "Merge request",
-            cr: "Change request",
-            other: "Pull request",
-          },
-        )} #${{ number }}, ${{ state: stateLabel }}: ${{ title }}`
+      ? `${capitalizeTerm(terminology.singular)} #${number}, ${stateLabel}: ${title}`
       : stateLabel
-        ? gt`${select(
-            { term },
-            {
-              mr: "Merge request",
-              cr: "Change request",
-              other: "Pull request",
-            },
-          )} #${{ number }}, ${{ state: stateLabel }}`
+        ? `${capitalizeTerm(terminology.singular)} #${number}, ${stateLabel}`
         : title
-          ? gt`${select(
-              { term },
-              {
-                mr: "Merge request",
-                cr: "Change request",
-                other: "Pull request",
-              },
-            )} #${{ number }}: ${{ title }}`
-          : gt`${select(
-              { term },
-              {
-                mr: "Merge request",
-                cr: "Change request",
-                other: "Pull request",
-              },
-            )} #${{ number }}`;
+          ? `${capitalizeTerm(terminology.singular)} #${number}: ${title}`
+          : `${capitalizeTerm(terminology.singular)} #${number}`;
 
   const rowTooltip =
     detail === null || statePresentation === null
       ? {
-          label:
-            status?.tooltip ??
-            gt`${select(
-              { term },
-              {
-                mr: "Merge request",
-                cr: "Change request",
-                other: "Pull request",
-              },
-            )} #${{ number }}`,
+          label: status?.tooltip ?? `${capitalizeTerm(terminology.singular)} #${number}`,
         }
       : ({
           align: "start",
@@ -387,7 +344,7 @@ export function ThreadDetailsPrRow({
                       }
                     />
                     <div className="min-w-0 truncate text-foreground/75">
-                      {describePullRequestChecks(detail.checks, m)}
+                      {describePullRequestChecks(detail.checks)}
                     </div>
                   </div>
                 ) : null}
@@ -398,22 +355,14 @@ export function ThreadDetailsPrRow({
                       className="mt-0.5 size-3 shrink-0 stroke-current"
                     />
                     <div className="min-w-0 flex-1 wrap-break-word">
-                      <T>
-                        Merge conflicts with <Var>{detail.baseBranch}</Var>
-                      </T>
+                      Merge conflicts with {detail.baseBranch}
                     </div>
                   </div>
                 ) : null}
                 <div className="flex min-w-0 items-center gap-2">
                   <FileDiffIcon className="size-3 shrink-0 stroke-muted-foreground" />
                   <div className="min-w-0 flex items-baseline gap-1 truncate text-foreground/75">
-                    {gt`${plural(
-                      { count: detail.changedFiles },
-                      {
-                        one: gtPart`${{ formatted: formatCount(detail.changedFiles) }} file`,
-                        other: gtPart`${{ formatted: formatCount(detail.changedFiles) }} files`,
-                      },
-                    )}`}
+                    {`${formatCount(detail.changedFiles)} ${detail.changedFiles === 1 ? "file" : "files"}`}
                     <PullRequestDiffStat
                       formatCount={formatCount}
                       additions={detail.additions}
@@ -441,76 +390,53 @@ export function ThreadDetailsPrRow({
   const trailingAction =
     rowAction === "resolve"
       ? {
-          label: gt({ context: "verb, resolves merge conflicts" })`Resolve`,
-          pendingLabel: gt`Preparing...`,
+          label: "Resolve",
+          pendingLabel: "Preparing...",
           pending: handoff === "conflicts",
           destructive: true,
           suffix: newThreadSuffix,
           tooltip:
             composerTarget === undefined
-              ? gt`Check the branch out and resolve the conflicts in a new thread`
-              : gt`Resolve the conflicts in this thread`,
+              ? "Check the branch out and resolve the conflicts in a new thread"
+              : "Resolve the conflicts in this thread",
           onClick: startResolveConflicts,
         }
       : rowAction === "ready"
         ? {
-            label: gt({ context: "verb, marks a draft pull request ready for review" })`Ready`,
-            pendingLabel: gt`Marking...`,
+            label: "Ready",
+            pendingLabel: "Marking...",
             pending: actionPending,
             destructive: false,
             suffix: null,
-            tooltip: gt`Mark this ${select(
-              { term },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )} as ready for review`,
+            tooltip: `Mark this ${terminology.singular} as ready for review`,
             onClick: () => void perform("ready"),
           }
         : rowAction === "fix"
           ? {
-              label: gt({ context: "verb, fixes failing checks" })`Fix`,
-              pendingLabel: gt({ context: "verb, fixes failing checks" })`Fix`,
+              label: "Fix",
+              pendingLabel: "Fix",
               pending: handoff === "findings",
               destructive: true,
               suffix:
                 handoff === "findings" ? (
-                  <Spinner size="xs" aria-label={gt`Preparing fix`} />
+                  <Spinner size="xs" aria-label="Preparing fix" />
                 ) : (
                   newThreadSuffix
                 ),
               tooltip:
                 composerTarget === undefined
-                  ? gt`Fix the failing checks in a new thread`
-                  : gt`Fix the failing checks in this thread`,
+                  ? "Fix the failing checks in a new thread"
+                  : "Fix the failing checks in this thread",
               onClick: startFixChecks,
             }
           : rowAction === "merge"
             ? {
-                label: gt({ context: "verb, merges a pull request" })`Merge`,
-                pendingLabel: gt`Merging...`,
+                label: "Merge",
+                pendingLabel: "Merging...",
                 pending: actionPending,
                 destructive: false,
                 suffix: null,
-                tooltip: gt`Merge this ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )} (${select(
-                  { method: mergeMethodKey },
-                  {
-                    merge: "merge",
-                    squash: "squash",
-                    rebase: "rebase",
-                    fastForward: "fast-forward",
-                    other: "merge",
-                  },
-                )})`,
+                tooltip: `Merge this ${terminology.singular} (${mergeMethodKey === "merge" ? "merge" : mergeMethodKey === "squash" ? "squash" : mergeMethodKey === "rebase" ? "rebase" : mergeMethodKey === "fastForward" ? "fast-forward" : "merge"})`,
                 onClick: () => {
                   setArmedMergeHead(detail?.headSha);
                   setConfirmingMerge(true);
@@ -530,16 +456,14 @@ export function ThreadDetailsPrRow({
             size="sm"
             part={part}
             className="group/watch"
-            aria-label={gt`Stop watching #${{ number }}`}
+            aria-label={`Stop watching #${number}`}
             onClick={onStopWatching}
           />
         }
         label={
           <>
-            <T>
-              Watching: the agent wakes when checks finish, someone comments, or the branch
-              conflicts. Click to stop.
-            </T>
+            Watching: the agent wakes when checks finish, someone comments, or the branch conflicts.
+            Click to stop.
           </>
         }
       >
@@ -649,32 +573,14 @@ export function ThreadDetailsPrRow({
         <AlertDialog open={confirmingMerge} onOpenChange={(open) => setConfirmingMerge(open)}>
           <AlertDialogPopup>
             <AlertDialogHeader>
-              <AlertDialogTitle>
-                {gt`Merge ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )}?`}
-              </AlertDialogTitle>
+              <AlertDialogTitle>{`Merge ${terminology.singular}?`}</AlertDialogTitle>
               <AlertDialogDescription>
-                {gt`This merges #${{ number }} using ${select(
-                  { method: mergeMethodKey },
-                  {
-                    merge: "merge",
-                    squash: "squash",
-                    rebase: "rebase",
-                    fastForward: "fast-forward",
-                    other: "merge",
-                  },
-                )}.`}
+                {`This merges #${number} using ${mergeMethodKey === "merge" ? "merge" : mergeMethodKey === "squash" ? "squash" : mergeMethodKey === "rebase" ? "rebase" : mergeMethodKey === "fastForward" ? "fast-forward" : "merge"}.`}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
               <AlertDialogClose render={<Button variant="outline" size="sm" />}>
-                <T>Cancel</T>
+                Cancel
               </AlertDialogClose>
               <Button
                 size="sm"
@@ -684,7 +590,7 @@ export function ThreadDetailsPrRow({
                   void perform("merge", selectedMergeMethod);
                 }}
               >
-                <T context="verb, merges a pull request">Merge</T>
+                Merge
               </Button>
             </AlertDialogFooter>
           </AlertDialogPopup>

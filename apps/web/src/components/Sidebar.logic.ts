@@ -15,8 +15,6 @@ import {
 import { backgroundWorkHoldsCompletion } from "@maevis/shared/orchestrationV2PendingBackgroundWork";
 import { threadPullRequestSearchTerms } from "@maevis/shared/threadPullRequests";
 import * as React from "react";
-import { type M, type Msg, mSource, msg } from "gt-react";
-import type { MessageResolver } from "../i18n/messages";
 import {
   isAtomCommandInterrupted,
   type AtomCommandResult,
@@ -839,40 +837,33 @@ export async function deleteSelectedThreadEntries<
   return { deletedThreadKeys, firstFailure };
 }
 
-export function buildBulkTitleRegenerationContextMenuItem(
-  input: {
-    supportedCount: number;
-    actionableCount: number;
-  },
-  m: M,
-): ContextMenuItem<"regenerate-title"> | null {
+export function buildBulkTitleRegenerationContextMenuItem(input: {
+  supportedCount: number;
+  actionableCount: number;
+}): ContextMenuItem<"regenerate-title"> | null {
   if (input.supportedCount === 0) return null;
   if (input.actionableCount === 0) {
     return {
       id: "regenerate-title",
-      label: m(msg`Regenerating… (${{ count: input.supportedCount }})`),
+      label: `Regenerating… (${input.supportedCount})`,
       disabled: true,
     };
   }
   return {
     id: "regenerate-title",
-    label: m(msg`Regenerate titles (${{ count: input.actionableCount }})`),
+    label: `Regenerate titles (${input.actionableCount})`,
   };
 }
 
-export function buildBulkUnpinContextMenuItem(
-  input: {
-    pinnedCount: number;
-  },
-  m: M,
-): ContextMenuItem<"unpin"> | null {
+export function buildBulkUnpinContextMenuItem(input: {
+  pinnedCount: number;
+}): ContextMenuItem<"unpin"> | null {
   if (input.pinnedCount === 0) return null;
-  return { id: "unpin", label: m(msg`Unpin (${{ count: input.pinnedCount }})`) };
+  return { id: "unpin", label: `Unpin (${input.pinnedCount})` };
 }
 
 export interface ThreadStatusPill {
-  /** A `msg()` message; render it through `useMessages()`. */
-  label: string | Msg;
+  label: string;
   colorClass: string;
   dotClass: string;
   pulse: boolean;
@@ -1128,21 +1119,18 @@ export function resolveAdjacentThreadId<T>(input: {
 }
 
 /** What the window title says the open thread is doing, in the words its announcer uses. */
-export function resolveWindowTitleThreadStatus(
-  thread: ThreadListStatusInput,
-  resolve: MessageResolver = mSource,
-): string | null {
+export function resolveWindowTitleThreadStatus(thread: ThreadListStatusInput): string | null {
   switch (resolveThreadListStatus(thread)) {
     case "approval":
-      return resolve(THREAD_STATUS_TEXT.approval);
+      return THREAD_STATUS_TEXT.approval;
     case "input":
-      return resolve(THREAD_STATUS_TEXT.input);
+      return THREAD_STATUS_TEXT.input;
     case "preparing":
     case "working":
-      return resolve(THREAD_STATUS_TEXT.working);
+      return THREAD_STATUS_TEXT.working;
     case "waiting":
       // Waiting on a child thread is still this turn, so it must not read as finished.
-      return thread.runtime?.status === "running" ? resolve(THREAD_STATUS_TEXT.working) : null;
+      return thread.runtime?.status === "running" ? THREAD_STATUS_TEXT.working : null;
     default:
       return null;
   }
@@ -1263,7 +1251,7 @@ export function resolveThreadStatusPill(input: {
 
   if (thread.hasPendingApprovals || thread.pendingSubagentRequest === "approval") {
     return {
-      label: msg("Pending Approval"),
+      label: "Pending Approval",
       colorClass: "text-amber-600 dark:text-amber-300/90",
       dotClass: "bg-amber-500 dark:bg-amber-300/90",
       pulse: false,
@@ -1271,13 +1259,13 @@ export function resolveThreadStatusPill(input: {
   }
 
   const needsYou = {
-    label: msg("Needs you"),
+    label: "Needs you",
     colorClass: "text-indigo-600 dark:text-indigo-300/90",
     dotClass: "bg-indigo-500 dark:bg-indigo-300/90",
     pulse: false,
   };
   if (thread.hasPendingUserInput || thread.pendingSubagentRequest === "user_input") {
-    return waitsOnlyOnUserAction(thread) ? needsYou : { ...needsYou, label: msg("Awaiting Input") };
+    return waitsOnlyOnUserAction(thread) ? needsYou : { ...needsYou, label: "Awaiting Input" };
   }
 
   const connectionStatus = resolveThreadConnectionStatus(thread);
@@ -1285,10 +1273,10 @@ export function resolveThreadStatusPill(input: {
     return {
       label:
         connectionStatus === "connecting"
-          ? msg("Connecting")
+          ? "Connecting"
           : connectionStatus === "reconnecting"
-            ? msg("Reconnecting")
-            : msg("Offline"),
+            ? "Reconnecting"
+            : "Offline",
       colorClass: "text-sidebar-muted-foreground",
       dotClass: "bg-sidebar-muted-foreground",
       pulse: false,
@@ -1298,12 +1286,7 @@ export function resolveThreadStatusPill(input: {
   const status = resolveThreadListRowStatus(thread);
   if (status === "preparing" || status === "working") {
     return {
-      label:
-        status === "preparing"
-          ? msg("Setting up")
-          : goal === true
-            ? msg({ context: "thread status: working on a goal" })`Goal`
-            : msg("Working"),
+      label: status === "preparing" ? "Setting up" : goal === true ? "Goal" : "Working",
       colorClass: "text-sky-600 dark:text-sky-300/80",
       dotClass: "bg-sky-500 dark:bg-sky-300/80",
       pulse: true,
@@ -1312,7 +1295,7 @@ export function resolveThreadStatusPill(input: {
 
   if (status === "limited") {
     return {
-      label: msg({ context: "thread status: usage limited" })`Limited`,
+      label: "Limited",
       colorClass: "text-warning-foreground",
       dotClass: "bg-warning",
       pulse: false,
@@ -1320,7 +1303,7 @@ export function resolveThreadStatusPill(input: {
   }
 
   const waiting = {
-    label: msg("Waiting"),
+    label: "Waiting",
     colorClass: "text-sidebar-muted-foreground",
     dotClass: "bg-sidebar-muted-foreground",
     pulse: false,
@@ -1329,7 +1312,7 @@ export function resolveThreadStatusPill(input: {
 
   if (status === "failed") {
     return {
-      label: msg("Failed"),
+      label: "Failed",
       colorClass: "text-red-600 dark:text-red-300/90",
       dotClass: "bg-red-500 dark:bg-red-300/90",
       pulse: false,
@@ -1347,7 +1330,7 @@ export function resolveThreadStatusPill(input: {
     thread.hasActionableProposedPlan;
   if (hasPlanReadyPrompt) {
     return {
-      label: msg("Plan Ready"),
+      label: "Plan Ready",
       colorClass: "text-violet-600 dark:text-violet-300/90",
       dotClass: "bg-violet-500 dark:bg-violet-300/90",
       pulse: false,
@@ -1356,7 +1339,7 @@ export function resolveThreadStatusPill(input: {
 
   if (hasUnseenCompletion(thread)) {
     return {
-      label: msg("Completed"),
+      label: "Completed",
       colorClass: "text-emerald-600 dark:text-emerald-300/90",
       dotClass: "bg-emerald-500 dark:bg-emerald-300/90",
       pulse: false,

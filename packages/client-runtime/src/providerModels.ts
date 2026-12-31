@@ -14,7 +14,6 @@ import {
   resolveModelFavoriteSlug,
   resolveModelPreferences,
 } from "@maevis/shared/serverSettings";
-import { type M, type Msg, msg, part, plural } from "gt-i18n";
 
 import { readInstanceCustomModels } from "./customModelEditor.ts";
 import { sortModelsForProviderInstance } from "./modelOrdering.ts";
@@ -37,7 +36,6 @@ const hasReasoningControl = (model: ServerProviderModel): boolean =>
 export function describeModelCapabilities(
   model: ServerProviderModel,
   flagMissingReasoning: boolean,
-  resolve: M,
 ): string[] {
   const descriptors = model.capabilities?.optionDescriptors ?? [];
   const labels: string[] = [];
@@ -48,7 +46,7 @@ export function describeModelCapabilities(
         descriptor.type === "select" &&
         descriptor.options.some((option) => option.id === "fast" || option.label === "Fast")),
   );
-  if (hasFastMode) labels.push(resolve(msg("Fast mode")));
+  if (hasFastMode) labels.push("Fast mode");
   if (
     flagMissingReasoning &&
     !model.isCustom &&
@@ -56,7 +54,7 @@ export function describeModelCapabilities(
     !PROVIDER_ALIAS_SLUGS.has(model.slug) &&
     !hasReasoningControl(model)
   ) {
-    labels.push(resolve(msg("No reasoning")));
+    labels.push("No reasoning");
   }
   return labels;
 }
@@ -202,32 +200,15 @@ const canReorderModels = (rows: ReadonlyArray<ListedModel>): boolean =>
 export function providerModelCounts(
   models: ReadonlyArray<ServerProviderModel>,
   { favoriteCount, hiddenCount }: ProviderModelListing,
-  resolve: M,
 ): string {
   return [
-    msg`${plural(
-      { count: models.length },
-      {
-        one: part`${{ count: models.length }} model`,
-        other: part`${{ count: models.length }} models`,
-      },
-    )}`,
+    `${models.length} ${models.length === 1 ? "model" : "models"}`,
     ...(favoriteCount > 0
-      ? [
-          msg`${plural(
-            { count: favoriteCount },
-            {
-              one: part`${{ count: favoriteCount }} favorite`,
-              other: part`${{ count: favoriteCount }} favorites`,
-            },
-          )}`,
-        ]
+      ? [`${favoriteCount} ${favoriteCount === 1 ? "favorite" : "favorites"}`]
       : []),
-    ...(hiddenCount > 0
-      ? [msg`${plural({ count: hiddenCount }, { other: part`${{ count: hiddenCount }} hidden` })}`]
-      : []),
+    ...(hiddenCount > 0 ? [`${hiddenCount} hidden`] : []),
   ]
-    .map((text) => resolve(text))
+
     .join(" · ");
 }
 
@@ -313,12 +294,10 @@ export function providerModelLists({
 export function shownModelsLabel({
   models,
   hiddenModels,
-}: Pick<ProviderModelLists, "models" | "hiddenModels">): Msg | string {
+}: Pick<ProviderModelLists, "models" | "hiddenModels">): string {
   const hidden = new Set(hiddenModels);
   const shown = models.filter((model) => model.isCustom || !hidden.has(model.slug)).length;
-  return models.length === 0
-    ? msg({ context: "a provider's models" })`None yet`
-    : msg`${{ shown }} of ${{ total: models.length }} shown`;
+  return models.length === 0 ? "None yet" : `${shown} of ${models.length} shown`;
 }
 
 export const hideModelsPatch = (
@@ -330,17 +309,10 @@ export const hideModelsPatch = (
 });
 
 /** Asked before all are hidden: which ones were hidden before isn't kept. */
-export const hideAllQuestion = (count: number, environment: string, resolve: M) => ({
-  title: resolve(
-    msg`${plural(
-      { count },
-      { one: part`Hide ${{ count }} model?`, other: part`Hide all ${{ count }} models?` },
-    )}`,
-  ),
-  message: resolve(
-    msg`They leave the model picker on ${{ environment }}. Which ones you had hidden before isn't kept.`,
-  ),
-  confirmText: resolve(msg("Hide all")),
+export const hideAllQuestion = (count: number, environment: string) => ({
+  title: `Hide ${count === 1 ? `${count} model` : `all ${count} models`}?`,
+  message: `They leave the model picker on ${environment}. Which ones you had hidden before isn't kept.`,
+  confirmText: "Hide all",
 });
 
 export const orderModelsPatch = (
@@ -399,15 +371,15 @@ export function providerModelLocks(input: {
 }) {
   const { description, policy } = input;
   const project = description.enablement.projectScoped
-    ? msg("These models apply to the whole environment. Select All projects to change them.")
+    ? "These models apply to the whole environment. Select All projects to change them."
     : null;
   const managed = (path: string) =>
     policy !== undefined && isManagedSettingPath(policy, path)
-      ? msg`Managed by ${{ organization: policy.organization }}.`
+      ? `Managed by ${policy.organization}.`
       : null;
   const settings = input.canWriteSettings
     ? null
-    : msg("This connection lacks permission to change settings on the selected environment.");
+    : "This connection lacks permission to change settings on the selected environment.";
   return {
     /** Hiding and ordering. */
     lists: project ?? settings ?? managed(`providerModelPreferences.${description.row.instanceId}`),
@@ -415,7 +387,7 @@ export function providerModelLocks(input: {
     customModels:
       project ??
       (input.readOnly
-        ? msg`This session can view ${{ environment: input.environment }}'s providers but can't change their settings.`
+        ? `This session can view ${input.environment}'s providers but can't change their settings.`
         : (managed(`providerInstances.${description.row.instanceId}`) ??
           (description.locks?.configKeys.has("customModels") ? description.locks.reason : null))),
   };
@@ -429,15 +401,12 @@ export function providerModelsNote(
   driver: string,
   environment: string,
   rows: ReadonlyArray<ListedModel>,
-  resolve: M,
 ): string {
   const reasons = [locks.lists, locks.favorites, locks.customModels].flatMap((reason) =>
-    reason === null ? [] : [resolve(reason)],
+    reason === null ? [] : [reason],
   );
   return [
-    ...(locks.lists === null && canReorderModels(rows)
-      ? [resolve(msg("Hold and drag to reorder."))]
-      : []),
-    ...new Set([resolve(msg`Saved on ${{ environment }} for all your devices.`), ...reasons]),
+    ...(locks.lists === null && canReorderModels(rows) ? ["Hold and drag to reorder."] : []),
+    ...new Set([`Saved on ${environment} for all your devices.`, ...reasons]),
   ].join("\n");
 }

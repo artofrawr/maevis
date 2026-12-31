@@ -1,14 +1,13 @@
 import { formatDiffCount } from "@maevis/client-runtime/diff-count";
 import type { PullRequestChangeBreakdown } from "@maevis/contracts/pullRequest";
-import { msg, useGT, useMessages, type Msg } from "gt-react";
 
 const KIND_LABELS = {
-  code: msg({ context: "kind of changed file" })`Code`,
-  tests: msg({ context: "kind of changed file" })`Tests`,
-  mocks: msg({ context: "kind of changed file" })`Mocks`,
-  generated: msg({ context: "kind of changed file" })`Generated`,
-  docs: msg({ context: "kind of changed file" })`Docs`,
-} satisfies Record<keyof NonNullable<PullRequestChangeBreakdown>, string | Msg>;
+  code: "Code",
+  tests: "Tests",
+  mocks: "Mocks",
+  generated: "Generated",
+  docs: "Docs",
+} satisfies Record<keyof NonNullable<PullRequestChangeBreakdown>, string>;
 
 type DiffTotals = { additions: number; deletions: number };
 
@@ -21,8 +20,6 @@ export function ChangeBreakdownGrid({
   breakdown: NonNullable<PullRequestChangeBreakdown>;
   total?: DiffTotals;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   return (
     <div className="grid grid-cols-[auto_auto_auto] justify-start gap-x-4 gap-y-1 py-0.5 font-mono tabular-nums">
       {(Object.keys(KIND_LABELS) as Array<keyof typeof KIND_LABELS>).map((kind) => {
@@ -31,7 +28,7 @@ export function ChangeBreakdownGrid({
           <BreakdownRow
             formatCount={formatCount}
             key={kind}
-            label={m(KIND_LABELS[kind])}
+            label={KIND_LABELS[kind]}
             additions={additions}
             deletions={deletions}
           />
@@ -42,7 +39,7 @@ export function ChangeBreakdownGrid({
           <div className="col-span-3 border-t border-border" />
           <BreakdownRow
             formatCount={formatCount}
-            label={gt({ context: "sum of changed lines" })`Total`}
+            label="Total"
             additions={total.additions}
             deletions={total.deletions}
           />
@@ -58,12 +55,10 @@ function BreakdownRow({
   deletions,
   formatCount,
 }: DiffTotals & { label: string; formatCount: typeof formatDiffCount }) {
-  const gt = useGT();
   return (
     <>
       <span className="font-sans">
-        {label}{" "}
-        <span className="sr-only">{gt`${{ additions }} additions, ${{ deletions }} deletions`}</span>
+        {label} <span className="sr-only">{`${additions} additions, ${deletions} deletions`}</span>
       </span>
       <span aria-hidden="true" className="text-right text-diff-addition-foreground">
         +{formatCount(additions)}

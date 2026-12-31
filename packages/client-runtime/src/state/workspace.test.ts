@@ -42,7 +42,7 @@ describe("workspaceConnectionStatusPresentation", () => {
       hasSyncingConnectedEnvironment: true,
     });
     const status = (quietSync: boolean) =>
-      workspaceConnectionStatusPresentation(state, undefined, false, quietSync);
+      workspaceConnectionStatusPresentation(state, false, quietSync);
     expect(status(false)?.label).toBe("Syncing threads...");
     expect(status(true)).toBeNull();
   });

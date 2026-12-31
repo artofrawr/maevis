@@ -3,19 +3,13 @@ import {
   type EasDeviceHostConfig as EasDeviceHostConfigType,
 } from "@maevis/contracts/device";
 import * as Schema from "effect/Schema";
-import { mSource, msg, plural, part } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 export const parseEasDeviceHostDraft = Schema.decodeUnknownOption(EasDeviceHostConfig);
 
-export const newEasDeviceHost = (
-  id: string,
-  resolve: MessageResolver = mSource,
-): EasDeviceHostConfigType => ({
+export const newEasDeviceHost = (id: string): EasDeviceHostConfigType => ({
   kind: "eas",
   id,
-  label: resolve(msg("Expo Simulators")),
+  label: "Expo Simulators",
   accessToken: "",
   maxSessionMinutes: 30,
   idleMinutes: 10,
@@ -49,17 +43,6 @@ export function easDeviceHostRemoved(
   return lists.length > 0 && !lists.some((hosts) => hosts.some((host) => host.id === id));
 }
 
-export function easSessionLimits(
-  host: EasDeviceHostConfigType,
-  resolve: MessageResolver = mSource,
-) {
-  return resolve(
-    msg`Up to ${plural(
-      { sessions: host.maxConcurrentSessions },
-      {
-        one: part`${{ sessions: host.maxConcurrentSessions }} session`,
-        other: part`${{ sessions: host.maxConcurrentSessions }} sessions`,
-      },
-    )} at once, each stopped after ${{ maxMinutes: host.maxSessionMinutes }} min or ${{ idleMinutes: host.idleMinutes }} idle min`,
-  );
+export function easSessionLimits(host: EasDeviceHostConfigType) {
+  return `Up to ${host.maxConcurrentSessions} ${host.maxConcurrentSessions === 1 ? "session" : "sessions"} at once, each stopped after ${host.maxSessionMinutes} min or ${host.idleMinutes} idle min`;
 }

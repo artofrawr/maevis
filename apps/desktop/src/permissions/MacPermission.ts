@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-
 export const MAC_PERMISSION_SETTINGS_URLS = {
   "screen-recording":
     "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
@@ -9,6 +7,6 @@ export const MAC_PERMISSION_SETTINGS_URLS = {
 export type MacPermission = keyof typeof MAC_PERMISSION_SETTINGS_URLS;
 
 export const MAC_PERMISSION_SETUP_TITLES: Record<MacPermission, string> = {
-  "screen-recording": msg("Set up Screen Recording"),
-  accessibility: msg("Set up Accessibility"),
+  "screen-recording": "Set up Screen Recording",
+  accessibility: "Set up Accessibility",
 };

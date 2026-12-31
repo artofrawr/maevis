@@ -26,7 +26,6 @@ import type { SecretProviderId } from "@maevis/contracts/secretReference";
 import type { ServerSettings } from "@maevis/contracts/settings";
 import { useAtomValue } from "@effect/atom-react";
 import { hasFeatureFlag } from "@maevis/client-runtime/state/server";
-import { T, useGT, useMessages } from "gt-react";
 import {
   ArrowUpRightIcon,
   CheckIcon,
@@ -57,8 +56,7 @@ export function SecretRequestCard(props: {
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
   const { item } = props;
-  const messages = useMessages();
-  const display = secretRequestDisplay(item, props.visibility, messages);
+  const display = secretRequestDisplay(item, props.visibility);
   if (display.kind === "answered" || display.kind === "pending-elsewhere") {
     const Icon =
       display.kind === "pending-elsewhere"
@@ -135,11 +133,10 @@ function useSecretRequestSources(environmentId: EnvironmentId) {
     configAtom,
     (config) => config?.settings.secretProviders ?? EMPTY_SECRET_PROVIDERS,
   );
-  const messages = useMessages();
   // The server accepts a reference answer only with this scope; without it the card is typed.
   const canUseReferences = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   return canUseReferences && supportsReferences
-    ? configuredSecretSources(secretProviders, messages)
+    ? configuredSecretSources(secretProviders)
     : NO_SOURCES;
 }
 
@@ -148,7 +145,6 @@ function PendingSecretRequestForm(props: {
   readonly item: SecretRequestItem;
 }) {
   const { item } = props;
-  const messages = useMessages();
   const formId = useId();
   const errorId = useId();
   const privacyId = useId();
@@ -170,7 +166,7 @@ function PendingSecretRequestForm(props: {
   const [error, setError] = useState<string | null>(null);
   // Enter and click can both submit before a render.
   const inFlight = useRef(false);
-  const inputs = secretRequestInputs(item, messages);
+  const inputs = secretRequestInputs(item);
   const inputId = (index: number) => `${formId}-${index}`;
   const describedBy = error !== null ? `${privacyId} ${errorId}` : privacyId;
   const canSave =
@@ -227,7 +223,7 @@ function PendingSecretRequestForm(props: {
     if (!isAtomCommandInterrupted(result)) {
       Function.pipe(
         squashAtomCommandFailure(result),
-        (failure) => secretRequestFailureMessage(failure, messages),
+        (failure) => secretRequestFailureMessage(failure),
         setError,
       );
     }
@@ -246,7 +242,7 @@ function PendingSecretRequestForm(props: {
 
   const reason = secretRequestReasonParts(item);
   const labelDirection = textDirection(item.label);
-  const privacyNote = secretRequestPrivacyNote(item, messages);
+  const privacyNote = secretRequestPrivacyNote(item);
   const prefix = !multiple && VARIABLE_NAME.test(item.label) ? item.label : null;
   const field = (input: SecretRequestInput, index: number) => (
     <SecretRequestField
@@ -311,7 +307,7 @@ function PendingSecretRequestForm(props: {
           >
             <span className="flex min-h-6 cursor-pointer items-center gap-1.5 px-1 text-xs text-muted-foreground hover:text-foreground">
               <ShieldCheckIcon className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">{secretRequestPrivacyLabel(item, messages)}</span>
+              <span className="truncate">{secretRequestPrivacyLabel(item)}</span>
             </span>
           </PopoverTrigger>
           <PopoverPopup
@@ -387,7 +383,7 @@ function PendingSecretRequestForm(props: {
           {/* One group, so a narrow pane wraps both buttons together. */}
           <div className="ms-auto flex max-w-full flex-wrap items-center justify-end gap-1">
             <Button type="submit" disabled={submitting || !canSave}>
-              <T>Save securely</T>
+              Save securely
             </Button>
             <Button
               type="button"
@@ -395,7 +391,7 @@ function PendingSecretRequestForm(props: {
               disabled={submitting}
               onClick={() => void send({ type: "decline" })}
             >
-              <T>Decline</T>
+              Decline
             </Button>
           </div>
         </div>
@@ -432,7 +428,6 @@ function SecretRequestField(props: {
   readonly onChange: (value: string) => void;
 }) {
   const { input } = props;
-  const gt = useGT();
   const [revealed, setRevealed] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const masked = input.secret && !revealed;
@@ -476,7 +471,7 @@ function SecretRequestField(props: {
             type="button"
             size="icon-xs"
             variant="ghost"
-            aria-label={gt`Show ${{ label: input.label }}`}
+            aria-label={`Show ${input.label}`}
             aria-pressed={revealed}
             disabled={props.disabled}
             // Keep focus, and the caret, in the input.

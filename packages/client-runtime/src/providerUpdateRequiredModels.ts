@@ -2,9 +2,7 @@ import { PROVIDER_DISPLAY_NAMES } from "@maevis/contracts/model";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { foldSearchText } from "@maevis/shared/path";
 import { compareSemverVersions, parseSemver } from "@maevis/shared/semver";
-import { mSource, msg, select, part } from "gt-i18n";
 import { formatConjunctionList } from "./listFormat.ts";
-import type { M } from "gt-i18n";
 
 const CLAUDE_CODE_NAME = "Claude Code";
 
@@ -67,8 +65,6 @@ export function providerUpdateChannelLags(
 export function formatProviderUpdateRequiredNotice(
   provider: UpdateRequiredProvider,
   searchQuery = "",
-  resolve: M = mSource,
-  locale = "en",
 ): string | null {
   const models = matchingUpdateRequiredModels(provider, searchQuery);
   if (models.length === 0) return null;
@@ -78,40 +74,19 @@ export function formatProviderUpdateRequiredNotice(
       ? CLAUDE_CODE_NAME
       : (PROVIDER_DISPLAY_NAMES[provider.driver] ?? provider.driver);
   const version = withV(minVersion);
-  const names = formatConjunctionList(
-    models.map((model) => model.name),
-    locale,
-    resolve,
-  );
-  const runtime = provider.driver === "codex" ? "codex" : "other";
+  const names = formatConjunctionList(models.map((model) => model.name));
+  // Prose reads "the Codex CLI", but product names such as "Claude Code" take no article.
+  const program = provider.driver === "codex" ? "the Codex CLI" : providerName;
   const latestVersion = channelLatestVersionBelow(provider, minVersion);
   if (
     latestVersion &&
     provider.driver === "claudeAgent" &&
     provider.versionAdvisory?.updateCommand === HOMEBREW_STABLE_CASK_UPDATE_COMMAND
   ) {
-    return resolve(
-      msg`Using ${{ names }} requires ${{ providerName }} ${{ version }} or newer, but the claude-code Homebrew cask only has ${{ latestVersion: withV(latestVersion) }}. Switch to the claude-code@latest cask: ${{ command: HOMEBREW_LATEST_CASK_SWITCH_COMMAND }}`,
-    );
+    return `Using ${names} requires ${providerName} ${version} or newer, but the claude-code Homebrew cask only has ${withV(latestVersion)}. Switch to the claude-code@latest cask: ${HOMEBREW_LATEST_CASK_SWITCH_COMMAND}`;
   }
   if (latestVersion) {
-    return resolve(
-      msg`${select(
-        { runtime },
-        {
-          codex: part`Using ${{ names }} requires the Codex CLI ${{ version }} or newer, but the newest this install can update to is ${{ latestVersion: withV(latestVersion) }}. Install the Codex CLI another way or wait for a newer release.`,
-          other: part`Using ${{ names }} requires ${{ providerName }} ${{ version }} or newer, but the newest this install can update to is ${{ latestVersion: withV(latestVersion) }}. Install ${{ providerName }} another way or wait for a newer release.`,
-        },
-      )}`,
-    );
+    return `Using ${names} requires ${program} ${version} or newer, but the newest this install can update to is ${withV(latestVersion)}. Install ${program} another way or wait for a newer release.`;
   }
-  return resolve(
-    msg`${select(
-      { runtime },
-      {
-        codex: part`Update the Codex CLI to ${{ version }} or newer to use ${{ names }}.`,
-        other: part`Update ${{ providerName }} to ${{ version }} or newer to use ${{ names }}.`,
-      },
-    )}`,
-  );
+  return `Update ${program} to ${version} or newer to use ${names}.`;
 }

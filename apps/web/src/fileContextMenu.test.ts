@@ -18,10 +18,6 @@ vi.mock("@effect/atom-react", () => ({
   useAtomValue: (_atom: unknown, select: (config: typeof state.config) => unknown) =>
     select(state.config),
 }));
-vi.mock("gt-react", async (importOriginal) => {
-  const gt = await importOriginal<typeof import("gt-react")>();
-  return { ...gt, useMessages: () => gt.mSource };
-});
 vi.mock(import("./state/session"), async (original) => ({
   ...(await original()),
   useEnvironmentScope: () => true,

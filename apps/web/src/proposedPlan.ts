@@ -5,16 +5,12 @@ import {
   proposedPlanTitle,
   proposedPlanTitleMarkdown,
 } from "@maevis/shared/proposedPlanText";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "./i18n/messages";
 
 export function buildCollapsedProposedPlanPreviewMarkdown(
   planMarkdown: string,
   options?: {
     maxLines?: number;
   },
-  resolve: MessageResolver = mSource,
 ): string {
   const maxLines = options?.maxLines ?? 8;
   const { markdown, separatorLine } = displayedPlanMarkdown(planMarkdown);
@@ -40,7 +36,7 @@ export function buildCollapsedProposedPlanPreviewMarkdown(
   }
 
   if (previewLines.length === 0) {
-    return proposedPlanTitleMarkdown(planMarkdown) ?? resolve(msg("Plan preview unavailable."));
+    return proposedPlanTitleMarkdown(planMarkdown) ?? "Plan preview unavailable.";
   }
 
   if (hasMoreContent) {

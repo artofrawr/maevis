@@ -21,8 +21,6 @@ import {
 } from "./subagentRuntime.ts";
 import { selectLatestSubagentsByChildThread } from "./threadRelationships.ts";
 import { resolveActiveThreadRun } from "./threadWorkflows.ts";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 type Projection = OrchestrationV2ThreadProjection;
 type Subagent = OrchestrationV2Subagent;
@@ -150,7 +148,6 @@ export function deriveThreadTurnSubagents(
 
 export function resolveSubagentPillSegment(
   turn: ThreadTurnSubagents | null,
-  resolve: M = mSource,
 ): SubagentPillSegment | null {
   if (turn === null) return null;
   // Finished agents stay reachable until a later turn replaces them; workflows always stay reachable.
@@ -166,28 +163,12 @@ export function resolveSubagentPillSegment(
   if (turn.liveCount > 0) {
     return {
       label: `${turn.liveCount}/${total}`,
-      accessibilityLabel: resolve(
-        msg`${plural(
-          { total },
-          {
-            one: part`${{ live: turn.liveCount }} of ${{ total }} agent working`,
-            other: part`${{ live: turn.liveCount }} of ${{ total }} agents working`,
-          },
-        )}`,
-      ),
+      accessibilityLabel: `${turn.liveCount} of ${total} ${total === 1 ? "agent" : "agents"} working`,
     };
   }
   return {
-    label: resolve(msg`${{ count: turn.settledCount }} done`),
-    accessibilityLabel: resolve(
-      msg`${plural(
-        { count: turn.settledCount },
-        {
-          one: part`${{ count: turn.settledCount }} agent done`,
-          other: part`${{ count: turn.settledCount }} agents done`,
-        },
-      )}`,
-    ),
+    label: `${turn.settledCount} done`,
+    accessibilityLabel: `${turn.settledCount} ${turn.settledCount === 1 ? "agent" : "agents"} done`,
   };
 }
 
@@ -642,9 +623,7 @@ export function deriveThreadSubagentsOverview(input: {
   readonly isThreadHidden?: ((threadId: ThreadId) => boolean) | undefined;
   /** True once a settled family read backs `shells`, so a missing child shell means it is gone. */
   readonly childShellsComplete?: boolean | undefined;
-  readonly resolve?: M;
 }): ThreadSubagentsOverview {
-  const resolve = input.resolve ?? mSource;
   const { eligible, rolledBackOnlyChildThreadIds } = partitionProjectionSubagents(input.projection);
   const focusRunId = resolveFocusSubagentRunId(input.projection, eligible);
   const latestByChildThread = selectLatestSubagentsByChildThread(eligible);
@@ -748,7 +727,6 @@ export function deriveThreadSubagentsOverview(input: {
           projectedSubagentsToRuntime(workflowCandidates).filter(
             (agent) => agent.childThreadId === null || !isHidden(agent.childThreadId as ThreadId),
           ),
-          resolve,
         ).map((group) => [group.workflow.id, group]),
   );
 

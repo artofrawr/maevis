@@ -1,5 +1,4 @@
 import type { DesktopBridge, DesktopUpdateState } from "@maevis/contracts/ipc";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 
 import {
@@ -8,7 +7,6 @@ import {
   getDesktopUpdateReleaseHistoryUrl,
   getDesktopUpdateReleaseUrl,
 } from "../desktopUpdate.logic";
-import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import { formatRelativeTimeLabel } from "@maevis/client-runtime/relative-time";
 import { openDesktopUpdateReleaseNotes } from "../desktopUpdate.toast";
@@ -25,15 +23,15 @@ function keyReleaseNoteItems(items: ReadonlyArray<string>) {
 }
 
 /** Feed times read "3h ago"; build days from a prerelease version read "today" or "2d ago". */
-function formatReleaseAge(releasedAt: string, resolve: MessageResolver): string {
+function formatReleaseAge(releasedAt: string): string {
   const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(releasedAt);
-  if (!day) return formatRelativeTimeLabel(releasedAt, resolve);
+  if (!day) return formatRelativeTimeLabel(releasedAt);
   const now = new Date();
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const days = Math.round(
     (today - Date.UTC(Number(day[1]), Number(day[2]) - 1, Number(day[3]))) / 86_400_000,
   );
-  return days <= 0 ? resolve(msg("today")) : resolve(msg`${{ days }}d ago`);
+  return days <= 0 ? "today" : `${days}d ago`;
 }
 
 function ReleaseLink({
@@ -70,8 +68,6 @@ export function SidebarUpdateReleaseNotes({
   readonly shell: DesktopUpdateShell | undefined;
   readonly state: DesktopUpdateState;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const version = getDesktopUpdateDownloadedVersion(state);
   const releasedAt = state.releaseNotes.find(
     (releaseNote) => releaseNote.version === version,
@@ -86,10 +82,10 @@ export function SidebarUpdateReleaseNotes({
       )}
     >
       <div className={cn("shrink-0", !embedded && "px-1")}>
-        <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state, m)}</div>
+        <div className="text-sm leading-5 font-medium">{getDesktopUpdateCardTitle(state)}</div>
         {version ? (
           <div className="mt-0.5 text-xs leading-4 text-muted-foreground">
-            {releasedAt ? `${version} · ${formatReleaseAge(releasedAt, m)}` : version}
+            {releasedAt ? `${version} · ${formatReleaseAge(releasedAt)}` : version}
           </div>
         ) : null}
       </div>
@@ -105,14 +101,8 @@ export function SidebarUpdateReleaseNotes({
           const linkLabel =
             releaseNote.stats ??
             (omittedItemCount === 0
-              ? gt`View release on GitHub`
-              : gt`${plural(
-                  { count: omittedItemCount },
-                  {
-                    one: part`${{ count: omittedItemCount }} more change on GitHub`,
-                    other: part`${{ count: omittedItemCount }} more changes on GitHub`,
-                  },
-                )}`);
+              ? "View release on GitHub"
+              : `${omittedItemCount} more ${omittedItemCount === 1 ? "change" : "changes"} on GitHub`);
 
           const generated = releaseNote.stats !== undefined || releaseNote.intro !== undefined;
           return (
@@ -121,19 +111,13 @@ export function SidebarUpdateReleaseNotes({
                 releaseNote.version !== version && (
                   <h3 className="mb-1 text-xs leading-4 font-medium text-muted-foreground">
                     {releaseNote.releasedAt
-                      ? `${releaseNote.version} · ${formatReleaseAge(releaseNote.releasedAt, m)}`
+                      ? `${releaseNote.version} · ${formatReleaseAge(releaseNote.releasedAt)}`
                       : releaseNote.version}
                   </h3>
                 )
               ) : (
                 <h3 className="mb-2 text-foreground text-xs leading-4 font-semibold">
-                  {index === 0 ? (
-                    <T>What's changed</T>
-                  ) : (
-                    <T>
-                      Changes in <Var>{releaseNote.version}</Var>
-                    </T>
-                  )}
+                  {index === 0 ? "What's changed" : <>Changes in {releaseNote.version}</>}
                 </h3>
               )}
               {releaseNote.intro ? (
@@ -172,13 +156,7 @@ export function SidebarUpdateReleaseNotes({
         {state.omittedReleaseCount > 0 ? (
           <div className="mt-3">
             <ReleaseLink releaseUrl={getDesktopUpdateReleaseHistoryUrl()} shell={shell}>
-              {gt`${plural(
-                { count: state.omittedReleaseCount },
-                {
-                  one: part`${{ count: state.omittedReleaseCount }} older release on GitHub`,
-                  other: part`${{ count: state.omittedReleaseCount }} older releases on GitHub`,
-                },
-              )}`}
+              {`${state.omittedReleaseCount} older ${state.omittedReleaseCount === 1 ? "release" : "releases"} on GitHub`}
             </ReleaseLink>
           </div>
         ) : null}

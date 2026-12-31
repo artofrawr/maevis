@@ -5,7 +5,6 @@ import {
 } from "@maevis/client-runtime/state/thread-execution";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { isOrchestrationV2WorkActive } from "@maevis/contracts/orchestrationV2";
-import { useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -22,14 +21,12 @@ export function ProviderSubagentBar(props: {
   readonly status: ProviderSubagentStatus | null;
   readonly onOpenParent: (() => void) | null;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const { status } = props;
   const live = status !== null && isOrchestrationV2WorkActive(status.status);
   const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(live));
-  const visibleStatus = formatProviderSubagentStatus(status, nowMs, messages);
+  const visibleStatus = formatProviderSubagentStatus(status, nowMs);
   const statusLabel = live
-    ? formatProviderSubagentStatus({ ...status, startedAt: null }, 0, messages)
+    ? formatProviderSubagentStatus({ ...status, startedAt: null }, 0)
     : visibleStatus;
   const modelDescription =
     props.effortLabel === null ? props.modelLabel : `${props.modelLabel}, ${props.effortLabel}`;
@@ -38,7 +35,7 @@ export function ProviderSubagentBar(props: {
     <ReadOnlyComposerBar>
       <View
         accessible
-        accessibilityLabel={gt`${{ modelDescription }} subagent, ${{ statusLabel }}. It runs on its own and cannot take messages.`}
+        accessibilityLabel={`${modelDescription} subagent, ${statusLabel}. It runs on its own and cannot take messages.`}
         className="min-w-0 flex-1 gap-0.5"
       >
         <View className="min-w-0 flex-row items-center gap-1.5">
@@ -73,7 +70,7 @@ export function ProviderSubagentBar(props: {
         </Text>
       </View>
       {props.onOpenParent ? (
-        <Button label={gt`Open parent`} tone="secondary" onPress={props.onOpenParent} />
+        <Button label="Open parent" tone="secondary" onPress={props.onOpenParent} />
       ) : null}
     </ReadOnlyComposerBar>
   );

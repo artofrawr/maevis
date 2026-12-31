@@ -8,9 +8,6 @@ import {
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { threadHasCaughtUpTo } from "@maevis/client-runtime/state/threads";
 import { resolveUserMessageGrouping } from "@maevis/client-runtime/user-message";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 import type {
   AcknowledgedThreadMessage,
   QueuedThreadMessage,
@@ -192,7 +189,6 @@ export function createPendingTurnAppender() {
   return (
     feed: ReadonlyArray<PendingThreadFeedEntry>,
     options: { readonly zen: boolean },
-    resolve: MessageResolver = mSource,
   ): ReadonlyArray<PendingThreadFeedEntry | PendingFoldFeedEntry> => {
     const last = feed.at(-1);
     if (
@@ -209,7 +205,7 @@ export function createPendingTurnAppender() {
     ) {
       return feed;
     }
-    const label = last.acknowledged ? resolve(msg("Starting…")) : resolve(msg("Sending…"));
+    const label = last.acknowledged ? "Starting…" : "Sending…";
     if (activity?.createdAt !== last.createdAt || activity.label !== label) {
       activity = {
         type: "thinking",

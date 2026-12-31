@@ -3,7 +3,6 @@ import { fitImageAttachmentSize } from "@maevis/client-runtime/image-attachment-
 import { Camera, CameraView, type CameraType } from "expo-camera";
 import type { ImageManipulatorContext, ImageRef } from "expo-image-manipulator";
 import type { ImagePickerResult } from "expo-image-picker";
-import { useGT } from "gt-react-native";
 import { use, useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
 import { AppState, Dimensions, Linking, Platform, Pressable, StyleSheet, View } from "react-native";
 import { KeyboardController } from "react-native-keyboard-controller";
@@ -20,7 +19,6 @@ type Capture = {
 };
 
 export function useComposerCamera() {
-  const gt = useGT();
   const pending = useRef<Capture | null>(null);
   const [capture, setCapture] = useState<Capture | null>(null);
 
@@ -70,11 +68,11 @@ export function useComposerCamera() {
       request.resolve(null);
       if (!permission.canAskAgain) {
         Dialog.alert(
-          gt`Camera access needed`,
-          gt`Camera access was denied for this app. Open Settings to enable it.`,
+          "Camera access needed",
+          "Camera access was denied for this app. Open Settings to enable it.",
           [
-            { text: gt`Cancel`, style: "cancel" },
-            { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
+            { text: "Cancel", style: "cancel" },
+            { text: "Open Settings", onPress: () => void Linking.openSettings() },
           ],
         );
       }
@@ -165,7 +163,6 @@ function transition(phase: Phase, event: CameraEvent): Phase {
 
 function ComposerCamera({ request }: { request: Capture }) {
   const overSheet = useRoute().name === "ThreadReviewComment";
-  const gt = useGT();
   const camera = useRef<CameraView>(null);
   const requestingMicrophone = useRef(false);
   const touch = useRef<{ id: number; timer?: ReturnType<typeof setTimeout> } | null>(null);
@@ -208,11 +205,11 @@ function ComposerCamera({ request }: { request: Capture }) {
       if (current) dispatch("release");
       if (!result.granted && !result.canAskAgain && request.resolve(null)) {
         Dialog.alert(
-          gt`Microphone access`,
-          gt`Allow microphone access in Settings to record video with sound.`,
+          "Microphone access",
+          "Allow microphone access in Settings to record video with sound.",
           [
-            { text: gt`Cancel`, style: "cancel" },
-            { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
+            { text: "Cancel", style: "cancel" },
+            { text: "Open Settings", onPress: () => void Linking.openSettings() },
           ],
         );
       }
@@ -221,7 +218,7 @@ function ComposerCamera({ request }: { request: Capture }) {
     return () => {
       current = false;
     };
-  }, [gt, phase, request]);
+  }, [phase, request]);
 
   const savingClip = useEffectEvent(() => phase === "stopping");
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- keep the native recording alive only while the shutter is held.
@@ -335,16 +332,16 @@ function ComposerCamera({ request }: { request: Capture }) {
         accessibilityRole="button"
         accessibilityLabel={
           phase === "recording"
-            ? gt`Recording video`
+            ? "Recording video"
             : canRecord
-              ? gt`Tap for a photo or hold to record video with sound`
-              : gt`Take Photo`
+              ? "Tap for a photo or hold to record video with sound"
+              : "Take Photo"
         }
         accessibilityActions={
           canRecord && phase === "ready"
-            ? [{ name: "startVideo", label: gt`Record video` }]
+            ? [{ name: "startVideo", label: "Record video" }]
             : phase === "recording"
-              ? [{ name: "stopVideo", label: gt`Stop recording video` }]
+              ? [{ name: "stopVideo", label: "Stop recording video" }]
               : undefined
         }
         onAccessibilityAction={({ nativeEvent }) => {

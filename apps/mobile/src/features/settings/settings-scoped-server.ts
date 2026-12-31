@@ -11,10 +11,6 @@ import {
   clearProjectSettingsOverrides,
   resolveProjectSettings,
 } from "@maevis/shared/projectSettings";
-
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 import type { SettingsTarget } from "./settings-environment-filter";
 
 export interface ScopedMobileSettingsTarget {
@@ -31,14 +27,11 @@ export interface ScopedMobileSettingsTarget {
 export function managedSettingReason(
   targets: readonly ScopedMobileSettingsTarget[],
   paths: readonly string[],
-  resolve: MessageResolver = mSource,
 ): string | undefined {
   const policy = targets
     .map((target) => target.environment.serverConfig.managedPolicy)
     .find((candidate) => paths.some((path) => isManagedSettingPath(candidate, path)));
-  return policy === undefined
-    ? undefined
-    : resolve(msg`Managed by ${{ organization: policy.organization }}.`);
+  return policy === undefined ? undefined : `Managed by ${policy.organization}.`;
 }
 
 export function resolveMobileSettingsTargets(

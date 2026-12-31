@@ -20,7 +20,6 @@ import { canSetMcpStartup } from "@maevis/client-runtime/tools-settings";
 import type { AgentMcpServer, McpServerConfig } from "@maevis/contracts/agentTools";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT, useMessages } from "gt-react";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -101,8 +100,6 @@ function McpServerForm({
   readonly onAdded?: (name: string, config: McpServerConfig) => void;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const formId = useId();
   const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
   const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
@@ -153,14 +150,14 @@ function McpServerForm({
       return;
     }
     if (result._tag === "Failure") {
-      setFailure(formatEnvironmentQueryError(result.cause, m));
+      setFailure(formatEnvironmentQueryError(result.cause));
       return;
     }
     onClose();
     if (mode.kind !== "edit") onAdded?.(name, config);
     toastManager.add({
       type: "success",
-      title: mode.kind === "edit" ? gt`Saved ${{ server: name }}` : gt`Added ${{ server: name }}`,
+      title: mode.kind === "edit" ? `Saved ${name}` : `Added ${name}`,
     });
   };
 
@@ -170,17 +167,17 @@ function McpServerForm({
       <DialogHeader>
         <DialogTitle>
           {mode.kind === "add"
-            ? gt`Add an MCP server`
+            ? "Add an MCP server"
             : mode.kind === "edit"
-              ? gt`Edit ${{ server: mode.name }}`
-              : gt`Add ${{ server: mode.name }} to maevis`}
+              ? `Edit ${mode.name}`
+              : `Add ${mode.name} to maevis`}
         </DialogTitle>
         <DialogDescription>
-          {mode.kind === "import" ? (
-            <T>Every agent gets it from maevis. The agent's own config stays as it is.</T>
-          ) : (
-            m(mode.kind === "edit" && mode.projectId ? PROJECT_AGENTS_NOTE : EVERY_AGENT_NOTE)
-          )}
+          {mode.kind === "import"
+            ? "Every agent gets it from maevis. The agent's own config stays as it is."
+            : mode.kind === "edit" && mode.projectId
+              ? PROJECT_AGENTS_NOTE
+              : EVERY_AGENT_NOTE}
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -193,7 +190,7 @@ function McpServerForm({
             void submit();
           }}
         >
-          <Field label={<T>Name</T>} problem={problem?.field === "name" ? problem : undefined}>
+          <Field label="Name" problem={problem?.field === "name" ? problem : undefined}>
             <Input
               value={draft.name}
               disabled={mode.kind === "edit"}
@@ -205,23 +202,19 @@ function McpServerForm({
           </Field>
           {mode.kind === "add" ? (
             <ToggleGroup
-              aria-label={gt`How maevis reaches it`}
+              aria-label="How maevis reaches it"
               value={[draft.kind]}
               onValueChange={(values) => {
                 const kind = values[0];
                 if (kind === "stdio" || kind === "http") update({ kind });
               }}
             >
-              <ToggleGroupItem value="stdio">
-                <T>Command</T>
-              </ToggleGroupItem>
-              <ToggleGroupItem value="http">
-                <T>URL</T>
-              </ToggleGroupItem>
+              <ToggleGroupItem value="stdio">Command</ToggleGroupItem>
+              <ToggleGroupItem value="http">URL</ToggleGroupItem>
             </ToggleGroup>
           ) : null}
           {http ? (
-            <Field label={<T>URL</T>} problem={problem?.field === "url" ? problem : undefined}>
+            <Field label="URL" problem={problem?.field === "url" ? problem : undefined}>
               <Input
                 value={draft.url}
                 inputMode="url"
@@ -234,10 +227,7 @@ function McpServerForm({
             </Field>
           ) : (
             <>
-              <Field
-                label={<T>Command</T>}
-                problem={problem?.field === "command" ? problem : undefined}
-              >
+              <Field label="Command" problem={problem?.field === "command" ? problem : undefined}>
                 <Input
                   dir="ltr"
                   value={draft.command}
@@ -267,7 +257,7 @@ function McpServerForm({
           <div className="grid gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Label render={<span />} className="grow basis-0">
-                {http ? <T>Headers</T> : <T>Environment variables</T>}
+                {http ? "Headers" : "Environment variables"}
               </Label>
               <Button
                 type="button"
@@ -276,7 +266,7 @@ function McpServerForm({
                 onClick={() => update({ variables: [...draft.variables, newVariableDraft()] })}
               >
                 <PlusIcon aria-hidden />
-                {http ? <T>Add header</T> : <T>Add variable</T>}
+                {http ? "Add header" : "Add variable"}
               </Button>
             </div>
             {draft.variables.map((variable) => (
@@ -294,17 +284,15 @@ function McpServerForm({
               />
             ))}
             <p className="text-xs text-muted-foreground">
-              <T>
-                Write <code>{"${NAME}"}</code> to read a value from the environment's variables
-                instead of saving it here.
-              </T>
+              Write <code>{"${NAME}"}</code> to read a value from the environment's variables
+              instead of saving it here.
             </p>
           </div>
           {http ? null : (
             <label className="flex items-start justify-between gap-6 text-sm">
               <span className="grid gap-0.5">
-                <span className="font-medium">{m(STARTUP_LABEL)}</span>
-                <span className="text-xs text-muted-foreground">{m(STARTUP_HINT)}</span>
+                <span className="font-medium">{STARTUP_LABEL}</span>
+                <span className="text-xs text-muted-foreground">{STARTUP_HINT}</span>
               </span>
               <Switch
                 checked={draft.eager}
@@ -316,11 +304,9 @@ function McpServerForm({
           {http ? (
             <div className="grid gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <Label render={<span />}>
-                  <T>Client registration</T>
-                </Label>
+                <Label render={<span />}>Client registration</Label>
                 <ToggleGroup
-                  aria-label={gt`Client registration`}
+                  aria-label="Client registration"
                   value={[draft.oauth.manual ? "manual" : "automatic"]}
                   onValueChange={(values) => {
                     const choice = values[0];
@@ -329,31 +315,19 @@ function McpServerForm({
                     }
                   }}
                 >
-                  <ToggleGroupItem value="automatic">
-                    <T>Automatic</T>
-                  </ToggleGroupItem>
-                  <ToggleGroupItem value="manual">
-                    <T>Manual</T>
-                  </ToggleGroupItem>
+                  <ToggleGroupItem value="automatic">Automatic</ToggleGroupItem>
+                  <ToggleGroupItem value="manual">Manual</ToggleGroupItem>
                 </ToggleGroup>
               </div>
               <p className="text-xs text-muted-foreground">
-                {draft.oauth.manual ? (
-                  <T>
-                    Use a client you registered with the server, for servers such as Google's that
-                    don't let maevis register one.
-                  </T>
-                ) : (
-                  <T>
-                    maevis registers a client itself when the server signs in with OAuth and allows
-                    it.
-                  </T>
-                )}
+                {draft.oauth.manual
+                  ? "Use a client you registered with the server, for servers such as Google's that don't let maevis register one."
+                  : "maevis registers a client itself when the server signs in with OAuth and allows it."}
               </p>
               {draft.oauth.manual ? (
                 <>
                   <Field
-                    label={<T>Client ID</T>}
+                    label="Client ID"
                     problem={problem?.field === "clientId" ? problem : undefined}
                   >
                     <Input
@@ -366,7 +340,7 @@ function McpServerForm({
                       }
                     />
                   </Field>
-                  <Field label={<T>Client secret</T>}>
+                  <Field label="Client secret">
                     <Input
                       type="password"
                       value={draft.oauth.clientSecret}
@@ -374,8 +348,8 @@ function McpServerForm({
                       spellCheck={false}
                       placeholder={
                         draft.oauth.secretSaved
-                          ? gt`Saved. Type to replace it.`
-                          : gt`Only if the client has one`
+                          ? "Saved. Type to replace it."
+                          : "Only if the client has one"
                       }
                       onChange={(event) =>
                         update({ oauth: { ...draft.oauth, clientSecret: event.target.value } })
@@ -383,7 +357,7 @@ function McpServerForm({
                     />
                   </Field>
                   <Field
-                    label={<T>Issuer, if not the server's own</T>}
+                    label="Issuer, if not the server's own"
                     problem={problem?.field === "issuer" ? problem : undefined}
                   >
                     <Input
@@ -399,7 +373,7 @@ function McpServerForm({
                     />
                   </Field>
                   <Field
-                    label={<T>Token endpoint, if not on the issuer's address</T>}
+                    label="Token endpoint, if not on the issuer's address"
                     problem={problem?.field === "tokenEndpoint" ? problem : undefined}
                   >
                     <Input
@@ -420,12 +394,12 @@ function McpServerForm({
           ) : null}
           {mode.kind === "import" && mode.server.dropped.length > 0 ? (
             <p className="text-xs text-muted-foreground">
-              {gt`maevis doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`}
+              {`maevis doesn't keep these settings: ${mode.server.dropped.join(", ")}.`}
             </p>
           ) : null}
           {removed ? (
             <p role="alert" className="text-sm text-destructive-foreground">
-              <T>This MCP server no longer exists.</T>
+              This MCP server no longer exists.
             </p>
           ) : null}
           {failure !== null ? (
@@ -437,10 +411,10 @@ function McpServerForm({
       </DialogPanel>
       <DialogFooter variant="bare">
         <Button variant="outline" onClick={onClose}>
-          <T>Cancel</T>
+          Cancel
         </Button>
         <Button type="submit" form={formId} disabled={saving || removed} aria-busy={saving}>
-          {mode.kind === "edit" ? <T>Save</T> : <T>Add server</T>}
+          {mode.kind === "edit" ? "Save" : "Add server"}
         </Button>
       </DialogFooter>
     </>
@@ -466,10 +440,9 @@ function Field({
 }
 
 function ProblemText({ problem }: { readonly problem: McpServerDraftProblem }) {
-  const m = useMessages();
   return (
     <span role="alert" className="text-xs text-destructive-foreground">
-      {m(draftProblemCopy(problem))}
+      {draftProblemCopy(problem)}
     </span>
   );
 }
@@ -487,7 +460,6 @@ function VariableRow({
   readonly onChange: (patch: Partial<McpVariableDraft>) => void;
   readonly onRemove: () => void;
 }) {
-  const gt = useGT();
   const saved = keepsSavedValue(variable);
   return (
     <div className="grid gap-1">
@@ -498,9 +470,8 @@ function VariableRow({
           value={variable.name}
           autoComplete="off"
           spellCheck={false}
-          // oxlint-disable-next-line maevis/no-untranslated-copy -- example names, which stay English
           placeholder={http ? "Authorization" : "API_KEY"}
-          aria-label={http ? gt`Header name` : gt`Variable name`}
+          aria-label={http ? "Header name" : "Variable name"}
           aria-invalid={problem?.reason === "name" || problem?.reason === "duplicate"}
           onChange={(event) => onChange({ name: event.target.value })}
         />
@@ -512,12 +483,8 @@ function VariableRow({
           value={variable.value}
           autoComplete="off"
           spellCheck={false}
-          placeholder={saved ? gt`Saved. Type to replace it.` : gt`Value`}
-          aria-label={
-            http
-              ? gt`Value of header ${{ name: variable.name }}`
-              : gt`Value of ${{ name: variable.name }}`
-          }
+          placeholder={saved ? "Saved. Type to replace it." : "Value"}
+          aria-label={http ? `Value of header ${variable.name}` : `Value of ${variable.name}`}
           aria-invalid={problem?.reason === "value"}
           onChange={(event) => onChange({ value: event.target.value })}
         />
@@ -528,13 +495,13 @@ function VariableRow({
             disabled={saved}
             onCheckedChange={(checked) => onChange({ sensitive: checked })}
           />
-          <T>Secret</T>
+          Secret
         </label>
         <Button
           type="button"
           size="icon-sm"
           variant="ghost-destructive"
-          aria-label={http ? gt`Remove header` : gt`Remove variable`}
+          aria-label={http ? "Remove header" : "Remove variable"}
           onClick={onRemove}
         >
           <XIcon aria-hidden />

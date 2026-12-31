@@ -1,4 +1,3 @@
-import { mSource } from "gt-react";
 import { assert, describe, expect, it } from "vite-plus/test";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
 import {
@@ -6,7 +5,6 @@ import {
   parseKeybindingShortcut,
 } from "@maevis/shared/keybindings";
 import { resolveShortcutCommand } from "../../keybindings";
-import type { MessageResolver } from "../../i18n/messages";
 
 import {
   buildKeybindingRows,
@@ -29,13 +27,11 @@ describe("KeybindingsSettings.logic", () => {
       ]),
       "Linux x86_64",
     );
+    expect(filterKeybindingRows(rows, "Ctrl+K", "Linux x86_64").map((row) => row.command)).toEqual([
+      "commandPalette.toggle",
+    ]);
     expect(
-      filterKeybindingRows(rows, "Ctrl+K", undefined, "Linux x86_64").map((row) => row.command),
-    ).toEqual(["commandPalette.toggle"]);
-    expect(
-      filterKeybindingRows(rows, "ctrl+shift+o", undefined, "Linux x86_64").map(
-        (row) => row.command,
-      ),
+      filterKeybindingRows(rows, "ctrl+shift+o", "Linux x86_64").map((row) => row.command),
     ).toEqual(["chat.new"]);
   });
 
@@ -50,9 +46,9 @@ describe("KeybindingsSettings.logic", () => {
       "Linux x86_64",
     );
     const commandsFor = (query: string) =>
-      filterKeybindingRows(rows, query, undefined, "Linux x86_64").map((row) => row.command);
+      filterKeybindingRows(rows, query, "Linux x86_64").map((row) => row.command);
 
-    const unassigned = filterKeybindingRows(rows, "unassigned", undefined, "Linux x86_64");
+    const unassigned = filterKeybindingRows(rows, "unassigned", "Linux x86_64");
     expect(unassigned.map((row) => row.command)).toContain("commandPalette.toggle");
     expect(unassigned.some((row) => row.binding === null)).toBe(true);
     expect(unassigned.map((row) => row.command)).not.toContain("chat.new");
@@ -70,26 +66,10 @@ describe("KeybindingsSettings.logic", () => {
       ]),
       "Linux x86_64",
     );
-    const always = filterKeybindingRows(rows, "always", undefined, "Linux x86_64");
+    const always = filterKeybindingRows(rows, "always", "Linux x86_64");
     expect(always.map((row) => row.command)).toContain("commandPalette.toggle");
     expect(always.map((row) => row.command)).not.toContain("chat.new");
     expect(always.some((row) => row.isUnassigned)).toBe(false);
-  });
-
-  it("finds an accented label from an unaccented or decomposed query", () => {
-    const rows = buildKeybindingRows(
-      compileResolvedKeybindingsConfig([{ command: "chat.new", key: "mod+shift+o" }]),
-      "Linux x86_64",
-    );
-    const french = ((message) =>
-      mSource(message) === "Chat: New"
-        ? "Créer une discussion"
-        : mSource(message)) as MessageResolver;
-    for (const query of ["creer", "Cre\u0301er"]) {
-      expect(
-        filterKeybindingRows(rows, query, french, "Linux x86_64").map((row) => row.command),
-      ).toEqual(["chat.new"]);
-    }
   });
 
   it("captures platform-specific mod shortcuts", () => {

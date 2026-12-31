@@ -7,7 +7,6 @@ import { WorkspaceSettingsList } from "../../settings/SettingsRouteScreen";
 import { WorkspaceSectionToolbar, useSectionHeaderCompose } from "./WorkspaceSectionToolbar";
 import { Toolbar } from "../../../components/ui/Toolbar";
 import { useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { use } from "react";
 import { View, useWindowDimensions } from "react-native";
 import { useKeyboardState } from "react-native-keyboard-controller";
@@ -61,16 +60,14 @@ function WorkspaceRootTitle(props: {
   readonly columnWidth: number;
   readonly onOpenEnvironments: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { state, settingsOpen } = useWorkspaceTabs()!;
   const maxWidth = Math.max(0, props.columnWidth - (use(HeaderItemsWidthContext) ?? 160));
   const enabled = useEnabledNavigationTabs();
   const tabTitle = settingsOpen
-    ? gt`Settings`
+    ? "Settings"
     : enabled.length
-      ? m(TAB_TITLES[state.selectedTab])
-      : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`;
+      ? TAB_TITLES[state.selectedTab]
+      : "Navigation";
   return (
     <View style={{ width: maxWidth, minHeight: 32, justifyContent: "center" }}>
       <WorkspaceConnectionTitle
@@ -78,10 +75,7 @@ function WorkspaceRootTitle(props: {
           !settingsOpen && isSharedSlotTab(state.selectedTab) ? (
             <SharedSlotTitle tab={state.selectedTab} />
           ) : (
-            <CompactBrandTitle
-              accessibilityLabel={gt`${{ product: "maevis" }}, ${{ title: tabTitle }}`}
-              fit
-            />
+            <CompactBrandTitle accessibilityLabel={`maevis, ${tabTitle}`} fit />
           )
         }
         maxWidth={maxWidth}
@@ -92,8 +86,6 @@ function WorkspaceRootTitle(props: {
 }
 
 function WorkspaceRootContent() {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const { width: windowWidth } = useWindowDimensions();
   const { layout, startNewTask } = useAdaptiveWorkspaceLayout();
@@ -170,10 +162,10 @@ function WorkspaceRootContent() {
           ]}
           options={{
             title: settingsOpen
-              ? gt`Settings`
+              ? "Settings"
               : enabled.length
-                ? m(TAB_TITLES[state.selectedTab])
-                : gt({ context: "screen title when every navigation tab is hidden" })`Navigation`,
+                ? TAB_TITLES[state.selectedTab]
+                : "Navigation",
             headerShown: true,
             headerTransparent: NATIVE_LIQUID_GLASS_SUPPORTED,
             headerStyle: NATIVE_LIQUID_GLASS_SUPPORTED

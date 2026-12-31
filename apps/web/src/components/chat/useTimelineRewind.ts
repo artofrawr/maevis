@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import type { EnvironmentThreadShell, ThreadStructure } from "@maevis/client-runtime/state/shell";
@@ -56,7 +55,6 @@ interface TimelineRewindInput {
  * the composer) and forking a new thread from a run.
  */
 export function useTimelineRewind(input: TimelineRewindInput) {
-  const m = useMessages();
   const {
     environmentId,
     routeThreadRef,
@@ -109,28 +107,19 @@ export function useTimelineRewind(input: TimelineRewindInput) {
     if (!supportsConversationRollback) {
       setThreadError(
         activeThread.id,
-        m(
-          msg(
-            "This provider does not support reverting conversation history. Start a new thread instead.",
-          ),
-        ),
+        "This provider does not support reverting conversation history. Start a new thread instead.",
       );
       return;
     }
     if (activeEnvironmentUnavailable && activeEnvironmentUnavailableLabel) {
       setThreadError(
         activeThread.id,
-        m(
-          msg`Reconnect ${{ environment: activeEnvironmentUnavailableLabel }} before reverting checkpoints.`,
-        ),
+        `Reconnect ${activeEnvironmentUnavailableLabel} before reverting checkpoints.`,
       );
       return;
     }
     if (phase === "running" || isSendBusy) {
-      setThreadError(
-        activeThread.id,
-        m(msg("Interrupt the current turn before reverting checkpoints.")),
-      );
+      setThreadError(activeThread.id, "Interrupt the current turn before reverting checkpoints.");
       return;
     }
     if (restoreFiles === undefined) {
@@ -194,7 +183,7 @@ export function useTimelineRewind(input: TimelineRewindInput) {
         sourceThreadId: input.sourceThreadId,
         targetThreadId,
         runId: input.runId,
-        title: m(msg`${{ title: activeThread.title }} fork`),
+        title: `${activeThread.title} fork`,
       },
     });
     if (result._tag === "Failure") {
@@ -202,7 +191,7 @@ export function useTimelineRewind(input: TimelineRewindInput) {
         const error = squashAtomCommandFailure(result);
         setThreadError(
           activeThread.id,
-          thrownErrorMessage(error, m) ?? m(msg("Failed to fork this response.")),
+          thrownErrorMessage(error) ?? "Failed to fork this response.",
         );
       }
       return;
@@ -211,11 +200,7 @@ export function useTimelineRewind(input: TimelineRewindInput) {
     if (!targetThreadReady) {
       setThreadError(
         activeThread.id,
-        m(
-          msg(
-            "The fork was created, but its thread data did not reach this client. Reconnect and try opening it from the sidebar.",
-          ),
-        ),
+        "The fork was created, but its thread data did not reach this client. Reconnect and try opening it from the sidebar.",
       );
       return;
     }

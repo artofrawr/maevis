@@ -1,10 +1,10 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
 /* oxlint-disable react/no-array-index-key -- Spreadsheet rows and columns retain their source positions. */
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import type { OfficePreviewKind } from "@maevis/shared/filePreview";
 import { ChevronLeftIcon, ChevronRightIcon } from "lucide-react";
-import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useEffectEvent, useContext, useEffect, useRef, useState } from "react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -45,11 +45,7 @@ type Workbook = Extract<OfficeWorkerResult, { type: "ods" }>;
 export default function OfficeViewer(
   props: OfficeFileSource & { readonly kind: Exclude<OfficePreviewKind, "docx" | "xlsx" | "pptx"> },
 ) {
-  const gt = useGT();
-  const messages = useMessages();
-  const readMessages = useEffectEvent(() => messages);
   const handleLoad = useEffectEvent(() => props.onLoad?.());
-  const locale = useFormattingLocale();
   const [epub, setEpub] = useState<Extract<OfficeWorkerResult, { type: "epub" }> | null>(null);
   const [epubPage, setEpubPage] = useState<Extract<
     OfficeWorkerResult,
@@ -96,10 +92,7 @@ export default function OfficeViewer(
     };
     const startTimeout = () =>
       setTimeout(
-        () =>
-          fail(
-            readMessages()(msg("This document took too long to preview. Open it in another app.")),
-          ),
+        () => fail("This document took too long to preview. Open it in another app."),
         30_000,
       );
     if (!props.allowLargeFile) timerRef.current = startTimeout();
@@ -108,7 +101,7 @@ export default function OfficeViewer(
       worker.postMessage({ type: "unlock", password }, []);
     };
     worker.addEventListener("error", () =>
-      fail(readMessages()(msg("Could not load the Office viewer. Close the file and try again."))),
+      fail("Could not load the Office viewer. Close the file and try again."),
     );
     worker.addEventListener("message", (event: MessageEvent<OfficeWorkerResult>) => {
       if (controller.signal.aborted) return;
@@ -117,7 +110,7 @@ export default function OfficeViewer(
       if (result.type === "password") {
         if (timerRef.current) clearTimeout(timerRef.current);
         setIncorrectPassword(result.incorrect);
-      } else if (result.type === "error") fail(previewFailureText(result, readMessages()));
+      } else if (result.type === "error") fail(previewFailureText(result));
       else if (result.type === "epub") {
         if (timerRef.current) clearTimeout(timerRef.current);
         setEpub(result);
@@ -164,9 +157,7 @@ export default function OfficeViewer(
       .catch((cause: unknown) => {
         if (controller.signal.aborted) return;
         setDownloadTooLarge(previewDownloadFailure(cause));
-        fail(
-          previewErrorText(cause, readMessages()(msg("Could not read this file.")), readMessages()),
-        );
+        fail(previewErrorText(cause, "Could not read this file."));
       });
     return () => {
       submitPassword.current = null;
@@ -200,11 +191,9 @@ export default function OfficeViewer(
         role="alert"
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 text-center"
       >
-        <p className="text-sm font-medium">
-          <T>No preview for this file</T>
-        </p>
+        <p className="text-sm font-medium">No preview for this file</p>
         <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-          {gt`${{ error }} Save it or open it in another app.`}
+          {`${error} Save it or open it in another app.`}
         </p>
       </div>
     );
@@ -234,39 +223,25 @@ export default function OfficeViewer(
   const documentPage = previewDocument?.pages[page];
   const navigation = workbook ? "sheet" : (previewDocument?.navigation ?? "slide");
   const documentCount = previewDocument?.pages.length ?? 0;
-  const sheetName = (index: number) =>
-    workbook?.sheets[index]?.name ?? gt`Sheet ${{ number: String(index + 1) }}`;
-  const pageTitle = (index: number) =>
-    previewDocument?.pages[index]?.title ?? gt`Page ${{ number: String(index + 1) }}`;
+  const sheetName = (index: number) => workbook?.sheets[index]?.name ?? `Sheet ${index + 1}`;
+  const pageTitle = (index: number) => previewDocument?.pages[index]?.title ?? `Page ${index + 1}`;
   const documentDetails =
     navigation === "slide"
-      ? gt`${plural(
-          { count: documentCount },
-          {
-            one: part`${{ count: documentCount }} slide`,
-            other: part`${{ count: documentCount }} slides`,
-          },
-        )}`
-      : gt`${plural(
-          { count: documentCount },
-          {
-            one: part`${{ count: documentCount }} page`,
-            other: part`${{ count: documentCount }} pages`,
-          },
-        )}`;
+      ? `${documentCount} ${documentCount === 1 ? "slide" : "slides"}`
+      : `${documentCount} ${documentCount === 1 ? "page" : "pages"}`;
   const previousLabel = {
-    sheet: gt`Previous sheet`,
-    page: gt`Previous page`,
-    slide: gt`Previous slide`,
+    sheet: "Previous sheet",
+    page: "Previous page",
+    slide: "Previous slide",
   }[navigation];
   const nextLabel = {
-    sheet: gt`Next sheet`,
-    page: gt`Next page`,
-    slide: gt`Next slide`,
+    sheet: "Next sheet",
+    page: "Next page",
+    slide: "Next slide",
   }[navigation];
   const sizeDetails =
     fileSize !== undefined
-      ? ` · ${fileSize === 0 ? gt`0 bytes` : formatAttachmentSize(fileSize, messages, locale)}`
+      ? ` · ${fileSize === 0 ? "0 bytes" : formatAttachmentSize(fileSize)}`
       : "";
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -287,10 +262,7 @@ export default function OfficeViewer(
                   if (value !== null) selectPage(value);
                 }}
               >
-                <SelectTrigger
-                  aria-label={gt({ context: "noun, spreadsheet sheet picker" })`Sheet`}
-                  size="xs"
-                >
+                <SelectTrigger aria-label="Sheet" size="xs">
                   <SelectValue>{sheet ? sheetName(page) : undefined}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
@@ -305,8 +277,8 @@ export default function OfficeViewer(
           ) : (
             <span className="flex-1 text-center tabular-nums" aria-live="polite">
               {navigation === "slide"
-                ? gt`Slide ${{ page: String(page + 1) }} of ${{ count: String(count) }}`
-                : gt`Page ${{ page: String(page + 1) }} of ${{ count: String(count) }}`}
+                ? `Slide ${page + 1} of ${count}`
+                : `Page ${page + 1} of ${count}`}
             </span>
           )}
           <FileSurfaceAction
@@ -323,29 +295,17 @@ export default function OfficeViewer(
           className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-1 border-b border-border/60 px-3 py-2 text-xs text-muted-foreground tabular-nums"
           role="status"
         >
-          {gt`Sheet ${{ page: String(page + 1) }} of ${{ count: String(count) }}`} ·{" "}
-          {gt`${plural(
-            { count: sheet.rowCount },
-            {
-              one: part`${{ formatted: sheet.rowCount.toLocaleString(locale) }} row`,
-              other: part`${{ formatted: sheet.rowCount.toLocaleString(locale) }} rows`,
-            },
-          )}`}{" "}
+          {`Sheet ${page + 1} of ${count}`} ·{" "}
+          {`${sheet.rowCount.toLocaleString(FORMATTING_LOCALE)} ${sheet.rowCount === 1 ? "row" : "rows"}`}{" "}
           ·{" "}
-          {gt`${plural(
-            { count: sheet.columns },
-            {
-              one: part`${{ formatted: sheet.columns.toLocaleString(locale) }} column`,
-              other: part`${{ formatted: sheet.columns.toLocaleString(locale) }} columns`,
-            },
-          )}`}
+          {`${sheet.columns.toLocaleString(FORMATTING_LOCALE)} ${sheet.columns === 1 ? "column" : "columns"}`}
           {sizeDetails}
         </div>
       ) : null}
       {documentPage ? (
         <>
           <FileSurfaceNotice>
-            <T>Text and images. Layout and embedded objects may differ from the original.</T>
+            Text and images. Layout and embedded objects may differ from the original.
           </FileSurfaceNotice>
           <DocumentPages
             html={documentPage.html}
@@ -358,17 +318,15 @@ export default function OfficeViewer(
           <FileSurfaceNotice>
             {sheet.truncated
               ? props.kind === "ods"
-                ? gt`Cell values only. Charts, images, and formatting are not shown. Limited to 500 rows and 50 columns.`
-                : gt`Cell values only. Charts, images, and formatting are not shown. Preview limited to 250,000 rows, 1,024 columns, and bounded cell text.`
-              : gt`Cell values only. Charts, images, and formatting are not shown.`}
+                ? "Cell values only. Charts, images, and formatting are not shown. Limited to 500 rows and 50 columns."
+                : "Cell values only. Charts, images, and formatting are not shown. Preview limited to 250,000 rows, 1,024 columns, and bounded cell text."
+              : "Cell values only. Charts, images, and formatting are not shown."}
           </FileSurfaceNotice>
           {sheet.rowCount === 0 ? (
             <p className="p-6 text-xs text-muted-foreground">
-              {sheet.truncated ? (
-                <T>This sheet has values beyond the previewed columns.</T>
-              ) : (
-                <T>This sheet is empty.</T>
-              )}
+              {sheet.truncated
+                ? "This sheet has values beyond the previewed columns."
+                : "This sheet is empty."}
             </p>
           ) : (
             <PreviewPositionKey

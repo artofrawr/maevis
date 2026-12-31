@@ -1,6 +1,5 @@
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestContextMetadata } from "@maevis/contracts/composerContext";
-import { useGT } from "gt-react";
 import { CircleDashedIcon, FilmIcon, ImageIcon, PaperclipIcon, RefreshCwIcon } from "lucide-react";
 import { type ComponentProps, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 
@@ -58,7 +57,6 @@ export function ContextChipPopover(props: {
   onPreload?: (() => void) | undefined;
   children: ReactNode;
 }) {
-  const gt = useGT();
   return (
     <Popover>
       <PopoverTrigger
@@ -71,7 +69,7 @@ export function ContextChipPopover(props: {
                 : undefined
             }
             render={<button type="button" />}
-            aria-label={gt`${{ label: props.accessibleLabel }}. Show details`}
+            aria-label={`${props.accessibleLabel}. Show details`}
             data-markdown-copy={props.copyMarkdown}
             onPointerEnter={props.onPreload}
             onFocus={props.onPreload}
@@ -99,7 +97,6 @@ export function PullRequestChip(props: {
   copyMarkdown?: string;
   onOpen: (event: MouseEvent<HTMLElement>, url: string) => void;
 }) {
-  const gt = useGT();
   const previewTarget = usePullRequestPreviewTarget(
     props.environmentId,
     props.metadata.url,
@@ -112,7 +109,7 @@ export function PullRequestChip(props: {
     <ContextChip
       kind={props.kind}
       render={<button type="button" />}
-      aria-label={gt`Open ${{ kind: props.kindLabel }} ${{ label: props.label }}: ${{ title: props.metadata.title }}`}
+      aria-label={`Open ${props.kindLabel} ${props.label}: ${props.metadata.title}`}
       data-markdown-copy={props.copyMarkdown}
       onPointerEnter={preloadPullRequestDetailPanel}
       onFocus={preloadPullRequestDetailPanel}
@@ -168,14 +165,13 @@ export function ImageChipButton({
   suffix?: string | null | undefined;
   disabled?: boolean | undefined;
 }) {
-  const gt = useGT();
   return (
     <ContextChip
       render={<button type="button" disabled={disabled} />}
       aria-label={
         suffix
-          ? gt`Image attachment, ${{ name }}, ${{ size }}, ${{ status: suffix }}`
-          : gt`Image attachment, ${{ name }}, ${{ size }}`
+          ? `Image attachment, ${name}, ${size}, ${suffix}`
+          : `Image attachment, ${name}, ${size}`
       }
       {...props}
     >
@@ -246,13 +242,12 @@ export function FileChip(props: {
 }
 
 export function UnresolvedChip(props: { label: string; tooltip: string; copyMarkdown?: string }) {
-  const gt = useGT();
   return (
     <ContextChipShell
       icon={<CircleDashedIcon />}
       label={props.label}
       state="unresolved"
-      aria-label={gt`Unavailable context, ${{ label: props.label }}`}
+      aria-label={`Unavailable context, ${props.label}`}
       data-markdown-copy={props.copyMarkdown}
       tooltip={props.tooltip}
     />

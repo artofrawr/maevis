@@ -3,7 +3,6 @@ import { groupIconFallbacks } from "@maevis/client-runtime/state/project-groupin
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
-import { part, plural, T, useGT } from "gt-react";
 import { CheckIcon, FolderIcon, FolderPlusIcon, ListFilterIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
@@ -103,30 +102,23 @@ export function SidebarProjectScopeMenu({
   onOpenProjectSettings,
   onOpenAddProject,
 }: SidebarProjectScopeMenuProps) {
-  const gt = useGT();
   const selected = environments.filter(
     (environment) => !excludedEnvironmentIds.has(environment.environmentId),
   );
   const filtered = selected.length < environments.length;
   const showEnvironmentFilter = environments.length > 1 || filtered;
   const environmentLabel = !filtered
-    ? gt`All environments`
+    ? "All environments"
     : selected.length === 0
-      ? gt`No environments`
+      ? "No environments"
       : selected.length === 1
         ? selected[0]!.label
-        : gt`${plural(
-            { count: selected.length },
-            {
-              one: part`${{ count: selected.length }} environments`,
-              other: part`${{ count: selected.length }} environments`,
-            },
-          )}`;
+        : `${selected.length} environments`;
 
   const projectLabel =
     scopedProjectGroups.length > 0
-      ? gt`Projects: ${{ projects: scopedProjectGroups.map((project) => project.displayName).join(", ") }}`
-      : gt`Projects`;
+      ? `Projects: ${scopedProjectGroups.map((project) => project.displayName).join(", ")}`
+      : "Projects";
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
     open: false,
     query: "",
@@ -182,8 +174,8 @@ export function SidebarProjectScopeMenu({
         });
 
   const labelForKey = (key: string) => {
-    if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;
-    if (key === ALL_PROJECTS_SCOPE_VALUE) return gt`All projects`;
+    if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return "Add project";
+    if (key === ALL_PROJECTS_SCOPE_VALUE) return "All projects";
     return projectGroupByScopeKey.get(key)?.displayName ?? key;
   };
 
@@ -273,11 +265,7 @@ export function SidebarProjectScopeMenu({
         ref={triggerRef}
         render={
           <SidebarHeaderIconButton
-            label={
-              filtered
-                ? gt`${{ projects: projectLabel }} · ${{ environments: environmentLabel }}`
-                : projectLabel
-            }
+            label={filtered ? `${projectLabel} · ${environmentLabel}` : projectLabel}
           />
         }
       >
@@ -322,7 +310,7 @@ export function SidebarProjectScopeMenu({
       {/* Refocusing the trigger after a pointer close shows its focus ring and opens its tooltip. */}
       <ComboboxPopup
         maxHeight={showEnvironmentFilter ? "available" : "default"}
-        aria-label={gt`Projects`}
+        aria-label="Projects"
         align="start"
         collisionAvoidance={{ side: "flip", align: "shift" }}
         className="w-[min(18rem,var(--available-width))] overflow-hidden"
@@ -330,8 +318,8 @@ export function SidebarProjectScopeMenu({
         render={<TooltipScrollDismissArea holdPositionOnExit />}
       >
         <ComboboxSearchInput
-          aria-label={gt`Search projects`}
-          placeholder={gt`Search projects...`}
+          aria-label="Search projects"
+          placeholder="Search projects..."
           value={menuState.query}
           onKeyDown={(event) => {
             if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) {
@@ -369,9 +357,7 @@ export function SidebarProjectScopeMenu({
             });
           }}
         />
-        <ComboboxEmpty>
-          <T>No matching projects.</T>
-        </ComboboxEmpty>
+        <ComboboxEmpty>No matching projects.</ComboboxEmpty>
         <VirtualizedComboboxList
           items={filteredKeys}
           controller={combobox}
@@ -379,7 +365,7 @@ export function SidebarProjectScopeMenu({
           initialSelectedIndex={initialSelectedIndex}
           searchQuery={menuState.query}
           aria-multiselectable
-          aria-label={gt`Projects`}
+          aria-label="Projects"
           renderItem={(key, index) => {
             const label = labelForKey(key);
             if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
@@ -463,7 +449,7 @@ export function SidebarProjectScopeMenu({
                         variant="ghost-muted"
                         tabIndex={-1}
                         aria-hidden="true"
-                        title={gt`Project settings for ${{ project: project.displayName }}`}
+                        title={`Project settings for ${project.displayName}`}
                         onPointerDown={(event) => event.stopPropagation()}
                         onClick={(event) => {
                           handleProjectSettings(event, project);

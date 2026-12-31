@@ -21,18 +21,17 @@ import { imageMimeType } from "@maevis/shared/image";
 import { isFileQuoteReviewComment } from "@maevis/shared/reviewCommentFormat";
 import { voiceMessageDuration } from "@maevis/shared/speech";
 import { videoMimeType } from "@maevis/shared/video";
-import { msg } from "gt-i18n";
 
 /** The working row while maevis's own compaction runs. */
 export const IDLE_COMPACTING_LABELS = {
-  beforeCacheExpires: msg("Compacting before the cache expires…"),
-  onReturn: msg("Compacting…"),
+  beforeCacheExpires: "Compacting before the cache expires…",
+  onReturn: "Compacting…",
 } satisfies Record<OrchestrationV2IdleCompaction, string>;
 
 /** Leads the finished compaction's token counts, in place of "Context compacted". */
 export const IDLE_COMPACTION_TITLES = {
-  beforeCacheExpires: msg("Auto-compacted before cache expiry"),
-  onReturn: msg("Context compacted before sending"),
+  beforeCacheExpires: "Auto-compacted before cache expiry",
+  onReturn: "Context compacted before sending",
 } satisfies Record<OrchestrationV2IdleCompaction, string>;
 
 /** A recording shown as a player already has a visible attachment. Hide its inline file reference. */

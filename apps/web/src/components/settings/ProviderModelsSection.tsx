@@ -1,5 +1,4 @@
 import { ArrowDownIcon, ArrowUpIcon, MoreVertical, PlusIcon, StarIcon } from "lucide-react";
-import { part, plural, T, useGT, useMessages } from "gt-react";
 import { memo, useEffect, useId, useRef, useState } from "react";
 import type { ProviderDriverKind, ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerProviderModel } from "@maevis/contracts/server";
@@ -72,8 +71,6 @@ export function ProviderModelsSection({
   onToggleFavorite,
   onModelOrderChange,
 }: ProviderModelsSectionProps) {
-  const gt = useGT();
-  const m = useMessages();
   const [input, setInput] = useState("");
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -147,7 +144,7 @@ export function ProviderModelsSection({
   const handleAdd = async () => {
     if (!canAddModels || isSaving) return;
     const normalized = input.trim();
-    const problem = customModelSlugProblem(normalized, models, customModels, m);
+    const problem = customModelSlugProblem(normalized, models, customModels);
     if (problem !== null) {
       setError(problem);
       return;
@@ -194,8 +191,8 @@ export function ProviderModelsSection({
 
   const handleRemove = async (slug: string) => {
     const name = customModels.find((entry) => entry.slug === slug)?.name ?? slug;
-    const question = gt`Remove ${{ name }}?`;
-    const consequence = gt`This also removes its options, favorite and place in the list.`;
+    const question = `Remove ${name}?`;
+    const consequence = "This also removes its options, favorite and place in the list.";
     const confirmed = await ensureLocalApi().dialogs.confirm(`${question}\n${consequence}`, {
       variant: "destructive",
     });
@@ -218,11 +215,11 @@ export function ProviderModelsSection({
       stackedThreadToast({
         type: "success",
         title: hidden
-          ? gt`${plural({ count }, { one: part`${{ count }} model hidden from the model picker`, other: part`${{ count }} models hidden from the model picker` })}`
-          : gt`${plural({ count }, { one: part`${{ count }} model shown in the model picker`, other: part`${{ count }} models shown in the model picker` })}`,
+          ? `${count} ${count === 1 ? "model" : "models"} hidden from the model picker`
+          : `${count} ${count === 1 ? "model" : "models"} shown in the model picker`,
         timeout: UNDO_TOAST_MS,
         actionProps: {
-          children: gt`Undo`,
+          children: "Undo",
           onClick: () => {
             toastManager.close(toastId);
             void onHiddenModelsChange(hiddenModels, slugs);
@@ -283,20 +280,20 @@ export function ProviderModelsSection({
   const count = bulk.slugs.length;
   const bulkLabel = isFiltering
     ? bulk.hidden
-      ? gt`${plural({ count }, { one: part`Hide ${{ count }} match`, other: part`Hide ${{ count }} matches` })}`
-      : gt`${plural({ count }, { one: part`Show ${{ count }} match`, other: part`Show ${{ count }} matches` })}`
+      ? `Hide ${count} ${count === 1 ? "match" : "matches"}`
+      : `Show ${count} ${count === 1 ? "match" : "matches"}`
     : bulk.hidden
-      ? gt`Hide all`
-      : gt`Show all`;
+      ? "Hide all"
+      : "Show all";
 
   const groupLabel = (group: ListedModel["group"] | undefined) =>
     group === "hidden"
-      ? gt`Hidden from picker`
+      ? "Hidden from picker"
       : favoriteCount === 0
         ? null
         : group === "favorite"
-          ? gt`Favorites`
-          : gt({ context: "group of all visible models" })`All`;
+          ? "Favorites"
+          : "All";
 
   const bulkButton =
     canWritePreferences && builtInModels.length > 1 && count > 0 ? (
@@ -314,15 +311,15 @@ export function ProviderModelsSection({
 
   return (
     <SettingsSection
-      title={gt`Models`}
+      title="Models"
       description={
-        rows.length === 0 ? (
-          <T>No models yet. They appear here once this provider is set up.</T>
-        ) : !canWritePreferences ? (
-          <T>This connection lacks permission to change settings on the selected environment.</T>
-        ) : builtInModels.length > 0 ? (
-          <T>Turn a model off to hide it from the model picker.</T>
-        ) : null
+        rows.length === 0
+          ? "No models yet. They appear here once this provider is set up."
+          : !canWritePreferences
+            ? "This connection lacks permission to change settings on the selected environment."
+            : builtInModels.length > 0
+              ? "Turn a model off to hide it from the model picker."
+              : null
       }
       headerAction={
         <div className="flex max-w-full flex-wrap items-center justify-end gap-2">
@@ -341,7 +338,7 @@ export function ProviderModelsSection({
               }}
             >
               <PlusIcon />
-              <T>Add custom model</T>
+              Add custom model
             </Button>
           ) : null}
         </div>
@@ -355,7 +352,7 @@ export function ProviderModelsSection({
           >
             <div className="flex flex-col gap-1">
               <label htmlFor={inputId} className="text-xs text-muted-foreground">
-                <T>Model ID</T>
+                Model ID
               </label>
               <Input
                 id={inputId}
@@ -394,10 +391,10 @@ export function ProviderModelsSection({
             <div className="flex gap-2">
               <Button size="sm" disabled={isSaving} onClick={() => void handleAdd()}>
                 {isSaving ? <Spinner aria-hidden /> : null}
-                {gt({ context: "verb, adds a custom model" })`Add`}
+                Add
               </Button>
               <Button size="sm" variant="ghost" onClick={cancelAdd}>
-                <T>Cancel</T>
+                Cancel
               </Button>
             </div>
           </div>
@@ -420,14 +417,14 @@ export function ProviderModelsSection({
                   event.stopPropagation();
                   setFilter("");
                 }}
-                placeholder={gt`Filter models`}
+                placeholder="Filter models"
                 size="sm"
                 spellCheck={false}
-                aria-label={gt`Filter models`}
+                aria-label="Filter models"
               />
             </div>
             <span className="text-xs text-muted-foreground">
-              {providerModelCounts(models, listing, m)}
+              {providerModelCounts(models, listing)}
             </span>
             {bulkButton ? <div className="ms-auto flex">{bulkButton}</div> : null}
           </div>
@@ -435,11 +432,9 @@ export function ProviderModelsSection({
 
         {isFiltering && shown.length === 0 ? (
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-sm text-muted-foreground">
-              <T>No models match.</T>
-            </p>
+            <p className="text-sm text-muted-foreground">No models match.</p>
             <Button size="sm" variant="outline" onClick={() => setFilter("")}>
-              <T>Clear filter</T>
+              Clear filter
             </Button>
           </div>
         ) : null}
@@ -509,10 +504,10 @@ export function ProviderModelsSection({
             onClick={() => setShowAll(!showAll)}
           >
             {showAll
-              ? gt`Show less`
+              ? "Show less"
               : isFiltering
-                ? gt`Show all ${{ count: shown.length }} matches`
-                : gt`Show all ${{ count: shown.length }} models`}
+                ? `Show all ${shown.length} matches`
+                : `Show all ${shown.length} models`}
           </Button>
         ) : null}
       </div>
@@ -563,14 +558,12 @@ const ProviderModelRow = memo(function ProviderModelRow({
   readonly onToggleEdit: (slug: string) => void;
   readonly onRemove: (slug: string) => Promise<void>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const capLabels = describeModelCapabilities(model, flagMissingReasoning, m);
+  const capLabels = describeModelCapabilities(model, flagMissingReasoning);
   const pickerTooltip = model.isCustom
-    ? gt`Custom models are always shown in the picker`
+    ? "Custom models are always shown in the picker"
     : isHidden
-      ? gt`Hidden from picker`
-      : gt`Shown in picker`;
+      ? "Hidden from picker"
+      : "Shown in picker";
 
   return (
     <div
@@ -600,9 +593,7 @@ const ProviderModelRow = memo(function ProviderModelRow({
             {model.name}
           </span>
           {model.isCustom ? (
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {gt({ context: "badge, user-added model" })`custom`}
-            </span>
+            <span className="shrink-0 text-xs text-muted-foreground">custom</span>
           ) : null}
         </span>
         {/* A narrow row wraps the slug. A wide one cuts it before the name: the tooltip has it. */}
@@ -626,10 +617,10 @@ const ProviderModelRow = memo(function ProviderModelRow({
                 variant="ghost-muted"
                 disabled={!canMoveUp}
                 onClick={() => onMove(model.slug, -1)}
-                aria-label={gt`Move ${{ name: model.name }} up`}
+                aria-label={`Move ${model.name} up`}
               />
             }
-            label={gt`Move up`}
+            label="Move up"
           >
             <ArrowUpIcon />
           </SharedTooltipTrigger>
@@ -640,10 +631,10 @@ const ProviderModelRow = memo(function ProviderModelRow({
                 variant="ghost-muted"
                 disabled={!canMoveDown}
                 onClick={() => onMove(model.slug, 1)}
-                aria-label={gt`Move ${{ name: model.name }} down`}
+                aria-label={`Move ${model.name} down`}
               />
             }
-            label={gt`Move down`}
+            label="Move down"
           >
             <ArrowDownIcon />
           </SharedTooltipTrigger>
@@ -658,21 +649,19 @@ const ProviderModelRow = memo(function ProviderModelRow({
                   <Button
                     size="icon-sm"
                     variant="ghost-muted"
-                    aria-label={gt`More actions for ${{ name: model.name }}`}
+                    aria-label={`More actions for ${model.name}`}
                   />
                 }
               />
             }
-            label={gt`More actions`}
+            label="More actions"
           >
             <MoreVertical />
           </SharedTooltipTrigger>
           <MenuPopup align="end">
-            <MenuItem onClick={() => onToggleEdit(model.slug)}>
-              <T>Edit name and options</T>
-            </MenuItem>
+            <MenuItem onClick={() => onToggleEdit(model.slug)}>Edit name and options</MenuItem>
             <MenuItem variant="destructive" onClick={() => void onRemove(model.slug)}>
-              {gt({ context: "verb, removes a custom model" })`Remove`}
+              Remove
             </MenuItem>
           </MenuPopup>
         </Menu>
@@ -694,12 +683,12 @@ const ProviderModelRow = memo(function ProviderModelRow({
               onClick={() => onToggleFavorite(model.slug)}
               aria-label={
                 isFavorite
-                  ? gt`Remove ${{ name: model.name }} from favorites`
-                  : gt`Add ${{ name: model.name }} to favorites`
+                  ? `Remove ${model.name} from favorites`
+                  : `Add ${model.name} to favorites`
               }
             />
           }
-          label={isFavorite ? gt`Remove from favorites` : gt`Add to favorites`}
+          label={isFavorite ? "Remove from favorites" : "Add to favorites"}
         >
           <StarIcon className={cn(isFavorite && "fill-current text-warning")} />
         </SharedTooltipTrigger>
@@ -714,7 +703,7 @@ const ProviderModelRow = memo(function ProviderModelRow({
           checked={!isHidden}
           disabled={!canWritePreferences || model.isCustom}
           onCheckedChange={(checked) => onSetHidden(model.slug, !checked)}
-          aria-label={gt`Show ${{ name: model.name }} in the model picker`}
+          aria-label={`Show ${model.name} in the model picker`}
         />
       </SharedTooltipTrigger>
     </div>

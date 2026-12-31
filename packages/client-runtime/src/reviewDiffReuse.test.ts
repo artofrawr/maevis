@@ -2,16 +2,15 @@ import { expect, it } from "vite-plus/test";
 
 import { createReviewDiffCache } from "./reviewDiffReuse.ts";
 
-it("reuses a parsed diff only for the same text and locale, within its budget", () => {
+it("reuses a parsed diff only for the same text, within its budget", () => {
   const cache = createReviewDiffCache<object>({ empty: {}, maxDiffs: 2, maxCharacters: 10 });
-  const open = (key: string, text: string | null, locale = "en") =>
-    cache.getOrParse({ key, text, locale, parse: () => ({ text, locale }) });
+  const open = (key: string, text: string | null) =>
+    cache.getOrParse({ key, text, parse: () => ({ text }) });
 
   const changes = open("changes", "aaaa");
   open("changes", null);
   expect(open("changes", "aaaa"), "after loading again").toBe(changes);
-  expect(open("changes", "bbbb")).toEqual({ text: "bbbb", locale: "en" });
-  expect(open("changes", "bbbb", "de")).toEqual({ text: "bbbb", locale: "de" });
+  expect(open("changes", "bbbb")).toEqual({ text: "bbbb" });
 
   const recent = open("changes", "aaaa");
   const evicted = open("uncommitted", "cccc");

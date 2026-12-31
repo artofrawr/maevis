@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { Button } from "../../components/ui/Button";
 import { useAudioPlayerStatus } from "expo-audio";
-import { T, useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { AppState, View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -23,7 +22,6 @@ export function AudioFilePreview(props: {
   onLoaded?: (isLoaded: boolean) => void;
 }) {
   const player = usePlaybackAudioPlayer(props.uri);
-  const gt = useGT();
   const status = useAudioPlayerStatus(player);
   const [playbackRequested, setPlaybackRequested] = useState(false);
   const playback = createAudioPlaybackSession(player, false, setPlaybackRequested);
@@ -66,17 +64,13 @@ export function AudioFilePreview(props: {
         <Button
           label="−15s"
           tone="text"
-          accessibilityLabel={gt`Back 15 seconds`}
+          accessibilityLabel="Back 15 seconds"
           disabled={!status.isLoaded}
           onPress={() => seek(Math.max(0, status.currentTime - 15))}
         />
         <Button
           label={
-            playbackRequested || status.playing
-              ? gt`Pause`
-              : !status.isLoaded
-                ? gt`Loading…`
-                : gt`Play`
+            playbackRequested || status.playing ? "Pause" : !status.isLoaded ? "Loading…" : "Play"
           }
           tone="secondary"
           disabled={!status.isLoaded && !playbackRequested}
@@ -97,7 +91,7 @@ export function AudioFilePreview(props: {
         <Button
           label="+15s"
           tone="text"
-          accessibilityLabel={gt`Forward 15 seconds`}
+          accessibilityLabel="Forward 15 seconds"
           disabled={!status.isLoaded}
           onPress={() => seek(Math.min(status.duration, status.currentTime + 15))}
         />
@@ -105,10 +99,10 @@ export function AudioFilePreview(props: {
       {status.error || seekError ? (
         <View className="items-center gap-3">
           <Text className="text-center text-foreground">
-            <T>This audio could not be played. Try again or save it to open in another app.</T>
+            This audio could not be played. Try again or save it to open in another app.
           </Text>
           <View className="items-center">
-            <Button label={gt`Try again`} tone="secondary" onPress={props.onRetry} />
+            <Button label="Try again" tone="secondary" onPress={props.onRetry} />
           </View>
         </View>
       ) : null}

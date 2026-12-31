@@ -9,7 +9,6 @@ import {
   resolveThreadPullRequestChains,
   threadPullRequestKeyOf,
 } from "@maevis/client-runtime/thread-pull-requests";
-import { useMessages } from "gt-react";
 import type { ComponentProps, MouseEvent as ReactMouseEvent } from "react";
 
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
@@ -50,7 +49,6 @@ function ThreadDetailsPrLinkRow({
   onStopWatching?: (() => void) | undefined;
   composerTarget?: ComposerThreadTarget | undefined;
 }) {
-  const m = useMessages();
   const projects = useProjects();
   const parsed = sourceControlClients.parseChangeRequestUrl(link.url)?.link;
   const project =
@@ -68,7 +66,7 @@ function ThreadDetailsPrLinkRow({
       pr={pr}
       number={link.number}
       reference={link}
-      status={prStatusIndicator(pr, linked?.sourceControlProvider, m)}
+      status={prStatusIndicator(pr, linked?.sourceControlProvider)}
       project={project}
       label={`#${link.number}${pr?.title ? `: ${pr.title}` : ""}`}
       onOpen={onOpen}

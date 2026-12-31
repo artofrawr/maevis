@@ -1,6 +1,5 @@
 import { ColorPicker } from "@expo/ui/swift-ui";
 import { accessibilityLabel, disabled as disabledModifier } from "@expo/ui/swift-ui/modifiers";
-import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -20,7 +19,6 @@ const settleMs = (saves: boolean) => (saves ? 1000 : 150);
 
 /** A color with SwiftUI's color well, which opens the system's picker. */
 export function ColorRow(props: ColorRowProps) {
-  const gt = useGT();
   const { label, value, disabled = false } = props;
   const [picked, setPicked] = useState<string | null>(null);
   // The well keeps its own color while one is being picked: setting it would fight the drag.
@@ -72,12 +70,7 @@ export function ColorRow(props: ColorRowProps) {
   };
 
   const color = picked ?? value;
-  const text =
-    color === undefined
-      ? gt({ context: "the color when none is chosen" })`Default`
-      : props.showsValue
-        ? color
-        : null;
+  const text = color === undefined ? "Default" : props.showsValue ? color : null;
   return (
     <View className={cn("min-h-14 flex-row items-center gap-3 px-4", disabled && "opacity-45")}>
       <AppText textRole="body" numberOfLines={1} className="min-w-0 flex-1 text-foreground">
@@ -91,7 +84,7 @@ export function ColorRow(props: ColorRowProps) {
       {props.canClear && color !== undefined && !disabled ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt`Use default`}
+          accessibilityLabel="Use default"
           onPress={clear}
           className="-mr-3 size-11 items-center justify-center active:opacity-60"
         >

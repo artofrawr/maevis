@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
 import { useEffect, useEffectEvent } from "react";
 
 import { ComposerHandleContext } from "../../composerHandleContext";
@@ -62,7 +61,6 @@ export default function WorkflowThreadPane({
 }
 
 function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
-  const gt = useGT();
   const openThreadPage = useOpenThreadPage();
   const shell = useQuietThreadShell(threadRef);
   const shellLive = isThreadRouteSnapshotAuthoritative(
@@ -96,8 +94,8 @@ function ConnectedWorkflowThreadPane({ threadRef }: { readonly threadRef: Scoped
     <p className="p-3 text-xs text-muted-foreground" role="status">
       {family.error ??
         (family.isSuccess && !family.isPending
-          ? gt`This thread is no longer there.`
-          : gt`Loading the thread…`)}
+          ? "This thread is no longer there."
+          : "Loading the thread…")}
     </p>
   ) : (
     // The attribute is how the embedded chat knows the keyboard is meant for it.

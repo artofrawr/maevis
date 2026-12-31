@@ -47,8 +47,6 @@ import * as DesktopWslBackend from "../wsl/DesktopWslBackend.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
 import * as DesktopRendererHistory from "../telemetry/DesktopRendererHistory.ts";
 import * as HostProcess from "@maevis/shared/HostProcess";
-import { msg } from "gt-i18n";
-import { m } from "../i18n/messages.ts";
 
 const DEFAULT_DESKTOP_BACKEND_PORT = 3773;
 const MAX_TCP_PORT = 65_535;
@@ -155,7 +153,7 @@ const handleFatalStartupError = Effect.fn("desktop.startup.handleFatalStartupErr
   const wasQuitting = yield* Ref.getAndSet(state.quitting, true);
   if (!wasQuitting) {
     yield* electronDialog.showErrorBox(
-      m(msg("Maevis failed to start")),
+      "Maevis failed to start",
       `Stage: ${stage}\n${message}${detail}`,
     );
   }
@@ -252,7 +250,6 @@ const startLocalBackend = Effect.gen(function* () {
     yield* logBootstrapWarning("bootstrap found another server owning the maevis home", {
       owner: Option.getOrNull(owner),
     });
-    yield* (yield* DesktopApplicationMenu.DesktopApplicationMenu).applySavedLanguage;
     const dialog = yield* ElectronDialog.ElectronDialog;
     if (Option.isSome(owner) && owner.value.serviceManaged) {
       const { response } = yield* dialog.showMessageBox(DesktopHomeOwner.serviceOwnedHomePrompt());
@@ -264,7 +261,7 @@ const startLocalBackend = Effect.gen(function* () {
       }
     } else {
       yield* dialog.showErrorBox(
-        m(msg("This Maevis home is unavailable")),
+        "This Maevis home is unavailable",
         DesktopHomeOwner.homeOwnedMessage(owner, environment.baseDir),
       );
     }

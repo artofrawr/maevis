@@ -1,6 +1,5 @@
 import type { EnvironmentIssueEntry } from "@maevis/client-runtime/issue-list";
 import { issueDisplayKey } from "@maevis/client-runtime/issue-presentation";
-import { useGT, plural, part } from "gt-react-native";
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 
@@ -23,7 +22,6 @@ export const IssueListRow = memo(function IssueListRow(props: {
   readonly selected: boolean;
   readonly sidebar: boolean;
 }) {
-  const gt = useGT();
   const { item } = props;
   const foreground = props.selected
     ? selectedThreadRowColors.foregroundClassName
@@ -42,19 +40,13 @@ export const IssueListRow = memo(function IssueListRow(props: {
         accessibilityRole="button"
         accessibilityState={{ selected: props.selected }}
         accessibilityLabel={[
-          gt`Issue ${{ key: item.displayKey }}`,
+          `Issue ${item.displayKey}`,
           item.title,
           status.label,
-          gt`by ${{ author: item.author?.login ?? gt`unknown author` }}`,
+          `by ${item.author?.login ?? "unknown author"}`,
           item.labels.length ? item.labels.map((label) => label.name).join(", ") : null,
           item.commentCount
-            ? gt`${plural(
-                { count: item.commentCount },
-                {
-                  one: part`${{ count: item.commentCount }} comment`,
-                  other: part`${{ count: item.commentCount }} comments`,
-                },
-              )}`
+            ? `${item.commentCount} ${item.commentCount === 1 ? "comment" : "comments"}`
             : null,
         ]
           .filter(Boolean)

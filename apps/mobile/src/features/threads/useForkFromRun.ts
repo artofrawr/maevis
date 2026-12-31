@@ -2,7 +2,6 @@ import { scopeThreadRef } from "@maevis/client-runtime/environment";
 import { isAtomCommandInterrupted } from "@maevis/client-runtime/state/runtime";
 import { type EnvironmentId, type RunId, ThreadId } from "@maevis/contracts/baseSchemas";
 import * as Haptics from "expo-haptics";
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -13,7 +12,6 @@ import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspace
 import { waitForThreadShell, watchShownPage } from "./threadForkNavigation";
 
 export function useForkFromRun(environmentId: EnvironmentId, sourceTitle: string) {
-  const gt = useGT();
   const forkFromRun = useAtomCommand(threadEnvironment.forkFromRun, "fork from response");
   const selectDetail = useSelectWorkspaceDetail();
   const [busy, setBusy] = useState(false);
@@ -29,7 +27,7 @@ export function useForkFromRun(environmentId: EnvironmentId, sourceTitle: string
         sourceThreadId,
         targetThreadId,
         runId,
-        title: gt`${{ title: sourceTitle }} fork`,
+        title: `${sourceTitle} fork`,
         creationSource: "mobile",
       },
     })
@@ -37,8 +35,8 @@ export function useForkFromRun(environmentId: EnvironmentId, sourceTitle: string
         if (isAtomCommandInterrupted(result)) return;
         if (result._tag !== "Success") {
           Dialog.alert(
-            gt`Could not confirm fork`,
-            gt`Reconnect and check the thread list before trying again.`,
+            "Could not confirm fork",
+            "Reconnect and check the thread list before trying again.",
           );
           return;
         }
@@ -47,8 +45,8 @@ export function useForkFromRun(environmentId: EnvironmentId, sourceTitle: string
         );
         if (!targetThreadReady) {
           Dialog.alert(
-            gt`Fork created`,
-            gt`Its thread data did not reach this client. Reconnect and try opening it from the thread list.`,
+            "Fork created",
+            "Its thread data did not reach this client. Reconnect and try opening it from the thread list.",
           );
           return;
         }

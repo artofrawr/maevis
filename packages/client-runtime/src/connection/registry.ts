@@ -1,6 +1,4 @@
 import { routineSpan } from "@maevis/shared/routineSpan";
-import { msg } from "gt-i18n";
-import { translatableDetail } from "../errors/translatable.ts";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -597,9 +595,7 @@ export const make = Effect.gen(function* () {
     ) {
       return yield* new ConnectionBlockedError({
         reason: "configuration",
-        ...translatableDetail(
-          msg`That address claims to be ${{ host: saved.target.label }}, which is already saved.`,
-        ),
+        detail: `That address claims to be ${saved.target.label}, which is already saved.`,
       });
     }
   });

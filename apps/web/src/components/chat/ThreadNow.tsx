@@ -18,7 +18,6 @@ import {
 import { observeResize } from "~/lib/observeResize";
 import { threadSyncLabel } from "../../threadSync";
 import { cn } from "~/lib/utils";
-import { useGT, useMessages } from "gt-react";
 
 interface ThreadNowDisclosureState {
   readonly open: boolean;
@@ -122,8 +121,6 @@ export function ThreadSyncStatus({
   /** Why the thread has no messages to show; null once any have loaded. */
   readonly loadError: ThreadSyncError | null;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   return (
     <div
       className={cn(lineClassName, "pb-0")}
@@ -132,12 +129,12 @@ export function ThreadSyncStatus({
     >
       {phase === "failed" ? <CircleAlertIcon aria-hidden /> : <RefreshCwIcon aria-hidden />}
       {loadError === null ? (
-        <span className="truncate">{threadSyncLabel(phase, m)}</span>
+        <span className="truncate">{threadSyncLabel(phase)}</span>
       ) : (
         <span dir="auto" className="min-w-0 wrap-break-word">
-          {gt`Could not load conversation`}{" "}
+          Could not load conversation{" "}
           <span className="ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80">
-            {threadErrorText(loadError, m)}
+            {threadErrorText(loadError)}
           </span>
         </span>
       )}

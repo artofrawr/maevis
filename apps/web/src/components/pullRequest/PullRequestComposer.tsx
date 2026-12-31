@@ -1,8 +1,8 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestDetailView, PullRequestRef } from "@maevis/contracts/pullRequest";
 import { MessageSquareIcon, Trash2Icon, XIcon } from "lucide-react";
-import { T, useGT, plural, part, select } from "gt-react";
 import { useRef, useState } from "react";
 
 import { Button } from "../ui/button";
@@ -17,8 +17,6 @@ import {
   usePullRequestReviewStore,
 } from "./pullRequestReviewStore";
 import { pullRequestCompletionScope } from "./PullRequestMarkdownTextarea";
-
-import { changeRequestTermKind } from "./changeRequestTerm";
 
 export function PullRequestComposer({
   environmentId,
@@ -45,8 +43,7 @@ export function PullRequestComposer({
   onReviewSubmitted: () => void;
   openReviewRequest?: number | undefined;
 }) {
-  const gt = useGT();
-  const term = changeRequestTermKind(sourceControlClients.get(detail.provider).changeRequest);
+  const term = sourceControlClients.get(detail.provider).changeRequest;
   const [open, setOpen] = useState(false);
   const [reviewPending, setReviewPending] = useState(false);
   const [requestedMode, setRequestedMode] = useState<"comment" | "review">("comment");
@@ -88,44 +85,10 @@ export function PullRequestComposer({
         render={<Button size="icon" variant="glass" />}
         aria-label={
           pendingComments.length > 0
-            ? gt`${plural(
-                { count: pendingComments.length },
-                {
-                  one: part`Review ${select(
-                    { term },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )}, ${{ count: pendingComments.length }} comment pending`,
-                  other: part`Review ${select(
-                    { term },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )}, ${{ count: pendingComments.length }} comments pending`,
-                },
-              )}`
+            ? `Review ${term.singular}, ${pendingComments.length} ${pendingComments.length === 1 ? "comment" : "comments"} pending`
             : reviewStarted || !canComment
-              ? gt`Review ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )}`
-              : gt`Comment on ${select(
-                  { term },
-                  {
-                    mr: "merge request",
-                    cr: "change request",
-                    other: "pull request",
-                  },
-                )}`
+              ? `Review ${term.singular}`
+              : `Comment on ${term.singular}`
         }
       >
         <MessageSquareIcon className="size-4" />
@@ -145,19 +108,12 @@ export function PullRequestComposer({
         sideOffset={8}
         width="lg"
         initialFocus={mode === "review" ? reviewRef : commentRef}
-        aria-label={gt`${select(
-          { term },
-          {
-            mr: "Merge request",
-            cr: "Change request",
-            other: "Pull request",
-          },
-        )} composer`}
+        aria-label={`${capitalizeTerm(term.singular)} composer`}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
           {canComment && verdicts.length > 0 ? (
             <ToggleGroup
-              aria-label={gt`Composer mode`}
+              aria-label="Composer mode"
               variant="segmented"
               value={[mode]}
               onValueChange={(next) => {
@@ -165,34 +121,14 @@ export function PullRequestComposer({
                 if (value === "comment" || value === "review") setRequestedMode(value);
               }}
             >
-              <Toggle value="comment">
-                <T context="noun, composer mode">Comment</T>
-              </Toggle>
+              <Toggle value="comment">Comment</Toggle>
               <Toggle value="review">
-                {pendingComments.length > 0
-                  ? gt`Review (${{ count: pendingComments.length }})`
-                  : gt({ context: "noun, composer mode" })`Review`}
+                {pendingComments.length > 0 ? `Review (${pendingComments.length})` : "Review"}
               </Toggle>
             </ToggleGroup>
           ) : (
             <PopoverTitle>
-              {mode === "review"
-                ? gt`Review ${select(
-                    { term },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )}`
-                : gt`Comment on ${select(
-                    { term },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )}`}
+              {mode === "review" ? `Review ${term.singular}` : `Comment on ${term.singular}`}
             </PopoverTitle>
           )}
           <div className="flex items-center gap-1">
@@ -200,8 +136,8 @@ export function PullRequestComposer({
               <Button
                 size="icon-xs"
                 variant="ghost"
-                aria-label={gt`Discard pending line comments`}
-                title={gt`Discard pending line comments`}
+                aria-label="Discard pending line comments"
+                title="Discard pending line comments"
                 disabled={reviewPending}
                 onClick={() => clearComments(reviewKey)}
               >
@@ -210,7 +146,7 @@ export function PullRequestComposer({
             ) : null}
             <PopoverClose
               render={<Button size="icon-xs" variant="ghost" />}
-              aria-label={gt`Close composer`}
+              aria-label="Close composer"
             >
               <XIcon className="size-3.5" />
             </PopoverClose>

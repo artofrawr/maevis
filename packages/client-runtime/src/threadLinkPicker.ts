@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { normalizeSearchText } from "@maevis/shared/searchRanking";
 import { normalizeThreadSearchQuery } from "@maevis/shared/String";
@@ -8,8 +9,8 @@ import { threadTitleMatchesQuery } from "./state/threadSearch.ts";
  * Matches a thread link picker's query word by word like the server search, or as a whole phrase in
  * the reader's locale or with accents folded away. 2 for the phrase, 1 for its words only, else 0.
  */
-export function threadLinkMatcher(query: string, locale?: string) {
-  const localQuery = query.trim().toLocaleLowerCase(locale);
+export function threadLinkMatcher(query: string) {
+  const localQuery = query.trim().toLocaleLowerCase(FORMATTING_LOCALE);
   if (localQuery === "") return () => 2;
   const foldedQuery = normalizeSearchText(query);
   // Cut like the server's query: the word match folds a longer one again for every title.
@@ -17,7 +18,7 @@ export function threadLinkMatcher(query: string, locale?: string) {
   // Only a query without words, such as a lone quotation mark, matches an empty title, and then all.
   const hasWords = !threadTitleMatchesQuery("", wordQuery);
   return (text: string) =>
-    text.toLocaleLowerCase(locale).includes(localQuery) ||
+    text.toLocaleLowerCase(FORMATTING_LOCALE).includes(localQuery) ||
     normalizeSearchText(text).includes(foldedQuery)
       ? 2
       : Number(hasWords && threadTitleMatchesQuery(text, wordQuery));

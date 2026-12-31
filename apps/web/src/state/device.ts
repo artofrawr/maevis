@@ -9,7 +9,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { DeviceDetail, DeviceServiceState } from "@maevis/contracts/device";
 import { WS_METHODS } from "@maevis/contracts/rpc";
 import * as Effect from "effect/Effect";
-import { useMessages } from "gt-react";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -47,10 +46,8 @@ export function useDeviceState(environmentId: EnvironmentId | null): {
   readonly error: string | null;
   readonly refresh: () => void;
 } {
-  const resolve = useMessages();
   const query = useEnvironmentQuery(
     environmentId === null ? null : deviceEnvironment.state({ environmentId, input: {} }),
-    resolve,
   );
   return {
     state: query.data ?? EMPTY_DEVICE_STATE,

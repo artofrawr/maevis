@@ -35,7 +35,6 @@ type HostRef = ReturnType<typeof Server.host>;
 const TRACK_MISMATCH = new ServerSelfUpdateError({
   reason:
     "This Stable build can't update from the Nightly track on its own. Switch the update track back to Stable, or use Review beside Update track to retry the switch to Nightly.",
-  trackMismatch: { buildChannel: "latest", savedChannel: "nightly" },
 });
 
 const UNCOMMITTED_RESUME = {
@@ -323,47 +322,41 @@ describe("Spec: Server Self-Update Recovery", () => {
     );
   });
 
-  it.effect(
-    "reports localized track mismatch on desktop-managed streaming updates without resuming",
-    () => {
-      const host = Server.updateHost("env-update-desktop-stream-mismatch", "desktop-managed");
+  it.effect("reports track mismatch on desktop-managed streaming updates without resuming", () => {
+    const host = Server.updateHost("env-update-desktop-stream-mismatch", "desktop-managed");
 
-      return Story.make({ name: "update-desktop-stream-track-mismatch", hosts: [host] })(
-        Server.connect(host),
-        Server.startUpdate(host, "0.0.31", {
-          mode: "loss",
-          loss: "track_mismatch",
-          trackMismatch: TRACK_MISMATCH,
-          awaitInstalling: true,
-        }),
-        Server.releaseUpdateLoss(host),
-        Server.expectUpdateFailed(host, {
-          assertNotObserving: true,
-          trackMismatchMessage: TRACK_MISMATCH.message,
-        }),
-      );
-    },
-  );
+    return Story.make({ name: "update-desktop-stream-track-mismatch", hosts: [host] })(
+      Server.connect(host),
+      Server.startUpdate(host, "0.0.31", {
+        mode: "loss",
+        loss: "track_mismatch",
+        trackMismatch: TRACK_MISMATCH,
+        awaitInstalling: true,
+      }),
+      Server.releaseUpdateLoss(host),
+      Server.expectUpdateFailed(host, {
+        assertNotObserving: true,
+        trackMismatchMessage: TRACK_MISMATCH.message,
+      }),
+    );
+  });
 
-  it.effect(
-    "reports localized track mismatch on desktop-managed unary updates without resuming",
-    () => {
-      const host = Server.updateHost("env-update-desktop-unary-mismatch", "desktop-managed", false);
+  it.effect("reports track mismatch on desktop-managed unary updates without resuming", () => {
+    const host = Server.updateHost("env-update-desktop-unary-mismatch", "desktop-managed", false);
 
-      return Story.make({ name: "update-desktop-unary-track-mismatch", hosts: [host] })(
-        Server.connect(host),
-        Server.startUpdate(host, "0.0.31", {
-          mode: "loss",
-          loss: "track_mismatch",
-          trackMismatch: TRACK_MISMATCH,
-        }),
-        Server.expectUpdateFailed(host, {
-          assertNotObserving: true,
-          trackMismatchMessage: TRACK_MISMATCH.message,
-        }),
-      );
-    },
-  );
+    return Story.make({ name: "update-desktop-unary-track-mismatch", hosts: [host] })(
+      Server.connect(host),
+      Server.startUpdate(host, "0.0.31", {
+        mode: "loss",
+        loss: "track_mismatch",
+        trackMismatch: TRACK_MISMATCH,
+      }),
+      Server.expectUpdateFailed(host, {
+        assertNotObserving: true,
+        trackMismatchMessage: TRACK_MISMATCH.message,
+      }),
+    );
+  });
 
   it.effect(
     "fails a desktop-managed update on socket drop without entering resume observation",

@@ -3,7 +3,6 @@ import type { DesktopSnapShotState } from "@maevis/contracts/ipc";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { msg, type M } from "gt-react";
 
 import { getDesktopSnapShotBridge } from "../lib/desktopSnapShot";
 
@@ -12,8 +11,8 @@ export interface SnapShotSetupError {
   readonly message: string;
 }
 
-export function snapShotSetupError(title: string, error: unknown, m: M): SnapShotSetupError {
-  return { title, message: thrownErrorMessage(error, m) ?? m(msg("Try again.")) };
+export function snapShotSetupError(title: string, error: unknown): SnapShotSetupError {
+  return { title, message: thrownErrorMessage(error) ?? "Try again." };
 }
 
 export interface DesktopSnapShotLoad {

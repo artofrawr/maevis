@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import { use, type ReactNode } from "react";
 import { Platform, Pressable, View, type ViewStyle } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -17,7 +16,6 @@ export function CameraPanel({
   preview: ReactNode;
   children: ReactNode;
 }) {
-  const gt = useGT();
   const insets = useSafeAreaInsets();
   const hinge = use(WindowHingeContext);
   const panel: ViewStyle = {
@@ -39,7 +37,7 @@ export function CameraPanel({
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt`Cancel`}
+        accessibilityLabel="Cancel"
         className="flex-1"
         onPress={onClose}
       />

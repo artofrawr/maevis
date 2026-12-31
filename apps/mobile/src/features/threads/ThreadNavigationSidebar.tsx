@@ -10,7 +10,6 @@ import {
   threadGroupHeadingPermissions,
   threadListRowsAreEqual,
 } from "@maevis/client-runtime/state/thread-list";
-import { useGT, useMessages } from "gt-react-native";
 import { useActiveNewTask } from "../../state/active-new-task";
 import { ThreadUndoNotice } from "../home/ThreadUndoNotice";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
@@ -168,12 +167,10 @@ export function ThreadNavigationSidebar(props: ThreadNavigationSidebarProps) {
 }
 
 function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
-  const gt = useGT();
   const rememberSearch = useRememberThreadSearch();
   const [searchActive, setSearchActive] = useState(false);
   const rowLayout = useThreadRowLayout();
   const threadSwipes = useThreadSwipes();
-  const messages = useMessages();
   const floatingTabsEnabled = useAndroidFloatingTabs();
   const { themeVariables: materialTheme } = useAppearancePreferences();
   const drawerColor = materialTheme["--color-drawer"];
@@ -246,15 +243,12 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         : [];
   const projectScopes = useMemo(
     () =>
-      buildHomeProjectScopes(
-        {
-          projects,
-          environmentId: options.selectedEnvironmentId,
-          projectGroupingMode: options.projectGroupingMode,
-        },
-        messages,
-      ),
-    [projects, options.selectedEnvironmentId, options.projectGroupingMode, messages],
+      buildHomeProjectScopes({
+        projects,
+        environmentId: options.selectedEnvironmentId,
+        projectGroupingMode: options.projectGroupingMode,
+      }),
+    [projects, options.selectedEnvironmentId, options.projectGroupingMode],
   );
   const projectFilterOptions = pickableProjectGroups(
     sortHomeProjectScopes({
@@ -383,11 +377,8 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
     },
     environmentLabel: (environmentId) => environmentLabelsById.get(environmentId) ?? null,
   });
-  const {
-    locale: snoozeMenuLocale,
-    minute: snoozePresetMinute,
-    presetsByEnvironment: resolvedSnoozePresets,
-  } = useThreadListSnoozePresets(snoozePresetsByEnvironmentId, now);
+  const { minute: snoozePresetMinute, presetsByEnvironment: resolvedSnoozePresets } =
+    useThreadListSnoozePresets(snoozePresetsByEnvironmentId, now);
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
   const {
@@ -538,7 +529,6 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   // Recycle equality needs project/search data for titles and favicons; keep reorder support on items and the snooze minute in rows to limit updates.
   const listExtraData = {
     jumpHintByKey,
-    snoozeMenuLocale,
     activeNewTask,
     selectedThreadKey: selectedThreadKey ?? "",
     selectionMode,
@@ -803,32 +793,29 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
   };
   const header = (
     <WorkspaceListHeader
-      accessibilityLabel={gt`${{ appName: "maevis" }}, Threads`}
+      accessibilityLabel="maevis, Threads"
       onOpenEnvironments={props.onOpenEnvironmentSettings}
       onOpenSettings={props.onOpenSettings}
       search={{
         value: props.searchQuery,
         onChangeText: props.onSearchQueryChange,
         onActiveChange: setSearchActive,
-        placeholder: gt({ context: "search field placeholder" })`Search`,
-        accessibilityLabel: gt`Search threads`,
+        placeholder: "Search",
+        accessibilityLabel: "Search threads",
       }}
       filter={{
         customized: options.selectedEnvironmentId !== null || selectedProjectKey !== null,
-        items: buildHomeListFilterMenuItems(
-          {
-            environments,
-            projects: projectFilterOptions,
-            selectedEnvironmentId: options.selectedEnvironmentId,
-            selectedProjectKey,
-            onEnvironmentChange: setSelectedEnvironmentId,
-            onProjectChange: setSelectedProjectKey,
-            ...(visibleThreads.length > 0 && !selectionMode
-              ? { onSelectThreads: () => startSelection() }
-              : {}),
-          },
-          messages,
-        ),
+        items: buildHomeListFilterMenuItems({
+          environments,
+          projects: projectFilterOptions,
+          selectedEnvironmentId: options.selectedEnvironmentId,
+          selectedProjectKey,
+          onEnvironmentChange: setSelectedEnvironmentId,
+          onProjectChange: setSelectedProjectKey,
+          ...(visibleThreads.length > 0 && !selectionMode
+            ? { onSelectThreads: () => startSelection() }
+            : {}),
+        }),
       }}
       sidebar={{
         width: props.width,
@@ -851,25 +838,25 @@ function ThreadNavigationSidebarPane(props: ThreadNavigationSidebarProps) {
         }
       >
         {catalogState.isLoadingConnections
-          ? gt`Loading threads…`
+          ? "Loading threads…"
           : showAddEnvironment
-            ? gt`No computer connected`
+            ? "No computer connected"
             : props.searchQuery.trim().length > 0
               ? threadSearch.isPending
-                ? gt`Searching thread messages…`
+                ? "Searching thread messages…"
                 : threadSearch.failed
-                  ? gt`Couldn't search thread messages`
-                  : gt`No matching threads`
+                  ? "Couldn't search thread messages"
+                  : "No matching threads"
               : selectedProjectScope !== null
-                ? gt`No threads in ${{ project: selectedProjectScope.title }}`
-                : gt`No threads yet`}
+                ? `No threads in ${selectedProjectScope.title}`
+                : "No threads yet"}
       </Text>
       {showAddEnvironment ? (
         <View className={Platform.OS === "android" ? "self-center" : "px-2"}>
           <Button
             tone="primary"
             size="compact"
-            label={catalogState.hasConnections ? gt`Show computers` : gt`Connect a computer`}
+            label={catalogState.hasConnections ? "Show computers" : "Connect a computer"}
             onPress={props.onOpenEnvironmentSettings}
           />
         </View>

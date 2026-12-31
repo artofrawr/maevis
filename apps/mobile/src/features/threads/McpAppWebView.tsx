@@ -29,7 +29,6 @@ import { parseThreadLinkHref } from "@maevis/shared/threadLinks";
 import * as Predicate from "effect/Predicate";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import Constants from "expo-constants";
-import { type M, msg, T, useGT, Var, useMessages } from "gt-react-native";
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Platform, View } from "react-native";
@@ -69,13 +68,13 @@ const commandFailure = (result: {
   });
 };
 
-const confirm = (title: string, message: string, action: string, m: M) =>
+const confirm = (title: string, message: string, action: string) =>
   new Promise<boolean>((resolve) => {
     Dialog.alert(
       title,
       message,
       [
-        { text: m(msg("Cancel")), style: "cancel", onPress: () => resolve(false) },
+        { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
         { text: action, onPress: () => resolve(true) },
       ],
       // Android dismisses earlier alerts when showing another; decline dismissed requests to release their slots.
@@ -110,8 +109,6 @@ export function ThreadMcpApp(props: {
   readonly onExitFullscreen?: () => void;
   readonly height?: number;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const [height, setHeight] = useState(MCP_APP_INLINE_MAX_HEIGHT);
   const [documentIdentity, setDocumentIdentity] = useState(() => ({
     id: uuidv4(),
@@ -335,10 +332,9 @@ export function ThreadMcpApp(props: {
         if (
           !info.value.readOnly &&
           !(await confirm(
-            m(msg`Allow ${{ server: app.server }} to run ${{ tool: info.value.title ?? name }}?`),
+            `Allow ${app.server} to run ${info.value.title ?? name}?`,
             JSON.stringify(args, null, 2),
-            m(msg({ context: "verb, confirm button" })`Allow`),
-            m,
+            "Allow",
           ))
         ) {
           throw new McpAppHostRefusal({ message: "Declined by the user." });
@@ -362,14 +358,7 @@ export function ThreadMcpApp(props: {
       },
       openLink: async (url) => {
         // WebViews cannot prove user activation; confirm links to prevent timer-driven navigation out of maevis.
-        if (
-          !(await confirm(
-            m(msg`Open a link from ${{ server: app.server }}?`),
-            url,
-            m(msg({ context: "verb, opens a link" })`Open`),
-            m,
-          ))
-        ) {
+        if (!(await confirm(`Open a link from ${app.server}?`, url, "Open"))) {
           throw new McpAppHostRefusal({ message: "Declined by the user." });
         }
         requireCurrentDocument();
@@ -390,14 +379,7 @@ export function ThreadMcpApp(props: {
         }
       },
       sendMessage: async (text) => {
-        if (
-          !(await confirm(
-            m(msg`Send this message from ${{ server: app.server }}?`),
-            text,
-            m(msg({ context: "verb, sends the message" })`Send`),
-            m,
-          ))
-        ) {
+        if (!(await confirm(`Send this message from ${app.server}?`, text, "Send"))) {
           throw new McpAppHostRefusal({ message: "Declined by the user." });
         }
         requireCurrentDocument();
@@ -464,14 +446,7 @@ export function ThreadMcpApp(props: {
       },
       downloadFile: async (files) => {
         const names = files.map((file) => file.name).join(", ");
-        if (
-          !(await confirm(
-            m(msg`Save a file from ${{ server: app.server }}?`),
-            names,
-            m(msg({ context: "verb, confirm button" })`Save`),
-            m,
-          ))
-        ) {
+        if (!(await confirm(`Save a file from ${app.server}?`, names, "Save"))) {
           throw new McpAppHostRefusal({ message: "Declined by the user." });
         }
         for (const file of files) {
@@ -554,9 +529,7 @@ export function ThreadMcpApp(props: {
         className="items-center justify-center rounded-lg border border-border"
       >
         <Text className="text-sm text-foreground-muted">
-          <T>
-            The <Var>{app.server}</Var> app is open full screen
-          </T>
+          The {app.server} app is open full screen
         </Text>
       </View>
     );
@@ -568,14 +541,10 @@ export function ThreadMcpApp(props: {
         style={{ height: framedHeight, marginBottom: ROW_BOTTOM_MARGIN }}
         className="items-center justify-center gap-2 rounded-lg border border-border"
       >
-        <Text className="text-sm text-foreground-muted">
-          <T>
-            The <Var>{app.server}</Var> app was closed
-          </T>
-        </Text>
+        <Text className="text-sm text-foreground-muted">The {app.server} app was closed</Text>
         <View className="items-center">
           <Button
-            label={gt`Show app`}
+            label="Show app"
             tone="secondary"
             onPress={() => {
               reopenDocument();
@@ -597,18 +566,14 @@ export function ThreadMcpApp(props: {
         // Only a server that binds the app to its document gets a bridge; without one the app cannot run.
         <View className="flex-1 items-center justify-center rounded-lg border border-border px-4">
           <Text className="text-center text-sm text-foreground-muted">
-            <T>
-              The <Var>{app.server}</Var> app needs a newer <Var>{PRODUCT_NAME}</Var> server on this
-              environment. Update the server to use it.
-            </T>
+            The {app.server} app needs a newer {PRODUCT_NAME} server on this environment. Update the
+            server to use it.
           </Text>
         </View>
       ) : navigatedAway ? (
         <View className="flex-1 items-center justify-center">
           <Text className="text-sm text-foreground-muted">
-            <T>
-              The <Var>{app.server}</Var> app left its page and was stopped
-            </T>
+            The {app.server} app left its page and was stopped
           </Text>
         </View>
       ) : source !== null && !crashed ? (
@@ -618,7 +583,7 @@ export function ThreadMcpApp(props: {
           onContentProcessDidTerminate={restart}
           onRenderProcessGone={restart}
           source={source}
-          accessibilityLabel={gt`${{ server: app.server }} app`}
+          accessibilityLabel={`${app.server} app`}
           style={{ flex: 1, backgroundColor: "transparent" }}
           nestedScrollEnabled
           decelerationRate={webViewDecelerationRate}
@@ -664,11 +629,7 @@ export function ThreadMcpApp(props: {
         />
       ) : asset._tag === "Failure" || crashed ? (
         <View className="flex-1 items-center justify-center">
-          <Text className="text-sm text-foreground-muted">
-            <T>
-              Unable to load the <Var>{app.server}</Var> app
-            </T>
-          </Text>
+          <Text className="text-sm text-foreground-muted">Unable to load the {app.server} app</Text>
         </View>
       ) : null}
       {source !== null && !loaded && !crashed && !navigatedAway && !unsupported ? (

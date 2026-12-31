@@ -7,7 +7,6 @@ import {
 import { environmentTurnedOff } from "@maevis/client-runtime/state/connections";
 import { threadAwaitsAdoption } from "@maevis/client-runtime/state/peerLinks";
 import type { EnvironmentThreadShell } from "@maevis/client-runtime/state/shell";
-import { useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 
@@ -29,7 +28,6 @@ function AdoptMovedThread(props: {
   readonly thread: EnvironmentThreadShell;
   readonly canAdopt: boolean;
 }) {
-  const gt = useGT();
   const adopt = useAtomCommand(threadHandoffEnvironment.adopt, { reportFailure: false });
   const [adopting, setAdopting] = useState(false);
   const makeNormal = async () => {
@@ -42,21 +40,21 @@ function AdoptMovedThread(props: {
     if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
     const failure = squashAtomCommandFailure(result);
     Dialog.alert(
-      gt`Could not make it a normal thread`,
-      failure instanceof Error ? failure.message : gt`Try again.`,
+      "Could not make it a normal thread",
+      failure instanceof Error ? failure.message : "Try again.",
     );
   };
   return (
     <View className="mx-3 mb-2 gap-2 rounded-xl border border-border-subtle bg-screen p-3">
       <Text className="text-sm font-maevis-bold text-foreground">
-        {gt`This thread was moved here over a limited link`}
+        This thread was moved here over a limited link
       </Text>
       <Text className="text-sm text-foreground-secondary">
-        {gt`Its agent can change only what ${{ origin: props.thread.linkOrigin?.label ?? "" }} started here and cannot use this machine's links, until you make it a normal thread.`}
+        {`Its agent can change only what ${props.thread.linkOrigin?.label ?? ""} started here and cannot use this machine's links, until you make it a normal thread.`}
       </Text>
       {props.canAdopt ? (
         <Button
-          label={gt`Make it a normal thread`}
+          label="Make it a normal thread"
           size="compact"
           loading={adopting}
           onPress={() => void makeNormal()}
@@ -73,7 +71,6 @@ function AdoptMovedThread(props: {
  * machine.
  */
 export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThreadShell }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const openThread = useOpenLinkedThread();
   const openLinkedRead = useOpenLinkedThreadRead();
@@ -128,8 +125,8 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
     if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
     const failure = squashAtomCommandFailure(result);
     Dialog.alert(
-      gt`Could not cancel the move`,
-      failure instanceof Error ? failure.message : gt`Try again.`,
+      "Could not cancel the move",
+      failure instanceof Error ? failure.message : "Try again.",
     );
   };
 
@@ -149,17 +146,17 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
 
   const title =
     handoff.state === "pending"
-      ? gt`Moving to ${{ machine }} when this turn ends`
+      ? `Moving to ${machine} when this turn ends`
       : handoff.state === "departing"
-        ? gt`Moving to ${{ machine }}…`
+        ? `Moving to ${machine}…`
         : handoff.state === "departed"
-          ? gt`This thread continues on ${{ machine }}`
-          : gt`Could not move to ${{ machine }}`;
+          ? `This thread continues on ${machine}`
+          : `Could not move to ${machine}`;
   const detail =
     handoff.state === "pending"
-      ? gt`Sending a message keeps it here instead.`
+      ? "Sending a message keeps it here instead."
       : handoff.state === "departed"
-        ? gt`This copy is read-only.`
+        ? "This copy is read-only."
         : handoff.state === "failed"
           ? handoff.lastError
           : null;
@@ -177,7 +174,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
       {detail === null ? null : <Text className="text-sm text-foreground-secondary">{detail}</Text>}
       {handoff.state === "pending" ? (
         <Button
-          label={gt`Keep it here`}
+          label="Keep it here"
           size="compact"
           loading={cancelling}
           disabled={!canMove}
@@ -185,7 +182,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
         />
       ) : handoff.state === "departed" ? (
         <Button
-          label={gt`Open on ${{ machine }}`}
+          label={`Open on ${machine}`}
           size="compact"
           icon="arrow.up.right"
           onPress={openThere}
@@ -194,7 +191,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
         <View className="flex-row gap-2">
           {canMove ? (
             <Button
-              label={gt`Try again`}
+              label="Try again"
               size="compact"
               onPress={() =>
                 navigation.navigate("ThreadHandoff", {
@@ -205,7 +202,7 @@ export function ThreadHandoffCard({ thread }: { readonly thread: EnvironmentThre
             />
           ) : null}
           <Button
-            label={gt`Dismiss`}
+            label="Dismiss"
             size="compact"
             tone="text"
             onPress={() => {

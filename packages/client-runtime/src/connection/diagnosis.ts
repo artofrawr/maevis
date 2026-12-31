@@ -7,8 +7,6 @@ import type {
   SupervisorConnectionState,
 } from "./model.ts";
 import { presentConnectionState } from "./presentation.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export type ConnectionHopResult = "ok" | "failed" | "unchecked";
 
@@ -56,92 +54,68 @@ function locate(input: ConnectionDiagnosisInput): Located | null {
   return failure === null ? null : { hop: "server", cause: null, guessed: true };
 }
 
-function headline(
-  host: string,
-  located: Located,
-  failure: ConnectionAttemptError | null,
-  resolve: M,
-): string {
+function headline(host: string, located: Located, failure: ConnectionAttemptError | null): string {
   switch (located.cause) {
     case "offline":
-      return resolve(msg("This device is offline"));
+      return "This device is offline";
     case "outdated":
-      return resolve(msg`${{ host }} runs an older maevis`);
+      return `${host} runs an older maevis`;
     case "clock_skew":
-      return resolve(msg("This device's clock is off"));
+      return "This device's clock is off";
     case "session_expired":
-      return resolve(msg`This device's session on ${{ host }} expired`);
+      return `This device's session on ${host} expired`;
     case "session_revoked":
-      return resolve(msg`This device's access to ${{ host }} was revoked`);
+      return `This device's access to ${host} was revoked`;
     case "missing_credential":
-      return resolve(msg`maevis on ${{ host }} did not receive this device's sign-in`);
+      return `maevis on ${host} did not receive this device's sign-in`;
     case "dpop_proof_rejected":
-      return resolve(msg`maevis on ${{ host }} rejected this device's sign-in proof`);
+      return `maevis on ${host} rejected this device's sign-in proof`;
     case "server_error":
-      return resolve(msg`maevis on ${{ host }} returned an error`);
+      return `maevis on ${host} returned an error`;
     case null:
       break;
   }
   switch (located.hop) {
     case "device":
-      return resolve(msg("This device could not prepare the connection"));
+      return "This device could not prepare the connection";
     case "server":
       if (failure?.reason === "permission") {
-        return resolve(msg`This device does not have permission to access ${{ host }}`);
+        return `This device does not have permission to access ${host}`;
       }
       return failure?.reason === "authentication"
-        ? resolve(msg`maevis on ${{ host }} did not accept this device`)
-        : resolve(msg`maevis on ${{ host }} did not answer`);
+        ? `maevis on ${host} did not accept this device`
+        : `maevis on ${host} did not answer`;
   }
 }
 
-function steps(
-  host: string,
-  located: Located,
-  failure: ConnectionAttemptError | null,
-  resolve: M,
-): string[] {
+function steps(host: string, located: Located, failure: ConnectionAttemptError | null): string[] {
   switch (located.cause) {
     case "offline":
-      return [resolve(msg("Connect this device to the internet. maevis reconnects on its own."))];
+      return ["Connect this device to the internet. maevis reconnects on its own."];
     case "outdated":
-      return [resolve(msg`Update maevis on ${{ host }}.`)];
+      return [`Update maevis on ${host}.`];
     case "clock_skew":
-      return [
-        resolve(
-          msg`Turn on automatic date and time on this device and on ${{ host }}, then retry.`,
-        ),
-      ];
+      return [`Turn on automatic date and time on this device and on ${host}, then retry.`];
     case "session_expired":
       return [
-        resolve(
-          msg`This device's session on ${{ host }} expired. Pair it again with a new pairing link from ${{ host }}.`,
-        ),
+        `This device's session on ${host} expired. Pair it again with a new pairing link from ${host}.`,
       ];
     case "session_revoked":
       return [
-        resolve(
-          msg`This device's access to ${{ host }} was revoked. Pair it again with a new pairing link from ${{ host }}.`,
-        ),
+        `This device's access to ${host} was revoked. Pair it again with a new pairing link from ${host}.`,
       ];
     case "missing_credential":
       return [
-        resolve(
-          msg`Check whether a reverse proxy in front of ${{ host }} is stripping the Authorization header, or pair this device again with a new pairing link from ${{ host }}.`,
-        ),
+        `Check whether a reverse proxy in front of ${host} is stripping the Authorization header, or pair this device again with a new pairing link from ${host}.`,
       ];
     case "dpop_proof_rejected":
       return [
-        resolve(
-          msg`Retry. If it keeps failing, check any proxy between this device and ${{ host }}, or pair this device again.`,
-        ),
+        `Retry. If it keeps failing, check any proxy between this device and ${host}, or pair this device again.`,
       ];
     case "server_error":
       return [
-        resolve(msg`Retry. If it keeps failing, restart maevis on ${{ host }}.`),
-        resolve(
-          msg`If that doesn't help, copy the diagnostics and check maevis's log on ${{ host }} for the trace ID.`,
-        ),
+        `Retry. If it keeps failing, restart maevis on ${host}.`,
+        `If that doesn't help, copy the diagnostics and check maevis's log on ${host} for the trace ID.`,
       ];
     case null:
       break;
@@ -149,38 +123,34 @@ function steps(
   switch (located.hop) {
     case "device":
       return [
-        resolve(msg("Restart maevis on this device.")),
-        resolve(msg`If it keeps failing, remove ${{ host }} from this device and add it again.`),
+        "Restart maevis on this device.",
+        `If it keeps failing, remove ${host} from this device and add it again.`,
       ];
     case "server":
       if (failure?.reason === "permission") {
         return [
-          resolve(
-            msg`This device's sign-in to ${{ host }} does not grant the required access. Pair it again with a pairing link from ${{ host }} that grants the needed permissions.`,
-          ),
+          `This device's sign-in to ${host} does not grant the required access. Pair it again with a pairing link from ${host} that grants the needed permissions.`,
         ];
       }
       return failure?.reason === "authentication"
         ? [
-            resolve(
-              msg`This device's sign-in to ${{ host }} expired or was revoked. Pair it again with a new pairing link from ${{ host }}.`,
-            ),
+            `This device's sign-in to ${host} expired or was revoked. Pair it again with a new pairing link from ${host}.`,
           ]
         : [
-            resolve(msg`Make sure maevis is running on ${{ host }}.`),
-            resolve(msg("Retry. If it keeps failing, copy the diagnostics.")),
+            `Make sure maevis is running on ${host}.`,
+            "Retry. If it keeps failing, copy the diagnostics.",
           ];
   }
 }
 
 const HOP_ORDER = ["device", "server"] as const;
 
-function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
+function hopLabel(hop: ConnectionHop, host: string): string {
   switch (hop) {
     case "device":
-      return resolve(msg("This device"));
+      return "This device";
     case "server":
-      return resolve(msg`maevis on ${{ host }}`);
+      return `maevis on ${host}`;
   }
 }
 
@@ -190,7 +160,6 @@ function hopLabel(hop: ConnectionHop, host: string, resolve: M): string {
  */
 export function presentConnectionDiagnosis(
   input: ConnectionDiagnosisInput,
-  resolve: M = mSource,
 ): ConnectionDiagnosis | null {
   const located = locate(input);
   if (located === null) return null;
@@ -199,7 +168,7 @@ export function presentConnectionDiagnosis(
   const failedIndex = HOP_ORDER.indexOf(located.hop);
   const hops = HOP_ORDER.map((hop, index): ConnectionDiagnosisHop => ({
     hop,
-    label: hopLabel(hop, host, resolve),
+    label: hopLabel(hop, host),
     result:
       index === failedIndex
         ? "failed"
@@ -212,36 +181,27 @@ export function presentConnectionDiagnosis(
   const add = (label: string, value: string | number | null | undefined) => {
     if (value !== null && value !== undefined && value !== "") facts.push([label, String(value)]);
   };
+  add("Cause", located.cause ?? failure?.reason);
+  add("HTTP status", failure?.httpStatus);
+  add("Attempts", input.state.attempt > 0 ? input.state.attempt : null);
   add(
-    resolve(msg({ context: "diagnostics field label" })`Cause`),
-    located.cause ?? failure?.reason,
-  );
-  add(resolve(msg("HTTP status")), failure?.httpStatus);
-  add(
-    resolve(msg({ context: "diagnostics field label" })`Attempts`),
-    input.state.attempt > 0 ? input.state.attempt : null,
-  );
-  add(
-    resolve(msg("Next retry")),
+    "Next retry",
     input.state.retryAt === null
       ? null
       : DateTime.formatIso(DateTime.makeUnsafe(input.state.retryAt)),
   );
-  add(
-    resolve(msg({ context: "diagnostics field label" })`Route`),
-    resolve(msg({ context: "connection route" })`Direct`),
-  );
-  add(resolve(msg("App version")), input.clientVersion);
-  add(resolve(msg("Last known host version")), input.serverVersion);
-  add(resolve(msg({ context: "diagnostics field label" })`Error`), failure?.detail);
-  add(resolve(msg("Trace ID")), failure?.traceId);
+  add("Route", "Direct");
+  add("App version", input.clientVersion);
+  add("Last known host version", input.serverVersion);
+  add("Error", failure?.detail);
+  add("Trace ID", failure?.traceId);
 
   return {
-    headline: headline(host, located, failure, resolve),
+    headline: headline(host, located, failure),
     retryAttempt:
       presentConnectionState(input.state).phase === "reconnecting" ? input.state.attempt : null,
     hops,
-    steps: steps(host, located, failure, resolve),
+    steps: steps(host, located, failure),
     facts,
   };
 }

@@ -3,7 +3,6 @@ import {
   pullRequestMergeReadinessTier,
 } from "@maevis/client-runtime/thread-pull-requests";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { msg } from "gt-react";
 
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { RepositoryIdentity } from "@maevis/contracts/environment";
@@ -66,9 +65,9 @@ const pullRequestViewerKey = (entry: ScopedEntry): string =>
   `${entry.environmentId ?? ""} ${entry.host}`;
 
 const GROUP_LABELS: Record<PullRequestGroupKey, string> = {
-  reviewRequested: msg("Review requested"),
-  authored: msg("Authored"),
-  others: msg("Others"),
+  reviewRequested: "Review requested",
+  authored: "Authored",
+  others: "Others",
 };
 
 function normalize(value: string | null | undefined): string | null {

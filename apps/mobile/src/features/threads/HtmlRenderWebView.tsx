@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { ASSISTANT_CITATION_MAX_TEXT_LENGTH } from "@maevis/contracts/assistantCitations";
 import {
   HTML_RENDER_CITE_HEIGHT,
@@ -18,7 +19,6 @@ import {
   type HtmlRenderReference,
   type HtmlRenderTheme,
 } from "@maevis/shared/htmlRender";
-import { T, useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import {
   Dimensions,
@@ -35,7 +35,7 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
 import { AppText as Text } from "../../components/ui/AppText";
 import * as Dialog from "../../components/ui/Dialog";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { mobileHtmlRenderTheme } from "../../lib/htmlRenderTheme";
 import { useCutWebViewLoad } from "../../lib/useCutWebViewLoad";
 import { useOpenPullRequest } from "../../native/useOpenPullRequest";
@@ -120,8 +120,6 @@ export function HtmlRenderWebView(props: {
   readonly onLoad?: () => void;
   readonly onLoadError?: () => void;
 }) {
-  const gt = useGT();
-  const locale = useFormattingLocale();
   const [selected, setSelected] = useState("");
   const barOverlap = useBarOverlap();
   const bottomInset = useUnadjustedBottomInset();
@@ -254,17 +252,15 @@ export function HtmlRenderWebView(props: {
           onPress={() => {
             if (selected.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) {
               Dialog.alert(
-                gt`Quote is too long`,
-                gt`Select up to ${{ max: ASSISTANT_CITATION_MAX_TEXT_LENGTH.toLocaleString(locale) }} characters to cite.`,
+                "Quote is too long",
+                `Select up to ${ASSISTANT_CITATION_MAX_TEXT_LENGTH.toLocaleString(FORMATTING_LOCALE)} characters to cite.`,
               );
               return;
             }
             if (props.onCite?.(selected)) setSelected("");
           }}
         >
-          <Text className="text-foreground">{gt({
-            context: "verb, quote selected text",
-          })`Cite`}</Text>
+          <Text className="text-foreground">Cite</Text>
         </Pressable>
       ) : null}
       {loaded ? null : (
@@ -294,7 +290,6 @@ export function ThreadHtmlRender(props: {
   readonly frameWidth: number;
   readonly iconColor: ColorValue;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const { attachmentId, title } = props.render;
   const height = htmlRenderFrameHeight(props.render, props.frameWidth);
@@ -339,7 +334,7 @@ export function ThreadHtmlRender(props: {
         {uri !== null && !failed ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt`Open ${{ title }}`}
+            accessibilityLabel={`Open ${title}`}
             hitSlop={8}
             className="h-7 w-7 items-center justify-center rounded-full border border-border/60 bg-card/80"
             onPress={() =>
@@ -387,13 +382,11 @@ export function ThreadHtmlRender(props: {
             ) : null}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`Reload ${{ title }}`}
+              accessibilityLabel={`Reload ${title}`}
               className="flex-1 items-center justify-center"
               onPress={reload}
             >
-              <Text className="text-sm text-foreground-muted">
-                <T>Page unavailable</T>
-              </Text>
+              <Text className="text-sm text-foreground-muted">Page unavailable</Text>
             </Pressable>
           </>
         ) : (

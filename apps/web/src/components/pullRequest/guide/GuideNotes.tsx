@@ -1,4 +1,3 @@
-import { T, useGT, plural, part } from "gt-react";
 import type { PullRequestReviewGuideNote } from "@maevis/contracts/pullRequestReviewGuide";
 
 import { cn } from "~/lib/utils";
@@ -23,20 +22,13 @@ export function GuideNotes({
   notes: ReadonlyArray<{ readonly marker: string; readonly note: PullRequestReviewGuideNote }>;
   className?: string;
 }) {
-  const gt = useGT();
   if (notes.length === 0) return null;
   return (
     <section className={cn("flex min-w-0 flex-col gap-2", className)}>
       <h4 className="flex items-baseline justify-between gap-2 text-xs font-medium text-foreground">
-        <T>Notes on this stop</T>
+        Notes on this stop
         <span className="font-normal text-muted-foreground tabular-nums">
-          {gt`${plural(
-            { count: notes.length },
-            {
-              one: part`${{ count: notes.length }} note`,
-              other: part`${{ count: notes.length }} notes`,
-            },
-          )}`}
+          {`${notes.length} ${notes.length === 1 ? "note" : "notes"}`}
         </span>
       </h4>
       <ol className="flex flex-col gap-3">

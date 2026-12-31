@@ -1,4 +1,3 @@
-import { msg, T, useMessages } from "gt-react";
 import { useSyncExternalStore } from "react";
 
 import { confirmDialogsFor } from "../confirmDialog";
@@ -15,25 +14,20 @@ import {
 } from "./ui/alert-dialog";
 import { Button } from "./ui/button";
 import { ScrollArea } from "./ui/scroll-area";
-import type { MessageResolver } from "../i18n/messages";
 
 type ConfirmationCopy = {
   readonly title: string;
   readonly description: string | null;
 };
 
-// LocalApi.confirm takes one string; translated questions may end in a full-width mark.
-const QUESTION_MARK = /[?？]/;
+// LocalApi.confirm takes one string.
 // Avoid splitting on ASCII `?` inside URLs (e.g. `https://example.com?foo=bar`).
-const SENTENCE_QUESTION_MARK = /？|\?(?=\s|$)/;
+const SENTENCE_QUESTION_MARK = /\?(?=\s|$)/;
 
-export function resolveConfirmDialogCopy(
-  message: string,
-  resolve: MessageResolver,
-): ConfirmationCopy {
+export function resolveConfirmDialogCopy(message: string): ConfirmationCopy {
   const normalizedMessage = message.trim();
   const lines = normalizedMessage.split("\n");
-  const questionLineIndex = lines.findIndex((line) => QUESTION_MARK.test(line.trim().slice(-1)));
+  const questionLineIndex = lines.findIndex((line) => line.trim().endsWith("?"));
 
   if (questionLineIndex >= 0) {
     const title = lines[questionLineIndex]!.trim();
@@ -53,17 +47,16 @@ export function resolveConfirmDialogCopy(
   }
 
   return {
-    title: resolve(msg("Confirm action")),
-    description: normalizedMessage || resolve(msg("This action requires your confirmation.")),
+    title: "Confirm action",
+    description: normalizedMessage || "This action requires your confirmation.",
   };
 }
 
 export function ConfirmDialogHost() {
-  const m = useMessages();
   const queue = confirmDialogsFor(useOwnerWindow());
   const state = useSyncExternalStore(queue.subscribe, queue.read, queue.read);
 
-  const copy = resolveConfirmDialogCopy(state.status === "idle" ? "" : state.message, m);
+  const copy = resolveConfirmDialogCopy(state.status === "idle" ? "" : state.message);
   const confirmVariant = state.status === "idle" ? "default" : state.variant;
   const focusConfirm = state.status !== "idle" && state.initialFocus === "confirm";
   const details = state.status === "idle" ? null : state.details;
@@ -95,16 +88,12 @@ export function ConfirmDialogHost() {
           </ScrollArea>
         ) : null}
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            <T>Cancel</T>
-          </AlertDialogClose>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
           {focusConfirm && confirmVariant === "default" ? (
-            <AlertDialogAction onClick={onConfirm}>
-              <T>Confirm</T>
-            </AlertDialogAction>
+            <AlertDialogAction onClick={onConfirm}>Confirm</AlertDialogAction>
           ) : (
             <Button variant={confirmVariant} onClick={onConfirm}>
-              <T>Confirm</T>
+              Confirm
             </Button>
           )}
         </AlertDialogFooter>

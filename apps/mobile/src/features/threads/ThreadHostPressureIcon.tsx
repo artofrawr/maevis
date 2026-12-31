@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import { hostPressureCulprit, hostPressureRanking } from "@maevis/contracts/resourceTelemetry";
-import { useGT } from "gt-react-native";
 import { Pressable } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -20,7 +19,6 @@ export function useThreadHostPressureNote(
   environmentId: EnvironmentId,
   threadId: ThreadId,
 ): ThreadHostPressureNote | null {
-  const gt = useGT();
   // Selects the server's own agent object and primitives, so only culprit rows re-render.
   const agent = useAtomValue(environmentServerConfigsAtom, (configs) =>
     hostPressureCulprit(configs.get(environmentId)?.hostPressure, threadId),
@@ -34,15 +32,15 @@ export function useThreadHostPressureNote(
     (presentations) => presentations.get(environmentId)?.connection.phase === "connected",
   );
   if (agent === null || !connected) return null;
-  const usage = hostPressureAgentUsage(gt, agent, rankedBy);
+  const usage = hostPressureAgentUsage(agent, rankedBy);
   return rankedBy === "memory"
     ? {
-        title: gt`Low on memory`,
-        detail: gt`Using ${{ usage }} while this machine is low on memory. Stopping it helps the rest.`,
+        title: "Low on memory",
+        detail: `Using ${usage} while this machine is low on memory. Stopping it helps the rest.`,
       }
     : {
-        title: gt`Machine overloaded`,
-        detail: gt`Using ${{ usage }} while this machine is overloaded. Stopping it helps the rest.`,
+        title: "Machine overloaded",
+        detail: `Using ${usage} while this machine is overloaded. Stopping it helps the rest.`,
       };
 }
 

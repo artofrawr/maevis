@@ -15,9 +15,6 @@ import {
 } from "@maevis/shared/backgroundActivitySettings";
 import * as Duration from "effect/Duration";
 import * as Equal from "effect/Equal";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 export function isProjectGroupingEnabled(mode: SidebarProjectGroupingMode): boolean {
   return mode !== "separate";
@@ -86,29 +83,26 @@ type TypographySettings = Pick<
   | "fontSmoothing"
 >;
 
-export function getChangedTypographySettingLabels(
-  settings: TypographySettings,
-  resolve: MessageResolver = mSource,
-): string[] {
+export function getChangedTypographySettingLabels(settings: TypographySettings): string[] {
   return [
     ...(settings.fontFamilySans !== DEFAULT_UNIFIED_SETTINGS.fontFamilySans ||
     settings.fontSizeInterface !== DEFAULT_UNIFIED_SETTINGS.fontSizeInterface
-      ? [resolve(msg("Interface font"))]
+      ? ["Interface font"]
       : []),
     ...(settings.fontFamilyComposer !== DEFAULT_UNIFIED_SETTINGS.fontFamilyComposer ||
     settings.fontSizePrompt !== DEFAULT_UNIFIED_SETTINGS.fontSizePrompt
-      ? [resolve(msg("Prompt font"))]
+      ? ["Prompt font"]
       : []),
     ...(settings.fontFamilyCode !== DEFAULT_UNIFIED_SETTINGS.fontFamilyCode ||
     settings.fontSizeCode !== DEFAULT_UNIFIED_SETTINGS.fontSizeCode
-      ? [resolve(msg("Code font"))]
+      ? ["Code font"]
       : []),
     ...(settings.fontFamilyTerminal !== DEFAULT_UNIFIED_SETTINGS.fontFamilyTerminal ||
     settings.fontSizeTerminal !== DEFAULT_UNIFIED_SETTINGS.fontSizeTerminal
-      ? [resolve(msg("Terminal font"))]
+      ? ["Terminal font"]
       : []),
     ...(settings.fontSmoothing !== DEFAULT_UNIFIED_SETTINGS.fontSmoothing
-      ? [resolve(msg("Font smoothing"))]
+      ? ["Font smoothing"]
       : []),
   ];
 }
@@ -118,17 +112,14 @@ export type PreviewSettings = Pick<
   "browserAutoShowFloatingPreview" | "pullRequestLinksOpenInApp"
 >;
 
-export function getChangedPreviewSettingLabels(
-  settings: PreviewSettings,
-  resolve: MessageResolver = mSource,
-): string[] {
+export function getChangedPreviewSettingLabels(settings: PreviewSettings): string[] {
   return [
     ...(settings.browserAutoShowFloatingPreview !==
     DEFAULT_UNIFIED_SETTINGS.browserAutoShowFloatingPreview
-      ? [resolve(msg("Floating preview"))]
+      ? ["Floating preview"]
       : []),
     ...(settings.pullRequestLinksOpenInApp !== DEFAULT_UNIFIED_SETTINGS.pullRequestLinksOpenInApp
-      ? [resolve(msg("Open pull requests in maevis"))]
+      ? ["Open pull requests in maevis"]
       : []),
   ];
 }

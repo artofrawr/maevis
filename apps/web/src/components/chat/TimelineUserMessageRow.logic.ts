@@ -4,16 +4,11 @@ import type {
   KnownComposerContextRecord,
 } from "@maevis/contracts/composerContext";
 import * as Schema from "effect/Schema";
-import { mSource, msg } from "gt-react";
 import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
-import type { MessageResolver } from "~/i18n/messages";
 import { asKnownContextRecord } from "~/lib/composerContextRecords";
 
-export function userMessageFileLabel(
-  file: Pick<ChatFileAttachment, "name" | "source">,
-  resolve: MessageResolver = mSource,
-) {
-  return file.source?._tag === "pasted-text" ? resolve(msg("Pasted text")) : file.name;
+export function userMessageFileLabel(file: Pick<ChatFileAttachment, "name" | "source">) {
+  return file.source?._tag === "pasted-text" ? "Pasted text" : file.name;
 }
 
 const LONE_IMAGE_MAX_HEIGHT_PX = 192;

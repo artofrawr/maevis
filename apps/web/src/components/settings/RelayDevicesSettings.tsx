@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { relaySetupStateAtom, relayViewsAtom } from "@maevis/client-runtime/state/relay-setup";
 import type { DeviceView, RelayView } from "@maevis/relay-link";
-import { T, useGT } from "gt-react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { relayClient } from "~/relay/client";
@@ -27,18 +26,17 @@ function DeviceCode({ code }: { readonly code: string }) {
 
 /** Shown until an approved device lets this one in. */
 export function ApproveThisDevice() {
-  const gt = useGT();
   const setup = useAtomValue(relaySetupStateAtom);
   if (setup?.kind !== "waiting") return null;
   return (
-    <SettingsSection title={gt`Approve this device`}>
+    <SettingsSection title="Approve this device">
       <div role="status" className={ITEM_ROW_CLASSNAME}>
         <p className="text-sm text-foreground">
-          <T>On a device you already use, open Settings → Environments and approve this code:</T>
+          On a device you already use, open Settings → Environments and approve this code:
         </p>
         {setup.code === null ? null : <DeviceCode code={setup.code} />}
         <p className="mt-1 text-xs text-muted-foreground">
-          <T>Until then, this device reaches only the computer it paired with.</T>
+          Until then, this device reaches only the computer it paired with.
         </p>
       </div>
     </SettingsSection>
@@ -52,26 +50,25 @@ export function DeviceRow({
   readonly relay: RelayView;
   readonly device: DeviceView;
 }) {
-  const gt = useGT();
   const { busy, run } = useRelayAction();
   const waiting = !device.approved && relay.approved;
 
   const remove = () =>
-    run(gt`Could not remove the device`, async () => {
+    run("Could not remove the device", async () => {
       // Refusing a device that was never let in takes nothing away.
       const confirmed =
         waiting ||
         (await requestConfirmDialog(
-          gt`Remove ${{ device: device.name }}?
+          `Remove ${device.name}?
 It loses access to all your computers.`,
           { variant: "destructive" },
         ));
       if (confirmed === true) await relayClient.removeDevice(relay.url, device);
     });
   const disconnect = () =>
-    run(gt`Could not disconnect this device`, async () => {
+    run("Could not disconnect this device", async () => {
       const confirmed = await requestConfirmDialog(
-        gt`Disconnect this device from ${{ relay: new URL(relay.url).host }}?
+        `Disconnect this device from ${new URL(relay.url).host}?
 It forgets the relay and its computers. To come back, it needs a new link and approval. If no other device is approved, every computer has to be set up again.`,
         { variant: "destructive" },
       );
@@ -92,12 +89,12 @@ It forgets the relay and its computers. To come back, it needs a new link and ap
             <>
               <DeviceCode code={device.code} />
               <p className="text-xs text-muted-foreground">
-                <T>Approve only if that device shows this code.</T>
+                Approve only if that device shows this code.
               </p>
             </>
           ) : device.current || !device.approved ? (
             <p className="text-xs text-muted-foreground">
-              {device.current ? gt`This device` : gt`Waiting for approval`}
+              {device.current ? "This device" : "Waiting for approval"}
             </p>
           ) : null}
         </div>
@@ -109,31 +106,31 @@ It forgets the relay and its computers. To come back, it needs a new link and ap
               disabled={busy}
               onClick={() => void disconnect()}
             >
-              <T>Disconnect</T>
+              Disconnect
             </Button>
           ) : relay.approved ? (
             <Button
               size="xs"
               variant={waiting ? "outline" : "ghost-muted"}
               disabled={busy}
-              aria-label={gt`Remove ${{ device: device.name }}`}
+              aria-label={`Remove ${device.name}`}
               onClick={() => void remove()}
             >
-              <T>Remove</T>
+              Remove
             </Button>
           ) : null}
           {waiting ? (
             <Button
               size="xs"
               disabled={busy}
-              aria-label={gt`Approve ${{ device: device.name }}`}
+              aria-label={`Approve ${device.name}`}
               onClick={() =>
-                void run(gt`Could not approve the device`, () =>
+                void run("Could not approve the device", () =>
                   relayClient.approve(relay.url, device),
                 )
               }
             >
-              <T>Approve</T>
+              Approve
             </Button>
           ) : null}
         </div>
@@ -144,7 +141,6 @@ It forgets the relay and its computers. To come back, it needs a new link and ap
 
 /** The devices that share the user's computers, on each relay this app is on. */
 export function RelayDevicesSettings() {
-  const gt = useGT();
   const views = useAtomValue(relayViewsAtom) ?? [];
   const own = useOwnRelayStatus().status;
   return (
@@ -155,12 +151,12 @@ export function RelayDevicesSettings() {
           <SettingsSection
             key={relay.url}
             {...(index === 0 ? { id: "relay-devices" } : {})}
-            title={views.length > 1 ? gt`Devices on ${{ relay: host }}` : gt`Devices`}
-            description={gt`Your phones, browsers and apps on the relay ${{ relay: host }}. It passes on encrypted traffic and cannot read it.`}
+            title={views.length > 1 ? `Devices on ${host}` : "Devices"}
+            description={`Your phones, browsers and apps on the relay ${host}. It passes on encrypted traffic and cannot read it.`}
             headerAction={relay.approved ? <AddDevice /> : undefined}
           >
             {relay.problem === null ? null : (
-              <SettingsRow title={gt`Your relay does not answer`} description={relay.problem} />
+              <SettingsRow title="Your relay does not answer" description={relay.problem} />
             )}
             {relay.devices
               .toSorted((left, right) => Number(left.approved) - Number(right.approved))
@@ -172,10 +168,10 @@ export function RelayDevicesSettings() {
       })}
       {/* This computer is on a relay this app never joined, as after `maevis up` in a shell. */}
       {views.length === 0 && own?.configured === true ? (
-        <SettingsSection id="relay-devices" title={gt`Devices`} headerAction={<AddDevice />}>
+        <SettingsSection id="relay-devices" title="Devices" headerAction={<AddDevice />}>
           <SettingsRow
-            title={gt`Use this computer from your phone or another browser`}
-            description={gt`Add a device to get a link for it.`}
+            title="Use this computer from your phone or another browser"
+            description="Add a device to get a link for it."
           />
         </SettingsSection>
       ) : null}

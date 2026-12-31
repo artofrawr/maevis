@@ -4,7 +4,6 @@ import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { deadlineAfter } from "@maevis/client-runtime/clock";
 import { scopeProjectRef } from "@maevis/client-runtime/environment";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { isElectron } from "../env";
@@ -118,8 +117,7 @@ function IndexDraftLanding() {
 }
 
 function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
-  const gt = useGT();
-  const contentArea = workspaceAreaProps("home", 1, gt({ context: "the home screen" })`Home`);
+  const contentArea = workspaceAreaProps("home", 1, "Home");
   return (
     <SidebarInset
       {...contentArea}
@@ -129,16 +127,14 @@ function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
       {isElectron ? <WorkspacePageHeader electron /> : null}
       <Empty className="flex-1">
         <EmptyHeader className="max-w-md">
-          <EmptyTitle>
-            <T>Couldn’t start a new thread</T>
-          </EmptyTitle>
+          <EmptyTitle>Couldn’t start a new thread</EmptyTitle>
           <EmptyDescription>
-            <T>The project is still available. Try opening the draft again.</T>
+            The project is still available. Try opening the draft again.
           </EmptyDescription>
           <div className="mt-5 flex justify-center">
             <Button size="sm" onClick={onRetry}>
               <RefreshIcon size="md" />
-              <T>Try again</T>
+              Try again
             </Button>
           </div>
         </EmptyHeader>

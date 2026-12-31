@@ -1,5 +1,4 @@
-import { T, Var, useGT, useMessages } from "gt-react";
-import { systemNoticeLabel } from "@maevis/client-runtime/contract-labels";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { providerErrorPresentation } from "@maevis/client-runtime/work-log/presentation";
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
@@ -19,7 +18,7 @@ import {
   turnItemOutputImages,
   turnItemOutputText,
 } from "@maevis/client-runtime/work-log/item-detail";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { ExternalLinkIcon } from "lucide-react";
 import { memo, type ReactNode, Suspense, use } from "react";
 
@@ -184,13 +183,12 @@ interface ToolOutputState {
 }
 
 function ToolOutputImages(props: ToolOutputState) {
-  const gt = useGT();
   return props.images.map((resource) => (
     <ChatMarkdownAssetImage
       key={resource.index}
       environmentId={props.environmentId}
       resource={resource}
-      alt={gt`Tool output image`}
+      alt="Tool output image"
       maxHeightRem={16}
       onImageExpand={props.onImageExpand}
     />
@@ -202,53 +200,31 @@ export function TurnItemDetailStatus(props: {
   readonly error: string | null;
   readonly unavailable?: boolean;
 }) {
-  const gt = useGT();
   if (props.pending) {
-    return (
-      <div className="text-muted-foreground text-xs italic">
-        <T>Loading output…</T>
-      </div>
-    );
+    return <div className="text-muted-foreground text-xs italic">Loading output…</div>;
   }
   if (props.unavailable) {
     return (
-      <div className="text-muted-foreground text-xs italic">
-        {gt`Output is no longer available.`}
-      </div>
+      <div className="text-muted-foreground text-xs italic">Output is no longer available.</div>
     );
   }
   if (props.error) {
-    return (
-      <div className="text-destructive text-xs">
-        <T>
-          Couldn&apos;t load output: <Var>{props.error}</Var>
-        </T>
-      </div>
-    );
+    return <div className="text-destructive text-xs">Couldn&apos;t load output: {props.error}</div>;
   }
   return null;
 }
 
 function ToolOutput(props: ToolOutputState) {
-  const gt = useGT();
   return props.output ? (
     <StructuredValue value={props.output} highlightJson />
   ) : props.pending ? (
-    <div className="text-muted-foreground italic">
-      <T>Loading output…</T>
-    </div>
+    <div className="text-muted-foreground italic">Loading output…</div>
   ) : props.unavailable ? (
-    <div className="text-muted-foreground italic">{gt`Output is no longer available.`}</div>
+    <div className="text-muted-foreground italic">Output is no longer available.</div>
   ) : props.error ? (
-    <div className="text-destructive">
-      <T>
-        Couldn&apos;t load output: <Var>{props.error}</Var>
-      </T>
-    </div>
+    <div className="text-destructive">Couldn&apos;t load output: {props.error}</div>
   ) : props.empty && props.images.length === 0 ? (
-    <div className="text-muted-foreground italic">
-      <T>No output.</T>
-    </div>
+    <div className="text-muted-foreground italic">No output.</div>
   ) : null;
 }
 
@@ -354,10 +330,7 @@ function ToolCallBody(
 }
 
 export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspectorProps) {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useFormattingLocale();
-  const formatDiffCount = new Intl.NumberFormat(locale).format;
+  const formatDiffCount = new Intl.NumberFormat(FORMATTING_LOCALE).format;
   // Command rows stream their output, including the final output, from the server.
   const environmentStreamsOutput = useCommandOutputStreaming(props.environmentId);
   const streamsOutput =
@@ -411,11 +384,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
           command={item.input}
           status={
             item.exitCode !== undefined && item.exitCode !== 0 ? (
-              <span className="shrink-0 font-mono text-destructive">
-                <T>
-                  exit <Var>{item.exitCode}</Var>
-                </T>
-              </span>
+              <span className="shrink-0 font-mono text-destructive">exit {item.exitCode}</span>
             ) : null
           }
         >
@@ -459,7 +428,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
               {showFileChangeCounts ? (
                 <span
                   role="group"
-                  aria-label={gt`${{ additions: item.additions ?? 0 }} additions, ${{ deletions: item.deletions ?? 0 }} deletions`}
+                  aria-label={`${item.additions ?? 0} additions, ${item.deletions ?? 0} deletions`}
                 >
                   <span aria-hidden="true" className="text-diff-addition">
                     +{formatDiffCount(item.additions ?? 0)}
@@ -481,7 +450,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
                     })
                   }
                 >
-                  <T>Open diff</T>
+                  Open diff
                 </Button>
               ) : null}
             </div>
@@ -530,7 +499,7 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
                   </WebSearchResultLink>
                 ) : (
                   <p className="font-medium text-foreground">
-                    {result.title ?? result.url ?? gt`Search result`}
+                    {result.title ?? result.url ?? "Search result"}
                   </p>
                 )}
                 {result.snippet ? <p className="text-muted-foreground">{result.snippet}</p> : null}
@@ -562,11 +531,9 @@ export const V2ItemInspector = memo(function V2ItemInspector(props: V2ItemInspec
           output={outputState.output ?? (outputState.empty ? item.summary : null)}
         />
       ) : null}
-      {item.type === "system_notice" ? (
-        <StructuredValue value={systemNoticeLabel(item.message, m)} />
-      ) : null}
+      {item.type === "system_notice" ? <StructuredValue value={item.message} /> : null}
       {item.type === "error" ? (
-        <StructuredValue value={providerErrorPresentation(item, m, locale).detail} />
+        <StructuredValue value={providerErrorPresentation(item).detail} />
       ) : null}
       {item.type === "todo_list" ? (
         <StructuredValue

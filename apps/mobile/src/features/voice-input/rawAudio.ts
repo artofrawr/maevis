@@ -9,8 +9,6 @@ import {
   m4aRecordingName,
   type SelectableAudioModel,
 } from "@maevis/shared/speech";
-import { translatableMessage } from "@maevis/client-runtime/errors";
-import { getMessages, msg } from "gt-react-native";
 
 import {
   isComposerFileValidationError,
@@ -67,9 +65,7 @@ export async function attachVoiceRecording(input: {
     if (rejected) {
       throw new VoiceTranscriptionError({
         code: "transcription-failed",
-        ...translatableMessage(
-          msg`You can attach up to ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} attachments per message.`,
-        ),
+        message: `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} attachments per message.`,
       });
     }
   } catch (error) {
@@ -88,16 +84,15 @@ async function createWavAttachment(uri: string, maxBytes: number, cancelled: () 
   if (!pcm.length || pcm.length % 2) {
     throw new VoiceTranscriptionError({
       code: "transcription-failed",
-      ...translatableMessage(msg("This recording couldn’t be read. Try recording again.")),
+      message: "This recording couldn’t be read. Try recording again.",
     });
   }
   const contents = encodeSpeechWav({ s16le: pcm });
   const name = `recording-${Date.now()}.wav`;
   if (contents.byteLength > maxBytes) {
-    const m = await getMessages();
     throw new VoiceTranscriptionError({
       code: "unavailable",
-      message: fileAttachmentTooLargeMessage(m(msg("Audio")), maxBytes, m),
+      message: fileAttachmentTooLargeMessage("Audio", maxBytes),
     });
   }
   return createGeneratedComposerAttachment({

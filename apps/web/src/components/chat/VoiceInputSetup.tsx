@@ -1,5 +1,4 @@
 import { speechLanguageLabel } from "@maevis/client-runtime/speech-model-search";
-import { useMessages, T, Var, msg, useGT, useLocale } from "gt-react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
 import {
@@ -45,12 +44,9 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
   onCancelDownload(): void;
   onStartRecording(): void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
-  const locale = useLocale();
   const navigate = useNavigate();
   const environmentLabel = useEnvironmentLabel(props.environmentId);
-  const languageName = props.language ? speechLanguageLabel(props.language, locale) : null;
+  const languageName = props.language ? speechLanguageLabel(props.language) : null;
   const canManage = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
   const order = useClientSettings(microphoneOrder);
   const [microphones, setMicrophones] = useState<BrowserMicrophone[]>([]);
@@ -67,7 +63,7 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
     if (requestId !== microphoneRefreshId.current) return;
 
     if (devices === null) {
-      setMicrophoneError(m(msg("Couldn’t list microphones. The system default still works.")));
+      setMicrophoneError("Couldn’t list microphones. The system default still works.");
     } else {
       setMicrophones(devices);
       setMicrophoneError(null);
@@ -87,8 +83,8 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
     : undefined;
   const selectedMicrophoneLabel =
     selectedEntry.kind === "device" && selectedMicrophone
-      ? selectedDevice?.label || selectedEntry.label || gt`Saved microphone`
-      : gt`System default`;
+      ? selectedDevice?.label || selectedEntry.label || "Saved microphone"
+      : "System default";
   const status = props.status?.supported ? props.status : null;
   const model = props.model;
   const progress =
@@ -104,13 +100,13 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
     <Dialog open={props.open} onOpenChange={props.onOpenChange}>
       <WizardPopup>
         <WizardHeader
-          title={props.step === 0 ? gt`Set up voice input` : gt`Voice input is ready`}
+          title={props.step === 0 ? "Set up voice input" : "Voice input is ready"}
           description={
             props.step === 0
               ? environmentLabel !== null
-                ? gt`Download a speech model once. Your audio is transcribed on ${{ destination: environmentLabel }}.`
-                : gt`Download a speech model once. Your audio is transcribed on your transcription environment.`
-              : gt`Pick a microphone, then start talking.`
+                ? `Download a speech model once. Your audio is transcribed on ${environmentLabel}.`
+                : "Download a speech model once. Your audio is transcribed on your transcription environment."
+              : "Pick a microphone, then start talking."
           }
         />
         <WizardPanel>
@@ -121,24 +117,21 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
                   <div className="flex items-baseline justify-between gap-3">
                     <h3 className="min-w-0 truncate font-medium">{model.name}</h3>
                     <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                      {gt`${{ size: Math.round(model.size / 1024 / 1024) }} MB`}
+                      {`${Math.round(model.size / 1024 / 1024)} MB`}
                     </span>
                   </div>
                   <p className="text-xs text-muted-foreground">
                     {model.recommended && props.language ? (
-                      <T>
-                        Recommended for <Var>{languageName}</Var>. Includes a 1.2 MB silence
-                        detector.
-                      </T>
+                      <>Recommended for {languageName}. Includes a 1.2 MB silence detector.</>
                     ) : (
-                      <T>Includes a 1.2 MB silence detector.</T>
+                      "Includes a 1.2 MB silence detector."
                     )}
                   </p>
                   {props.downloading ? (
                     <div role="status" className="space-y-1.5">
                       <div
                         role="progressbar"
-                        aria-label={gt`Speech model download progress`}
+                        aria-label="Speech model download progress"
                         aria-valuemin={0}
                         aria-valuemax={100}
                         aria-valuenow={progress ?? undefined}
@@ -151,17 +144,17 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
                       </div>
                       <p className="text-xs text-muted-foreground tabular-nums">
                         {model.state === "verifying"
-                          ? gt`Verifying…`
+                          ? "Verifying…"
                           : progress === null
-                            ? gt`Starting download…`
-                            : gt`${{ progress }}% downloaded`}
+                            ? "Starting download…"
+                            : `${progress}% downloaded`}
                       </p>
                     </div>
                   ) : null}
                 </div>
               ) : !props.error ? (
                 <p role="status" className="text-muted-foreground">
-                  <T>Loading transcription models…</T>
+                  Loading transcription models…
                 </p>
               ) : null}
               {props.error ? (
@@ -174,7 +167,7 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
           ) : (
             <section className="space-y-2 text-sm">
               <label className="sr-only" htmlFor="voice-setup-microphone">
-                <T>Microphone</T>
+                Microphone
               </label>
               <div className="flex items-center gap-2">
                 <Select
@@ -198,16 +191,14 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
                   <SelectTrigger
                     id="voice-setup-microphone"
                     size="sm"
-                    aria-label={gt`Microphone`}
+                    aria-label="Microphone"
                     className="min-w-0 flex-1"
                   >
                     <MicIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                     <SelectValue>{selectedMicrophoneLabel}</SelectValue>
                   </SelectTrigger>
                   <SelectPopup align="end" alignItemWithTrigger={false}>
-                    <SelectItem value="system-default">
-                      <T>System default</T>
-                    </SelectItem>
+                    <SelectItem value="system-default">System default</SelectItem>
                     {selectedMicrophone && !selectedDevice ? (
                       <SelectItem value={`device:${selectedMicrophone}`}>
                         {selectedMicrophoneLabel}
@@ -225,7 +216,7 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
                   variant="ghost"
                   size="icon-sm"
                   disabled={loadingMicrophones}
-                  aria-label={gt`Refresh microphones`}
+                  aria-label="Refresh microphones"
                   onClick={() => void refreshMicrophones()}
                 >
                   <RefreshCwIcon className="size-3.5" />
@@ -243,18 +234,16 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
           <WizardFooter
             leading={
               <Button variant="ghost" onClick={() => openSettings("speech-models")}>
-                {model ? gt`Other models` : gt`Choose a model`}
+                {model ? "Other models" : "Choose a model"}
               </Button>
             }
           >
             {props.onRetryCatalog ? (
-              <Button onClick={props.onRetryCatalog}>
-                <T>Retry loading models</T>
-              </Button>
+              <Button onClick={props.onRetryCatalog}>Retry loading models</Button>
             ) : null}
             {props.downloading ? (
               <Button variant="outline" disabled={!canManage} onClick={props.onCancelDownload}>
-                <T>Cancel download</T>
+                Cancel download
               </Button>
             ) : null}
             {model ? (
@@ -263,12 +252,12 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
                 onClick={props.onDownload}
               >
                 {props.downloading
-                  ? gt`Downloading…`
+                  ? "Downloading…"
                   : props.error
-                    ? gt`Try again`
+                    ? "Try again"
                     : canManage
-                      ? gt`Download model`
-                      : gt`Needs an admin to download`}
+                      ? "Download model"
+                      : "Needs an admin to download"}
               </Button>
             ) : null}
           </WizardFooter>
@@ -276,13 +265,13 @@ export const VoiceInputSetup = memo(function VoiceInputSetup(props: {
           <WizardFooter
             leading={
               <Button variant="ghost" onClick={() => openSettings("")}>
-                <T>Voice settings</T>
+                Voice settings
               </Button>
             }
           >
             <Button onClick={props.onStartRecording}>
               <MicIcon />
-              <T>Start dictating</T>
+              Start dictating
             </Button>
           </WizardFooter>
         )}

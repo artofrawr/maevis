@@ -1,4 +1,4 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { hasManagedProgram, providerProgram } from "@maevis/client-runtime/provider-install";
 import { providerVersionRow } from "@maevis/client-runtime/provider-page-text";
 import { providerVersionState } from "@maevis/client-runtime/provider-update";
@@ -8,19 +8,18 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useRef, useState } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListRowLayout } from "../../components/ui/ListRowLayout";
 import { Progress } from "../../components/ui/Progress";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { tryCopyTextWithHaptic } from "../../lib/copyTextWithHaptic";
 import { useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { ProblemRow, useReasonAlert } from "./components/ProblemRow";
+import { ProblemRow, showReason } from "./components/ProblemRow";
 import { SettingsSection } from "./components/SettingsSection";
 import type { SettingsTarget } from "./settings-environment-filter";
 
@@ -30,7 +29,6 @@ const COMMAND_OPTIONS = { reportFailure: false, reportDefect: false };
 
 /** Runs one command at a time, and keeps why the last one failed. */
 function useCommandRunner(fallback: string) {
-  const m = useMessages();
   const running = useRef(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,9 +42,7 @@ function useCommandRunner(fallback: string) {
     setPending(false);
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
     const failure = squashAtomCommandFailure(result);
-    setError(
-      failure instanceof Error ? (errorDisplayMessage(failure, m) ?? failure.message) : fallback,
-    );
+    setError(failure instanceof Error ? failure.message : fallback);
   };
   return { pending, error, run };
 }
@@ -69,19 +65,18 @@ export function ProviderVersionSection({
   readonly enabled: boolean;
   readonly locked: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const showReason = useReasonAlert();
   const updateProvider = useAtomCommand(serverEnvironment.updateProvider, COMMAND_OPTIONS);
   const { pending, error, run } = useCommandRunner(
-    gt`The provider update command could not be started.`,
+    "The provider update command could not be started.",
   );
   const [copied, setCopied] = useState<string | null>(null);
-  const row = providerVersionRow(
-    provider,
-    { enabled, locked, dispatching: pending, error, environment: environment.label },
-    m,
-  );
+  const row = providerVersionRow(provider, {
+    enabled,
+    locked,
+    dispatching: pending,
+    error,
+    environment: environment.label,
+  });
   if (row === null) return null;
   const { does, failure } = row;
   const update = (targetVersion: string | undefined) =>
@@ -105,16 +100,16 @@ export function ProviderVersionSection({
     } else if (failure === null) {
       update(does.targetVersion);
     } else {
-      showReason(gt`Update failed`, failure, () => update(does.targetVersion));
+      showReason("Update failed", failure, () => update(does.targetVersion));
     }
   };
   return (
     <SettingsSection footer={row.footer ?? undefined}>
       <ListActionRow
         icon={PROVIDER_VERSION_ICONS[does.kind]}
-        label={does.kind === "copy" && copied === does.command ? gt`Copied` : row.label}
+        label={does.kind === "copy" && copied === does.command ? "Copied" : row.label}
         loading={row.isUpdating}
-        problem={failure === null || does.kind !== "update" ? undefined : gt`Update failed`}
+        problem={failure === null || does.kind !== "update" ? undefined : "Update failed"}
         onPress={press}
       />
     </SettingsSection>
@@ -140,9 +135,7 @@ export function ProviderProgramSection({
   /** Rows of the page's own, which show without a program too. */
   readonly children?: ReactNode;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
+  const megabytes = new Intl.NumberFormat(FORMATTING_LOCALE, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -158,7 +151,7 @@ export function ProviderProgramSection({
   const install = useAtomCommand(serverEnvironment.startProviderInstall, COMMAND_OPTIONS);
   const cancel = useAtomCommand(serverEnvironment.cancelProviderInstall, COMMAND_OPTIONS);
   const remove = useAtomCommand(serverEnvironment.removeProviderInstallation, COMMAND_OPTIONS);
-  const { pending, error, run } = useCommandRunner(gt`Provider setup failed. Try again.`);
+  const { pending, error, run } = useCommandRunner("Provider setup failed. Try again.");
   const program =
     target === null || provider === undefined
       ? null
@@ -169,10 +162,9 @@ export function ProviderProgramSection({
           {
             enabled,
             updateOffered:
-              providerVersionState(provider, { enabled, dispatching: false }, m).run !== null,
+              providerVersionState(provider, { enabled, dispatching: false }).run !== null,
           },
           megabytes,
-          m,
         );
   const signingIn =
     auth.data?.phase === "starting" ||
@@ -184,9 +176,9 @@ export function ProviderProgramSection({
   const problem = error ?? installation.error ?? program?.problem ?? null;
   const confirmRemoval = (name: string) =>
     void Dialog.confirm({
-      title: gt`Remove the downloaded ${{ provider: name }} runtime from ${{ environment: environment.label }}?`,
-      message: gt`Your sign-in and thread history are kept.`,
-      confirmText: gt`Remove`,
+      title: `Remove the downloaded ${name} runtime from ${environment.label}?`,
+      message: "Your sign-in and thread history are kept.",
+      confirmText: "Remove",
       destructive: true,
       onConfirm: () => void run(() => remove(target!)),
     });
@@ -200,7 +192,7 @@ export function ProviderProgramSection({
   if (!hasRows) return null;
   return (
     <SettingsSection
-      title={gt`Runtime`}
+      title="Runtime"
       separated
       footer={[...(program?.notes ?? []), footer].filter(Boolean).join("\n") || undefined}
     >
@@ -208,21 +200,21 @@ export function ProviderProgramSection({
         <ListRowLayout key="status" label={program.name} description={program.status} />
       )}
       {problem === null ? null : (
-        <ProblemRow key="problem" title={gt`Something went wrong`} reason={problem} />
+        <ProblemRow key="problem" title="Something went wrong" reason={problem} />
       )}
       {program?.running ? (
         <Progress
           key="progress"
           className="px-4 py-3"
           percent={program.running.percent ?? undefined}
-          label={gt`Installing ${{ provider: program.name }}`}
+          label={`Installing ${program.name}`}
         />
       ) : null}
       {operationId ? (
         <ListActionRow
           key="cancel"
           icon="xmark.circle"
-          label={gt`Cancel installation`}
+          label="Cancel installation"
           disabled={pending}
           onPress={() =>
             void run(() => cancel({ environmentId, input: { ...target!.input, operationId } }))
@@ -243,7 +235,7 @@ export function ProviderProgramSection({
           key="remove"
           icon="trash"
           tone="danger"
-          label={gt`Remove downloaded runtime`}
+          label="Remove downloaded runtime"
           disabled={disabled}
           onPress={() => confirmRemoval(program.name)}
         />

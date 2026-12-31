@@ -5,16 +5,11 @@ import type {
   PullRequestDetail,
   PullRequestLinkedThreadsResult,
 } from "@maevis/contracts/pullRequest";
-import { mSource, msg, select } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
-import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 
 export function pullRequestAgentThreadActions(
   threads: PullRequestLinkedThreadsResult["threads"],
   task: PullRequestAgentTask,
   canAsk: boolean,
-  resolve: MessageResolver = mSource,
 ): MenuAction[] {
   const active: MenuAction[] = [];
   const settled: MenuAction[] = [];
@@ -23,64 +18,54 @@ export function pullRequestAgentThreadActions(
       id: `${task}:${thread.id}`,
       title: thread.title,
       subtitle: thread.archivedAt
-        ? resolve(msg("Archived thread"))
+        ? "Archived thread"
         : thread.settled
-          ? resolve(msg("Settled thread"))
-          : resolve(msg("Continue thread")),
+          ? "Settled thread"
+          : "Continue thread",
       image: "bubble.left.and.bubble.right",
       attributes: { disabled: task !== "ask" && Boolean(thread.archivedAt) },
     };
     (thread.settled ? settled : active).push(action);
   }
   return [
-    ...(canAsk
-      ? [{ id: `${task}:new`, title: resolve(msg("Start a new thread")), image: "plus" }]
-      : []),
+    ...(canAsk ? [{ id: `${task}:new`, title: "Start a new thread", image: "plus" }] : []),
     ...active,
     ...(settled.length
-      ? [{ id: `${task}:settled`, title: resolve(msg("Settled threads")), subactions: settled }]
+      ? [{ id: `${task}:settled`, title: "Settled threads", subactions: settled }]
       : []),
   ];
 }
 
-export function pullRequestAgentActions(
-  pr: PullRequestDetail,
-  canWatch: boolean,
-  resolve: MessageResolver = mSource,
-) {
-  const term = changeRequestTermKind(sourceControlClients.get(pr.provider).changeRequest);
+export function pullRequestAgentActions(pr: PullRequestDetail, canWatch: boolean) {
+  const term = sourceControlClients.get(pr.provider).changeRequest;
   return [
     {
       task: "ask",
-      title: resolve(msg("Ask a question")),
+      title: "Ask a question",
       icon: "bubble.left.and.text.bubble.right",
       disabled: false,
     },
     {
       task: "explain",
-      title: resolve(
-        msg`Explain this ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })}`,
-      ),
+      title: `Explain this ${term.shortLabel}`,
       icon: "book",
       disabled: false,
     },
     {
       task: "feedback",
-      title: resolve(msg("Address feedback")),
+      title: "Address feedback",
       icon: "wrench.and.screwdriver",
       disabled: pr.state !== "open",
     },
     {
       task: "conflicts",
-      title: resolve(msg("Resolve conflicts")),
+      title: "Resolve conflicts",
       icon: "arrow.triangle.branch",
       disabled: pr.state !== "open" || pr.mergeability !== "conflicting",
     },
     {
       task: "watch",
-      title: resolve(
-        msg`Watch ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })}`,
-      ),
+      title: `Watch ${term.shortLabel}`,
       icon: "eye",
       disabled: pr.state !== "open" || !canWatch,
     },

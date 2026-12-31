@@ -16,7 +16,6 @@ import { serializeComposerFileLink } from "@maevis/shared/composerTrigger";
 import { resolveEventKeys } from "@maevis/shared/keybindingMatching";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Cause from "effect/Cause";
-import { part, plural, T, useGT, useMessages } from "gt-react";
 import { ChevronsDownUpIcon, ChevronsUpDownIcon } from "lucide-react";
 import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -83,7 +82,6 @@ function treePath(entry: ProjectEntry): string {
 }
 
 function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }) {
-  const gt = useGT();
   return (
     <SharedTooltipTrigger
       render={
@@ -91,11 +89,11 @@ function RefreshFilesButton(props: { isPending: boolean; onRefresh: () => void }
           type="button"
           variant="ghost"
           size="icon-xs"
-          aria-label={gt`Refresh workspace files`}
+          aria-label="Refresh workspace files"
           onClick={props.onRefresh}
         />
       }
-      label={props.isPending ? gt`Refreshing…` : gt`Refresh files`}
+      label={props.isPending ? "Refreshing…" : "Refresh files"}
     >
       <RefreshIcon refreshing={props.isPending} />
     </SharedTooltipTrigger>
@@ -113,7 +111,6 @@ function FileSearchField({
   ref: Ref<HTMLInputElement>;
   value: string;
 }) {
-  const gt = useGT();
   return (
     <InputGroup variant="ghost" className="h-7 min-w-0 flex-1">
       {/* Native search inputs clear on Escape even during IME composition. */}
@@ -126,7 +123,7 @@ function FileSearchField({
         size="sm"
         value={props.value}
         aria-label={props.ariaLabel}
-        placeholder={gt`Search files`}
+        placeholder="Search files"
         data-workspace-focus-default
         spellCheck={false}
         onChange={(event) => props.onValueChange(event.target.value)}
@@ -198,8 +195,6 @@ export default function FileBrowserPanel({
     requestedPath && !hostFolder ? projectEntryPath(requestedPath) : requestedPath;
   const hostEntryPath = (path: string) => joinHostPath(cwd, path);
   const panelPath = hostFolder ? hostEntryPath : projectPanelPath;
-  const gt = useGT();
-  const messages = useMessages();
   const { resolvedTheme } = useTheme();
   const composerRef = useComposerHandleContext();
   const view = useOwnerWindow();
@@ -223,7 +218,6 @@ export default function FileBrowserPanel({
     { environmentId, cwd: hostFolder ? null : cwd, query: query.trim().slice(0, 256) },
     200,
     undefined,
-    messages,
   );
   const { entries, entryKinds, treePaths, directoryPaths, expandableDirectoryPaths } =
     buildTreeEntries(directoryEntries, pathSearch.entries, pathSearch.isPending, query);
@@ -278,8 +272,8 @@ export default function FileBrowserPanel({
       void settlePromise(async () => {
         const clicked = await api.contextMenu.show(
           [
-            ...(isFile ? [{ id: "open-in-new-tab", label: gt`Open in new tab` }] : []),
-            ...(canOpenPreview ? [{ id: "open-preview", label: gt`Open preview` }] : []),
+            ...(isFile ? [{ id: "open-in-new-tab", label: "Open in new tab" }] : []),
+            ...(canOpenPreview ? [{ id: "open-preview", label: "Open preview" }] : []),
             ...fileMenuItems,
             ...(downloadFile && item.kind !== "directory"
               ? [
@@ -287,17 +281,17 @@ export default function FileBrowserPanel({
                     id: "download",
                     label:
                       count > 1
-                        ? gt`${plural({ count }, { one: part`Download ${{ count }} file`, other: part`Download ${{ count }} files` })}`
-                        : gt({ context: "verb, saves a file" })`Download`,
+                        ? `Download ${count} ${count === 1 ? "file" : "files"}`
+                        : "Download",
                   },
                 ]
               : []),
             ...(copyFile && item.kind !== "directory"
-              ? [{ id: "copy-file", label: gt`Copy file` }]
+              ? [{ id: "copy-file", label: "Copy file" }]
               : []),
-            { id: "copy-path", label: gt`Copy path` },
-            { id: "copy-mention", label: gt`Copy mention` },
-            { id: "add-to-chat", label: gt`Add to chat` },
+            { id: "copy-path", label: "Copy path" },
+            { id: "copy-mention", label: "Copy mention" },
+            { id: "add-to-chat", label: "Add to chat" },
           ],
           position,
           pointerIsFresh ? pointer.source : undefined,
@@ -333,8 +327,8 @@ export default function FileBrowserPanel({
           } catch (error) {
             toastManager.add({
               type: "error",
-              title: copyingPath ? gt`Failed to copy path` : gt`Failed to copy mention`,
-              description: thrownErrorMessage(error, messages) ?? gt`An error occurred.`,
+              title: copyingPath ? "Failed to copy path" : "Failed to copy mention",
+              description: thrownErrorMessage(error) ?? "An error occurred.",
             });
           }
           return;
@@ -344,8 +338,8 @@ export default function FileBrowserPanel({
           if (!composer) {
             toastManager.add({
               type: "error",
-              title: gt`Unable to add to chat`,
-              description: gt`Open a chat for this project and try again.`,
+              title: "Unable to add to chat",
+              description: "Open a chat for this project and try again.",
             });
             return;
           }
@@ -353,8 +347,8 @@ export default function FileBrowserPanel({
           if (!inserted) {
             toastManager.add({
               type: "error",
-              title: gt`Unable to add to chat`,
-              description: gt`The chat isn't ready to accept input right now.`,
+              title: "Unable to add to chat",
+              description: "The chat isn't ready to accept input right now.",
             });
             return;
           }
@@ -406,7 +400,7 @@ export default function FileBrowserPanel({
       // Pierre calls this for the rows it renders, which is the only sign of what is on screen.
       revalidateDirectory(open ? path : path.slice(0, Math.max(0, path.lastIndexOf("/"))));
       return open && loadingDirectoriesRef.current.has(path)
-        ? { icon: "maevis-tree-icon-loading", title: gt`Loading…` }
+        ? { icon: "maevis-tree-icon-loading", title: "Loading…" }
         : null;
     },
     search: false,
@@ -740,7 +734,7 @@ export default function FileBrowserPanel({
         <FileSearchField
           ref={searchInputRef}
           name="project-files-search"
-          ariaLabel={gt`Search ${{ projectName }} files`}
+          ariaLabel={`Search ${projectName} files`}
           value={query}
           onValueChange={handleSearchValueChange}
           onClose={closeSearch}
@@ -752,11 +746,11 @@ export default function FileBrowserPanel({
                 type="button"
                 size="icon-xs"
                 variant="ghost"
-                aria-label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
+                aria-label={collapsesAll ? "Collapse all folders" : "Expand all folders"}
                 onClick={toggleAllDirectories}
               />
             }
-            label={collapsesAll ? gt`Collapse all folders` : gt`Expand all folders`}
+            label={collapsesAll ? "Collapse all folders" : "Expand all folders"}
           >
             {collapsesAll ? (
               <ChevronsDownUpIcon className="size-3.5" />
@@ -772,12 +766,12 @@ export default function FileBrowserPanel({
           onClick={handleRefresh}
           className="p-4 text-left text-xs leading-relaxed text-destructive"
         >
-          {gt`${{ error: error ?? pathSearch.error }} Click to retry.`}
+          {`${error ?? pathSearch.error ?? ""} Click to retry.`}
         </button>
       ) : null}
       {query.trim() && pathSearch.truncated && !pathSearch.isPending ? (
         <div className="px-3 py-1 text-xs text-muted-foreground">
-          <T>More matches available. Refine your search.</T>
+          More matches available. Refine your search.
         </div>
       ) : null}
       {(!ready || pathSearch.isPending) && (
@@ -789,19 +783,19 @@ export default function FileBrowserPanel({
               : "px-3 py-1 text-xs text-muted-foreground"
           }
         >
-          <T>Loading files…</T>
+          Loading files…
         </div>
       )}
       {hasNoSearchMatches ? (
         ready && !isPending && !pathSearch.isPending && !error && !pathSearch.error ? (
           <div role="status" className="px-3 py-4 text-xs text-muted-foreground">
-            <T>No matching files.</T>
+            No matching files.
           </div>
         ) : null
       ) : (
         <FileTree
           model={model}
-          aria-label={gt`${{ projectName }} files`}
+          aria-label={`${projectName} files`}
           className="min-h-0 flex-1 overflow-hidden"
           onClickCapture={(event) => {
             if (

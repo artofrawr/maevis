@@ -11,15 +11,12 @@ import {
   type ProjectGroupingSettings,
 } from "@maevis/client-runtime/state/project-grouping";
 import { selectProjectWithProvider } from "@maevis/client-runtime/state/new-thread-project";
-import { msg, mSource, type Msg } from "gt-react";
-
-import type { MessageResolver } from "./i18n/messages";
 import type { Project } from "./types";
 
-export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string | Msg> = {
-  repository: msg({ context: "sidebar project grouping mode" })`Group by repository`,
-  repository_path: msg({ context: "sidebar project grouping mode" })`Group by repository path`,
-  separate: msg({ context: "sidebar project grouping mode" })`Keep separate`,
+export const PROJECT_GROUPING_MODE_LABELS: Record<SidebarProjectGroupingMode, string> = {
+  repository: "Group by repository",
+  repository_path: "Group by repository path",
+  separate: "Keep separate",
 };
 
 export function withProjectGroupingOverride(
@@ -211,31 +208,25 @@ export function buildPhysicalToLogicalProjectKeyMap(input: {
   return mapping;
 }
 
-export function buildSidebarProjectSnapshots(
-  input: {
-    projects: ReadonlyArray<Project>;
-    settings: ProjectGroupingSettings;
-    excludedEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
-    groupScratchProjects?: boolean;
-    primaryEnvironmentId: EnvironmentId | null;
-    resolveEnvironmentLabel: (environmentId: EnvironmentId) => string | null;
-    isDesktopLocalEnvironment?: (environmentId: EnvironmentId) => boolean;
-    isWslEnvironment?: (environmentId: EnvironmentId) => boolean;
-  },
-  resolve: MessageResolver = mSource,
-): SidebarProjectSnapshot[] {
+export function buildSidebarProjectSnapshots(input: {
+  projects: ReadonlyArray<Project>;
+  settings: ProjectGroupingSettings;
+  excludedEnvironmentIds?: ReadonlySet<EnvironmentId> | undefined;
+  groupScratchProjects?: boolean;
+  primaryEnvironmentId: EnvironmentId | null;
+  resolveEnvironmentLabel: (environmentId: EnvironmentId) => string | null;
+  isDesktopLocalEnvironment?: (environmentId: EnvironmentId) => boolean;
+  isWslEnvironment?: (environmentId: EnvironmentId) => boolean;
+}): SidebarProjectSnapshot[] {
   const excluded = input.excludedEnvironmentIds;
-  return buildProjectGroups(
-    {
-      projects: excluded?.size
-        ? input.projects.filter((project) => !excluded.has(project.environmentId))
-        : input.projects,
-      groupScratchProjects: input.groupScratchProjects ?? false,
-      settings: input.settings,
-      preferredEnvironmentId: input.primaryEnvironmentId,
-    },
-    resolve,
-  ).map((group): SidebarProjectSnapshot => {
+  return buildProjectGroups({
+    projects: excluded?.size
+      ? input.projects.filter((project) => !excluded.has(project.environmentId))
+      : input.projects,
+    groupScratchProjects: input.groupScratchProjects ?? false,
+    settings: input.settings,
+    preferredEnvironmentId: input.primaryEnvironmentId,
+  }).map((group): SidebarProjectSnapshot => {
     const members = group.members.map(
       ({ physicalProjectKey, project }): SidebarProjectGroupMember => ({
         ...project,

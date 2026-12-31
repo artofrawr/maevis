@@ -12,7 +12,6 @@ import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import type { StaticScreenProps } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useEffect, useEffectEvent, useState, useSyncExternalStore } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,7 +31,7 @@ import { useEnvironmentScope } from "../../state/session";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useOpenWorkspaceDetail } from "../layout/useOpenWorkspaceDetail";
 import { MatrixListRow } from "./components/EnvironmentMatrix";
-import { ProblemRow, useReasonAlert } from "./components/ProblemRow";
+import { ProblemRow, showReason } from "./components/ProblemRow";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSelectRow } from "./components/SettingsSelectRow";
@@ -45,7 +44,6 @@ export function SettingsProviderSessionsRouteScreen({
   readonly instanceId: ProviderInstanceId;
   readonly projectId?: ProjectId;
 }>) {
-  const gt = useGT();
   const { environmentId, instanceId } = route.params;
   const { environments } = useEnvironments();
   const environment = environments.find((entry) => entry.environmentId === environmentId);
@@ -60,7 +58,7 @@ export function SettingsProviderSessionsRouteScreen({
     projects.length < 2 || project === undefined ? null : (
       <SettingsSection>
         <SettingsSelectRow
-          label={gt`Project`}
+          label="Project"
           value={project.title}
           actions={projects.map(({ id, title }) => ({
             id,
@@ -72,13 +70,13 @@ export function SettingsProviderSessionsRouteScreen({
       </SettingsSection>
     );
   return (
-    <SettingsScreen title={gt`Native sessions`}>
+    <SettingsScreen title="Native sessions">
       {!online || provider === undefined || project === undefined ? (
         <SessionsPage>
           <Text className="px-2 text-base text-foreground-muted">
             {online && provider !== undefined
-              ? gt`Add a project before importing sessions.`
-              : gt`Connect a computer to change its settings.`}
+              ? "Add a project before importing sessions."
+              : "Connect a computer to change its settings."}
           </Text>
         </SessionsPage>
       ) : (
@@ -121,10 +119,7 @@ function SessionList(props: {
   readonly picker: ReactNode;
 }) {
   const { environmentId, provider, projectId } = props;
-  const gt = useGT();
-  const m = useMessages();
   const openDetail = useOpenWorkspaceDetail();
-  const showReason = useReasonAlert();
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const options = { reportFailure: false, reportDefect: false };
   const listSessions = useAtomCommand(serverEnvironment.listAcpRegistrySessions, options);
@@ -135,7 +130,7 @@ function SessionList(props: {
   );
   const { sessions, nextCursor, loaded, loading, failure, importingId, deletingId } =
     useSyncExternalStore(list.subscribe, list.getState);
-  const problem = failure === null ? null : acpSessionFailure(failure, m);
+  const problem = failure === null ? null : acpSessionFailure(failure);
   const load = (cursor?: string) => void list.load(listSessions, cursor);
   const loadFirst = useEffectEvent(() => load());
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Opening the page is the request, and listing starts the agent on the environment.
@@ -147,21 +142,21 @@ function SessionList(props: {
     });
   const importOne = async (session: AcpRegistrySession) => {
     const result = await list.importSession(session, importSession);
-    const reason = result === null ? null : acpSessionFailure(result, m);
+    const reason = result === null ? null : acpSessionFailure(result);
     if (reason !== null) {
-      showReason(gt`Could not import ACP session`, reason, () => void importOne(session));
+      showReason("Could not import ACP session", reason, () => void importOne(session));
     }
   };
   const deleteOne = (session: AcpRegistrySession) =>
     void Dialog.confirm({
-      title: gt`Delete this session?`,
-      message: gt`“${{ name: acpSessionText(session, m).name }}” is permanently deleted from ${{ environment: props.environmentLabel }}.`,
-      confirmText: gt`Delete`,
+      title: "Delete this session?",
+      message: `“${acpSessionText(session).name}” is permanently deleted from ${props.environmentLabel}.`,
+      confirmText: "Delete",
       destructive: true,
       onConfirm: () => {
         void list.deleteSession(session, deleteSession).then((result) => {
-          const reason = result === null ? null : acpSessionFailure(result, m);
-          if (reason !== null) showReason(gt`Could not delete ACP session`, reason);
+          const reason = result === null ? null : acpSessionFailure(result);
+          if (reason !== null) showReason("Could not delete ACP session", reason);
         });
       },
     });
@@ -172,7 +167,7 @@ function SessionList(props: {
         {problem === null ? null : (
           <ProblemRow
             key="problem"
-            title={gt`Could not list ACP sessions`}
+            title="Could not list ACP sessions"
             reason={problem}
             retry={() => load()}
           />
@@ -181,7 +176,7 @@ function SessionList(props: {
           <MatrixListRow
             key="empty"
             dimmed
-            title={loaded ? gt`No sessions in this project.` : gt`Loading…`}
+            title={loaded ? "No sessions in this project." : "Loading…"}
           />
         )}
         {sessions.map((session) => (
@@ -205,7 +200,7 @@ function SessionList(props: {
           <ListActionRow
             key="more"
             icon="arrow.down.circle"
-            label={gt`Load more`}
+            label="Load more"
             loading={loading}
             onPress={() => load(nextCursor)}
           />
@@ -224,15 +219,11 @@ function SessionRow(props: {
   readonly onOpen: (threadId: ThreadId) => void;
   readonly onDelete: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { session, busy } = props;
-  const { name, line } = acpSessionText(session, m);
+  const { name, line } = acpSessionText(session);
   const threadId = session.importedThreadId;
   const needsImport = needsAcpSessionImport(session);
-  const label = needsImport
-    ? gt({ context: "verb" })`Import`
-    : gt({ context: "verb, opens a link" })`Open`;
+  const label = needsImport ? "Import" : "Open";
   const disabled = busy || (needsImport && !props.canImport);
   // The whole row is one press target, so a long press for the menu can't also press a button.
   const row = (
@@ -270,7 +261,7 @@ function SessionRow(props: {
       actions={[
         {
           id: "delete",
-          title: gt({ context: "verb, deletes a session" })`Delete`,
+          title: "Delete",
           image: "trash",
           attributes: { destructive: true },
         },

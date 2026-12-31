@@ -13,7 +13,7 @@ import {
   instanceHubs,
   type LimitPoolWindow,
 } from "@maevis/shared/usageLimits";
-import { limitsNotice } from "@maevis/shared/usageLimitsCopy";
+import { limitsNotice } from "@maevis/shared/usageLimits";
 
 export type ThreadDetailsLimits =
   | { readonly kind: "instance"; readonly limits: ServerProviderUsageLimits }

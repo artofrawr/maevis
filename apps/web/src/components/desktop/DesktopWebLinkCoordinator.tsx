@@ -8,7 +8,6 @@ import { promptLinkAppPath } from "@maevis/shared/promptLinks";
 import { readPairingLink } from "@maevis/relay-link";
 import { readPairingAppLink, resolveRemotePairingTarget } from "@maevis/shared/remote";
 import { useRouter } from "@tanstack/react-router";
-import { useMessages, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { requestConfirmDialog } from "../../confirmDialog";
@@ -19,9 +18,7 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
 export function DesktopWebLinkCoordinator() {
-  const m = useMessages();
   const router = useRouter();
-  const gt = useGT();
   const primaryEnvironment = usePrimaryEnvironment();
   const connectPairingEnvironment = useAtomCommand(connectPairing, { reportFailure: false });
   const queueRef = useRef(Promise.resolve());
@@ -41,8 +38,8 @@ export function DesktopWebLinkCoordinator() {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Could not connect`,
-        description: thrownErrorMessage(error, m) ?? gt`Make a new link and try again.`,
+        title: "Could not connect",
+        description: thrownErrorMessage(error) ?? "Make a new link and try again.",
       }),
     );
 
@@ -65,8 +62,8 @@ export function DesktopWebLinkCoordinator() {
     const confirmed =
       (await requestConfirmDialog(
         relayLink === null
-          ? gt`Connect to ${{ computer }}?`
-          : gt`Connect to ${{ computer }} through ${{ relay: new URL(relayLink.relayUrl).host }}?`,
+          ? `Connect to ${computer}?`
+          : `Connect to ${computer} through ${new URL(relayLink.relayUrl).host}?`,
       )) ?? false;
     if (!confirmed) return;
     const result = await connectPairingEnvironment({ pairingUrl });
@@ -77,8 +74,8 @@ export function DesktopWebLinkCoordinator() {
     pairedUrlsRef.current.add(pairingUrl);
     toastManager.add({
       type: "success",
-      title: gt`Connected`,
-      description: gt`Maevis will reconnect on its own from now on.`,
+      title: "Connected",
+      description: "Maevis will reconnect on its own from now on.",
     });
   };
 

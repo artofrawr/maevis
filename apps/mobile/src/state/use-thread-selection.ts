@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { useRoute, type RouteProp } from "@react-navigation/native";
 import { useState } from "react";
-import { useMessages } from "gt-react-native";
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedProjectRef, ScopedThreadRef } from "@maevis/contracts/environment";
 import type { OrchestrationV2ThreadShell } from "@maevis/contracts/orchestrationV2";
@@ -120,7 +119,6 @@ function threadDetailToShell(projection: ThreadStructure | null) {
 }
 
 function useResolvedThreadSelection(params: ThreadSelectionRouteParams | undefined) {
-  const resolve = useMessages();
   const routeParams = params ?? {};
   const routeEnvironmentId = firstRouteParam(routeParams.environmentId);
   const routeThreadId = firstRouteParam(routeParams.threadId);
@@ -180,7 +178,7 @@ function useResolvedThreadSelection(params: ThreadSelectionRouteParams | undefin
     (selectedThreadRef !== null && selectedThreadDetailShell !== null
       ? presentThreadShell(selectedThreadRef.environmentId, selectedThreadDetailShell)
       : pendingCreation !== null
-        ? pendingThreadCreationShell(pendingCreation.message, resolve)
+        ? pendingThreadCreationShell(pendingCreation.message)
         : null);
   const resolvedCreation = resolvePendingThreadCreation({
     threadKey: selectedThreadKey,

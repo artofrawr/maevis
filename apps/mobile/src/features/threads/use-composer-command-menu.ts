@@ -77,7 +77,6 @@ import {
 } from "@maevis/client-runtime/composer-model-mentions";
 import { useAtomRefresh } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
-import { mSource, msg, useGT, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
 
 import type { ComposerEditorSelection } from "../../components/ComposerEditor";
@@ -89,7 +88,6 @@ import {
 } from "../../state/queries";
 import { threadOpens } from "../../state/threadOpens";
 import type { ModelOption } from "../../lib/modelOptions";
-import type { MessageResolver } from "../../i18n/messages";
 import type { ComposerCommandItem } from "./ComposerCommandPopover";
 import { scoreSlashSkillQuery } from "./composerSlashSkillSearch";
 import { awaitAtomResult, settleAsyncResult } from "@maevis/client-runtime/state/runtime";
@@ -141,27 +139,24 @@ export function resolveComposerMenuSelection(input: {
 }
 
 const PULL_REQUEST_STATE_LABELS = {
-  open: msg({ context: "pull request state" })`open`,
-  closed: msg({ context: "pull request state" })`closed`,
-  merged: msg({ context: "pull request state" })`merged`,
+  open: "open",
+  closed: "closed",
+  merged: "merged",
 } as const;
 
-export function buildComposerSlashCommandItems(
-  input: {
-    readonly query: string;
-    readonly atMessageStart: boolean;
-    readonly hasThread: boolean;
-    readonly hasCompactableConversation?: boolean;
-    readonly offersUsageLimits?: boolean;
-    /** maevis's `/clear` replaces the provider's, which would clear a session maevis still treats as live. */
-    readonly offersFreshSession?: boolean;
-    readonly offersFork?: boolean;
-    readonly offersSideChat?: boolean;
-    readonly offersSecret?: boolean;
-    readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
-  },
-  resolve: MessageResolver = mSource,
-): ComposerCommandItem[] {
+export function buildComposerSlashCommandItems(input: {
+  readonly query: string;
+  readonly atMessageStart: boolean;
+  readonly hasThread: boolean;
+  readonly hasCompactableConversation?: boolean;
+  readonly offersUsageLimits?: boolean;
+  /** maevis's `/clear` replaces the provider's, which would clear a session maevis still treats as live. */
+  readonly offersFreshSession?: boolean;
+  readonly offersFork?: boolean;
+  readonly offersSideChat?: boolean;
+  readonly offersSecret?: boolean;
+  readonly selectedProviderStatus: Pick<ServerProvider, "driver" | "slashCommands"> | null;
+}): ComposerCommandItem[] {
   const query = foldSearchText(input.query);
   const items: ComposerCommandItem[] = "model".includes(query)
     ? [
@@ -170,7 +165,7 @@ export function buildComposerSlashCommandItems(
           type: "slash-command",
           command: "model",
           label: "/model",
-          description: resolve(msg("Switch model")),
+          description: "Switch model",
         },
       ]
     : [];
@@ -181,7 +176,7 @@ export function buildComposerSlashCommandItems(
       type: "slash-command",
       command: "secret",
       label: "/secret",
-      description: resolve(msg("Add a key or password, kept out of chat")),
+      description: "Add a key or password, kept out of chat",
     });
   }
 
@@ -189,8 +184,8 @@ export function buildComposerSlashCommandItems(
   if (!input.atMessageStart) return items;
   if (input.offersSideChat) {
     for (const [command, description] of [
-      ["side", resolve(msg("Ask a side question in a new side chat"))],
-      ["btw", resolve(msg("Same as /side"))],
+      ["side", "Ask a side question in a new side chat"],
+      ["btw", "Same as /side"],
     ] as const) {
       if (!command.includes(query)) continue;
       items.push({
@@ -208,7 +203,7 @@ export function buildComposerSlashCommandItems(
       type: "slash-command",
       command: "fork",
       label: "/fork",
-      description: resolve(msg("Fork from the last response")),
+      description: "Fork from the last response",
     });
   }
   if (input.offersFreshSession && "clear".includes(query)) {
@@ -217,7 +212,7 @@ export function buildComposerSlashCommandItems(
       type: "slash-command",
       command: "clear",
       label: "/clear",
-      description: resolve(msg("Start a fresh session")),
+      description: "Start a fresh session",
     });
   }
   for (const command of input.selectedProviderStatus?.slashCommands ?? []) {
@@ -371,8 +366,6 @@ export function useComposerCommandMenu({
   /** `/secret` opens the add-secret sheet, which inserts where the command was typed. */
   readonly onAddSecret?: (target: ComposerDraftInsertion) => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const [localSelection, setLocalSelection] = useState(() => ({
     ownerKey,
     ...composerSelectionAtEnd(draftMessage),
@@ -494,7 +487,7 @@ export function useComposerCommandMenu({
           isDraft: entry.isDraft,
         },
         label: `#${entry.number}`,
-        description: `${entry.isDraft ? gt({ context: "pull request state" })`Draft` : messages(PULL_REQUEST_STATE_LABELS[entry.state])} · ${
+        description: `${entry.isDraft ? "Draft" : PULL_REQUEST_STATE_LABELS[entry.state]} · ${
           entry.repository.toLowerCase() === pullRequestRepository?.toLowerCase()
             ? ""
             : `${entry.repository} · `
@@ -505,30 +498,27 @@ export function useComposerCommandMenu({
     if (trigger.kind === "slash-command") {
       const q = trigger.query.toLowerCase();
       const visibleSkills = getProviderSkillsForSlashMenu(skills, true);
-      const commandItems = buildComposerSlashCommandItems(
-        {
-          query: q,
-          atMessageStart: isTriggerAtPromptStart(draftMessage, trigger),
-          hasThread,
-          hasCompactableConversation,
-          offersUsageLimits,
-          offersFork: onForkLatest !== undefined,
-          offersFreshSession: onFreshSession !== undefined,
-          offersSideChat,
-          offersSecret: onAddSecret !== undefined,
-          selectedProviderStatus: selectedProviderStatus
-            ? {
-                ...selectedProviderStatus,
-                slashCommands: getProviderSlashCommandsForSlashMenu(
-                  resolveProviderSlashCommandsForCwd(selectedProviderStatus, projectCwd),
-                  visibleSkills,
-                  selectedProviderStatus.driver,
-                ),
-              }
-            : null,
-        },
-        messages,
-      );
+      const commandItems = buildComposerSlashCommandItems({
+        query: q,
+        atMessageStart: isTriggerAtPromptStart(draftMessage, trigger),
+        hasThread,
+        hasCompactableConversation,
+        offersUsageLimits,
+        offersFork: onForkLatest !== undefined,
+        offersFreshSession: onFreshSession !== undefined,
+        offersSideChat,
+        offersSecret: onAddSecret !== undefined,
+        selectedProviderStatus: selectedProviderStatus
+          ? {
+              ...selectedProviderStatus,
+              slashCommands: getProviderSlashCommandsForSlashMenu(
+                resolveProviderSlashCommandsForCwd(selectedProviderStatus, projectCwd),
+                visibleSkills,
+                selectedProviderStatus.driver,
+              ),
+            }
+          : null,
+      });
 
       const skillItems = visibleSkills
         .flatMap((skill) => {
@@ -634,24 +624,23 @@ export function useComposerCommandMenu({
 
     if (trigger.kind === "path") {
       const threadItems = environmentId
-        ? matchComposerThreadItems(
-            {
-              shells: threadShells,
-              environmentId,
-              linkedEnvironments,
-              excludeThreadId: currentThreadId,
-              query: pathQuery,
-              now,
-              threadOpens,
-            },
-            messages,
-          )
+        ? matchComposerThreadItems({
+            shells: threadShells,
+            environmentId,
+            linkedEnvironments,
+            excludeThreadId: currentThreadId,
+            query: pathQuery,
+            now,
+            threadOpens,
+          })
         : [];
       const environmentItems = environmentId
-        ? matchComposerEnvironmentItems(
-            { environments, linkedEnvironments, environmentId, query: pathQuery },
-            messages,
-          )
+        ? matchComposerEnvironmentItems({
+            environments,
+            linkedEnvironments,
+            environmentId,
+            query: pathQuery,
+          })
         : [];
       const modelItems =
         modelOptions && modelProviders
@@ -720,7 +709,7 @@ export function useComposerCommandMenu({
         return;
       if (input.instructions === null) {
         Dialog.alert(
-          gt`Couldn't insert skill instructions. Choose a complete, readable local skill file.`,
+          "Couldn't insert skill instructions. Choose a complete, readable local skill file.",
         );
         return;
       }
@@ -732,7 +721,7 @@ export function useComposerCommandMenu({
       );
       if (!assistantCitationDraftWithinLimit(next.text)) {
         Dialog.alert(
-          gt`These skill instructions would make the message too long to send. Shorten the draft or choose a shorter skill.`,
+          "These skill instructions would make the message too long to send. Shorten the draft or choose a shorter skill.",
         );
         return;
       }
@@ -814,10 +803,7 @@ export function useComposerCommandMenu({
       const existing = getComposerDraftSnapshot(ownerKey).context?.records ?? [];
       const alreadyAttached = existing.some((entry) => entry.contextId === record.contextId);
       if (!alreadyAttached && existing.length >= COMPOSER_CONTEXT_MAX_RECORDS) {
-        Dialog.alert(
-          gt`Too many context items`,
-          gt`Remove some context from the draft and try again.`,
-        );
+        Dialog.alert("Too many context items", "Remove some context from the draft and try again.");
         return;
       }
       const result = replaceTextRange(
@@ -849,10 +835,7 @@ export function useComposerCommandMenu({
       const existing = getComposerDraftSnapshot(ownerKey).context?.records ?? [];
       const alreadyAttached = existing.some((entry) => entry.contextId === record.contextId);
       if (!alreadyAttached && existing.length >= COMPOSER_CONTEXT_MAX_RECORDS) {
-        Dialog.alert(
-          gt`Too many context items`,
-          gt`Remove some context from the draft and try again.`,
-        );
+        Dialog.alert("Too many context items", "Remove some context from the draft and try again.");
         return;
       }
       const result = replaceTextRange(
@@ -884,10 +867,7 @@ export function useComposerCommandMenu({
         (getComposerDraftSnapshot(ownerKey).context?.records.length ?? 0) >=
         COMPOSER_CONTEXT_MAX_RECORDS
       ) {
-        Dialog.alert(
-          gt`Too many context items`,
-          gt`Remove some context from the draft and try again.`,
-        );
+        Dialog.alert("Too many context items", "Remove some context from the draft and try again.");
         return;
       }
       const result = replaceTextRange(
@@ -969,7 +949,7 @@ export function useComposerCommandMenu({
     error:
       trigger?.kind === "pull-request"
         ? pullRequestProjectId === null || pullRequestRepository === null
-          ? gt`Pull requests are unavailable for this project.`
+          ? "Pull requests are unavailable for this project."
           : pullRequestSearch.error
         : null,
     onSelect,

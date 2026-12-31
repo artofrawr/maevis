@@ -1,4 +1,3 @@
-import { useMessages, useLocale } from "gt-react-native";
 import { memo, useMemo, useState } from "react";
 import { getFiletypeFromFileName } from "@pierre/diffs/utils/getFiletypeFromFileName";
 import { ScrollView, StyleSheet, Text as NativeText, View, type ColorValue } from "react-native";
@@ -25,7 +24,7 @@ import {
   reviewCommentDiffText,
 } from "./nativeReviewDiffAdapter";
 import { buildReviewParsedDiff } from "./reviewModel";
-import { reviewCommentSectionText, type ReviewInlineComment } from "./reviewCommentSelection";
+import { type ReviewInlineComment } from "./reviewCommentSelection";
 import { useMarkdownCodeHighlight } from "../threads/markdownCodeHighlightState";
 
 export interface ReviewCommentColors {
@@ -55,20 +54,18 @@ export const ReviewCommentCard = memo(function ReviewCommentCard(props: {
   readonly colors: ReviewCommentColors;
 }) {
   const { codeSurface, nativeReviewDiffStyle } = useAppearanceCodeSurface();
-  const messages = useMessages();
   const markdownStyles = useMarkdownPreviewStyles();
   const { themeAppearance: appearanceScheme, themeId } = useAppearancePreferences();
   const appTheme = useUniwindTheme();
   const [NativeReviewDiffView] = useState(() => resolveNativeReviewDiffView());
   const patch = useMemo(() => buildReviewCommentPatch(props.comment), [props.comment]);
   const parsedDiff = useMemo(
-    () => buildReviewParsedDiff(patch, `thread-review-comment:${props.comment.id}`, messages),
-    [patch, props.comment.id, messages],
+    () => buildReviewParsedDiff(patch, `thread-review-comment:${props.comment.id}`),
+    [patch, props.comment.id],
   );
-  const locale = useLocale();
   const nativeReviewDiffData = useMemo(
-    () => buildNativeReviewDiffData({ parsedDiff, locale, resolve: messages }),
-    [parsedDiff, locale, messages],
+    () => buildNativeReviewDiffData({ parsedDiff }),
+    [parsedDiff],
   );
   const compactNativeRows = useMemo(() => {
     const rows = nativeReviewDiffData.rows.filter((row) => row.kind !== "file");
@@ -176,7 +173,7 @@ export const ReviewCommentCard = memo(function ReviewCommentCard(props: {
             {props.comment.filePath}
           </Text>
           <Text className="text-xs" style={{ color: props.colors.mutedText }}>
-            {reviewCommentSectionText(sectionTitle, messages)} · {props.comment.rangeLabel}
+            {sectionTitle} · {props.comment.rangeLabel}
           </Text>
         </View>
       </View>

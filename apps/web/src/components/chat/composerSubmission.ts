@@ -1,8 +1,5 @@
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@maevis/contracts/chatAttachment";
 import { expandAssistantCitationsForProvider } from "@maevis/shared/assistantCitations";
-import { mSource, getLocale, msg, plural, part } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 type ComposerSubmitEvent = { preventDefault: () => void };
 
@@ -12,11 +9,7 @@ type ComposerSubmissionInput = {
   submissionTarget: "provider-turn" | "pending-user-input";
 };
 
-export function getComposerPromptLengthValidationMessage(
-  prompt: string,
-  resolve: MessageResolver = mSource,
-  locale: string = getLocale(),
-): string | null {
+export function getComposerPromptLengthValidationMessage(prompt: string): string | null {
   const normalizedPrompt = prompt.trim();
   const inputLength = Math.max(
     normalizedPrompt.length,
@@ -25,23 +18,14 @@ export function getComposerPromptLengthValidationMessage(
   const excessCharacters = inputLength - PROVIDER_SEND_TURN_MAX_INPUT_CHARS;
   if (excessCharacters <= 0) return null;
 
-  return resolve(
-    msg`${plural(
-      { count: excessCharacters },
-      {
-        one: part`Prompt is ${{ excess: excessCharacters.toLocaleString(locale) }} character over the ${{ limit: PROVIDER_SEND_TURN_MAX_INPUT_CHARS.toLocaleString(locale) }}-character limit. Shorten or split it before sending.`,
-        other: part`Prompt is ${{ excess: excessCharacters.toLocaleString(locale) }} characters over the ${{ limit: PROVIDER_SEND_TURN_MAX_INPUT_CHARS.toLocaleString(locale) }}-character limit. Shorten or split it before sending.`,
-      },
-    )}`,
-  );
+  return `Prompt is ${excessCharacters.toLocaleString("en")} ${excessCharacters === 1 ? "character" : "characters"} over the ${PROVIDER_SEND_TURN_MAX_INPUT_CHARS.toLocaleString("en")}-character limit. Shorten or split it before sending.`;
 }
 
 export function getComposerSubmissionValidationMessage(
   options: ComposerSubmissionInput,
-  resolve: MessageResolver = mSource,
 ): string | null {
   return options.submissionTarget === "provider-turn"
-    ? getComposerPromptLengthValidationMessage(options.providerInput ?? options.prompt, resolve)
+    ? getComposerPromptLengthValidationMessage(options.providerInput ?? options.prompt)
     : null;
 }
 
@@ -61,12 +45,11 @@ export function isComposerSubmissionBlocked(input: {
 
 export function submitComposerDraft(
   options: ComposerSubmissionInput & {
-    resolve?: MessageResolver;
     event: ComposerSubmitEvent | undefined;
     onSend: (event?: ComposerSubmitEvent) => boolean | void;
   },
 ): { validationMessage: string | null; didDispatch: boolean } {
-  const validationMessage = getComposerSubmissionValidationMessage(options, options.resolve);
+  const validationMessage = getComposerSubmissionValidationMessage(options);
   if (validationMessage) {
     options.event?.preventDefault();
     return { validationMessage, didDispatch: false };

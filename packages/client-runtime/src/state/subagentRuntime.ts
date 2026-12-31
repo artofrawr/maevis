@@ -11,8 +11,6 @@ import {
   isProviderNativeSubagentThread,
 } from "@maevis/contracts/orchestrationV2";
 import { graphemeCutIndex } from "@maevis/shared/String";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export type RuntimeSubagentStatus =
   | "pending"
@@ -155,16 +153,8 @@ export function isMonitorWake(item: OrchestrationV2TurnItem | undefined): boolea
   return item?.type === "notification" && item.source.kind === "monitor";
 }
 
-export function waitingOnSubagentsLabel(count: number, resolve: M = mSource): string {
-  return resolve(
-    msg`${plural(
-      { count },
-      {
-        "=1": "Waiting on a subagent",
-        other: part`Waiting on ${{ count }} subagents`,
-      },
-    )}`,
-  );
+export function waitingOnSubagentsLabel(count: number): string {
+  return `Waiting on ${count === 1 ? "a subagent" : `${count} subagents`}`;
 }
 
 export interface SubagentWorkflowGroup {
@@ -193,10 +183,8 @@ function workflowUsage(source: {
 }
 
 /** Shown in place of a duration: a member whose answer a resumed run reused never ran in it. */
-export function workflowMemberCachedLabel(resolve: M = mSource): string {
-  return resolve(
-    msg({ context: "workflow agent whose answer was reused from an earlier run" })`Cached`,
-  );
+export function workflowMemberCachedLabel(): string {
+  return "Cached";
 }
 
 function isoFromEpochMillis(value: number | undefined): string | null {
@@ -342,7 +330,6 @@ export function projectedSubagentsToRuntime(
 
 export function deriveWorkflowGroups(
   agents: ReadonlyArray<RuntimeSubagent>,
-  resolve: M = mSource,
 ): ReadonlyArray<SubagentWorkflowGroup> {
   const workflows = agents
     .filter((agent) => agent.kind === "workflow")
@@ -362,9 +349,7 @@ export function deriveWorkflowGroups(
       if (member.phaseIndex === null) continue;
       phaseTitles.set(
         member.phaseIndex,
-        member.phaseTitle ??
-          phaseTitles.get(member.phaseIndex) ??
-          resolve(msg`Phase ${{ number: member.phaseIndex + 1 }}`),
+        member.phaseTitle ?? phaseTitles.get(member.phaseIndex) ?? `Phase ${member.phaseIndex + 1}`,
       );
     }
     for (const phase of workflow.phases) phaseTitles.set(phase.index, phase.title);
@@ -441,19 +426,16 @@ export interface WorkflowOpening {
  * shown as the workflow's plan. The coordinator row lives on the parent thread, so
  * `parentSubagents` is the parent projection's subagents, or null when it is not loaded.
  */
-export function resolveWorkflowOpening(
-  input: {
-    readonly thread: Pick<OrchestrationV2AppThread, "id" | "lineage" | "creationSource">;
-    readonly messages: ReadonlyArray<{
-      readonly id: string;
-      readonly role: string;
-      readonly text: string;
-      readonly workflowScript?: boolean | undefined;
-    }>;
-    readonly parentSubagents: ReadonlyArray<ProjectedSubagent> | null;
-  },
-  resolve: M = mSource,
-): WorkflowOpening | null {
+export function resolveWorkflowOpening(input: {
+  readonly thread: Pick<OrchestrationV2AppThread, "id" | "lineage" | "creationSource">;
+  readonly messages: ReadonlyArray<{
+    readonly id: string;
+    readonly role: string;
+    readonly text: string;
+    readonly workflowScript?: boolean | undefined;
+  }>;
+  readonly parentSubagents: ReadonlyArray<ProjectedSubagent> | null;
+}): WorkflowOpening | null {
   if (!isProviderNativeSubagentThread(input.thread)) return null;
   const first = input.messages.find((message) => message.role === "user");
   if (first === undefined) return null;
@@ -472,7 +454,7 @@ export function resolveWorkflowOpening(
     group:
       coordinator?.workflow === undefined
         ? null
-        : (deriveWorkflowGroups(projectedSubagentsToRuntime([coordinator]), resolve)[0] ?? null),
+        : (deriveWorkflowGroups(projectedSubagentsToRuntime([coordinator]))[0] ?? null),
   };
 }
 
@@ -493,22 +475,19 @@ export function workflowOpeningParentThreadId(input: {
 }
 
 const WORKFLOW_AGENT_COUNTS = {
-  working: ({ count }: { count: number }) => msg`${{ count }} working`,
-  done: ({ count }: { count: number }) => msg`${{ count }} done`,
-  failed: ({ count }: { count: number }) => msg`${{ count }} failed`,
-  stopped: ({ count }: { count: number }) => msg`${{ count }} stopped`,
+  working: ({ count }: { count: number }) => `${count} working`,
+  done: ({ count }: { count: number }) => `${count} done`,
+  failed: ({ count }: { count: number }) => `${count} failed`,
+  stopped: ({ count }: { count: number }) => `${count} stopped`,
 };
 
 /** The opening block's heading: the workflow, what it does, and how its agents stand. */
-export function workflowOpeningHeadline(
-  opening: WorkflowOpening,
-  resolve: M = mSource,
-): {
+export function workflowOpeningHeadline(opening: WorkflowOpening): {
   readonly title: string;
   readonly description: string | null;
   readonly agents: string | null;
 } {
-  const title = opening.name ?? opening.description ?? resolve(msg("Workflow"));
+  const title = opening.name ?? opening.description ?? "Workflow";
   const members =
     opening.group === null
       ? []
@@ -531,18 +510,10 @@ export function workflowOpeningHeadline(
     members.length === 0
       ? null
       : [
-          resolve(
-            msg`${plural(
-              { count: members.length },
-              {
-                one: part`${{ count: members.length }} agent`,
-                other: part`${{ count: members.length }} agents`,
-              },
-            )}`,
-          ),
+          `${members.length} ${members.length === 1 ? "agent" : "agents"}`,
           ...(["working", "done", "failed", "stopped"] as const)
             .filter((key) => counts.has(key))
-            .map((key) => resolve(WORKFLOW_AGENT_COUNTS[key]({ count: counts.get(key)! }))),
+            .map((key) => WORKFLOW_AGENT_COUNTS[key]({ count: counts.get(key)! })),
         ].join(" · ");
   return {
     title,

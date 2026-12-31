@@ -8,14 +8,12 @@ import {
   togglePairingScopeSelection,
 } from "@maevis/client-runtime/environment-access";
 import { toServerClock } from "@maevis/client-runtime/clock";
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { formatExpiresInLabel } from "@maevis/client-runtime/relative-time";
 
-import { managedCapabilityDenial } from "@maevis/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@maevis/contracts/managedPolicy";
 import { AUTH_SCOPE_OPTIONS as PAIRING_SCOPE_OPTIONS } from "@maevis/shared/authScopeOptions";
 import { CheckIcon, PlusIcon } from "lucide-react";
 import { memo, useRef, useState } from "react";
-import { T, useGT, useMessages } from "gt-react";
 import {
   AuthAccessWriteScope,
   AuthStandardClientScopes,
@@ -71,9 +69,7 @@ export function AccessScopeSummary({
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly label: string;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const scopeCountLabel = accessScopeCountLabel(scopes, m);
+  const scopeCountLabel = accessScopeCountLabel(scopes);
 
   return (
     <Popover>
@@ -84,7 +80,7 @@ export function AccessScopeSummary({
         render={
           <button
             type="button"
-            aria-label={gt`${{ label }}: show ${{ scopes: scopeCountLabel }}`}
+            aria-label={`${label}: show ${scopeCountLabel}`}
             className="cursor-help underline decoration-border underline-offset-2 focus-visible:outline-hidden hover:text-foreground focus-visible:text-foreground"
           />
         }
@@ -97,9 +93,7 @@ export function AccessScopeSummary({
         tooltipStyle
         className="w-max max-w-80 whitespace-normal"
       >
-        <p className="mb-1 font-medium">
-          <T>Granted scopes</T>
-        </p>
+        <p className="mb-1 font-medium">Granted scopes</p>
         <div className="flex flex-col gap-0.5">
           {scopes.map((scope) => (
             <code key={scope} className="font-mono text-foreground/85">
@@ -135,8 +129,6 @@ export const PairingLinkListRow = memo(function PairingLinkListRow({
   onRevoke,
   canRevoke,
 }: PairingLinkListRowProps) {
-  const gt = useGT();
-  const m = useMessages();
   const nowMs = useServerNowSecond(environmentId);
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const expiresAtMs = new Date(pairingLink.expiresAt).getTime();
@@ -156,7 +148,7 @@ export const PairingLinkListRow = memo(function PairingLinkListRow({
       {isCopied && copiedValue === value ? (
         <>
           <CheckIcon aria-hidden />
-          {gt`Copied`}
+          Copied
         </>
       ) : (
         label
@@ -173,11 +165,11 @@ export const PairingLinkListRow = memo(function PairingLinkListRow({
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex min-h-5 items-center gap-1.5">
             <ConnectionStatusDot
-              tooltipText={gt`Created at ${{ time: formatAccessTimestamp(pairingLink.createdAt, timestampFormat) }}`}
+              tooltipText={`Created at ${formatAccessTimestamp(pairingLink.createdAt, timestampFormat)}`}
               dotClassName="bg-warning"
             />
             <h3 data-broadcast-private className="text-sm font-medium text-foreground">
-              {pairingLink.label ?? gt`Pairing code`}
+              {pairingLink.label ?? "Pairing code"}
             </h3>
           </div>
           <p className="text-xs text-muted-foreground">
@@ -185,50 +177,48 @@ export const PairingLinkListRow = memo(function PairingLinkListRow({
               render={<span />}
               label={formatAccessTimestamp(pairingLink.expiresAt, timestampFormat)}
             >
-              {formatExpiresInLabel(pairingLink.expiresAt, nowMs, m)}
+              {formatExpiresInLabel(pairingLink.expiresAt, nowMs)}
             </SharedTooltipTrigger>
             <span aria-hidden> · </span>
-            <AccessScopeSummary scopes={pairingLink.scopes} label={gt`Pairing code scopes`} />
+            <AccessScopeSummary scopes={pairingLink.scopes} label="Pairing code scopes" />
           </p>
           {mayBeUsed ? (
             <p className="text-xs text-muted-foreground">
-              {gt`It may have been used already. This connection can't tell.`}
+              It may have been used already. This connection can't tell.
             </p>
           ) : null}
           {credential === undefined ? (
             <p className="text-2xs text-muted-foreground">
-              <T>A code is shown only where it was created. Create a new one to use it here.</T>
+              A code is shown only where it was created. Create a new one to use it here.
             </p>
           ) : null}
         </div>
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto sm:justify-end">
-          {credential === undefined ? null : copyButton(credential, gt`Copy code`)}
-          {pairingUrl === null ? null : copyButton(pairingUrl, gt`Copy link`)}
+          {credential === undefined ? null : copyButton(credential, "Copy code")}
+          {pairingUrl === null ? null : copyButton(pairingUrl, "Copy link")}
           <Button
             size="xs"
             variant="destructive-outline"
             disabled={!canRevoke || revokingPairingLinkId === pairingLink.id}
             onClick={() => void onRevoke(pairingLink.id)}
           >
-            {revokingPairingLinkId === pairingLink.id ? gt`Revoking…` : gt`Revoke`}
+            {revokingPairingLinkId === pairingLink.id ? "Revoking…" : "Revoke"}
           </Button>
         </div>
       </div>
       <Dialog open={revealed !== null} onOpenChange={(open) => open || setRevealed(null)}>
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              <T>Copy it by hand</T>
-            </DialogTitle>
+            <DialogTitle>Copy it by hand</DialogTitle>
             <DialogDescription>
-              <T>This browser didn’t allow copying to the clipboard.</T>
+              This browser didn’t allow copying to the clipboard.
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <Textarea
               data-broadcast-field
               readOnly
-              aria-label={gt`Pairing code`}
+              aria-label="Pairing code"
               value={revealed ?? ""}
               rows={3}
               onFocus={(event) => event.currentTarget.select()}
@@ -236,7 +226,7 @@ export const PairingLinkListRow = memo(function PairingLinkListRow({
           </DialogPanel>
           <DialogFooter variant="bare">
             <Button variant="outline" onClick={() => setRevealed(null)}>
-              <T>Done</T>
+              Done
             </Button>
           </DialogFooter>
         </DialogPopup>
@@ -260,13 +250,7 @@ export const CreatePairingLink = memo(function CreatePairingLink({
   delegatableScopes,
   initiallyOpen = false,
 }: CreatePairingLinkProps) {
-  const gt = useGT();
-  const m = useMessages();
-  const pairingDenial = managedCapabilityDenial(
-    useManagedPolicy(environmentId),
-    "remoteClients",
-    m,
-  );
+  const pairingDenial = managedCapabilityDenial(useManagedPolicy(environmentId), "remoteClients");
   const createPairingCredential = useAtomCommand(authEnvironment.createPairingCredential, {
     reportFailure: false,
   });
@@ -308,14 +292,11 @@ export const CreatePairingLink = memo(function CreatePairingLink({
       if (watched) handlePairingDialogOpenChange(false);
     } else if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
-      const message =
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : gt`Failed to create pairing code.`;
+      const message = error instanceof Error ? error.message : "Failed to create pairing code.";
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not create pairing code`,
+          title: "Could not create pairing code",
           description: message,
         }),
       );
@@ -333,7 +314,7 @@ export const CreatePairingLink = memo(function CreatePairingLink({
         <ManagedControl reason={pairingDenial}>
           <Button size="xs-multiline" className="max-w-full" variant="default" disabled>
             <PlusIcon className="size-3" />
-            <T>Create code</T>
+            Create code
           </Button>
         </ManagedControl>
       ) : null}
@@ -346,33 +327,29 @@ export const CreatePairingLink = memo(function CreatePairingLink({
             render={
               <Button size="xs-multiline" className="max-w-full" variant="default">
                 <PlusIcon className="size-3" />
-                <T>Create code</T>
+                Create code
               </Button>
             }
           />
         ) : null}
         <DialogPopup className="max-w-md">
           <DialogHeader>
-            <DialogTitle>
-              <T>Create a pairing code</T>
-            </DialogTitle>
+            <DialogTitle>Create a pairing code</DialogTitle>
             <DialogDescription>
-              <T>
-                A one-time code that lets an agent on this computer in, or lets another of your
-                computers link to it.
-              </T>
+              A one-time code that lets an agent on this computer in, or lets another of your
+              computers link to it.
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <label className="block">
               <span className="mb-1.5 block text-xs font-medium text-foreground">
-                <T>Name (optional)</T>
+                Name (optional)
               </span>
               <Input
                 data-broadcast-field
                 value={pairingLabel}
                 onChange={(event) => setPairingLabel(event.target.value)}
-                placeholder={gt`e.g. Release agent`}
+                placeholder="e.g. Release agent"
                 disabled={isCreatingPairingLink}
                 autoFocus
                 onKeyDown={(event) => {
@@ -386,12 +363,8 @@ export const CreatePairingLink = memo(function CreatePairingLink({
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h3 className="text-xs font-medium text-foreground">
-                    <T>Permissions</T>
-                  </h3>
-                  <p className="text-xs text-muted-foreground">
-                    <T>Limit what the code allows.</T>
-                  </p>
+                  <h3 className="text-xs font-medium text-foreground">Permissions</h3>
+                  <p className="text-xs text-muted-foreground">Limit what the code allows.</p>
                 </div>
                 <div className="flex gap-1">
                   <Button
@@ -402,7 +375,7 @@ export const CreatePairingLink = memo(function CreatePairingLink({
                       setPairingScopes(pairingScopePreset("read-only", delegatableScopes))
                     }
                   >
-                    <T>Read only</T>
+                    Read only
                   </Button>
                   <Button
                     size="xs"
@@ -412,7 +385,7 @@ export const CreatePairingLink = memo(function CreatePairingLink({
                       setPairingScopes(pairingScopePreset("standard", delegatableScopes))
                     }
                   >
-                    {gt({ context: "standard permission preset" })`Standard`}
+                    Standard
                   </Button>
                 </div>
               </div>
@@ -430,16 +403,14 @@ export const CreatePairingLink = memo(function CreatePairingLink({
                         onCheckedChange={(checked) => togglePairingScope(scope, checked === true)}
                       />
                       <span className="min-w-0">
-                        <span className="block text-xs font-medium text-foreground">
-                          {m(title)}
-                        </span>
+                        <span className="block text-xs font-medium text-foreground">{title}</span>
                         <span className="block text-xs leading-snug text-muted-foreground">
-                          {m(description)}
+                          {description}
                         </span>
                         {/* Access management is warned about once, under the list. */}
                         {scope !== AuthAccessWriteScope && selectedScopes.includes(scope) ? (
                           <span className="block text-xs text-warning">
-                            {pairingScopeWarning(scope, m)}
+                            {pairingScopeWarning(scope)}
                           </span>
                         ) : null}
                       </span>
@@ -448,13 +419,9 @@ export const CreatePairingLink = memo(function CreatePairingLink({
                 )}
               </div>
               {selectedScopes.length === 0 ? (
-                <p className="text-xs text-destructive">
-                  <T>Select at least one permission.</T>
-                </p>
+                <p className="text-xs text-destructive">Select at least one permission.</p>
               ) : selectedScopes.includes(AuthAccessWriteScope) ? (
-                <p className="text-xs text-warning">
-                  {pairingScopeWarning(AuthAccessWriteScope, m)}
-                </p>
+                <p className="text-xs text-warning">{pairingScopeWarning(AuthAccessWriteScope)}</p>
               ) : null}
             </section>
           </DialogPanel>
@@ -464,13 +431,13 @@ export const CreatePairingLink = memo(function CreatePairingLink({
               disabled={isCreatingPairingLink}
               onClick={() => setDialogOpen(false)}
             >
-              <T>Cancel</T>
+              Cancel
             </Button>
             <Button
               disabled={isCreatingPairingLink || selectedScopes.length === 0}
               onClick={() => void handleCreatePairingLink()}
             >
-              {isCreatingPairingLink ? gt`Creating…` : gt`Create code`}
+              {isCreatingPairingLink ? "Creating…" : "Create code"}
             </Button>
           </DialogFooter>
         </DialogPopup>

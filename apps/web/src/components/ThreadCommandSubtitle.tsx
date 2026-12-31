@@ -1,5 +1,4 @@
 import type { ProviderDriverKind } from "@maevis/contracts/providerInstance";
-import { T } from "gt-react";
 import { FolderGit2Icon, FolderIcon, GitBranchIcon } from "lucide-react";
 import { ProjectFavicon, type ProjectFaviconProject } from "./ProjectFavicon";
 import { ProviderInstanceIcon } from "./chat/ProviderInstanceIcon";
@@ -111,9 +110,7 @@ export function ThreadCommandSubtitle(props: {
           {projectLabel || environmentLabel || branchLabel || showHarness ? (
             <CommandPaletteMetaDot />
           ) : null}
-          <span className="max-w-max flex-1 truncate">
-            <T>Current thread</T>
-          </span>
+          <span className="max-w-max flex-1 truncate">Current thread</span>
         </>
       ) : null}
     </span>

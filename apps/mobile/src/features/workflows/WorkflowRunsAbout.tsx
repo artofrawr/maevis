@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { readWorkflowQuestion, workflowRunState } from "@maevis/client-runtime/workflows";
 import type { WorkflowRunsAboutInput } from "@maevis/contracts/workflow";
 import { StackActions, useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -15,8 +14,6 @@ import { WORKFLOW_TONE_CLASS, WorkflowChip } from "./WorkflowsScreen";
 
 /** The workflow runs about `item` on any server with workflows on; hidden while there are none. */
 export function WorkflowRunsAbout(props: { readonly item: WorkflowRunsAboutInput }) {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const environmentIds = [...useServerConfigs()]
     .filter(([, config]) => config.settings.workflowsEnabled === true)
@@ -27,9 +24,9 @@ export function WorkflowRunsAbout(props: { readonly item: WorkflowRunsAboutInput
   if (rows.length === 0) return null;
   return (
     <View className="gap-2">
-      <PullRequestSectionHeading>{gt`Workflow runs`}</PullRequestSectionHeading>
+      <PullRequestSectionHeading>Workflow runs</PullRequestSectionHeading>
       {rows.map(({ environmentId, node }) => {
-        const state = workflowRunState(node, m);
+        const state = workflowRunState(node);
         const question = node.questions[0];
         return (
           <Pressable

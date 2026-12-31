@@ -1,6 +1,5 @@
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type M, getMessages, msg, plural, part } from "gt-react-native";
 
 import type { DraftComposerAttachment } from "../../lib/composerImages";
 import type { ComposerDraft } from "../../state/use-composer-drafts";
@@ -97,7 +96,6 @@ export interface ShareImportDeps {
   readonly selectAttachments: (
     share: IncomingShareDraft,
     environmentId: string,
-    m: M,
   ) => ReturnType<typeof selectIncomingShareAttachmentsForServer>;
   /** Sweeps files no draft retained; the sweep re-checks ownership. */
   readonly releaseUnusedAttachments: (attachments: ReadonlyArray<DraftComposerAttachment>) => void;
@@ -195,7 +193,6 @@ export function makeIncomingShareImports(deps: ShareImportDeps) {
   }
 
   async function runImport(key: string, entry: Entry): Promise<void> {
-    const m = await getMessages();
     const { signal } = entry.controller;
     const { shareId, destination, draftKey } = entry.target;
     // A phase atom node of a superseded import may still be cached; rebuilding
@@ -214,10 +211,10 @@ export function makeIncomingShareImports(deps: ShareImportDeps) {
       if (stopped()) return;
       advance(entry, "reserved");
       const share = deps.getShare(shareId);
-      if (!share) throw new Error(m(msg("The shared content is no longer in the inbox.")));
-      const selected = deps.selectAttachments(share, destination.environmentId, m);
+      if (!share) throw new Error("The shared content is no longer in the inbox.");
+      const selected = deps.selectAttachments(share, destination.environmentId);
       if (selected.status === "pending") {
-        throw new Error(m(msg("Server attachment support is still loading.")));
+        throw new Error("Server attachment support is still loading.");
       }
       entry.needsRestore = true;
       let skippedAttachmentCount: number;
@@ -256,15 +253,7 @@ export function makeIncomingShareImports(deps: ShareImportDeps) {
       const warnings = [...share.warnings, ...selected.warnings];
       if (skippedAttachmentCount > 0) {
         warnings.push(
-          m(
-            msg`${plural(
-              { count: skippedAttachmentCount },
-              {
-                one: part`${{ count: skippedAttachmentCount }} shared file was skipped because this draft reached the attachment limit.`,
-                other: part`${{ count: skippedAttachmentCount }} shared files were skipped because this draft reached the attachment limit.`,
-              },
-            )}`,
-          ),
+          `${skippedAttachmentCount} shared ${skippedAttachmentCount === 1 ? "file was" : "files were"} skipped because this draft reached the attachment limit.`,
         );
       }
       if (warnings.length > 0) deps.onWarnings(warnings);

@@ -1,6 +1,5 @@
 import type { ProviderAuthState } from "@maevis/contracts/providerSetup";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { type M, mSource, type Msg, msg } from "gt-i18n";
 
 import { getProviderClient } from "./providerClients.ts";
 import {
@@ -79,33 +78,26 @@ export function providerAccountStatus(
     /** Names where the sign-in goes. Left out where the page can only mean one environment. */
     readonly environment?: string | null;
   },
-  resolve: M = mSource,
 ): string {
   const { name, program } = providerNames(provider);
-  if (isProviderSignedIn(provider, auth)) return resolve(msg("Signed in."));
-  if (!provider.enabled) return resolve(msg`Turn on ${{ provider: name }} to sign in.`);
+  if (isProviderSignedIn(provider, auth)) return "Signed in.";
+  if (!provider.enabled) return `Turn on ${name} to sign in.`;
   if (checking || isProviderCheckPending(provider)) {
-    return resolve(msg`Checking ${{ provider: name }}…`);
+    return `Checking ${name}…`;
   }
-  if (discovering) return resolve(msg("Checking how to sign in…"));
+  if (discovering) return "Checking how to sign in…";
   if (signsInOutsideApp(provider, auth)) {
-    return resolve(
-      provider.auth.status === "unauthenticated"
-        ? msg`Sign in to ${{ provider: name }} outside maevis.`
-        : msg`If ${{ provider: name }} needs an account, sign in outside maevis.`,
-    );
+    return provider.auth.status === "unauthenticated"
+      ? `Sign in to ${name} outside maevis.`
+      : `If ${name} needs an account, sign in outside maevis.`;
   }
-  if (!provider.installed) return resolve(msg`Install ${{ provider: program }} to sign in.`);
+  if (!provider.installed) return `Install ${program} to sign in.`;
   if (provider.auth.status === "unknown") {
-    return resolve(msg("maevis can't tell whether you're signed in."));
+    return "maevis can't tell whether you're signed in.";
   }
-  return resolve(
-    environment === null
-      ? msg("Sign in to use it here.")
-      : msg`Sign in to use it on ${{ environment }}.`,
-  );
+  return environment === null ? "Sign in to use it here." : `Sign in to use it on ${environment}.`;
 }
 
 /** Asks before a provider keeps a login unencrypted, on a computer without a keychain. */
-export const plaintextStorageQuestion = (provider: string, environment: string): Msg | string =>
-  msg`${{ provider }} found no system keychain on ${{ environment }}. It can save your sign-in in a file there without encryption. Anyone who can read your files could use it.`;
+export const plaintextStorageQuestion = (provider: string, environment: string): string =>
+  `${provider} found no system keychain on ${environment}. It can save your sign-in in a file there without encryption. Anyone who can read your files could use it.`;

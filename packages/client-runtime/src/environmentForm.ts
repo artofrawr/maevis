@@ -1,5 +1,4 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { type M, msg, type Msg } from "gt-i18n";
 
 import {
   type EnvironmentWriteOutcome,
@@ -87,14 +86,14 @@ export function settleFormSave<Environment extends MatrixEnvironment, Draft>(
   };
 }
 
-const NOT_CONNECTED = msg("Not connected");
+const NOT_CONNECTED = "Not connected";
 
 export interface FormEnvironment<Environment extends MatrixEnvironment> {
   readonly environment: Environment;
   readonly picked: boolean;
   readonly saved: boolean;
   /** Why a save can't go there now. It stays listed, so what's missing is never hidden. */
-  readonly blocked: string | Msg | null;
+  readonly blocked: string | null;
 }
 
 /** The environments a form lists, and the ones its next save goes to. */
@@ -106,7 +105,7 @@ export function environmentFormTargets<Environment extends MatrixEnvironment, Dr
   /** Whether its settings are here, which also tell whether a doubted write landed. */
   readonly ready: (environment: Environment) => boolean;
   /** Why nothing can be saved to a ready one. */
-  readonly lock: (environment: Environment) => string | Msg | null;
+  readonly lock: (environment: Environment) => string | null;
   /** Whether to list one that isn't saved or being saved. */
   readonly lists: (
     environment: Environment,
@@ -122,7 +121,7 @@ export function environmentFormTargets<Environment extends MatrixEnvironment, Dr
     input.ready(environment)
       ? input.lock(environment)
       : inDoubt(environment)
-        ? msg("Not connected. The last save may have reached it.")
+        ? "Not connected. The last save may have reached it."
         : NOT_CONNECTED;
   const listed = environments.flatMap((environment): FormEnvironment<Environment>[] => {
     const id = environment.environmentId;
@@ -179,13 +178,9 @@ export const environmentFormFixedNote = ({
   listed.length < 2
     ? null
     : reached.size > 0
-      ? msg(
-          "The details stay the same until every chosen environment has them. Edit them afterwards.",
-        )
+      ? "The details stay the same until every chosen environment has them. Edit them afterwards."
       : doubtful
-        ? msg(
-            "The last save may have reached an environment that isn't connected. Untick it to change the details.",
-          )
+        ? "The last save may have reached an environment that isn't connected. Untick it to change the details."
         : null;
 
 /** What keeps the form from saving where it was meant to, or what the last save missed. */
@@ -198,26 +193,19 @@ export function environmentFormProblem(
     failure,
   }: Pick<EnvironmentFormTargets, "listed" | "chosen" | "waiting" | "complete" | "failure">,
   attempted: boolean,
-  resolve: M,
 ): string | undefined {
   const several = listed.length > 1;
   if (chosen.length === 0 && waiting.length > 0) {
-    return resolve(
-      several
-        ? msg`Can't save yet on: ${{
-            environments: waiting.map(({ environment }) => environment.label).join(", "),
-          }}`
-        : waiting[0]!.blocked === NOT_CONNECTED
-          ? msg("The environment is not connected.")
-          : waiting[0]!.blocked!,
-    );
+    return several
+      ? `Can't save yet on: ${waiting.map(({ environment }) => environment.label).join(", ")}`
+      : waiting[0]!.blocked === NOT_CONNECTED
+        ? "The environment is not connected."
+        : waiting[0]!.blocked!;
   }
   if (failure !== null) {
-    const copy = environmentWriteFailure(failure, resolve)!;
+    const copy = environmentWriteFailure(failure)!;
     return several ? `${copy.title}\n${copy.message}` : copy.message;
   }
   if (!attempted || chosen.length > 0 || complete) return undefined;
-  return resolve(
-    several ? msg("Choose at least one environment.") : msg("The environment is not connected."),
-  );
+  return several ? "Choose at least one environment." : "The environment is not connected.";
 }

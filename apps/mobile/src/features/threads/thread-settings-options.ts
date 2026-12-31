@@ -1,13 +1,8 @@
-import {
-  managedRuntimeModeDenial,
-  providerRuntimeModeLimitMessage,
-} from "@maevis/client-runtime/contract-labels";
+import { managedRuntimeModeDenial } from "@maevis/contracts/managedPolicy";
+import { providerRuntimeModeLimitMessage } from "@maevis/client-runtime/contract-labels";
 import type { ManagedPolicySummary } from "@maevis/contracts/managedPolicy";
 import type { RuntimeMode } from "@maevis/contracts/providerPolicy";
 import type { ProviderRuntimeModeLimit } from "@maevis/contracts/server";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 export const RUNTIME_MODE_CHOICES: ReadonlyArray<{
   readonly mode: RuntimeMode;
@@ -16,23 +11,23 @@ export const RUNTIME_MODE_CHOICES: ReadonlyArray<{
 }> = [
   {
     mode: "approval-required",
-    label: msg("Supervised"),
-    description: msg("Ask before commands and file changes."),
+    label: "Supervised",
+    description: "Ask before commands and file changes.",
   },
   {
     mode: "auto-accept-edits",
-    label: msg("Auto-accept edits"),
-    description: msg("Auto-approve edits, ask before other actions."),
+    label: "Auto-accept edits",
+    description: "Auto-approve edits, ask before other actions.",
   },
   {
     mode: "auto",
-    label: msg("Auto"),
-    description: msg("Supported providers approve routine actions; others still ask."),
+    label: "Auto",
+    description: "Supported providers approve routine actions; others still ask.",
   },
   {
     mode: "full-access",
-    label: msg("Full access"),
-    description: msg("Allow commands and edits without prompts."),
+    label: "Full access",
+    description: "Allow commands and edits without prompts.",
   },
 ];
 
@@ -56,11 +51,10 @@ export type RuntimeModeChoice = (typeof RUNTIME_MODE_CHOICES)[number] & {
 export function withManagedRuntimeModeLimits(
   choices: ReadonlyArray<RuntimeModeChoice>,
   policies: ReadonlyArray<ManagedPolicySummary | undefined>,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<RuntimeModeChoice> {
   return choices.map((choice) => {
     const reason = policies
-      .map((policy) => managedRuntimeModeDenial(policy, choice.mode, resolve))
+      .map((policy) => managedRuntimeModeDenial(policy, choice.mode))
       .find((denial) => denial !== undefined);
     return reason === undefined ? choice : { ...choice, disabledReason: reason };
   });
@@ -73,12 +67,11 @@ export function withManagedRuntimeModeLimits(
 export function withProviderRuntimeModeLimits(
   choices: ReadonlyArray<RuntimeModeChoice>,
   limits: ReadonlyArray<ProviderRuntimeModeLimit> | undefined,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<RuntimeModeChoice> {
   if (limits === undefined || limits.length === 0) return choices;
   return choices.map((choice) => {
     if (choice.disabledReason !== undefined) return choice;
-    const reason = providerRuntimeModeLimitMessage(limits, choice.mode, resolve);
+    const reason = providerRuntimeModeLimitMessage(limits, choice.mode);
     return reason === undefined ? choice : { ...choice, disabledReason: reason };
   });
 }

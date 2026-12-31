@@ -1,5 +1,4 @@
 import type { AnyRouter } from "@tanstack/react-router";
-import { msg, mSource, select, type M } from "gt-react";
 
 import {
   dispatchCommandPalette,
@@ -46,9 +45,8 @@ const toggleOverlay =
  */
 export function installCommandPaletteCommands(
   router: AnyRouter,
-  options: Pick<CommandScopeOptions, "keybindings"> & { messages?: M } = {},
+  options: Pick<CommandScopeOptions, "keybindings"> & {} = {},
 ): () => void {
-  const m = options.messages ?? mSource;
   const readRouteTarget = () => resolveThreadRouteTarget(router.state.matches.at(-1)?.params ?? {});
 
   // A child search (files, contents) goes back to the palette on Escape before
@@ -78,21 +76,12 @@ export function installCommandPaletteCommands(
         const index = APPEARANCE_OPTIONS.findIndex((option) => option.mode === appearanceMode);
         const nextMode = APPEARANCE_OPTIONS[(index + 1) % APPEARANCE_OPTIONS.length]!.mode;
         if (!setAppearanceMode(nextMode)) {
-          notifyThemeSaveFailure(m);
+          notifyThemeSaveFailure();
           return;
         }
         toastManager.add({
           id: "appearance-cycle",
-          title: m(
-            msg`${select(
-              { mode: nextMode },
-              {
-                system: "Appearance: System",
-                light: "Appearance: Light",
-                other: "Appearance: Dark",
-              },
-            )}`,
-          ),
+          title: `Appearance: ${nextMode === "system" ? "System" : nextMode === "light" ? "Light" : "Dark"}`,
           timeout: 1500,
         });
       },

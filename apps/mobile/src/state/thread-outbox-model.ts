@@ -1,4 +1,3 @@
-import { type M, msg } from "gt-react-native";
 import {
   clampFileAttachmentUploadBytes,
   fileAttachmentTooLargeMessage,
@@ -221,7 +220,7 @@ export type ThreadOutboxDispatchStep =
   | { readonly step: "wait" }
   | { readonly step: "remove" }
   | { readonly step: "retry" }
-  | { readonly step: "restore"; readonly reason: (m: M) => string }
+  | { readonly step: "restore"; readonly reason: () => string }
   | { readonly step: "send" };
 
 export function resolveThreadOutboxDispatchStep(input: {
@@ -242,7 +241,7 @@ export function resolveThreadOutboxDispatchStep(input: {
   if (maxBytes === undefined) {
     return {
       step: "restore",
-      reason: (m) => m(msg("This server does not support file attachments.")),
+      reason: () => "This server does not support file attachments.",
     };
   }
   const effectiveMaxBytes = clampFileAttachmentUploadBytes(maxBytes);
@@ -252,7 +251,7 @@ export function resolveThreadOutboxDispatchStep(input: {
   return oversized
     ? {
         step: "restore",
-        reason: (m) => fileAttachmentTooLargeMessage(oversized.name, effectiveMaxBytes, m),
+        reason: () => fileAttachmentTooLargeMessage(oversized.name, effectiveMaxBytes),
       }
     : { step: "send" };
 }

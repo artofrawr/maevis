@@ -1,12 +1,10 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { Spinner } from "~/components/ui/spinner";
 import { AuthFilesystemReadScope } from "@maevis/contracts/auth";
 import type { ProjectContentMatch } from "@maevis/contracts/project";
-
-import { plural, T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
 import { createStore, useStore } from "zustand";
 
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { useActiveProjectTarget, type ActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { useRenderedAppearance, useTheme } from "~/hooks/useTheme";
 import { cn } from "~/lib/utils";
@@ -61,20 +59,19 @@ function SearchOptionButton(props: {
 }
 
 function EmptyContentSearchDialog() {
-  const gt = useGT();
   return (
     <CommandPaletteContent
-      aria-label={gt`Search project contents`}
-      escapeLabel={gt`Back`}
-      footerActionLabel={gt`Open file`}
-      inputProps={{ disabled: true, placeholder: gt`Search project contents…` }}
+      aria-label="Search project contents"
+      escapeLabel="Back"
+      footerActionLabel="Open file"
+      inputProps={{ disabled: true, placeholder: "Search project contents…" }}
       mode="none"
       panelSize="fill"
       testId="project-content-search"
       value=""
     >
       <p className="m-auto px-6 text-center text-muted-foreground text-sm">
-        <T>Open a project to search its files.</T>
+        Open a project to search its files.
       </p>
     </CommandPaletteContent>
   );
@@ -137,9 +134,7 @@ function OpenContentSearchDialog(props: {
   readonly target: ActiveProjectTarget;
 }) {
   const { target } = props;
-  const gt = useGT();
-  const formatCount = new Intl.NumberFormat(useFormattingLocale()).format;
-  const messages = useMessages();
+  const formatCount = new Intl.NumberFormat(FORMATTING_LOCALE).format;
   const { resolvedTheme } = useTheme();
   const renderedAppearance = useRenderedAppearance();
   const [query, setQuery] = useState("");
@@ -149,17 +144,14 @@ function OpenContentSearchDialog(props: {
 
   const [visibleCount, setVisibleCount] = useState(VISIBLE_MATCH_WINDOW);
 
-  const search = useProjectContentSearch(
-    {
-      environmentId: target.environmentId,
-      cwd: target.cwd,
-      query,
-      caseSensitive,
-      wholeWord,
-      useRegex,
-    },
-    messages,
-  );
+  const search = useProjectContentSearch({
+    environmentId: target.environmentId,
+    cwd: target.cwd,
+    query,
+    caseSensitive,
+    wholeWord,
+    useRegex,
+  });
   const canOpenMatches = search.canReadFiles && !search.isPending && search.error === null;
   const matches = search.matches;
   const [results, setResults] = useState(() => ({ matches, selection: createSearchSelection() }));
@@ -209,24 +201,23 @@ function OpenContentSearchDialog(props: {
 
   return (
     <CommandPaletteContent
-      aria-label={gt`Search file contents in ${{ project: target.projectName }}`}
-      escapeLabel={gt`Back`}
-      footerActionLabel={gt`Open file`}
+      aria-label={`Search file contents in ${target.projectName}`}
+      escapeLabel="Back"
+      footerActionLabel="Open file"
       inputAccessory={
         <div className="absolute inset-e-2.5 top-1/2 flex shrink-0 -translate-y-1/2 items-center gap-0.5 rounded-lg border bg-muted/30 p-0.5">
           <SearchOptionButton
             active={caseSensitive}
             disabled={!search.canReadFiles}
-            label={gt`Match case`}
+            label="Match case"
             onClick={() => setCaseSensitive((current) => !current)}
           >
-            {/* oxlint-disable-next-line maevis/no-untranslated-copy -- match-case glyph; the label carries the meaning */}
             {"Aa"}
           </SearchOptionButton>
           <SearchOptionButton
             active={wholeWord}
             disabled={!search.canReadFiles}
-            label={gt`Match whole word`}
+            label="Match whole word"
             onClick={() => setWholeWord((current) => !current)}
           >
             <span className="underline decoration-2 underline-offset-2">ab</span>
@@ -234,7 +225,7 @@ function OpenContentSearchDialog(props: {
           <SearchOptionButton
             active={useRegex}
             disabled={!search.canReadFiles}
-            label={gt`Use regular expression`}
+            label="Use regular expression"
             onClick={() => setUseRegex((current) => !current)}
           >
             .*
@@ -244,7 +235,7 @@ function OpenContentSearchDialog(props: {
       inputProps={{
         className: "pe-30",
         disabled: !search.canReadFiles,
-        placeholder: gt`Search in ${{ project: target.projectName }}`,
+        placeholder: `Search in ${target.projectName}`,
         onKeyDown: (event) => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return;
           const { index } = selection.getState();
@@ -280,18 +271,16 @@ function OpenContentSearchDialog(props: {
         >
           {search.isPending ? (
             <span className="flex items-center gap-2">
-              <Spinner size="sm" /> <T>Searching…</T>
+              <Spinner size="sm" /> Searching…
             </span>
           ) : search.error ? (
             <span className="text-destructive">{search.error}</span>
           ) : search.invalidRegex ? (
-            <span className="text-destructive">
-              <T>Invalid regular expression</T>
-            </span>
+            <span className="text-destructive">Invalid regular expression</span>
           ) : search.truncated ? (
-            gt`${{ results: formatCount(matches.length) }}+ results in ${{ files: formatCount(fileCount) }} ${plural({ fileCount }, { one: "file", other: "files" })}`
+            `${formatCount(matches.length)}+ results in ${formatCount(fileCount)} ${fileCount === 1 ? "file" : "files"}`
           ) : (
-            gt`${{ results: formatCount(matches.length) }} ${plural({ resultCount: matches.length }, { one: "result", other: "results" })} in ${{ files: formatCount(fileCount) }} ${plural({ fileCount }, { one: "file", other: "files" })}`
+            `${formatCount(matches.length)} ${matches.length === 1 ? "result" : "results"} in ${formatCount(fileCount)} ${fileCount === 1 ? "file" : "files"}`
           )}
         </div>
       ) : null}
@@ -299,13 +288,13 @@ function OpenContentSearchDialog(props: {
       {matches.length === 0 ? (
         <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-muted-foreground">
           {search.isCheckingAccess
-            ? gt`Checking file access…`
+            ? "Checking file access…"
             : !search.canReadFiles
               ? search.error
               : !search.hasQuery
-                ? gt`Type to search across your project.`
+                ? "Type to search across your project."
                 : !search.isPending && !search.error && !search.invalidRegex
-                  ? gt`No results found.`
+                  ? "No results found."
                   : null}
         </div>
       ) : (

@@ -1,6 +1,5 @@
 import { selectedNavigationTab, visibleNavigationTabs } from "./navigation-tab-order";
 import { requireNativeView } from "expo";
-import { useGT, useMessages } from "gt-react-native";
 import { View, useWindowDimensions, type NativeSyntheticEvent, type ViewProps } from "react-native";
 import { useControlTheme } from "../../../components/ui/useControlTheme";
 import { nativeSidebarColumnWidth } from "../../../lib/layout";
@@ -44,10 +43,8 @@ export function WorkspaceTabDock(props: { readonly placement: "column" | "window
   const hidden = useHiddenNavigationTabs();
   const tabs = [...visibleNavigationTabs(order, hidden), "settings" as const];
   const selectTab = useSelectWorkspaceTab();
-  const gt = useGT();
-  const m = useMessages();
   const tabLabels = Object.fromEntries(
-    tabs.map((tab) => [tab, tab === "settings" ? gt`Settings` : m(WORKSPACE_TAB_LABELS[tab])]),
+    tabs.map((tab) => [tab, tab === "settings" ? "Settings" : WORKSPACE_TAB_LABELS[tab]]),
   );
   const { colors, colorScheme } = useControlTheme();
   const compose = useWorkspaceCompose();

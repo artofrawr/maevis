@@ -36,7 +36,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import { providerSecretSettings } from "@maevis/client-runtime/provider-secret-forms";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { Keyboard, type ScrollViewInstance, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -54,7 +53,7 @@ import { useBarOverlap } from "../../components/ui/useBarInset";
 import { useEnvironments } from "../../state/environments";
 import { environmentSession } from "../../state/session";
 import { workspaceHasColumns } from "../layout/workspace/workspace-selection-store";
-import { useReasonAlert } from "./components/ProblemRow";
+import { showReason } from "./components/ProblemRow";
 import { ProviderStatusDot } from "./components/ProviderStatusDot";
 import { SettingsRow } from "./components/SettingsRow";
 import { SettingsScreen } from "./components/SettingsScreen";
@@ -81,8 +80,6 @@ export function SettingsProviderRouteScreen({
   readonly instanceId: ProviderInstanceId;
 }>) {
   const { environmentId, instanceId } = route.params;
-  const gt = useGT();
-  const m = useMessages();
   const { environments } = useEnvironments();
   const environment = environments.find((entry) => entry.environmentId === environmentId);
   const session = useAtomValue(environmentSession.sessionStateAtom(environmentId));
@@ -97,12 +94,12 @@ export function SettingsProviderRouteScreen({
       return;
     }
     Dialog.alert(
-      gt`Discard changes?`,
-      gt`Your unsaved changes will be lost.`,
+      "Discard changes?",
+      "Your unsaved changes will be lost.",
       [
-        { text: gt`Keep editing`, style: "cancel" },
+        { text: "Keep editing", style: "cancel" },
         {
-          text: gt`Discard changes`,
+          text: "Discard changes",
           style: "destructive",
           onPress: () => navigation.dispatch(data.action),
         },
@@ -112,10 +109,10 @@ export function SettingsProviderRouteScreen({
   });
   if (!environment) {
     return (
-      <ProviderPage title={gt`Provider`} guarded={guarded}>
+      <ProviderPage title="Provider" guarded={guarded}>
         <Notice
-          title={gt`Device unavailable`}
-          description={gt`This environment is no longer saved on this device.`}
+          title="Device unavailable"
+          description="This environment is no longer saved on this device."
         />
       </ProviderPage>
     );
@@ -138,10 +135,9 @@ export function SettingsProviderRouteScreen({
         ? { kind: "loading", reason: "config" }
         : access,
       environment,
-      m,
     );
     return (
-      <ProviderPage title={gt`Provider`} guarded={guarded}>
+      <ProviderPage title="Provider" guarded={guarded}>
         <Notice title={title} description={description} error={error} />
       </ProviderPage>
     );
@@ -218,8 +214,6 @@ function ProviderDetail(props: {
   readonly leavingRef: RefObject<boolean>;
 }) {
   const { environment, instanceId, readOnly, draft, setDraft, leavingRef } = props;
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const { projectGroups, selectedProjectKey } = useSettingsEnvironmentFilter();
   const project = projectGroups.find((group) => group.key === selectedProjectKey);
@@ -245,23 +239,24 @@ function ProviderDetail(props: {
     | { readonly kind: "variable"; readonly name: string | null }
     | null
   >(null);
-  const showReason = useReasonAlert();
   const scroll = useRef<ScrollViewInstance | null>(null);
   const sectionTops = useRef(new Map<ProviderTextId, number>());
   const barOverlap = useBarOverlap();
   if (!row) {
     return (
-      <ProviderPage title={gt`Provider`} guarded={hasProviderDraft(draft)}>
+      <ProviderPage title="Provider" guarded={hasProviderDraft(draft)}>
         <Text className="px-2 text-foreground-muted">
-          {gt`This provider is no longer available on this device.`}
+          This provider is no longer available on this device.
         </Text>
       </ProviderPage>
     );
   }
-  const description = describeProviderInstance(
-    { config: environment.serverConfig, providers, row, projectIds },
-    m,
-  );
+  const description = describeProviderInstance({
+    config: environment.serverConfig,
+    providers,
+    row,
+    projectIds,
+  });
   const { instance, name, provider } = description;
   const { projectScoped, projectDenial } = description.enablement;
   // Everything but the switch belongs to the environment, so a selected project locks it.
@@ -302,13 +297,11 @@ function ProviderDetail(props: {
   const managedCodex = row.driver === "codex" && readCodexSetupMode(instance.config) === "managed";
 
   const confirmRemoval = () => {
-    const { question, consequence } = providerInstanceRemovalPrompt(row, m);
+    const { question, consequence } = providerInstanceRemovalPrompt(row);
     void Dialog.confirm({
       title: question,
       message: consequence,
-      confirmText: row.isDefault
-        ? gt({ context: "verb, restore the default settings" })`Reset`
-        : gt`Remove`,
+      confirmText: row.isDefault ? "Reset" : "Remove",
       destructive: true,
       onConfirm: () => {
         void remove().then((removed) => {
@@ -328,7 +321,7 @@ function ProviderDetail(props: {
   const { enablementNote, enableDenial, enablement } = description;
   // Off in some checkouts only: the switch can still turn off the rest.
   const denied = !enablement.enabled && !enablement.mixed && enableDenial !== undefined;
-  const status = providerPageStatus(provider, enablement, instance.config, m);
+  const status = providerPageStatus(provider, enablement, instance.config);
   const signInKey = providerSignInKeyRow({
     description,
     disabled,
@@ -341,16 +334,16 @@ function ProviderDetail(props: {
   const footer = [
     restartNotice,
     readOnly
-      ? gt`This session can view ${{ environment: environment.label }}'s providers but can't change their settings.`
+      ? `This session can view ${environment.label}'s providers but can't change their settings.`
       : undefined,
     denied
       ? enableDenial
       : (enablementNote ??
         (projectScoped && project !== undefined
-          ? gt`Changes apply only to ${{ project: project.label }}.`
+          ? `Changes apply only to ${project.label}.`
           : undefined)),
     projectScoped
-      ? gt`The settings below apply to the whole environment. Select All projects to change them.`
+      ? "The settings below apply to the whole environment. Select All projects to change them."
       : undefined,
   ]
     .filter(Boolean)
@@ -365,7 +358,7 @@ function ProviderDetail(props: {
         scroll={scroll}
         confirm={
           changed && !locked
-            ? { label: gt`Save`, loading: pending, onPress: () => void saveDraft() }
+            ? { label: "Save", loading: pending, onPress: () => void saveDraft() }
             : undefined
         }
       >
@@ -387,7 +380,7 @@ function ProviderDetail(props: {
             />
           )}
           <SettingsSwitchRow
-            label={gt({ context: "setting state" })`Enabled`}
+            label="Enabled"
             value={enablement.enabled}
             disabled={enableLocked || denied || isProviderSwitchFixed(row.driver)}
             onValueChange={(enabled) =>
@@ -399,12 +392,8 @@ function ProviderDetail(props: {
           {enablement.overridden ? (
             <ListActionRow
               icon="arrow.uturn.backward"
-              label={gt`Reset to the device setting`}
-              detail={
-                enablement.deviceEnabled
-                  ? gt({ context: "setting state" })`On`
-                  : gt({ context: "setting state" })`Off`
-              }
+              label="Reset to the device setting"
+              detail={enablement.deviceEnabled ? "On" : "Off"}
               disabled={enableLocked}
               onPress={() => setProjectEnabled(undefined)}
             />
@@ -421,7 +410,7 @@ function ProviderDetail(props: {
         {!locked && provider && canManageProviderAccount(provider) ? (
           <ProviderAccount environment={environment} provider={provider} signInKey={signInKey} />
         ) : signInKey === null ? null : (
-          <SettingsSection title={gt`Account`} footer={signInKey.footer}>
+          <SettingsSection title="Account" footer={signInKey.footer}>
             {signInKey.row}
           </SettingsSection>
         )}
@@ -434,7 +423,7 @@ function ProviderDetail(props: {
           <SettingsSection>
             <SettingsRow
               icon="bubble.left.and.bubble.right"
-              label={gt`Native sessions`}
+              label="Native sessions"
               onPress={() =>
                 pushSettingsPage(navigation, "SettingsProviderSessions", {
                   environmentId: environment.environmentId,
@@ -461,23 +450,23 @@ function ProviderDetail(props: {
             config={instance.config}
             enabled={enablement.enabled}
             locked={locked}
-            footer={gt`Use the existing CLI to set its path and home folder yourself.`}
+            footer="Use the existing CLI to set its path and home folder yourself."
           >
             <ListActionRow
-              label={gt`Use existing CLI`}
+              label="Use existing CLI"
               disabled={disabled}
               onPress={() => void saveNow(withCodexSetupMode(instance, "existing"))}
             />
           </ProviderProgramSection>
         ) : description.definition === undefined ? (
           <SettingsSection
-            title={gt`Runtime`}
+            title="Runtime"
             footer={
               (row.driver === "grok" ? provider?.unavailableReason : undefined) ??
-              gt`This provider uses ${{ driver: String(row.driver) }}, which this version of maevis doesn't include. Its settings are kept.`
+              `This provider uses ${row.driver}, which this version of maevis doesn't include. Its settings are kept.`
             }
           >
-            <ListRowLayout label={gt`Driver`} detail={String(row.driver)} />
+            <ListRowLayout label="Driver" detail={String(row.driver)} />
           </SettingsSection>
         ) : (
           <ProviderConfigSections
@@ -505,18 +494,18 @@ function ProviderDetail(props: {
           disabled={disabled}
           onOpenVariable={(variable) => setSheet({ kind: "variable", name: variable })}
         />
-        <SettingsSection title={gt`Appearance`} separated>
+        <SettingsSection title="Appearance" separated>
           <ListInputRow
-            label={gt`Name`}
-            accessibilityLabel={gt`Display name`}
-            placeholder={description.definition?.label ?? gt`Instance label`}
+            label="Name"
+            accessibilityLabel="Display name"
+            placeholder={description.definition?.label ?? "Instance label"}
             value={draft.texts.displayName ?? savedProviderText(instance, "displayName")}
             keyboard="verbatim"
             disabled={textLocked}
             onChangeText={(text) => changeText("displayName", text)}
           />
           <ColorRow
-            label={gt`Accent color`}
+            label="Accent color"
             value={color}
             canClear
             disabled={disabled}
@@ -529,7 +518,7 @@ function ProviderDetail(props: {
             <ListActionRow
               icon={row.isDefault ? "arrow.uturn.backward" : "trash"}
               tone="danger"
-              label={row.isDefault ? gt`Reset to defaults` : gt`Remove provider`}
+              label={row.isDefault ? "Reset to defaults" : "Remove provider"}
               disabled={disabled || description.removalDenial !== undefined}
               onPress={confirmRemoval}
             />

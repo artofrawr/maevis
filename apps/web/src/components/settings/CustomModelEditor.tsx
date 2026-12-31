@@ -1,5 +1,4 @@
 import { PlusIcon, XIcon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
 import { useState, type SetStateAction } from "react";
 import type { ProviderDriverKind } from "@maevis/contracts/providerInstance";
 import type { ServerProviderModel } from "@maevis/contracts/server";
@@ -54,8 +53,6 @@ export function CustomModelEditor({
   onCancel,
   onDraftChange,
 }: CustomModelEditorProps) {
-  const gt = useGT();
-  const m = useMessages();
   const [draft, setDraft] = useState<CustomModelDraft>(() => draftFromDefinition(entry));
   const [error, setError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -67,7 +64,7 @@ export function CustomModelEditor({
     setError(null);
     updateDraft(next);
   };
-  const presets = optionPresets(driverKind, m);
+  const presets = optionPresets(driverKind);
   const startFromCandidates = optionSources(builtInModels);
   const domId = (suffix: string) => `provider-instance-${instanceId}-custom-model-${suffix}`;
 
@@ -94,7 +91,7 @@ export function CustomModelEditor({
 
   const handleSave = async () => {
     if (isSaving) return;
-    const problem = validateDraft(draft, m);
+    const problem = validateDraft(draft);
     if (problem) {
       setError(problem);
       return;
@@ -113,11 +110,11 @@ export function CustomModelEditor({
         size="compact"
         value={choice.id}
         onChange={(event) => updateChoice(descriptor.key, choice.key, { id: event.target.value })}
-        placeholder={gt({ context: "placeholder for a choice's stored value" })`value`}
+        placeholder="value"
         font="mono"
         className="w-28"
         spellCheck={false}
-        aria-label={gt`Choice value`}
+        aria-label="Choice value"
       />
       <Input
         size="compact"
@@ -125,9 +122,9 @@ export function CustomModelEditor({
         onChange={(event) =>
           updateChoice(descriptor.key, choice.key, { label: event.target.value })
         }
-        placeholder={gt({ context: "noun, display name" })`Label`}
+        placeholder="Label"
         className="min-w-24 flex-1"
-        aria-label={gt`Choice label`}
+        aria-label="Choice label"
       />
       <label className="flex shrink-0 items-center gap-1.5 text-2xs text-muted-foreground">
         <Switch
@@ -136,16 +133,16 @@ export function CustomModelEditor({
           onCheckedChange={(checked) =>
             updateChoice(descriptor.key, choice.key, { isDefault: checked })
           }
-          aria-label={gt`Default choice`}
+          aria-label="Default choice"
         />
-        {gt({ context: "marks the default choice" })`Default`}
+        Default
       </label>
       <SharedTooltipTrigger
         render={
           <Button
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt`Remove choice`}
+            aria-label="Remove choice"
             onClick={() =>
               updateDescriptor(descriptor.key, {
                 choices: descriptor.choices.filter((candidate) => candidate.key !== choice.key),
@@ -153,7 +150,7 @@ export function CustomModelEditor({
             }
           />
         }
-        label={gt`Remove choice`}
+        label="Remove choice"
       >
         <XIcon />
       </SharedTooltipTrigger>
@@ -167,16 +164,16 @@ export function CustomModelEditor({
     >
       <div className="flex flex-wrap items-center gap-2">
         <span className="w-14 shrink-0 text-2xs text-muted-foreground">
-          {gt`Option ${{ number: index + 1 }}`}
+          {`Option ${index + 1}`}
         </span>
         {presets.length > 0 ? (
           <Select
             value={idSelectValue(descriptor)}
             onValueChange={(value) => applyPresetId(descriptor, value)}
           >
-            <SelectTrigger size="compact" className="w-40" aria-label={gt`Option id`}>
+            <SelectTrigger size="compact" className="w-40" aria-label="Option id">
               <SelectValue>
-                {idSelectValue(descriptor) === CUSTOM_ID_VALUE ? gt`Custom…` : descriptor.id}
+                {idSelectValue(descriptor) === CUSTOM_ID_VALUE ? "Custom…" : descriptor.id}
               </SelectValue>
             </SelectTrigger>
             <SelectPopup align="start" alignItemWithTrigger={false}>
@@ -188,9 +185,7 @@ export function CustomModelEditor({
                   </span>
                 </SelectItem>
               ))}
-              <SelectItem value={CUSTOM_ID_VALUE}>
-                <T>Custom…</T>
-              </SelectItem>
+              <SelectItem value={CUSTOM_ID_VALUE}>Custom…</SelectItem>
             </SelectPopup>
           </Select>
         ) : null}
@@ -203,16 +198,16 @@ export function CustomModelEditor({
             font="mono"
             className="w-36"
             spellCheck={false}
-            aria-label={gt`Option id`}
+            aria-label="Option id"
           />
         ) : null}
         <Input
           size="compact"
           value={descriptor.label}
           onChange={(event) => updateDescriptor(descriptor.key, { label: event.target.value })}
-          placeholder={gt({ context: "noun, display name" })`Label`}
+          placeholder="Label"
           className="min-w-24 flex-1"
-          aria-label={gt`Option label`}
+          aria-label="Option label"
         />
         <Select
           value={descriptor.type}
@@ -220,20 +215,12 @@ export function CustomModelEditor({
             updateDescriptor(descriptor.key, { type: value === "boolean" ? "boolean" : "select" })
           }
         >
-          <SelectTrigger size="compact" className="w-24" aria-label={gt`Option type`}>
-            <SelectValue>
-              {descriptor.type === "boolean"
-                ? gt({ context: "noun, on/off option type" })`Toggle`
-                : gt`Choices`}
-            </SelectValue>
+          <SelectTrigger size="compact" className="w-24" aria-label="Option type">
+            <SelectValue>{descriptor.type === "boolean" ? "Toggle" : "Choices"}</SelectValue>
           </SelectTrigger>
           <SelectPopup align="end" alignItemWithTrigger={false}>
-            <SelectItem value="select">
-              <T>Choices</T>
-            </SelectItem>
-            <SelectItem value="boolean">
-              {gt({ context: "noun, on/off option type" })`Toggle`}
-            </SelectItem>
+            <SelectItem value="select">Choices</SelectItem>
+            <SelectItem value="boolean">Toggle</SelectItem>
           </SelectPopup>
         </Select>
         <SharedTooltipTrigger
@@ -241,11 +228,11 @@ export function CustomModelEditor({
             <Button
               size="icon-xs"
               variant="ghost-muted"
-              aria-label={gt`Remove option ${{ number: index + 1 }}`}
+              aria-label={`Remove option ${index + 1}`}
               onClick={() => removeDescriptor(descriptor.key)}
             />
           }
-          label={gt`Remove option`}
+          label="Remove option"
         >
           <XIcon />
         </SharedTooltipTrigger>
@@ -265,7 +252,7 @@ export function CustomModelEditor({
             }
           >
             <PlusIcon />
-            <T>Add choice</T>
+            Add choice
           </Button>
         </div>
       ) : null}
@@ -290,7 +277,7 @@ export function CustomModelEditor({
     >
       <div className="flex flex-col gap-1">
         <label htmlFor={domId("name")} className="text-xs text-muted-foreground">
-          <T>Display name</T>
+          Display name
         </label>
         <Input
           id={domId("name")}
@@ -306,19 +293,15 @@ export function CustomModelEditor({
 
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs text-muted-foreground">
-            <T>Options shown in the composer</T>
-          </span>
+          <span className="text-xs text-muted-foreground">Options shown in the composer</span>
           {startFromCandidates.length > 0 ? (
             <Select value={START_FROM_NONE} onValueChange={handleStartFrom}>
               <SelectTrigger
                 size="compact"
                 className="w-44"
-                aria-label={gt`Copy options from a built-in model`}
+                aria-label="Copy options from a built-in model"
               >
-                <SelectValue>
-                  <T>Copy from…</T>
-                </SelectValue>
+                <SelectValue>Copy from…</SelectValue>
               </SelectTrigger>
               <SelectPopup align="end" alignItemWithTrigger={false}>
                 {startFromCandidates.map((model) => (
@@ -332,7 +315,7 @@ export function CustomModelEditor({
         </div>
         {draft.descriptors.length === 0 ? (
           <p className="text-xs text-muted-foreground">
-            <T>No custom options. The composer uses the provider's default options.</T>
+            No custom options. The composer uses the provider's default options.
           </p>
         ) : null}
         {draft.descriptors.map(renderDescriptor)}
@@ -351,7 +334,7 @@ export function CustomModelEditor({
           ))}
           <Button type="button" size="xs" variant="outline" onClick={() => addDescriptor(null)}>
             <PlusIcon />
-            <T>Custom option</T>
+            Custom option
           </Button>
         </div>
       </div>
@@ -365,10 +348,10 @@ export function CustomModelEditor({
       <div className="flex gap-2">
         <Button size="sm" disabled={isSaving} onClick={handleSave}>
           {isSaving ? <Spinner aria-hidden /> : null}
-          {gt({ context: "verb" })`Save`}
+          Save
         </Button>
         <Button size="sm" variant="ghost" onClick={onCancel}>
-          <T>Cancel</T>
+          Cancel
         </Button>
       </div>
     </div>

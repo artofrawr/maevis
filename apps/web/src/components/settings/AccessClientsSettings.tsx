@@ -33,7 +33,6 @@ import { AuthAccessWriteScope, type AuthEnvironmentScope } from "@maevis/contrac
 import { matrixState, matrixStateLabel } from "@maevis/client-runtime/environment-matrix";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { T, useGT, useMessages } from "gt-react";
 import {
   BotIcon,
   GlobeIcon,
@@ -96,7 +95,6 @@ const CLIENT_ICONS: Record<AccessClientRow["deviceType"], LucideIcon> = {
 };
 
 function useAccessClients(environmentId: EnvironmentId | null) {
-  const m = useMessages();
   const { environments: known } = useEnvironments();
   const reported = useAtomValue(accessEnvironmentsAtom);
   const deviceKey = useAtomValue(authEnvironment.deviceKeyAtom);
@@ -118,7 +116,7 @@ function useAccessClients(environmentId: EnvironmentId | null) {
     environments,
     deviceKey,
     nowMs,
-    rows: buildAccessClientRows(environments, deviceKey, nowMs, m),
+    rows: buildAccessClientRows(environments, deviceKey, nowMs),
   };
 }
 
@@ -131,8 +129,6 @@ export function AccessClientsSettings(props: {
   /** What this page knows about sharing the links it created. */
   readonly sharing?: PairingLinkSharing;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const access = useAccessClients(props.environmentId);
   const { environments, rows } = access;
   const [openKey, setOpenKey] = useState<string | null>(null);
@@ -151,20 +147,20 @@ export function AccessClientsSettings(props: {
   const single = props.environmentId;
   const unread = environments.filter(({ failure }) => failure !== null);
   const emptyNote = rows.length > 0 ? null : emptyAccessNote(environments);
-  const empty = emptyNote === null ? null : m(emptyNote);
+  const empty = emptyNote;
   const notes = [
     offlineAccessNote(environments),
     hiddenAccessNote(environments),
     pairingLinksDeniedNote(environments),
   ]
-    .flatMap((note) => (note === null ? [] : [m(note)]))
+    .flatMap((note) => (note === null ? [] : [note]))
     .filter((note) => note !== empty);
   return (
     <>
       <SettingsSection
         id={ALL_CLIENTS_SECTION_ID}
-        title={gt`Clients`}
-        description={gt`Everything that can connect, and when each environment last saw it.`}
+        title="Clients"
+        description="Everything that can connect, and when each environment last saw it."
         headerAction={
           <div className="flex flex-wrap items-center justify-end gap-2">
             {revocable.length === 0 ? null : (
@@ -173,14 +169,14 @@ export function AccessClientsSettings(props: {
                 variant="destructive-outline"
                 onClick={() =>
                   setRevokeStep({
-                    ...otherClientsRevocationCopy(revocable, m),
-                    confirm: gt`Sign out all other clients`,
+                    ...otherClientsRevocationCopy(revocable),
+                    confirm: "Sign out all other clients",
                     failed: false,
-                    run: otherClientsRevokeRun(revocable, m),
+                    run: otherClientsRevokeRun(revocable),
                   })
                 }
               >
-                {gt`Sign out all other clients`}
+                Sign out all other clients
               </Button>
             )}
             {single !== null ? (
@@ -189,7 +185,7 @@ export function AccessClientsSettings(props: {
               <Menu>
                 <MenuTrigger render={<Button size="xs" />}>
                   <PlusIcon aria-hidden className="size-3" />
-                  <T>Create code</T>
+                  Create code
                 </MenuTrigger>
                 <MenuPopup align="end">
                   {linkable.map(({ environmentId, label, machine }) => (
@@ -208,10 +204,10 @@ export function AccessClientsSettings(props: {
           <SettingsRow
             key={environmentId}
             title={label}
-            description={gt`Couldn't check who has access`}
+            description="Couldn't check who has access"
             status={
               <span className="block text-destructive">
-                {errorDisplayMessage(failure?.error, m) ?? gt`The environment request failed.`}
+                {errorDisplayMessage(failure?.error) ?? "The environment request failed."}
               </span>
             }
             control={
@@ -221,7 +217,7 @@ export function AccessClientsSettings(props: {
                 disabled={retrying}
                 onClick={() => refreshAccess(environmentId)}
               >
-                {retrying ? gt`Checking…` : gt`Try again`}
+                {retrying ? "Checking…" : "Try again"}
               </Button>
             }
           />
@@ -266,19 +262,18 @@ function ClientsTable(props: {
   readonly environments: ReadonlyArray<AccessEnvironment>;
   readonly onOpen: (row: AccessClientRow) => void;
 }) {
-  const gt = useGT();
   const { environments } = props;
   const groups = [
     {
-      title: gt`Devices`,
+      title: "Devices",
       rows: props.rows.filter(({ kind }) => kind !== "sessions" && kind !== "link"),
     },
     {
-      title: gt`Other clients`,
+      title: "Other clients",
       rows: props.rows.filter(({ kind }) => kind === "sessions"),
     },
     {
-      title: gt`Pairing codes`,
+      title: "Pairing codes",
       rows: props.rows.filter(({ kind }) => kind === "link"),
     },
   ].filter(({ rows }) => rows.length > 0);
@@ -287,7 +282,7 @@ function ClientsTable(props: {
       className="overflow-hidden rounded-[inherit] [--table-min-width:calc(10rem+var(--environments)*8rem)] sm:[--table-min-width:calc(18rem+var(--environments)*8rem)]"
       style={{ "--environments": environments.length } as CSSProperties}
     >
-      <Table layout="fixed" aria-label={gt`Clients`}>
+      <Table layout="fixed" aria-label="Clients">
         <colgroup>
           <col className="w-40 sm:w-72" />
           {environments.map(({ environmentId }) => (
@@ -296,7 +291,7 @@ function ClientsTable(props: {
         </colgroup>
         <TableHeader>
           <TableRow>
-            <StickyCell header>{gt`Client`}</StickyCell>
+            <StickyCell header>Client</StickyCell>
             {environments.map((environment) => (
               <TableHead key={environment.environmentId} scope="col">
                 <SharedTooltipTrigger
@@ -410,9 +405,8 @@ function AccessState(props: {
   readonly row: AccessClientRow;
   readonly environment: AccessEnvironment;
 }) {
-  const m = useMessages();
   const state = matrixState(props.row, props.environment);
-  const label = m(matrixStateLabel(state));
+  const label = matrixStateLabel(state);
   if (props.row.kind === "link" && props.row.link !== null && state.kind === "time") {
     return (
       <LinkTimeLeft
@@ -451,11 +445,10 @@ function LinkTimeLeft(props: {
   readonly environmentId: EnvironmentId;
   readonly expiresAt: string;
 }) {
-  const m = useMessages();
   const nowMs = toServerClock(props.environmentId, useNowSecond());
   return (
     <span className="text-muted-foreground">
-      {m(openLinkLeft(Date.parse(props.expiresAt) - nowMs))}
+      {openLinkLeft(Date.parse(props.expiresAt) - nowMs)}
     </span>
   );
 }
@@ -472,8 +465,6 @@ function LinkDetails(props: {
   readonly row: AccessClientRow;
   readonly sharing: PairingLinkSharing | undefined;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const broadcasting = useBroadcastModeEnabled();
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const { row, sharing } = props;
@@ -494,17 +485,17 @@ function LinkDetails(props: {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Could not revoke pairing code`,
+        title: "Could not revoke pairing code",
         description:
-          accessFailureMessage(squashAtomCommandFailure(result), label, m) ??
-          gt`Failed to revoke pairing code.`,
+          accessFailureMessage(squashAtomCommandFailure(result), label) ??
+          "Failed to revoke pairing code.",
       }),
     );
   };
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{gt`Pairing code`}</DialogTitle>
+        <DialogTitle>Pairing code</DialogTitle>
         <DialogDescription dir={textDirection(label)}>{label}</DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -531,8 +522,6 @@ function ClientDetails(props: {
   readonly sharing: PairingLinkSharing | undefined;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const broadcasting = useBroadcastModeEnabled();
   const { environments, deviceKey, nowMs, rows } = props.access;
@@ -564,12 +553,12 @@ function ClientDetails(props: {
       <>
         <DialogHeader>
           <DialogTitle dir={name === undefined ? undefined : textDirection(name)}>
-            {name ?? gt`Client`}
+            {name ?? "Client"}
           </DialogTitle>
           <DialogDescription>
             {props.clientKey.startsWith("link:")
-              ? gt`This pairing code has been used, revoked, or has expired.`
-              : gt`This client isn't listed by any connected environment.`}
+              ? "This pairing code has been used, revoked, or has expired."
+              : "This client isn't listed by any connected environment."}
           </DialogDescription>
         </DialogHeader>
         {dialog}
@@ -580,15 +569,15 @@ function ClientDetails(props: {
   if (row.kind === "link") return <LinkDetails row={row} sharing={props.sharing} />;
 
   const revocation = deviceRevocation(row, environments, deviceKey);
-  const note = clientPageNote(row, revocation, m);
+  const note = clientPageNote(row, revocation);
   const revokeOn = (device: DeviceRevocation, targets: ReadonlyArray<AccessEnvironment>) => {
     // What the confirmation names is what gets written, whatever arrives while it is open.
     const confirmed = { ...device, targets };
     setStep({
       step: {
-        ...deviceRevocationCopy(confirmed, m),
+        ...deviceRevocationCopy(confirmed),
         failed: false,
-        run: deviceRevokeRun(confirmed, targets, m),
+        run: deviceRevokeRun(confirmed, targets),
       },
       last: targets.length === row.places.length,
     });
@@ -596,10 +585,10 @@ function ClientDetails(props: {
   const revokeSession = (place: AccessPlace) => {
     setStep({
       step: {
-        ...sessionRevocationCopy(place, deviceKey, formatDate, m),
-        confirm: gt`Revoke`,
+        ...sessionRevocationCopy(place, deviceKey, formatDate),
+        confirm: "Revoke",
         failed: false,
-        run: sessionRevokeRun(place, m),
+        run: sessionRevokeRun(place),
       },
       last: row.places.length === 1,
     });
@@ -611,8 +600,8 @@ function ClientDetails(props: {
         <DialogTitle dir={textDirection(row.name)}>{row.name}</DialogTitle>
         <DialogDescription>
           {row.kind === "sessions" && row.places.length > 1
-            ? gt`Separate sessions with the same name`
-            : gt`What each environment says about this client`}
+            ? "Separate sessions with the same name"
+            : "What each environment says about this client"}
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
@@ -631,8 +620,8 @@ function ClientDetails(props: {
               <PlaceRow
                 key={sessions[0]?.sessionId ?? environment.environmentId}
                 environment={environment}
-                details={accessPlaceDetails(place, row.kind, formatDate, m)}
-                state={accessPlaceLabel(place, nowMs, m)}
+                details={accessPlaceDetails(place, row.kind, formatDate)}
+                state={accessPlaceLabel(place, nowMs)}
                 scopes={[...new Set(sessions.flatMap((session) => session.scopes))]}
                 onRevoke={broadcasting ? undefined : revoke}
               />
@@ -654,7 +643,7 @@ function ClientDetails(props: {
             variant="destructive-outline"
             onClick={() => revokeOn(revocation, revocation.targets)}
           >
-            {gt`Revoke on ${{ count: revocation.targets.length }} environments`}
+            {`Revoke on ${revocation.targets.length} environments`}
           </Button>
         </DialogFooter>
       ) : null}
@@ -670,7 +659,6 @@ function PlaceRow(props: {
   readonly scopes: ReadonlyArray<AuthEnvironmentScope>;
   readonly onRevoke: (() => void) | undefined;
 }) {
-  const gt = useGT();
   const { environment } = props;
   return (
     <div className="flex items-center gap-3 px-3 py-3 sm:px-4">
@@ -691,7 +679,7 @@ function PlaceRow(props: {
           {props.scopes.length === 0 ? null : (
             <>
               <span aria-hidden> · </span>
-              <AccessScopeSummary scopes={props.scopes} label={gt`Client scopes`} />
+              <AccessScopeSummary scopes={props.scopes} label="Client scopes" />
             </>
           )}
         </p>
@@ -701,10 +689,10 @@ function PlaceRow(props: {
         <Button
           size="xs"
           variant="destructive-outline"
-          aria-label={gt`Revoke on ${{ environment: environment.label }}`}
+          aria-label={`Revoke on ${environment.label}`}
           onClick={props.onRevoke}
         >
-          {gt`Revoke`}
+          Revoke
         </Button>
       )}
     </div>

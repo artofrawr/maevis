@@ -4,7 +4,6 @@ import {
   getOpenRouterSignInStatus,
   startOpenRouterSignIn,
 } from "@maevis/client-runtime/voice-input";
-import { useGT } from "gt-react";
 import { useEffect, useId, useState } from "react";
 import { subscribeDocumentReturn } from "../../lib/documentActivity";
 import { ensureLocalApi } from "../../localApi";
@@ -33,7 +32,6 @@ export function OpenRouterSignIn({
   readonly disabled?: boolean;
   readonly onSignedIn: () => void;
 }) {
-  const gt = useGT();
   const codeId = useId();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [code, setCode] = useState("");
@@ -47,7 +45,7 @@ export function OpenRouterSignIn({
       await ensureLocalApi().shell.openExternal(signIn.authorizationUrl);
       setPhase({ kind: signIn.pasteCode ? "code" : "waiting", state: signIn.state });
     } catch {
-      setError(gt`Couldn’t start signing in with OpenRouter. Try again.`);
+      setError("Couldn’t start signing in with OpenRouter. Try again.");
       setPhase({ kind: "idle" });
     }
   };
@@ -68,10 +66,10 @@ export function OpenRouterSignIn({
           if (status === "pending") return;
           setError(
             status === "rejected"
-              ? gt`OpenRouter didn’t accept this sign-in. Sign in again.`
+              ? "OpenRouter didn’t accept this sign-in. Sign in again."
               : status === "unavailable"
-                ? gt`Couldn’t reach OpenRouter. Try again.`
-                : gt`This OpenRouter sign-in expired. Sign in again.`,
+                ? "Couldn’t reach OpenRouter. Try again."
+                : "This OpenRouter sign-in expired. Sign in again.",
           );
           setPhase({ kind: "idle" });
         },
@@ -82,7 +80,7 @@ export function OpenRouterSignIn({
       );
     };
     return subscribeDocumentReturn(check);
-  }, [waitingFor, prepared, onSignedIn, gt]);
+  }, [waitingFor, prepared, onSignedIn]);
 
   const finish = async (state: string) => {
     setError("");
@@ -93,7 +91,7 @@ export function OpenRouterSignIn({
       setError(
         cause instanceof Error && cause.message
           ? cause.message
-          : gt`OpenRouter didn’t accept this code. Sign in again.`,
+          : "OpenRouter didn’t accept this code. Sign in again.",
       );
     }
   };
@@ -107,7 +105,7 @@ export function OpenRouterSignIn({
           if (code.trim()) void finish(phase.state);
         }}
       >
-        <Label htmlFor={codeId}>{gt`Code from OpenRouter`}</Label>
+        <Label htmlFor={codeId}>Code from OpenRouter</Label>
         <div className="flex gap-2">
           <Input
             id={codeId}
@@ -119,7 +117,7 @@ export function OpenRouterSignIn({
             onChange={(event) => setCode(event.target.value)}
           />
           <Button type="submit" variant="outline" disabled={disabled || !code.trim()}>
-            {gt`Finish`}
+            Finish
           </Button>
         </div>
         {error && (
@@ -141,11 +139,11 @@ export function OpenRouterSignIn({
           onClick={() => void start()}
         >
           <OpenRouterIcon aria-hidden />
-          {phase.kind === "waiting" ? gt`Sign in again` : gt`Sign in with OpenRouter`}
+          {phase.kind === "waiting" ? "Sign in again" : "Sign in with OpenRouter"}
         </Button>
         {phase.kind === "waiting" && (
           <p className="text-sm text-muted-foreground" role="status">
-            {gt`Finish signing in on OpenRouter, then come back here.`}
+            Finish signing in on OpenRouter, then come back here.
           </p>
         )}
       </div>
@@ -161,10 +159,9 @@ export function OpenRouterSignIn({
 
 /** Separates signing in from the key field below it, which is the other way to set up OpenRouter. */
 function OrPasteKey() {
-  const gt = useGT();
   return (
     <p className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
-      {gt`or paste an API key`}
+      or paste an API key
     </p>
   );
 }

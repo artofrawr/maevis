@@ -1,4 +1,3 @@
-import { useMessages, msg, plural, part } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
@@ -64,7 +63,6 @@ interface MultipleModelSendInput {
  * user has moved on, through a "Restore prompt" toast.
  */
 export function useMultipleModelSend(input: MultipleModelSendInput) {
-  const m = useMessages();
   const {
     environmentId,
     routeThreadKey,
@@ -131,15 +129,13 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
     const sendResult = await settlePromise(async () => {
       const attachments = await attachmentsPromise;
       if (draftChangedDuringPreparation())
-        throw new Error(
-          m(msg("Draft changed while preparing this message. Review it and send again.")),
-        );
+        throw new Error("Draft changed while preparing this message. Review it and send again.");
       const fileBlockReason = readFileBlockReason();
       if (fileBlockReason !== null) throw new Error(fileBlockReason);
       const context = buildOutgoingMessageContext(
         boundAttachmentIds(attachments, attachmentsSnapshot),
       );
-      const title = deriveComposerSendTitle(sendSnapshot, m);
+      const title = deriveComposerSendTitle(sendSnapshot);
       clearComposerDraftContent(composerDraftTarget);
       if (currentRouteThreadKeyRef.current === routeThreadKey) {
         promptRef.current = "";
@@ -236,15 +232,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
         toastManager.add(
           stackedThreadToast({
             type: "success",
-            title: m(
-              msg`${plural(
-                { count: startedCount },
-                {
-                  one: part`Started ${{ count: startedCount }} thread in background`,
-                  other: part`Started ${{ count: startedCount }} threads in background`,
-                },
-              )}`,
-            ),
+            title: `Started ${startedCount} ${startedCount === 1 ? "thread" : "threads"} in background`,
           }),
         );
       }
@@ -255,7 +243,7 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
     if (sendResult._tag === "Failure") {
       const error = squashAtomCommandFailure(sendResult);
       failedSelections.push(...selections);
-      setThreadError(threadId, thrownErrorMessage(error, m) ?? m(msg("Failed to send messages.")));
+      setThreadError(threadId, thrownErrorMessage(error) ?? "Failed to send messages.");
     }
     const restoreFailedDraft = () => {
       appAtomRegistry.set(fanoutSelectionsAtom, failedSelections);
@@ -281,15 +269,12 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
         const recoveryToastId = toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("A background prompt could not be sent")),
-            description: m(
-              msg(
-                "Your newer draft is unchanged. Restore the failed prompt when this composer is empty.",
-              ),
-            ),
+            title: "A background prompt could not be sent",
+            description:
+              "Your newer draft is unchanged. Restore the failed prompt when this composer is empty.",
             timeout: 0,
             actionProps: {
-              children: m(msg("Restore prompt")),
+              children: "Restore prompt",
               onClick: () => {
                 if (
                   !draftId ||
@@ -300,11 +285,8 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
                   )
                 ) {
                   toastManager.update(recoveryToastId, {
-                    description: m(
-                      msg(
-                        "Return to the original draft and send or clear its current prompt before restoring.",
-                      ),
-                    ),
+                    description:
+                      "Return to the original draft and send or clear its current prompt before restoring.",
                   });
                   return;
                 }

@@ -1,7 +1,6 @@
 import { projectPanelPath } from "@maevis/client-runtime/project-entry-path";
 import type { ProviderMentionSkill } from "@maevis/client-runtime/providerSkills";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-import { msg, T, useGT, useMessages } from "gt-react";
 import { resolvePathLinkTarget } from "@maevis/shared/fileLinks";
 import { clientHostEnvironmentAtom } from "../state/clientHostEnvironment";
 import { buildFileLinkParentSuffixByPath, fileLinkLabel } from "@maevis/shared/fileLinks";
@@ -60,7 +59,7 @@ import type {
   CodexArtifactTemplate,
   CodexArtifactTemplateKind,
 } from "@maevis/shared/codexArtifactTemplates";
-import { codexArtifactTemplatePresentationLabel } from "@maevis/shared/codexArtifactTemplatesCopy";
+import { codexArtifactTemplatePresentationLabel } from "@maevis/shared/codexArtifactTemplates";
 import {
   classifyMarkdownImageSource,
   markdownImageSourceFragment,
@@ -334,18 +333,13 @@ function CodexArtifactTemplateCard(props: {
   readonly template: CodexArtifactTemplate;
   readonly onUse?: ((template: CodexArtifactTemplate) => void) | undefined;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const Icon = ARTIFACT_TEMPLATE_ICON_BY_KIND[props.template.artifactKind];
-  const presentationLabel = codexArtifactTemplatePresentationLabel(
-    props.template.artifactKind,
-    messages,
-  );
+  const presentationLabel = codexArtifactTemplatePresentationLabel(props.template.artifactKind);
 
   return (
     <div
       role="group"
-      aria-label={gt`${{ name: props.template.displayName }} template`}
+      aria-label={`${props.template.displayName} template`}
       dir={textDirection(props.template.displayName)}
       data-chat-markdown-artifact-template
       className="my-[0.65rem] flex w-full min-w-0 items-center gap-3 rounded-xl border border-border/70 bg-card/60 px-3 py-2.5 text-foreground shadow-xs"
@@ -373,7 +367,7 @@ function CodexArtifactTemplateCard(props: {
           className="shrink-0"
           onClick={() => props.onUse?.(props.template)}
         >
-          <T>Use template</T>
+          Use template
         </Button>
       ) : null}
     </div>
@@ -402,37 +396,37 @@ const GITHUB_ALERT_PRESENTATIONS: Record<
   { label: string; Icon: typeof InfoIcon; borderClassName: string; titleClassName: string }
 > = {
   insight: {
-    label: msg("Insight"),
+    label: "Insight",
     Icon: StarIcon,
     borderClassName: "border-info",
     titleClassName: "text-info",
   },
   note: {
-    label: msg("Note"),
+    label: "Note",
     Icon: InfoIcon,
     borderClassName: "border-blue-500/70",
     titleClassName: "text-blue-600 dark:text-blue-400",
   },
   tip: {
-    label: msg("Tip"),
+    label: "Tip",
     Icon: LightbulbIcon,
     borderClassName: "border-emerald-500/70",
     titleClassName: "text-emerald-600 dark:text-emerald-400",
   },
   important: {
-    label: msg("Important"),
+    label: "Important",
     Icon: MessageSquareWarningIcon,
     borderClassName: "border-purple-500/70",
     titleClassName: "text-purple-600 dark:text-purple-400",
   },
   warning: {
-    label: msg("Warning"),
+    label: "Warning",
     Icon: TriangleAlertIcon,
     borderClassName: "border-amber-500/70",
     titleClassName: "text-amber-600 dark:text-amber-500",
   },
   caution: {
-    label: msg("Caution"),
+    label: "Caution",
     Icon: OctagonAlertIcon,
     borderClassName: "border-red-500/70",
     titleClassName: "text-red-600 dark:text-red-400",
@@ -753,8 +747,6 @@ function useChatMarkdownState(
   }: ChatMarkdownProps,
   streamingBlocks: MarkdownStreamBlocks | null | undefined,
 ) {
-  const gt = useGT();
-  const messages = useMessages();
   const resolvedTheme = useRenderedAppearance();
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const markdownRef = useRef<HTMLElement>(null);
@@ -848,8 +840,8 @@ function useChatMarkdownState(
       (error: unknown) => {
         if (mediaRequestId.current !== requestId) return;
         let description =
-          thrownErrorMessage(error, messages) ??
-          gt`The file could not be loaded. It may have been moved or deleted.`;
+          thrownErrorMessage(error) ??
+          "The file could not be loaded. It may have been moved or deleted.";
         if (
           isAssetNotFoundError(error) &&
           error.resource._tag === "media-file" &&
@@ -865,13 +857,13 @@ function useChatMarkdownState(
               hostEnvironmentId: appAtomRegistry.get(hostEnvironmentIdAtom),
             })
           ) {
-            description = gt`The file was not found on ${{ machine: target.label }} at ${{ path: error.checkedPath ?? error.resource.path }}.`;
+            description = `The file was not found on ${target.label} at ${error.checkedPath ?? error.resource.path}.`;
           }
         }
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Media unavailable`,
+            title: "Media unavailable",
             description,
           }),
         );
@@ -893,8 +885,8 @@ function useChatMarkdownState(
       : revealInFileManager === "finder" ||
           revealInFileManager === "file-explorer" ||
           revealInFileManager === "files"
-        ? revealInFileExplorerLabelForKind(revealInFileManager, messages)
-        : revealInFileExplorerLabelForOs(revealInFileManager, messages);
+        ? revealInFileExplorerLabelForKind(revealInFileManager)
+        : revealInFileExplorerLabelForOs(revealInFileManager);
   const projects = useProjects();
   const issueProjects = projects.filter((project) => project.environmentId === environmentId);
   const resolvedStreamingBlocks =
@@ -918,7 +910,7 @@ function useChatMarkdownState(
         : null,
     ).data ?? undefined;
   const [preferredEditor] = usePreferredEditor(availableEditors);
-  const preferredEditorMenuLabel = openInEditorMenuLabel(preferredEditor, messages);
+  const preferredEditorMenuLabel = openInEditorMenuLabel(preferredEditor);
   const openInPreferredEditor = useOpenInPreferredEditor(environmentId, availableEditors, cwd);
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, {
     reportFailure: false,
@@ -934,7 +926,7 @@ function useChatMarkdownState(
     if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) {
       return Promise.resolve(
         AsyncResult.failure<void, Error>(
-          Cause.fail(new Error(gt`This connection cannot reveal files on this environment.`)),
+          Cause.fail(new Error("This connection cannot reveal files on this environment.")),
         ),
       );
     }
@@ -970,8 +962,8 @@ function useChatMarkdownState(
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Unable to open in browser`,
-          description: thrownErrorMessage(cause, messages) ?? gt`An error occurred.`,
+          title: "Unable to open in browser",
+          description: thrownErrorMessage(cause) ?? "An error occurred.",
         }),
       );
     });
@@ -1239,7 +1231,7 @@ function useChatMarkdownState(
             ? () => openMarkdownMedia(mediaPath, async () => (await resolveHostPath()).absolutePath)
             : undefined
         }
-        openInEditorMenuLabel={canOpenApp ? gt`Open app` : preferredEditorMenuLabel}
+        openInEditorMenuLabel={canOpenApp ? "Open app" : preferredEditorMenuLabel}
         onReveal={
           canUseShellActions && revealInFileManagerLabel !== undefined
             ? async () => revealFileInFileManager((await resolveHostPath()).absolutePath)
@@ -1429,7 +1421,6 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   blockquote: function MarkdownBlockquote({ node: _node, children, ...props }) {
-    const m = useMessages();
     const alertKind = String((props as Record<string, unknown>)["data-alert"] ?? "");
     const alert = GITHUB_ALERT_PRESENTATIONS[alertKind];
     if (!alert) {
@@ -1448,7 +1439,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
           className={cn("flex items-center gap-1.5 font-medium", alert.titleClassName)}
         >
           <alert.Icon aria-hidden className="size-3.5 shrink-0" />
-          {m(alert.label)}
+          {alert.label}
         </p>
         {children}
       </div>
@@ -1489,7 +1480,6 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   input: function MarkdownInput({ node, type, checked, disabled: _disabled, ...props }) {
-    const gt = useGT();
     const { onTaskListChange } = use(ChatMarkdownRendererContext);
     const markerOffset = node?.position?.start.offset;
     if (type !== "checkbox" || !onTaskListChange || markerOffset === undefined) {
@@ -1508,7 +1498,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
         {...props}
         type="checkbox"
         name="markdown-task"
-        aria-label={gt`Toggle task`}
+        aria-label="Toggle task"
         checked={checked === true}
         onChange={(event) => {
           onTaskListChange({ markerOffset, checked: event.currentTarget.checked });
@@ -1517,8 +1507,6 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   a: function MarkdownAnchor({ node, href, children, title: _title, ...props }) {
-    const m = useMessages();
-    const gt = useGT();
     const {
       canOperateHost,
       cwd,
@@ -1574,7 +1562,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
           label={label}
         />
       ) : (
-        <span>{label ?? gt`Thread`}</span>
+        <span>{label ?? "Thread"}</span>
       );
     }
     const contextReference = href ? parseComposerContextHref(href) : null;
@@ -1792,8 +1780,8 @@ const CHAT_MARKDOWN_COMPONENTS = {
               copyLink: (target) =>
                 writeTextToClipboard(target, {
                   target: "link",
-                  unavailableMessage: msg("Clipboard API is unavailable while copying link."),
-                  failureMessage: msg("Failed to copy link to the clipboard."),
+                  unavailableMessage: "Clipboard API is unavailable while copying link.",
+                  failureMessage: "Failed to copy link to the clipboard.",
                 }),
               updateThreadLink: updateThreadPullRequestLink,
               reportFailure: (operation, cause) => {
@@ -1807,9 +1795,9 @@ const CHAT_MARKDOWN_COMPONENTS = {
                       type: "error",
                       title:
                         operation === "link-pull-request-to-thread"
-                          ? gt`Unable to link pull request`
-                          : gt`Unable to unlink pull request`,
-                      description: thrownErrorMessage(cause, m) ?? gt`The request failed.`,
+                          ? "Unable to link pull request"
+                          : "Unable to unlink pull request",
+                      description: thrownErrorMessage(cause) ?? "The request failed.",
                     }),
                   );
                 }
@@ -2128,7 +2116,6 @@ const CHAT_MARKDOWN_COMPONENTS = {
     );
   },
   pre: function MarkdownPre({ node, children, ...props }) {
-    const gt = useGT();
     const {
       resolvedTheme,
       diffThemeName,
@@ -2176,7 +2163,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
           isStreaming={isStreaming && !isClosedCodeFence(node, text, codeBlock.code)}
           onExpand={(src) =>
             expandMedia({
-              images: [{ src, name: gt`Mermaid diagram`, mimeType: "image/svg+xml" }],
+              images: [{ src, name: "Mermaid diagram", mimeType: "image/svg+xml" }],
               index: 0,
             })
           }
@@ -2229,13 +2216,12 @@ function PreviewableMarkdownFence({
   isStreaming: boolean;
   children: ReactNode;
 }) {
-  const gt = useGT();
   const [showPreview, setShowPreview] = useState(false);
   const rendered = showPreview && !isStreaming;
   const { agentDirectories, cwd, expandMedia, headingLevelOffset, resolvedTheme, threadRef } = use(
     ChatMarkdownRendererContext,
   );
-  const label = rendered ? gt`Show markdown source` : gt`Show rendered markdown`;
+  const label = rendered ? "Show markdown source" : "Show rendered markdown";
 
   return (
     <MarkdownCodeBlock

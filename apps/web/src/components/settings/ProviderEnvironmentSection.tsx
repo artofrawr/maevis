@@ -16,7 +16,6 @@ import type { ProviderInstanceEnvironmentVariable } from "@maevis/contracts/prov
 import type { ProviderSignInKey } from "@maevis/provider-core/client";
 import { LockIcon, LockOpenIcon, PlusIcon, XIcon } from "lucide-react";
 import { useId, useState } from "react";
-import { T, useGT, useMessages } from "gt-react";
 import type { SecretReference } from "@maevis/contracts/secretReference";
 import { cn } from "../../lib/utils";
 import { Button } from "../ui/button";
@@ -96,7 +95,7 @@ export function ProviderSignInKeyRow({
           />
           {variable === undefined ? (
             <Button size="sm" variant="ghost" onClick={onClose}>
-              <T>Cancel</T>
+              Cancel
             </Button>
           ) : (
             <ClearFieldButton field={signInKey.label} onClick={() => save.track(onClose())} />
@@ -130,8 +129,6 @@ function EnvironmentVariableRow({
   readonly onSecretChange: (secret: SecretReference | undefined) => void;
   readonly onRemove: () => void;
 }) {
-  const gt = useGT();
-  const resolve = useMessages();
   const messageId = useId();
   const [refusedName, setRefusedName] = useState(false);
   const stored = variable.valueRedacted === true;
@@ -139,18 +136,18 @@ function EnvironmentVariableRow({
   const unnamed = variable.name.trim() === "";
   const blocks = environmentRowBlocksPublish(variable);
   const problem = refusedName
-    ? environmentVariableIssueText("managed", managed?.reason, resolve)
+    ? environmentVariableIssueText("managed", managed?.reason)
     : !blocks
       ? null
       : unnamed
-        ? gt`Not saved yet. Enter a name.`
-        : environmentVariableIssueText("name", undefined, resolve);
+        ? "Not saved yet. Enter a name."
+        : environmentVariableIssueText("name", undefined);
   const hint =
     problem ??
     (unnamed
-      ? gt`Not saved yet. Enter a name.`
+      ? "Not saved yet. Enter a name."
       : duplicate
-        ? gt`Another variable has this name. Only the last one is used.`
+        ? "Another variable has this name. Only the last one is used."
         : null);
 
   const commitName = (text: string) => {
@@ -166,9 +163,9 @@ function EnvironmentVariableRow({
     className: "min-w-0 flex-1",
     value: stored || typeof variable.value !== "string" ? "" : variable.value,
     onCommit: (value: string) => onChange({ value }),
-    placeholder: gt({ context: "placeholder for an environment variable value" })`value`,
+    placeholder: "value",
     spellCheck: false,
-    "aria-label": gt`Environment variable value ${{ number }}`,
+    "aria-label": `Environment variable value ${number}`,
   } as const;
 
   return (
@@ -185,7 +182,7 @@ function EnvironmentVariableRow({
           disabled={stored}
           placeholder={ENVIRONMENT_VARIABLE_NAME_PLACEHOLDER}
           spellCheck={false}
-          aria-label={gt`Environment variable name ${{ number }}`}
+          aria-label={`Environment variable name ${number}`}
           aria-invalid={(!stored && problem !== null) || undefined}
           aria-describedby={hint === null ? undefined : messageId}
         />
@@ -227,7 +224,7 @@ function EnvironmentVariableRow({
                     });
                   }}
                   aria-pressed={variable.sensitive}
-                  aria-label={gt`Mark environment variable ${{ name: label }} as sensitive`}
+                  aria-label={`Mark environment variable ${label} as sensitive`}
                 >
                   {variable.sensitive ? (
                     <LockIcon className="size-3.5" />
@@ -239,10 +236,10 @@ function EnvironmentVariableRow({
             }
             label={
               stored
-                ? gt`Saved as a secret. Enter a new value to make it plain text.`
+                ? "Saved as a secret. Enter a new value to make it plain text."
                 : variable.sensitive
-                  ? gt`Secret. Click to make it plain text that stays visible.`
-                  : gt`Plain text. Click to make it a secret that is hidden once saved.`
+                  ? "Secret. Click to make it plain text that stays visible."
+                  : "Plain text. Click to make it a secret that is hidden once saved."
             }
           />
         ) : (
@@ -255,12 +252,12 @@ function EnvironmentVariableRow({
               size="icon-sm"
               variant="ghost-destructive"
               onClick={onRemove}
-              aria-label={gt`Remove environment variable ${{ name: label }}`}
+              aria-label={`Remove environment variable ${label}`}
             >
               <XIcon className="size-3.5" />
             </Button>
           }
-          label={gt`Remove variable`}
+          label="Remove variable"
         />
       </div>
       {hint === null ? null : (
@@ -291,7 +288,6 @@ interface ProviderEnvironmentSectionProps {
 }
 
 export function ProviderEnvironmentSection(props: ProviderEnvironmentSectionProps) {
-  const gt = useGT();
   const save = useSaveFeedback();
   const [addedId, setAddedId] = useState<string | null>(null);
   const [storedDraft, setDraft] = useState(() => seedEnvironmentDraft(props.environment));
@@ -328,18 +324,18 @@ export function ProviderEnvironmentSection(props: ProviderEnvironmentSectionProp
     <SettingsRow
       title={
         <>
-          <T>Environment variables</T>
+          Environment variables
           <SaveMark
             status={save.status === "failed" && !failed ? "idle" : save.status}
             onRetry={() => updateRows(rows)}
           />
         </>
       }
-      description={gt`Set each time this provider starts, for example an API key or a base URL.`}
+      description="Set each time this provider starts, for example an API key or a base URL."
       control={
         <Button type="button" size="sm" variant="outline" onClick={addVariable}>
           <PlusIcon />
-          <T>Add variable</T>
+          Add variable
         </Button>
       }
     >
@@ -375,12 +371,12 @@ export function ProviderEnvironmentSection(props: ProviderEnvironmentSectionProp
           )}
           {publishable === null && rows.length > 1 ? (
             <p className="text-xs text-muted-foreground">
-              <T>Changes to the other variables are saved once the marked one is fixed.</T>
+              Changes to the other variables are saved once the marked one is fixed.
             </p>
           ) : null}
           {rows.some((row) => row.valueRedacted === true) ? (
             <p className="text-xs text-muted-foreground">
-              <T>To rename a saved secret or make it plain text, enter its value again.</T>
+              To rename a saved secret or make it plain text, enter its value again.
             </p>
           ) : null}
         </div>

@@ -1,7 +1,4 @@
 import type { TimestampFormat } from "@maevis/contracts/settings";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 import { formatDateTimeTimestamp } from "../../timestampFormat";
 import type { DesktopBridge, DesktopUpdateState, DesktopWslState } from "@maevis/contracts/ipc";
 import {
@@ -23,15 +20,12 @@ export function isWslSettingsRowVisible(input: {
  * Once client/server versions match, this passive Version label follows the sidebar update action,
  * including retryable failures. Rechecks retain downloaded-update labels; `state` is null outside desktop.
  */
-export function resolveLocalVersionStatusLabel(
-  state: DesktopUpdateState | null,
-  resolve: MessageResolver = mSource,
-): string {
-  if (!state) return resolve(msg("Up to date"));
+export function resolveLocalVersionStatusLabel(state: DesktopUpdateState | null): string {
+  if (!state) return "Up to date";
   if (state.status === "downloading") {
     return state.availableVersion
-      ? resolve(msg`Downloading update ${{ version: state.availableVersion }}`)
-      : resolve(msg("Downloading update"));
+      ? `Downloading update ${state.availableVersion}`
+      : "Downloading update";
   }
   const action = resolveDesktopUpdateButtonAction(state);
   if (
@@ -40,21 +34,17 @@ export function resolveLocalVersionStatusLabel(
     (state.status === "checking" && state.downloadedVersion !== null)
   ) {
     const version = getDesktopUpdateDownloadedVersion(state);
-    return version
-      ? resolve(msg`Update ${{ version }} downloaded`)
-      : resolve(msg("Update downloaded"));
+    return version ? `Update ${version} downloaded` : "Update downloaded";
   }
   if (action === "download" || state.status === "manual") {
     return state.availableVersion
-      ? resolve(msg`Update ${{ version: state.availableVersion }} available`)
-      : resolve(msg("Update available"));
+      ? `Update ${state.availableVersion} available`
+      : "Update available";
   }
   if (state.status === "error") {
-    return state.errorContext === "check"
-      ? resolve(msg("Could not check for updates"))
-      : resolve(msg("Update failed"));
+    return state.errorContext === "check" ? "Could not check for updates" : "Update failed";
   }
-  return resolve(msg("Up to date"));
+  return "Up to date";
 }
 
 export async function applyWslEnableSelection(input: {

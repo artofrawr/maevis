@@ -1,8 +1,5 @@
 import { type EnvironmentConnectionPhase } from "@maevis/client-runtime/connection";
 import type { EnvironmentThreadStatus } from "@maevis/client-runtime/state/threads";
-import { type M, mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 export type ThreadContentPresentation =
   | { readonly kind: "ready" }
@@ -17,31 +14,26 @@ export type ThreadContentPresentation =
 export const THREAD_CONTENT_READY: ThreadContentPresentation = { kind: "ready" };
 const THREAD_CONTENT_LOADING: ThreadContentPresentation = { kind: "loading" };
 
-export function projectThreadContentPresentation(
-  input: {
-    readonly hasDetail: boolean;
-    readonly detailError: string | null;
-    readonly detailDeleted: boolean;
-    readonly connectionState: EnvironmentConnectionPhase;
-    readonly resolve?: MessageResolver;
-  },
-  m: M = mSource,
-): ThreadContentPresentation {
-  const resolve = input.resolve ?? m;
+export function projectThreadContentPresentation(input: {
+  readonly hasDetail: boolean;
+  readonly detailError: string | null;
+  readonly detailDeleted: boolean;
+  readonly connectionState: EnvironmentConnectionPhase;
+}): ThreadContentPresentation {
   if (input.hasDetail) {
     return THREAD_CONTENT_READY;
   }
   if (input.detailDeleted) {
     return {
       kind: "unavailable",
-      title: resolve(msg("Thread unavailable")),
-      detail: resolve(msg("This thread was deleted or is no longer available.")),
+      title: "Thread unavailable",
+      detail: "This thread was deleted or is no longer available.",
     };
   }
   if (input.detailError !== null) {
     return {
       kind: "unavailable",
-      title: resolve(msg("Could not load conversation")),
+      title: "Could not load conversation",
       detail: input.detailError,
     };
   }
@@ -54,8 +46,8 @@ export function projectThreadContentPresentation(
   }
   return {
     kind: "unavailable",
-    title: resolve(msg("Messages not cached")),
-    detail: resolve(msg("Reconnect this environment to load the conversation.")),
+    title: "Messages not cached",
+    detail: "Reconnect this environment to load the conversation.",
   };
 }
 
@@ -63,11 +55,10 @@ export function threadSyncStatusLabel(
   status: EnvironmentThreadStatus,
   presentation: ThreadContentPresentation["kind"],
   hasError: boolean,
-  resolve: MessageResolver = mSource,
 ): string | null {
   if (status !== "empty" && status !== "cached" && status !== "synchronizing") return null;
   if (presentation === "ready") {
-    return hasError ? resolve(msg("Could not sync messages")) : resolve(msg("Syncing messages…"));
+    return hasError ? "Could not sync messages" : "Syncing messages…";
   }
-  return presentation === "loading" ? resolve(msg("Loading messages…")) : null;
+  return presentation === "loading" ? "Loading messages…" : null;
 }

@@ -14,8 +14,6 @@ import { verticalScroll } from "@expo/ui/jetpack-compose/modifiers";
 
 import { useAppearancePreferences } from "../../features/settings/appearance/AppearancePreferencesProvider";
 import { useScaledTextRole } from "../../features/settings/appearance/useScaledTextRole";
-
-import { msg, useGT, useMessages } from "gt-react-native";
 import { useSyncExternalStore } from "react";
 import { themeColorWithContrast } from "../../lib/mobileTheme";
 import type { Alert, AlertButton } from "react-native";
@@ -106,7 +104,6 @@ export function prompt(request: TextInputDialogRequest): void {
 }
 
 export function Host() {
-  const m = useMessages();
   const presented = useSyncExternalStore(subscribe, getPresented, getPresented);
 
   const handleCancel = () => {
@@ -126,7 +123,7 @@ export function Host() {
   if (presented?.kind === "alert") {
     const { buttons, options } = presented.request;
     const actions: AlertButton[] = presented.request.choiceList
-      ? [...(buttons ?? []), { text: m(msg("Cancel")), style: "cancel" }]
+      ? [...(buttons ?? []), { text: "Cancel", style: "cancel" }]
       : buttons?.length
         ? buttons.slice(0, 3)
         : [{}];
@@ -140,7 +137,7 @@ export function Host() {
           confirmText: "",
         }}
         alertActions={actions.map((action, index) =>
-          index === actions.length - 1 ? { ...action, text: action.text || m(msg("OK")) } : action,
+          index === actions.length - 1 ? { ...action, text: action.text || "OK" } : action,
         )}
         choiceList={presented.request.choiceList === true}
         closesOnBack={options?.cancelable ?? cancelAction !== undefined}
@@ -174,7 +171,6 @@ export function Host() {
 }
 
 function DialogPresentation(props: DialogPresentationProps) {
-  const gt = useGT();
   const { themeVariables: colors } = useAppearancePreferences();
   const titleTypography = useScaledTextRole("title");
   const bodyTypography = useScaledTextRole("footnote");
@@ -186,7 +182,7 @@ function DialogPresentation(props: DialogPresentationProps) {
     props.onConfirm(value);
   };
   const actions = props.alertActions ?? [
-    { text: props.request.cancelText ?? gt`Cancel`, onPress: props.onCancel },
+    { text: props.request.cancelText ?? "Cancel", onPress: props.onCancel },
     {
       text: props.request.confirmText,
       style: props.request.destructive ? ("destructive" as const) : ("default" as const),

@@ -14,7 +14,6 @@ import type {
 } from "@maevis/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerConfig } from "@maevis/contracts/server";
-import { msg, T, useMessages, Var } from "gt-react-native";
 import type { ComponentProps, ReactNode } from "react";
 import { View } from "react-native";
 
@@ -50,12 +49,7 @@ export function SubagentRow(props: {
   /** The task runs in a linked environment this app is connected to. */
   readonly canOpenRemote?: boolean;
 }) {
-  const messages = useMessages();
-  const presentation = resolveSubagentRowPresentation(
-    props.subagent,
-    props.canOpenRemote,
-    messages,
-  );
+  const presentation = resolveSubagentRowPresentation(props.subagent, props.canOpenRemote);
   const detail = presentation.detail;
   return (
     <View className="flex-row gap-3">
@@ -88,9 +82,7 @@ export function SubagentRow(props: {
             </Text>
             {presentation.runsOn !== null ? (
               <Text numberOfLines={1} className="shrink text-xs text-foreground-muted">
-                <T>
-                  on <Var>{presentation.runsOn}</Var>
-                </T>
+                on {presentation.runsOn}
               </Text>
             ) : null}
           </View>
@@ -335,22 +327,18 @@ function ResolvedSubagentMetadataSegments(props: {
   readonly childProject: OrchestrationProjectShell | null;
 }) {
   const { subagent, subagentProvider, parent, child, parentProject, childProject } = props;
-  const messages = useMessages();
   const { provider } = subagentProvider;
   const selection = subagent.modelSelection;
-  const { modelLabel, modelSlug, workspace } = resolveSubagentMetadata(
-    {
-      model: subagent.model,
-      modelSelection: selection,
-      provider,
-      parentThread: parent,
-      childThread: child,
-      parentProject,
-      childProject,
-    },
-    messages,
-  );
-  const branchLabel = messages(msg({ context: "field label" })`Branch`);
+  const { modelLabel, modelSlug, workspace } = resolveSubagentMetadata({
+    model: subagent.model,
+    modelSelection: selection,
+    provider,
+    parentThread: parent,
+    childThread: child,
+    parentProject,
+    childProject,
+  });
+  const branchLabel = "Branch";
   const effort = formatSubagentEffort({ modelSlug, modelSelection: selection, provider });
   return (
     <>

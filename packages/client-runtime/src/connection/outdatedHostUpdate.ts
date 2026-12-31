@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { MarkedText, translatableMessage } from "../errors/translatable.ts";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import {
   ORCHESTRATION_PROTOCOL_VERSION,
@@ -23,11 +21,7 @@ import * as Socket from "effect/socket/Socket";
 
 import { fetchRemoteEnvironmentDescriptor } from "../environment/descriptor.ts";
 import { makeWsRpcProtocolClient, PING_TIMEOUT } from "../rpc/protocol.ts";
-import {
-  isLegacyUpdateHandoffLoss,
-  localizeServerSelfUpdateError,
-  resolveServerUpdateProgressResult,
-} from "../state/server.ts";
+import { isLegacyUpdateHandoffLoss, resolveServerUpdateProgressResult } from "../state/server.ts";
 import * as ConnectionResolver from "./resolver.ts";
 import * as EnvironmentRegistry from "./registry.ts";
 import { connectionRoutes, routeEntry, routeHttpBaseUrl } from "./routes.ts";
@@ -41,7 +35,6 @@ export class OutdatedHostUpdateError extends Schema.TaggedError<OutdatedHostUpda
   {
     environmentId: Schema.String,
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
   },
 ) {}
 
@@ -98,9 +91,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
     ) {
       return yield* new OutdatedHostUpdateError({
         environmentId,
-        ...translatableMessage(
-          msg`Update maevis on ${{ host: descriptor.label }} manually; it cannot update itself.`,
-        ),
+        message: `Update maevis on ${descriptor.label} manually; it cannot update itself.`,
       });
     }
 
@@ -190,7 +181,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
         }
         return updateResult;
       }),
-    ).pipe(Effect.mapError(localizeServerSelfUpdateError));
+    );
 
     yield* onStage("resuming");
     const pollUrls = [
@@ -220,9 +211,7 @@ export const updateOutdatedHost = Effect.fn("clientRuntime.connection.updateOutd
     if (Option.isNone(resumed)) {
       return yield* new OutdatedHostUpdateError({
         environmentId,
-        ...translatableMessage(
-          msg`${{ host: descriptor.label }} did not come back on a compatible maevis version.`,
-        ),
+        message: `${descriptor.label} did not come back on a compatible maevis version.`,
       });
     }
 

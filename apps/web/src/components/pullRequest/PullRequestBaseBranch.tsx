@@ -1,9 +1,8 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { PullRequestUpdateMethod } from "@maevis/contracts/pullRequest";
-import { T, useGT, plural, part } from "gt-react";
 import { TriangleAlertIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 import { Button } from "../ui/button";
 import { MiddleTruncate } from "../ui/middle-truncate";
@@ -35,20 +34,13 @@ function PullRequestBaseFreshnessWarning({
   readonly className?: string;
   readonly children?: ReactNode;
 }) {
-  const gt = useGT();
-  const countFormat = new Intl.NumberFormat(useFormattingLocale());
+  const countFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
   const [open, setOpen] = useState(false);
   if (hidden && open) setOpen(false);
   const summary =
     freshness.behindBy === null
-      ? gt`This branch is out-of-date with ${{ baseBranch }}.`
-      : gt`${plural(
-          { count: freshness.behindBy },
-          {
-            one: part`This branch is out-of-date with ${{ baseBranch }} by ${{ formatted: countFormat.format(freshness.behindBy) }} commit.`,
-            other: part`This branch is out-of-date with ${{ baseBranch }} by ${{ formatted: countFormat.format(freshness.behindBy) }} commits.`,
-          },
-        )}`;
+      ? `This branch is out-of-date with ${baseBranch}.`
+      : `This branch is out-of-date with ${baseBranch} by ${countFormat.format(freshness.behindBy)} ${freshness.behindBy === 1 ? "commit" : "commits"}.`;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -71,9 +63,7 @@ function PullRequestBaseFreshnessWarning({
       </PopoverTrigger>
       <PopoverPopup align="start" side="bottom" className="max-w-80" padding="compact">
         <p className="text-xs text-foreground">{summary}</p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
-          <T>Changes can be cleanly merged.</T>
-        </p>
+        <p className="mt-0.5 text-xs text-muted-foreground">Changes can be cleanly merged.</p>
         {freshness.methods.length > 0 ? (
           <span className="mt-2 flex flex-wrap items-center gap-1.5">
             {freshness.methods.map((method) => (
@@ -85,7 +75,7 @@ function PullRequestBaseFreshnessWarning({
                 onClick={() => onUpdate(method)}
               >
                 <PullRequestGlyph.merged aria-hidden className="size-3" />
-                {method === "rebase" ? gt`Update with rebase` : gt`Update branch`}
+                {method === "rebase" ? "Update with rebase" : "Update branch"}
               </Button>
             ))}
           </span>
@@ -113,11 +103,10 @@ export function PullRequestBaseBranch({
   readonly hidden?: boolean;
   readonly iconClassName?: string;
 }) {
-  const gt = useGT();
   const label = (
     <>
       {stacked ? (
-        <PullRequestGlyph.stack aria-label={gt`Stacked pull request`} className="size-3 shrink-0" />
+        <PullRequestGlyph.stack aria-label="Stacked pull request" className="size-3 shrink-0" />
       ) : null}
       <code className="flex min-w-0">
         <MiddleTruncate value={baseBranch} showTitle={false} />
@@ -144,7 +133,7 @@ export function PullRequestBaseBranch({
       render={
         <span className="inline-flex min-w-0 max-w-[40%] shrink-0 items-center gap-1">{label}</span>
       }
-      label={stacked ? gt`Stacked on ${{ baseBranch }}` : <bdi dir="ltr">{baseBranch}</bdi>}
+      label={stacked ? `Stacked on ${baseBranch}` : <bdi dir="ltr">{baseBranch}</bdi>}
     />
   );
 }

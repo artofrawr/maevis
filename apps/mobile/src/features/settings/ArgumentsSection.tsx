@@ -3,7 +3,6 @@ import {
   editArgumentRow,
   newArgumentRow,
 } from "@maevis/client-runtime/argument-rows";
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 
 import { ListActionRow } from "../../components/ui/ListActionRow";
@@ -17,27 +16,26 @@ export function ArgumentsSection(props: {
   readonly locked: boolean;
   readonly onChange: (rows: ReadonlyArray<ArgumentRow>) => void;
 }) {
-  const gt = useGT();
   const { rows, managedReason } = props;
   const [addedId, setAddedId] = useState<string | null>(null);
   const locked = props.locked || managedReason !== undefined;
-  const hint = gt`One per row, in order. Each is passed exactly as written, so leave out quotes.`;
+  const hint = "One per row, in order. Each is passed exactly as written, so leave out quotes.";
   return (
     <SettingsSection
-      title={gt`Arguments`}
+      title="Arguments"
       footer={managedReason === undefined ? hint : `${hint}\n${managedReason}`}
       separated
     >
       {rows.map((row, index) => (
         <ListInputRow
           key={row.id}
-          accessibilityLabel={gt`Argument ${{ number: index + 1 }}`}
+          accessibilityLabel={`Argument ${index + 1}`}
           value={row.value}
           keyboard="verbatim"
           autoFocus={row.id === addedId}
           disabled={locked}
           remove={{
-            label: gt`Remove argument ${{ number: index + 1 }}`,
+            label: `Remove argument ${index + 1}`,
             onPress: () => props.onChange(rows.filter(({ id }) => id !== row.id)),
           }}
           onChangeText={(text) => {
@@ -49,7 +47,7 @@ export function ArgumentsSection(props: {
       ))}
       <ListActionRow
         icon="plus"
-        label={gt`Add argument`}
+        label="Add argument"
         disabled={locked}
         onPress={() => {
           const added = newArgumentRow();

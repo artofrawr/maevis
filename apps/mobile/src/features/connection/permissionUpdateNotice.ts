@@ -2,7 +2,6 @@ import * as Dialog from "../../components/ui/Dialog";
 import { sessionHasLegacyPermissions } from "@maevis/contracts/auth";
 import * as Atom from "effect/reactivity/Atom";
 import * as SecureStore from "expo-secure-store";
-import { getMessages, msg } from "gt-react-native";
 
 import { whenProtectedDataAvailable } from "../../lib/protectedData";
 import { appAtomRegistry } from "../../state/atom-registry";
@@ -50,7 +49,6 @@ export function installPermissionUpdateNotice(): () => void {
 
   const presentNext = async () => {
     if (disposed || dismissed === null || showing) return;
-    const m = await getMessages();
     if (disposed || showing) return;
     const known = dismissed;
     const environment = appAtomRegistry
@@ -68,13 +66,9 @@ export function installPermissionUpdateNotice(): () => void {
       void presentNext();
     };
     Dialog.alert(
-      m(msg`Permissions have changed for ${{ environment: environment.label }}`),
-      m(
-        msg(
-          "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
-        ),
-      ),
-      [{ text: m(msg("Got it")), onPress: dismiss }],
+      `Permissions have changed for ${environment.label}`,
+      "This connection still uses the old permissions, so some actions may no longer be available. Pair again using a new link with the permissions you need.",
+      [{ text: "Got it", onPress: dismiss }],
       { cancelable: false },
     );
   };

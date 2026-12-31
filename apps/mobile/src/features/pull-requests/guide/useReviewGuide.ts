@@ -1,9 +1,7 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { useFocusEffect } from "@react-navigation/native";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMessages, msg } from "gt-react-native";
 import { useRef, useState } from "react";
 import { usePullRequestConnected } from "../usePullRequestConnected";
 import { appAtomRegistry } from "../../../state/atom-registry";
@@ -21,7 +19,6 @@ export function useReviewGuidesEnabled(params: PullRequestParams) {
 }
 
 export function useReviewGuide(params: PullRequestParams, visible = true) {
-  const m = useMessages();
   const target = pullRequestTarget(params);
   const enabled = useReviewGuidesEnabled(params);
   const guideAtom = enabled ? composerPullRequests.reviewGuide(target) : null;
@@ -61,11 +58,7 @@ export function useReviewGuide(params: PullRequestParams, visible = true) {
     setStarting(false);
     if (AsyncResult.isFailure(result)) {
       const cause = squashAtomCommandFailure(result);
-      setError(
-        cause instanceof Error
-          ? (errorDisplayMessage(cause, m) ?? cause.message)
-          : m(msg("Could not start the review guide.")),
-      );
+      setError(cause instanceof Error ? cause.message : "Could not start the review guide.");
     }
   };
   return { ...query, enabled, canWrite, running, write, startError: error };

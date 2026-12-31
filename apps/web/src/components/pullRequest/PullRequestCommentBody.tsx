@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { useId, useRef, useState, type ComponentProps } from "react";
 
 import { cn } from "~/lib/utils";
@@ -15,7 +14,6 @@ export function PullRequestCommentBody({
   expandedKey,
   ...props
 }: ComponentProps<typeof PullRequestMarkdown> & { expandedKey: string }) {
-  const gt = useGT();
   const [expanded, setExpandedState] = useState(() => expandedComments.get(expandedKey) ?? false);
   const setExpanded = (next: boolean) => {
     expandedComments.set(expandedKey, next, 8 + expandedKey.length * 2);
@@ -62,7 +60,7 @@ export function PullRequestCommentBody({
             setExpanded(!expanded);
           }}
         >
-          {expanded ? gt`Show less` : gt`Show full comment`}
+          {expanded ? "Show less" : "Show full comment"}
         </Button>
       ) : null}
     </div>

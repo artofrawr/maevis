@@ -1,4 +1,3 @@
-import { useMessages } from "gt-react";
 import type { FileDiffMetadata } from "@pierre/diffs";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
@@ -51,7 +50,7 @@ export function useGuideDiffFiles({
       input: { ...reference, cacheHeadSha: headSha, ...(cursor === null ? {} : { cursor }) },
     });
   const loading = isMissing(current) && !current.done;
-  const query = useEnvironmentQuery(loading ? pageAtom(current.cursor) : null, useMessages());
+  const query = useEnvironmentQuery(loading ? pageAtom(current.cursor) : null);
 
   // One update for every settled page: an update per page trips React's re-render limit.
   let next = current;

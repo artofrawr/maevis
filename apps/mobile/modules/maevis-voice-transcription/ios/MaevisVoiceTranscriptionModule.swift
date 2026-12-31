@@ -11,6 +11,8 @@ public class MaevisVoiceTranscriptionModule: Module {
       return false
     }
 
+    Function("preferredLanguages") { Locale.preferredLanguages }
+
     AsyncFunction("prepareAppleSpeech") { (locale: String) async throws -> String? in
       guard #available(iOS 26, *) else { throw CocoaError(.featureUnsupported) }
       do {

@@ -151,7 +151,6 @@ const runStubbedDesktop = (stub: StubbedDesktop) =>
           selectedStorageBackend: Effect.succeedNone,
         } as unknown as ElectronSafeStorage.ElectronSafeStorage["Service"]),
         Effect.provideService(DesktopApplicationMenu.DesktopApplicationMenu, {
-          applySavedLanguage: Effect.void,
           configure: stub.record("menu"),
         }),
         Effect.provideService(DesktopUpdates.DesktopUpdates, {

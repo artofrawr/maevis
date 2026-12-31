@@ -1,5 +1,4 @@
 import { projectPanelPath } from "@maevis/client-runtime/project-entry-path";
-import { msg, useGT, useMessages } from "gt-react";
 import {
   legacyThreadPullRequestKey,
   threadPullRequestKeyOf,
@@ -61,12 +60,12 @@ import { threadOpens } from "~/state/threadOpens";
 const COMPOSER_PULL_REQUEST_LIST_LIMIT = 99;
 const COMPOSER_PULL_REQUEST_RESULT_LIMIT = 12;
 // React Compiler will not cache `items` around inline gt`` calls, which re-rendered every row per keypress.
-const MODEL_COMMAND_DESCRIPTION = msg("Switch response model for this thread");
-const SECRET_COMMAND_DESCRIPTION = msg("Add a key or password, kept out of chat");
-const SIDE_COMMAND_DESCRIPTION = msg("Ask a side question in a new side chat");
-const BTW_COMMAND_DESCRIPTION = msg("Same as /side");
-const FORK_COMMAND_DESCRIPTION = msg("Fork from the last response");
-const CLEAR_COMMAND_DESCRIPTION = msg("Start a fresh session; earlier messages stay visible");
+const MODEL_COMMAND_DESCRIPTION = "Switch response model for this thread";
+const SECRET_COMMAND_DESCRIPTION = "Add a key or password, kept out of chat";
+const SIDE_COMMAND_DESCRIPTION = "Ask a side question in a new side chat";
+const BTW_COMMAND_DESCRIPTION = "Same as /side";
+const FORK_COMMAND_DESCRIPTION = "Fork from the last response";
+const CLEAR_COMMAND_DESCRIPTION = "Start a fresh session; earlier messages stay visible";
 const EMPTY_PULL_REQUEST_LIST_TARGETS: ReadonlyArray<EnvironmentQueryTarget<PullRequestListInput>> =
   [];
 
@@ -121,8 +120,6 @@ export function useComposerMenuItems({
     readonly modelOptionsByInstance: ReadonlyMap<ProviderInstanceId, ReadonlyArray<ModelEsque>>;
   };
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   // Thread mentions rank by recency as of when the composer mounted.
   const [now] = useState(() => Date.now());
   const composerTriggerKind = composerTrigger?.kind ?? null;
@@ -153,14 +150,11 @@ export function useComposerMenuItems({
   const environmentIdentities = useEnvironmentIdentities();
   const environmentMachines = useEnvironmentMachines();
   const offersMachines = useAtomValue(offersLinkedEnvironmentsAtom(environmentId));
-  const workspaceEntries = useComposerPathSearch(
-    {
-      environmentId,
-      cwd: isPathTrigger ? gitCwd : null,
-      query: isPathTrigger ? pathTriggerQuery : null,
-    },
-    messages,
-  );
+  const workspaceEntries = useComposerPathSearch({
+    environmentId,
+    cwd: isPathTrigger ? gitCwd : null,
+    query: isPathTrigger ? pathTriggerQuery : null,
+  });
 
   const pullRequestListTargets =
     composerTriggerKind !== "pull-request" ||
@@ -229,29 +223,23 @@ export function useComposerMenuItems({
     if (!composerTrigger) return [];
     if (composerTrigger.kind === "path") {
       return [
-        ...matchComposerThreadItems(
-          {
-            shells: environmentThreadShells,
-            environmentId,
-            linkedEnvironments,
-            excludeThreadId: activeThreadId,
-            query: pathTriggerQuery,
-            now,
-            threadOpens,
-          },
-          messages,
-        ),
+        ...matchComposerThreadItems({
+          shells: environmentThreadShells,
+          environmentId,
+          linkedEnvironments,
+          excludeThreadId: activeThreadId,
+          query: pathTriggerQuery,
+          now,
+          threadOpens,
+        }),
         // An answer to an agent's question carries thread links, not machines.
         ...(questionAttachmentTarget === null && offersMachines
-          ? matchComposerEnvironmentItems(
-              {
-                environments: mentionableEnvironments,
-                linkedEnvironments,
-                environmentId,
-                query: pathTriggerQuery,
-              },
-              messages,
-            )
+          ? matchComposerEnvironmentItems({
+              environments: mentionableEnvironments,
+              linkedEnvironments,
+              environmentId,
+              query: pathTriggerQuery,
+            })
           : []),
         ...matchComposerModelItems({
           instanceEntries: modelMentions.instanceEntries,
@@ -287,7 +275,7 @@ export function useComposerMenuItems({
           type: "slash-command",
           command: "model",
           label: "/model",
-          description: messages(MODEL_COMMAND_DESCRIPTION),
+          description: MODEL_COMMAND_DESCRIPTION,
         },
         ...(secretAvailable
           ? ([
@@ -296,7 +284,7 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "secret",
                 label: "/secret",
-                description: messages(SECRET_COMMAND_DESCRIPTION),
+                description: SECRET_COMMAND_DESCRIPTION,
               },
             ] as const)
           : []),
@@ -307,14 +295,14 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "side",
                 label: "/side",
-                description: sideChatDisabledReason ?? messages(SIDE_COMMAND_DESCRIPTION),
+                description: sideChatDisabledReason ?? SIDE_COMMAND_DESCRIPTION,
               },
               {
                 id: "slash:btw",
                 type: "slash-command",
                 command: "btw",
                 label: "/btw",
-                description: sideChatDisabledReason ?? messages(BTW_COMMAND_DESCRIPTION),
+                description: sideChatDisabledReason ?? BTW_COMMAND_DESCRIPTION,
               },
             ] as const)
           : []),
@@ -325,7 +313,7 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "fork",
                 label: "/fork",
-                description: messages(FORK_COMMAND_DESCRIPTION),
+                description: FORK_COMMAND_DESCRIPTION,
               },
             ] as const)
           : []),
@@ -336,7 +324,7 @@ export function useComposerMenuItems({
                 type: "slash-command",
                 command: "clear",
                 label: "/clear",
-                description: messages(CLEAR_COMMAND_DESCRIPTION),
+                description: CLEAR_COMMAND_DESCRIPTION,
               },
             ] as const)
           : []),
@@ -356,7 +344,7 @@ export function useComposerMenuItems({
         provider: selectedProvider,
         command,
         label: `/${command.name}`,
-        description: command.description ?? command.input?.hint ?? gt`Run provider command`,
+        description: command.description ?? command.input?.hint ?? "Run provider command",
       }));
       const query = composerTrigger.query.trim().toLowerCase();
       const skillItems = slashMenuSkills.map((skill) => ({
@@ -368,7 +356,7 @@ export function useComposerMenuItems({
         description:
           skill.shortDescription ??
           skill.description ??
-          (skill.scope ? gt`${{ scope: skill.scope }} skill` : ""),
+          (skill.scope ? `${skill.scope} skill` : ""),
       }));
       // maevis's `/clear` replaces the provider's, which would clear a session maevis still treats as live.
       const visibleProviderSlashCommandItems = providerSlashCommandItems.filter(
@@ -393,7 +381,7 @@ export function useComposerMenuItems({
         description:
           skill.shortDescription ??
           skill.description ??
-          (skill.scope ? gt`${{ scope: skill.scope }} skill` : gt`Run provider skill`),
+          (skill.scope ? `${skill.scope} skill` : "Run provider skill"),
       }));
     }
     if (
@@ -485,25 +473,25 @@ export function useComposerMenuItems({
         exactPullRequestLookup.isPending));
   const emptyState = (() => {
     if (composerTriggerKind === "skill") {
-      return gt`No skills found. Try / to browse provider commands.`;
+      return "No skills found. Try / to browse provider commands.";
     }
     if (composerTriggerKind === "pull-request") {
       if (pullRequestProjectId === null || pullRequestRepository === null) {
-        return gt`Pull requests are not available for this project.`;
+        return "Pull requests are not available for this project.";
       }
       if (
         pullRequestLookup.error !== null ||
         pullRequestLookup.data?.errors.some((error) => error.projectId === pullRequestProjectId)
       ) {
-        return gt`Pull requests could not be read for this project.`;
+        return "Pull requests could not be read for this project.";
       }
       return composerTrigger?.query
-        ? gt`No pull request matches ${{ query: composerTrigger.query }}.`
-        : gt`No pull requests found in this repository.`;
+        ? `No pull request matches ${composerTrigger.query}.`
+        : "No pull requests found in this repository.";
     }
     return composerTriggerKind === "path"
-      ? gt`No matching files or folders.`
-      : gt`No matching command.`;
+      ? "No matching files or folders."
+      : "No matching command.";
   })();
 
   return { items, settledTrigger, isLoading, emptyState };

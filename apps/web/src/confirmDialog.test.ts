@@ -1,4 +1,3 @@
-import { mSource } from "gt-react";
 import { beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { resolveConfirmDialogCopy } from "./components/ConfirmDialogHost";
@@ -73,24 +72,16 @@ describe("confirm dialog coordinator", () => {
 
 describe("resolveConfirmDialogCopy", () => {
   it("does not split mid-URL on query-string question marks", () => {
-    expect(resolveConfirmDialogCopy("Open https://example.com?foo=bar", mSource)).toEqual({
+    expect(resolveConfirmDialogCopy("Open https://example.com?foo=bar")).toEqual({
       title: "Confirm action",
       description: "Open https://example.com?foo=bar",
     });
 
     expect(
-      resolveConfirmDialogCopy(
-        "Open https://example.com?foo=bar? This opens in your browser.",
-        mSource,
-      ),
+      resolveConfirmDialogCopy("Open https://example.com?foo=bar? This opens in your browser."),
     ).toEqual({
       title: "Open https://example.com?foo=bar?",
       description: "This opens in your browser.",
-    });
-
-    expect(resolveConfirmDialogCopy("削除しますか？この操作は取り消せません。", mSource)).toEqual({
-      title: "削除しますか？",
-      description: "この操作は取り消せません。",
     });
   });
 });

@@ -22,7 +22,6 @@ import {
 import type { ProviderDriverKind } from "@maevis/contracts/providerInstance";
 import type { ServerProviderModel } from "@maevis/contracts/server";
 import type { CustomModelDefinition } from "@maevis/shared/model";
-import { type Msg, useGT, useMessages } from "gt-react-native";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
 
@@ -48,7 +47,7 @@ export function CustomModelSheet(props: {
   readonly environmentLabel: string;
   readonly connected: boolean;
   /** Why custom models can't be changed, which can start while the form is open. */
-  readonly lock: string | Msg | null;
+  readonly lock: string | null;
   readonly models: ReadonlyArray<ServerProviderModel>;
   readonly customModels: ReadonlyArray<CustomModelDefinition>;
   readonly onSave: (
@@ -57,8 +56,6 @@ export function CustomModelSheet(props: {
   readonly onRemoved: (slug: string) => void;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { mode, driver, models, customModels } = props;
   const [draft, setDraft] = useState(() => customModelDraft(mode));
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -71,11 +68,11 @@ export function CustomModelSheet(props: {
   const [copying, setCopying] = useState(false);
   const scroll = useRef<SheetFormHandle | null>(null);
   const optionsTop = useRef(0);
-  const presets = optionPresets(driver, m);
+  const presets = optionPresets(driver);
   const sources = optionSources(models);
   const option = draft.descriptors.find(({ key }) => key === optionKey);
   const choice = option?.choices.find(({ key }) => key === choiceKey);
-  const settled = settleCustomModel(mode, draft, models, customModels, sent, m);
+  const settled = settleCustomModel(mode, draft, models, customModels, sent);
   // A save whose reply was lost is done once the environment comes back and has the model.
   if (open && !saving && settled.kind === "saved") setOpen(false);
 
@@ -95,12 +92,12 @@ export function CustomModelSheet(props: {
       fail({
         kind: "problem",
         field: "form",
-        text: gt`The environment is not connected. Reconnect it and try again.`,
+        text: "The environment is not connected. Reconnect it and try again.",
       });
       return false;
     }
     if (props.lock !== null) {
-      fail({ kind: "problem", field: "form", text: m(props.lock) });
+      fail({ kind: "problem", field: "form", text: props.lock });
       return false;
     }
     setSent(sending);
@@ -109,8 +106,8 @@ export function CustomModelSheet(props: {
     const { saved, error } = await props.onSave([...next]);
     setSaving(false);
     if (!saved) {
-      const text = error ?? gt`The connection dropped before this finished.`;
-      if (left.current) Dialog.alert(gt`Could not save provider settings`, text);
+      const text = error ?? "The connection dropped before this finished.";
+      if (left.current) Dialog.alert("Could not save provider settings", text);
       else fail({ kind: "problem", field: "form", text });
     }
     return saved;
@@ -135,9 +132,9 @@ export function CustomModelSheet(props: {
     if (mode.kind !== "edit") return;
     const { slug, name } = mode.entry;
     void Dialog.confirm({
-      title: gt`Remove ${{ name }}?`,
-      message: gt`It is removed from ${{ environment: props.environmentLabel }}.`,
-      confirmText: gt`Remove`,
+      title: `Remove ${name}?`,
+      message: `It is removed from ${props.environmentLabel}.`,
+      confirmText: "Remove",
       destructive: true,
       onConfirm: () => {
         void latest.current.remove(slug).then((removed) => {
@@ -155,7 +152,7 @@ export function CustomModelSheet(props: {
   if (copying) {
     pages.push({
       key: "copy",
-      title: gt`Copy options`,
+      title: "Copy options",
       onBack: () => setCopying(false),
       children: (
         <SheetFormScrollView>
@@ -163,11 +160,11 @@ export function CustomModelSheet(props: {
             items={sources.map((model) => ({ id: model.slug, name: model.name, model }))}
             value=""
             disabled={locked}
-            footer={gt`Replaces the options this model has now.`}
-            searchLabel={gt`Search models`}
-            placeholder={gt`Search models`}
-            empty={gt`No models match.`}
-            showAllLabel={(count) => gt`Show all ${{ count }} models`}
+            footer="Replaces the options this model has now."
+            searchLabel="Search models"
+            placeholder="Search models"
+            empty="No models match."
+            showAllLabel={(count) => `Show all ${count} models`}
             onChange={({ model }) => {
               change((current) => withCopiedOptions(current, model, driver));
               setCopying(false);
@@ -180,12 +177,12 @@ export function CustomModelSheet(props: {
   if (option !== undefined) {
     pages.push({
       key: "option",
-      title: option.label.trim() || gt`Option`,
+      title: option.label.trim() || "Option",
       onBack: () => setOptionKey(null),
       children: (
         <SheetFormScrollView>
           {presets.length === 0 ? null : (
-            <ListSection separated title={gt`Option id`}>
+            <ListSection separated title="Option id">
               {presets.map((preset) => (
                 <ListChoiceRow
                   key={preset.id}
@@ -201,7 +198,7 @@ export function CustomModelSheet(props: {
                 />
               ))}
               <ListChoiceRow
-                label={gt`Custom…`}
+                label="Custom…"
                 selected={!presets.some(({ id }) => id === option.id)}
                 disabled={locked}
                 onPress={() => {
@@ -215,8 +212,8 @@ export function CustomModelSheet(props: {
           <ListSection separated>
             {presets.some(({ id }) => id === option.id) ? null : (
               <ListInputRow
-                label={gt`ID`}
-                accessibilityLabel={gt`Option id`}
+                label="ID"
+                accessibilityLabel="Option id"
                 placeholder="optionId"
                 value={option.id}
                 keyboard="verbatim"
@@ -225,8 +222,8 @@ export function CustomModelSheet(props: {
               />
             )}
             <ListInputRow
-              label={gt({ context: "noun, display name" })`Label`}
-              accessibilityLabel={gt`Option label`}
+              label="Label"
+              accessibilityLabel="Option label"
               value={option.label}
               keyboard="verbatim"
               disabled={locked}
@@ -235,15 +232,11 @@ export function CustomModelSheet(props: {
               }
             />
           </ListSection>
-          <ListSection separated title={gt`Option type`}>
+          <ListSection separated title="Option type">
             {(["select", "boolean"] as const).map((type) => (
               <ListChoiceRow
                 key={type}
-                label={
-                  type === "select"
-                    ? gt`Choices`
-                    : gt({ context: "noun, on/off option type" })`Toggle`
-                }
+                label={type === "select" ? "Choices" : "Toggle"}
                 selected={option.type === type}
                 disabled={locked}
                 onPress={() => change((current) => withOption(current, option.key, { type }))}
@@ -251,22 +244,20 @@ export function CustomModelSheet(props: {
             ))}
           </ListSection>
           {option.type === "select" ? (
-            <ListSection separated title={gt`Choices`}>
+            <ListSection separated title="Choices">
               {option.choices.map((entry) => (
                 <ListRow
                   key={entry.key}
-                  label={entry.label.trim() || entry.id.trim() || gt`Unnamed`}
+                  label={entry.label.trim() || entry.id.trim() || "Unnamed"}
                   {...(entry.id.trim() === "" ? {} : { description: entry.id.trim() })}
-                  {...(entry.isDefault
-                    ? { detail: gt({ context: "marks the default choice" })`Default` }
-                    : {})}
+                  {...(entry.isDefault ? { detail: "Default" } : {})}
                   disabled={locked}
                   onPress={() => setChoiceKey(entry.key)}
                 />
               ))}
               <ListActionRow
                 icon="plus"
-                label={gt`Add choice`}
+                label="Add choice"
                 disabled={locked}
                 onPress={() => {
                   const added = emptyEditorChoice();
@@ -282,7 +273,7 @@ export function CustomModelSheet(props: {
             <ListActionRow
               icon="trash"
               tone="danger"
-              label={gt`Remove option`}
+              label="Remove option"
               disabled={locked}
               onPress={() => {
                 setOptionKey(null);
@@ -297,7 +288,7 @@ export function CustomModelSheet(props: {
   if (option !== undefined && choice !== undefined) {
     pages.push({
       key: "choice",
-      title: choice.label.trim() || gt`Choice`,
+      title: choice.label.trim() || "Choice",
       onBack: () => setChoiceKey(null),
       children: (
         <ChoicePage
@@ -322,17 +313,17 @@ export function CustomModelSheet(props: {
 
   return (
     <Sheet
-      title={mode.kind === "add" ? gt`Add custom model` : gt`Edit ${{ name: mode.entry.name }}`}
+      title={mode.kind === "add" ? "Add custom model" : `Edit ${mode.entry.name}`}
       fullHeight
       open={open}
       dismissDisabled={saving}
       onCloseRequest={
         question !== null
           ? () =>
-              Dialog.alert(m(question.title), m(question.message), [
-                { text: m(question.stay), style: "cancel" },
+              Dialog.alert(question.title, question.message, [
+                { text: question.stay, style: "cancel" },
                 {
-                  text: m(question.leave),
+                  text: question.leave,
                   style: "destructive",
                   onPress: () => {
                     left.current = true;
@@ -343,10 +334,7 @@ export function CustomModelSheet(props: {
           : undefined
       }
       confirm={{
-        label:
-          mode.kind === "add"
-            ? gt({ context: "verb, adds a custom model" })`Add`
-            : gt({ context: "verb" })`Save`,
+        label: mode.kind === "add" ? "Add" : "Save",
         loading: saving,
         disabled: props.lock !== null,
         onPress: () => void submit(),
@@ -358,10 +346,10 @@ export function CustomModelSheet(props: {
         <ListSection
           separated
           problem={problem === null || problem.field === "options" ? undefined : problem.text}
-          {...(props.lock === null ? {} : { footer: m(props.lock) })}
+          {...(props.lock === null ? {} : { footer: props.lock })}
         >
           <ListInputRow
-            label={gt`Model ID`}
+            label="Model ID"
             placeholder={customModelPlaceholder(driver)}
             value={draft.slug}
             keyboard="verbatim"
@@ -370,8 +358,8 @@ export function CustomModelSheet(props: {
             onChangeText={(slug) => change((current) => ({ ...current, slug }))}
           />
           <ListInputRow
-            label={gt`Name`}
-            accessibilityLabel={gt`Display name`}
+            label="Name"
+            accessibilityLabel="Display name"
             placeholder={draft.slug}
             value={draft.name}
             keyboard="verbatim"
@@ -386,12 +374,12 @@ export function CustomModelSheet(props: {
         >
           <ListSection
             separated
-            title={gt`Options shown in the composer`}
+            title="Options shown in the composer"
             problem={problem?.field === "options" ? problem.text : undefined}
             {...(draft.descriptors.length > 0
               ? {}
               : {
-                  footer: gt`No custom options. The composer uses the provider's default options.`,
+                  footer: "No custom options. The composer uses the provider's default options.",
                 })}
           >
             {draft.descriptors.map((descriptor) => (
@@ -413,7 +401,7 @@ export function CustomModelSheet(props: {
             ))}
             <ListActionRow
               icon="plus"
-              label={gt`Custom option`}
+              label="Custom option"
               disabled={locked}
               onPress={() => {
                 const added = withNewOption(draft, null);
@@ -424,7 +412,7 @@ export function CustomModelSheet(props: {
             {sources.length === 0 ? null : (
               <ListActionRow
                 icon="doc.on.doc"
-                label={gt`Copy options from a built-in model`}
+                label="Copy options from a built-in model"
                 disabled={locked}
                 onPress={() => setCopying(true)}
               />
@@ -436,7 +424,7 @@ export function CustomModelSheet(props: {
             <ListActionRow
               icon="trash"
               tone="danger"
-              label={gt`Remove custom model`}
+              label="Remove custom model"
               disabled={locked}
               onPress={confirmRemoval}
             />
@@ -452,12 +440,11 @@ function OptionRow(props: {
   readonly disabled: boolean;
   readonly onPress: () => void;
 }) {
-  const gt = useGT();
   const { option } = props;
   const id = option.id.trim();
   return (
     <ListRow
-      label={option.label.trim() || id || gt`Unnamed`}
+      label={option.label.trim() || id || "Unnamed"}
       {...(option.type === "select" && option.choices.length > 0
         ? {
             description: option.choices
@@ -481,22 +468,21 @@ function ChoicePage(props: {
   readonly onChange: (patch: Partial<EditorChoice>) => void;
   readonly onRemove: () => void;
 }) {
-  const gt = useGT();
   const { choice, locked, onChange } = props;
   return (
     <SheetFormScrollView>
       <ListSection separated>
         <ListInputRow
-          label={gt`Value`}
-          accessibilityLabel={gt`Choice value`}
+          label="Value"
+          accessibilityLabel="Choice value"
           value={choice.id}
           keyboard="verbatim"
           disabled={locked}
           onChangeText={(id) => onChange({ id })}
         />
         <ListInputRow
-          label={gt({ context: "noun, display name" })`Label`}
-          accessibilityLabel={gt`Choice label`}
+          label="Label"
+          accessibilityLabel="Choice label"
           placeholder={choice.id}
           value={choice.label}
           keyboard="verbatim"
@@ -504,7 +490,7 @@ function ChoicePage(props: {
           onChangeText={(label) => onChange({ label })}
         />
         <ListToggleRow
-          label={gt({ context: "marks the default choice" })`Default`}
+          label="Default"
           value={choice.isDefault}
           disabled={locked}
           onValueChange={(isDefault) => onChange({ isDefault })}
@@ -514,7 +500,7 @@ function ChoicePage(props: {
         <ListActionRow
           icon="trash"
           tone="danger"
-          label={gt`Remove choice`}
+          label="Remove choice"
           disabled={locked}
           onPress={props.onRemove}
         />

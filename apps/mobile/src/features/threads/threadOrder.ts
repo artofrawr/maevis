@@ -1,7 +1,5 @@
 import * as ThreadOrder from "@maevis/client-runtime/state/thread-order";
 
-import { mSource } from "gt-react-native";
-
 export {
   computeThreadMoveAvailability,
   createPendingThreadOrder,
@@ -18,7 +16,6 @@ export {
 export function threadDragAction(
   source: ThreadOrder.ThreadDragSection,
   destination: ThreadOrder.ThreadDragSection,
-  resolve = mSource,
 ) {
-  return ThreadOrder.threadDragAction(source, destination, resolve);
+  return ThreadOrder.threadDragAction(source, destination);
 }

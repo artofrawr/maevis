@@ -10,7 +10,6 @@ import {
   isPullRequestWatchTask,
 } from "@maevis/shared/orchestrationV2PendingBackgroundWork";
 import * as DateTime from "effect/DateTime";
-import { T, useGT, useMessages } from "gt-react";
 import { useId, useState, type ComponentProps } from "react";
 
 import { cn } from "~/lib/utils";
@@ -47,18 +46,17 @@ function buildBackgroundSections(
   turnItems: ThreadStructure["turnItems"],
   streamsOutput: boolean,
   lineLabel: string | undefined,
-  gt: ReturnType<typeof useGT>,
 ) {
   const kindLabel = (kind: string) => {
     switch (kind) {
       case "subagent":
-        return gt({ context: "kind of background work" })`subagent`;
+        return "subagent";
       case "command":
-        return gt({ context: "kind of background work" })`command`;
+        return "command";
       case "monitor":
-        return gt({ context: "kind of background work" })`monitor`;
+        return "monitor";
       case "background_task":
-        return gt({ context: "kind of background work" })`background task`;
+        return "background task";
       default:
         return kind.replaceAll("_", " ");
     }
@@ -79,11 +77,7 @@ function buildBackgroundSections(
       const command = task.command ?? (item?.type === "command_execution" ? item.input : undefined);
       const description = task.description?.trim();
       const describedApart = !!description && description !== command?.trim();
-      const title = describedApart
-        ? description
-        : command
-          ? gt({ context: "title of a background shell command" })`Command`
-          : kindLabel(task.kind);
+      const title = describedApart ? description : command ? "Command" : kindLabel(task.kind);
       const outputItemId =
         streamsOutput && item?.type === "command_execution" && item.status === "running"
           ? item.id
@@ -145,7 +139,6 @@ function PendingSubagentRow({
   action: React.ReactNode;
   onOpenThread: ComponentProps<typeof SubagentTurnItemLink>["onOpenThread"];
 }) {
-  const m = useMessages();
   const trigger = useSideThreadTrigger();
   const child = useQuietThreadShell(
     childThreadId ? scopeThreadRef(environmentId, childThreadId) : null,
@@ -169,7 +162,7 @@ function PendingSubagentRow({
       </span>
       {action ?? (
         <span className="shrink-0 text-xs font-normal text-muted-foreground/70">
-          {threadRelationshipStatusLabel(status, m)}
+          {threadRelationshipStatusLabel(status)}
         </span>
       )}
     </ThreadDetailsControl>
@@ -177,7 +170,6 @@ function PendingSubagentRow({
 }
 
 export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
-  const gt = useGT();
   const { open, setOpen, panelId } = useThreadNowDisclosure();
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
   const sections = buildBackgroundSections(
@@ -185,7 +177,6 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
     props.turnItems,
     streamsOutput,
     props.lineLabel,
-    gt,
   );
   const [only] = props.tasks.length === 1 ? sections : [];
   const [outputSeenFor, setOutputSeenFor] = useState<TurnItemId | null>(null);
@@ -219,7 +210,7 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
       className={!open && repeatsLine ? "hidden in-data-text-cut-off:inline-flex" : undefined}
       onClick={() => setOpen(!open)}
     >
-      {open ? <T>Hide</T> : <T>Details</T>}
+      {open ? "Hide" : "Details"}
     </InlineButton>
   );
 }
@@ -227,7 +218,6 @@ export function BackgroundWorkDetailsTrigger(props: BackgroundWorkCommonProps) {
 function BackgroundWorkDetailsContent(
   props: BackgroundWorkDetailsProps & { readonly panelId: string },
 ) {
-  const gt = useGT();
   const subagentsId = useId();
   const streamsOutput = useCommandOutputStreaming(props.environmentId);
   const parentRef = scopeThreadRef(props.environmentId, props.threadId);
@@ -238,7 +228,6 @@ function BackgroundWorkDetailsContent(
     props.turnItems,
     streamsOutput,
     props.lineLabel,
-    gt,
   );
   const agents = sections
     .filter((row) => row.task.kind === "subagent")
@@ -251,7 +240,7 @@ function BackgroundWorkDetailsContent(
       );
       const action = request ? (
         <span className="text-info-foreground group-hover/subagent:underline underline-offset-2">
-          {request.hasPendingApprovals ? <T>Open approval</T> : <T>Open question</T>}
+          {request.hasPendingApprovals ? "Open approval" : "Open question"}
         </span>
       ) : null;
       return { ...row, action };
@@ -263,7 +252,7 @@ function BackgroundWorkDetailsContent(
     <div
       id={props.panelId}
       role="region"
-      aria-label={gt`Background work`}
+      aria-label="Background work"
       className="grid grid-rows-[1fr] opacity-100 transition-[grid-template-rows,opacity] duration-200 ease-out starting:grid-rows-[0fr] starting:opacity-0 motion-reduce:transition-none"
     >
       <div className="min-h-0 overflow-hidden">
@@ -277,7 +266,7 @@ function BackgroundWorkDetailsContent(
                   !showSubagentsHeading && "sr-only",
                 )}
               >
-                {gt`Subagents`}
+                Subagents
               </h3>
               {agents.map(({ task, agent, title, childThreadId, action }, index) => {
                 const isLast =
@@ -312,9 +301,7 @@ function BackgroundWorkDetailsContent(
           ) : null}
           {other.length > 0 ? (
             <section
-              aria-label={
-                other.every((row) => row.task.kind === "command") ? gt`Commands` : gt`Tasks`
-              }
+              aria-label={other.every((row) => row.task.kind === "command") ? "Commands" : "Tasks"}
             >
               {other.map(({ task, title, command, commandAsTitle, outputItemId, item }, index) => {
                 const isLast = index === other.length - 1 && watches.length === 0;
@@ -322,11 +309,7 @@ function BackgroundWorkDetailsContent(
                 const status = (
                   <BackgroundWorkStatus
                     environmentId={props.environmentId}
-                    label={
-                      waiting
-                        ? gt({ context: "status of background work" })`Waiting`
-                        : gt({ context: "status of background work" })`Running`
-                    }
+                    label={waiting ? "Waiting" : "Running"}
                     timing={
                       item?.startedAt
                         ? {

@@ -1,5 +1,4 @@
 import { useAtomMount, useAtomSubscribe, useAtomValue } from "@effect/atom-react";
-import { MarkedText, messageFromError, translatableMessage } from "@maevis/client-runtime/errors";
 import { resolveFilesystemReadAccess } from "@maevis/client-runtime/state/filesystem";
 import {
   assetUrlStateFromResult,
@@ -14,7 +13,6 @@ import {
   type ShownAssetUrl,
 } from "@maevis/client-runtime/state/assets";
 import { executeAtomQuery, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
-import { msg, useMessages } from "gt-react-native";
 import { machineIdFromUrl } from "@maevis/relay-link";
 import { useState } from "react";
 import type { AssetResource } from "@maevis/contracts/assets";
@@ -87,7 +85,7 @@ const downloadedAssetFamily = Atom.family(
           }),
         catch: (cause) =>
           new AssetUrlUnavailableError({
-            ...translatableMessage(msg("The attachment is unavailable.")),
+            message: "The attachment is unavailable.",
             cause,
           }),
       }),
@@ -140,17 +138,13 @@ function useDerivedAssetUrlState(
   const fileAccessSession = useEnvironmentQuery(
     environmentId === null ? null : environmentSession.sessionStateAtom(environmentId),
   );
-  const messages = useMessages();
   const fileEnvironment = useEnvironmentConnection(environmentId);
-  const fileAccess = resolveFilesystemReadAccess(
-    {
-      isCatalogReady: fileEnvironment.isReady,
-      connection: fileEnvironment.connection,
-      session: fileAccessSession.data,
-      sessionError: fileAccessSession.error,
-    },
-    messages,
-  );
+  const fileAccess = resolveFilesystemReadAccess({
+    isCatalogReady: fileEnvironment.isReady,
+    connection: fileEnvironment.connection,
+    session: fileAccessSession.data,
+    sessionError: fileAccessSession.error,
+  });
   const blocked = blockedAssetUrlState(resource, fileAccess);
   const preparedConnection = usePreparedConnection(environmentId);
   const connectionPhase = fileEnvironment.connection?.phase ?? "available";
@@ -268,7 +262,6 @@ class AssetUrlUnavailableError extends Schema.TaggedError<AssetUrlUnavailableErr
   "AssetUrlUnavailableError",
   {
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {}
@@ -283,9 +276,7 @@ const freshAssetUrlFamily = Atom.family((key: FreshAssetUrlKey) =>
           : await refreshAssetUrl(key.environmentId, key.resource, signal).catch(() => null),
       catch: (cause) =>
         new AssetUrlUnavailableError({
-          ...(cause instanceof Error
-            ? messageFromError(cause)
-            : translatableMessage(msg("The attachment is unavailable."))),
+          message: cause instanceof Error ? cause.message : "The attachment is unavailable.",
           cause,
         }),
     }).pipe(
@@ -297,7 +288,7 @@ const freshAssetUrlFamily = Atom.family((key: FreshAssetUrlKey) =>
             }))
           : Effect.fail(
               new AssetUrlUnavailableError({
-                ...translatableMessage(msg("Reconnect to this environment and try again.")),
+                message: "Reconnect to this environment and try again.",
               }),
             ),
       ),

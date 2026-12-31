@@ -1,4 +1,3 @@
-import { T, useGT, useMessages, plural, part } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { refusedUpdateReason, type ServerUpdateState } from "@maevis/client-runtime/state/server";
 import { useState } from "react";
@@ -30,8 +29,6 @@ import { ComposerServerUpdateIcon } from "./ComposerServerUpdateStatus";
 export function useAutoBalanceUpdateBanner(
   environments: readonly EnvironmentPresentation[],
 ): ComposerBannerStackItem | null {
-  const gt = useGT();
-  const m = useMessages();
   const updateStates = useAtomValue(
     environmentUpdateStatesAtom(
       environmentIdsKey(environments.map(({ environmentId }) => environmentId)),
@@ -45,7 +42,7 @@ export function useAutoBalanceUpdateBanner(
     () => new Set(),
   );
   const machines = states.flatMap(({ environment, state }) => {
-    const mismatch = resolveServerConfigVersionMismatch(environment.serverConfig, m);
+    const mismatch = resolveServerConfigVersionMismatch(environment.serverConfig);
     const dismissKey = mismatch
       ? buildVersionMismatchDismissalKey(environment.environmentId, mismatch)
       : null;
@@ -91,28 +88,10 @@ export function useAutoBalanceUpdateBanner(
   const count = running || failed || machines.length;
   const status = running ? "running" : failed ? "failed" : "idle";
   const title = running
-    ? gt`${plural(
-        { count },
-        {
-          one: part`Updating ${{ count }} machine`,
-          other: part`Updating ${{ count }} machines`,
-        },
-      )}`
+    ? `Updating ${count} ${count === 1 ? "machine" : "machines"}`
     : failed
-      ? gt`${plural(
-          { count },
-          {
-            one: part`Could not update ${{ count }} machine`,
-            other: part`Could not update ${{ count }} machines`,
-          },
-        )}`
-      : gt`${plural(
-          { count },
-          {
-            one: part`Update available for ${{ count }} machine`,
-            other: part`Update available for ${{ count }} machines`,
-          },
-        )}`;
+      ? `Could not update ${count} ${count === 1 ? "machine" : "machines"}`
+      : `Update available for ${count} ${count === 1 ? "machine" : "machines"}`;
   return {
     id: `auto-balance-server-updates-${dismissedNotices.size}`,
     variant: failed ? "error" : "default",
@@ -123,7 +102,7 @@ export function useAutoBalanceUpdateBanner(
         <PopoverTrigger
           render={<InlineButton />}
           className="max-w-full"
-          aria-label={gt`${{ title }}. View machines`}
+          aria-label={`${title}. View machines`}
         >
           <span className="min-w-0 truncate">{title}</span>
         </PopoverTrigger>
@@ -136,9 +115,7 @@ export function useAutoBalanceUpdateBanner(
                   <ServerUpdateProgress state={machine.state} />
                 ) : !machine.remoteUpdate ? (
                   <>
-                    <div className="text-muted-foreground">
-                      <T>Manual update required</T>
-                    </div>
+                    <div className="text-muted-foreground">Manual update required</div>
                     <ServerUpdateAction {...machine} />
                   </>
                 ) : machine.refusal !== null ? (
@@ -148,8 +125,8 @@ export function useAutoBalanceUpdateBanner(
                 ) : (
                   <div className="text-muted-foreground">
                     {machine.connected
-                      ? gt`Ready to update to ${{ version: machine.targetVersion }}`
-                      : gt`Reconnect this machine to update`}
+                      ? `Ready to update to ${machine.targetVersion}`
+                      : "Reconnect this machine to update"}
                   </div>
                 )}
               </div>
@@ -159,15 +136,7 @@ export function useAutoBalanceUpdateBanner(
       </Popover>
     ),
     description:
-      manual > 0
-        ? gt`${plural(
-            { manual },
-            {
-              one: part`${{ manual }} needs a manual update`,
-              other: part`${{ manual }} need a manual update`,
-            },
-          )}`
-        : undefined,
+      manual > 0 ? `${manual} ${manual === 1 ? "needs" : "need"} a manual update` : undefined,
     actions:
       running === 0 && targets.length > 0 ? (
         <ServerUpdatesAction
@@ -175,20 +144,14 @@ export function useAutoBalanceUpdateBanner(
           variant="ghost"
           label={
             failed > 0
-              ? gt({ context: "verb, retries the server updates" })`Retry`
+              ? "Retry"
               : targets.length === machines.length
-                ? gt`Update all`
-                : gt`${plural(
-                    { count: targets.length },
-                    {
-                      one: part`Update ${{ count: targets.length }} machine`,
-                      other: part`Update ${{ count: targets.length }} machines`,
-                    },
-                  )}`
+                ? "Update all"
+                : `Update ${targets.length} ${targets.length === 1 ? "machine" : "machines"}`
           }
         />
       ) : undefined,
-    dismissLabel: gt`Dismiss update notice`,
+    dismissLabel: "Dismiss update notice",
     ...(running
       ? {}
       : {

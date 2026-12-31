@@ -1,5 +1,4 @@
 import type { ContextMenuItem } from "@maevis/contracts/ipc";
-import { type M, getMessages, msg } from "gt-react";
 
 type ExternalLinkContextMenuAction =
   | "open-external"
@@ -22,26 +21,22 @@ const FAILURE_OPERATION_BY_ACTION = {
 } as const satisfies Record<ExternalLinkContextMenuAction, ExternalLinkContextMenuFailureOperation>;
 
 const EXTERNAL_LINK_CONTEXT_MENU_ITEMS = [
-  { id: "open-external", label: msg("Open in system browser") },
-  { id: "copy-link", label: msg("Copy Link") },
+  { id: "open-external", label: "Open in system browser" },
+  { id: "copy-link", label: "Copy Link" },
 ] as const satisfies readonly ContextMenuItem<ExternalLinkContextMenuAction>[];
 
 function externalLinkContextMenuItems(
   threadLinkAction: "link-to-thread" | "unlink-from-thread" | undefined,
-  m: M,
 ): readonly ContextMenuItem<ExternalLinkContextMenuAction>[] {
   const items = EXTERNAL_LINK_CONTEXT_MENU_ITEMS.map((item) => ({
     id: item.id,
-    label: m(item.label),
+    label: item.label,
   }));
   if (threadLinkAction === undefined) return items;
   return [
     {
       id: threadLinkAction,
-      label:
-        threadLinkAction === "link-to-thread"
-          ? m(msg("Link to thread"))
-          : m(msg("Unlink from thread")),
+      label: threadLinkAction === "link-to-thread" ? "Link to thread" : "Unlink from thread",
     },
     ...items,
   ];
@@ -93,10 +88,9 @@ export async function showExternalLinkContextMenu({
   updateThreadLink,
   reportFailure,
 }: ShowExternalLinkContextMenuOptions): Promise<void> {
-  const m = await getMessages();
   let action: ExternalLinkContextMenuAction | null;
   try {
-    action = await showContextMenu(externalLinkContextMenuItems(threadLinkAction, m), position);
+    action = await showContextMenu(externalLinkContextMenuItems(threadLinkAction), position);
   } catch (cause) {
     reportFailure("show-link-context-menu", cause);
     return;

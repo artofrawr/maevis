@@ -1,7 +1,6 @@
 import { relaySetupStateAtom } from "@maevis/client-runtime/state/relay-setup";
 import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
 import { useFocusEffect } from "@react-navigation/native";
-import { getMessages, msg } from "gt-react-native";
 
 import * as Dialog from "../components/ui/Dialog";
 import { openSettings } from "../features/settings/settings-navigation";
@@ -34,19 +33,14 @@ export async function syncRelays(): Promise<void> {
   const [device] = newlyWaitingDevices(result.value, announced);
   // A screen that lists the devices already shows it.
   if (device === undefined || watching > 0) return;
-  const m = await getMessages();
-  Dialog.alert(
-    m(msg("A new device joined your relay")),
-    m(msg`${{ device: device.name }} is waiting for your approval.`),
-    [
-      { text: m(msg("Not now")), style: "cancel" },
-      {
-        text: m(msg({ context: "button, look at a device before deciding about it" })`Review`),
-        onPress: () =>
-          whenRootNavigationReady(() => openSettings(rootNavigationRef, "SettingsEnvironments")),
-      },
-    ],
-  );
+  Dialog.alert("A new device joined your relay", `${device.name} is waiting for your approval.`, [
+    { text: "Not now", style: "cancel" },
+    {
+      text: "Review",
+      onPress: () =>
+        whenRootNavigationReady(() => openSettings(rootNavigationRef, "SettingsEnvironments")),
+    },
+  ]);
 }
 
 /** Starts the background check; it runs more often while this device waits for approval. */

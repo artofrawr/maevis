@@ -27,7 +27,6 @@ import type { OrchestrationV2ProjectedTurnItem } from "@maevis/contracts/orchest
 import { textDirection, withTextDirectionMark } from "@maevis/shared/textDirection";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
-import { msg, T, useGT, useMessages, Var } from "gt-react-native";
 import { useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, View, type ColorValue } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -35,7 +34,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text, AppTextInput as TextInput } from "../../components/ui/AppText";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
-import type { MessageResolver } from "../../i18n/messages";
 import { peerLinkEnvironment, useLinkableMachines } from "../../state/peerLinks";
 import { mintPairingCodeOn } from "../../state/peerPairingCode";
 import {
@@ -59,14 +57,14 @@ export const LINK_ACCESS_CHOICES: ReadonlyArray<{
 }> = [
   {
     access: "read-only",
-    label: msg("Read only"),
-    description: msg("Read projects and threads. Cannot start, message or change anything."),
+    label: "Read only",
+    description: "Read projects and threads. Cannot start, message or change anything.",
   },
   ...RUNTIME_MODE_CHOICES.map((choice) => ({ ...choice, access: choice.mode })),
 ];
-const accessLabel = (access: AuthMcpClientAccess, resolve: MessageResolver) => {
+const accessLabel = (access: AuthMcpClientAccess) => {
   const label = LINK_ACCESS_CHOICES.find((choice) => choice.access === access)?.label;
-  return label === undefined ? access : resolve(label);
+  return label === undefined ? access : label;
 };
 
 const LINK_SYMBOL: AppSymbolName = { ios: "link", android: "desktop_windows" };
@@ -81,10 +79,9 @@ export function LinkRequestCard(props: {
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
   readonly iconColor: ColorValue;
 }) {
-  const m = useMessages();
   const { item, visibility } = props.projectedItem;
   if (item.type !== "link_request") return null;
-  const display = linkRequestDisplay(item, visibility, (access) => accessLabel(access, m), m);
+  const display = linkRequestDisplay(item, visibility, (access) => accessLabel(access));
   if (display.kind === "pending") {
     return <PendingLinkRequest environmentId={props.environmentId} item={item} />;
   }
@@ -110,8 +107,6 @@ function PendingLinkRequest(props: {
   readonly environmentId: EnvironmentId;
   readonly item: LinkRequestItem;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { item } = props;
   const [open, setOpen] = useState(false);
   const [declining, setDeclining] = useState(false);
@@ -133,7 +128,7 @@ function PendingLinkRequest(props: {
       setDeclining(false),
     );
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      setError(linkRequestFailureMessage(squashAtomCommandFailure(result), m));
+      setError(linkRequestFailureMessage(squashAtomCommandFailure(result)));
     }
   };
 
@@ -141,7 +136,7 @@ function PendingLinkRequest(props: {
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
       <View className="gap-1">
         <Text className="font-maevis-bold text-base text-foreground">
-          {gt`Link ${{ target: linkRequestTargetName(item, m) }} to this environment`}
+          {`Link ${linkRequestTargetName(item)} to this environment`}
         </Text>
         {item.reason.trim() ? (
           <Text
@@ -164,7 +159,7 @@ function PendingLinkRequest(props: {
       {canAnswer ? (
         <>
           <Button
-            label={item.environmentId === undefined ? gt`Choose machine…` : gt`Review link…`}
+            label={item.environmentId === undefined ? "Choose machine…" : "Review link…"}
             disabled={declining}
             onPress={() => setOpen(true)}
             tone="primary"
@@ -179,15 +174,13 @@ function PendingLinkRequest(props: {
               className="px-1 py-1 active:opacity-60 disabled:opacity-50"
               onPress={() => void decline()}
             >
-              <Text className="font-sans text-xs text-foreground-muted">
-                {gt({ context: "verb, refuses the link request" })`Decline`}
-              </Text>
+              <Text className="font-sans text-xs text-foreground-muted">Decline</Text>
             </Pressable>
           </View>
         </>
       ) : (
         <Text className="font-sans text-xs text-foreground-muted">
-          <T>Only a session that manages access here can answer this.</T>
+          Only a session that manages access here can answer this.
         </Text>
       )}
       {open ? (
@@ -206,8 +199,6 @@ function LinkRequestSheet(props: {
   readonly item: LinkRequestItem;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { item } = props;
   const insets = useSafeAreaInsets();
   const listed = useLinkableMachines(props.environmentId, true);
@@ -233,7 +224,7 @@ function LinkRequestSheet(props: {
     reportDefect: false,
   });
   const selected = choice ?? linkRequestInitialMachine(item, machines);
-  const target = linkRequestTarget(item, machines, selected, m);
+  const target = linkRequestTarget(item, machines, selected);
   const targetId = target.kind === "machine" ? target.environmentId : null;
   // The agent can name the machine, by its id or by an address this app knows.
   const pickMachine = linkRequestTarget(item, machines, null).kind === "none";
@@ -241,7 +232,7 @@ function LinkRequestSheet(props: {
   const mayMint = useEnvironmentScope(targetId, AuthAccessWriteScope);
   const mintDenied = useEnvironmentScopeDenied(targetId, AuthAccessWriteScope);
   const machine = machines.find((candidate) => candidate.environmentId === targetId);
-  const blocked = target.kind === "none" ? null : linkBlockedReason(target, m);
+  const blocked = target.kind === "none" ? null : linkBlockedReason(target);
   const pairingCode = pasted.target === targetId ? pasted.code : "";
   const failedHere = targetId !== null && mintFailed.has(targetId);
   const pairingInput = {
@@ -280,7 +271,7 @@ function LinkRequestSheet(props: {
       const minted = await mintPairingCodeOn(targetId, access);
       if (Result.isFailure(minted)) {
         setMintFailed((failed) => new Set(failed).add(targetId));
-        setError(linkRequestFailureMessage(minted.failure, m));
+        setError(linkRequestFailureMessage(minted.failure));
         return null;
       }
       code = minted.success;
@@ -308,17 +299,13 @@ function LinkRequestSheet(props: {
       setPasted({ target: null, code: "" });
       props.onClose();
     } else if (!isAtomCommandInterrupted(result)) {
-      setError(linkRequestFailureMessage(squashAtomCommandFailure(result), m));
+      setError(linkRequestFailureMessage(squashAtomCommandFailure(result)));
     }
   };
 
   return (
     <Sheet
-      title={
-        pickMachine || target.kind === "none"
-          ? gt`Link a machine`
-          : gt`Link ${{ targetName: target.label }}`
-      }
+      title={pickMachine || target.kind === "none" ? "Link a machine" : `Link ${target.label}`}
       onClose={props.onClose}
       // An answer that lands after a close would still link, and would close a reopened sheet.
       dismissDisabled={busy}
@@ -333,18 +320,16 @@ function LinkRequestSheet(props: {
       >
         <View className="gap-1">
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
-            <T>
-              Agents here can then launch, message and wait on threads there. It appears under
-              Clients in that machine's Sharing & access, where it can be revoked.
-            </T>
+            Agents here can then launch, message and wait on threads there. It appears under Clients
+            in that machine's Sharing & access, where it can be revoked.
           </Text>
         </View>
         {pickMachine && machines.length === 0 ? (
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
-            <T>This app has no other computers. Add one under Environments first.</T>
+            This app has no other computers. Add one under Environments first.
           </Text>
         ) : pickMachine ? (
-          <SettingsSection title={gt`Machine`}>
+          <SettingsSection title="Machine">
             {machines.map((machine, index) => (
               <MachineRow
                 key={machine.environmentId}
@@ -362,10 +347,8 @@ function LinkRequestSheet(props: {
         ) : null}
         {useExisting ? (
           <Text className="font-sans text-sm leading-5 text-foreground-muted">
-            <T>
-              This environment is already linked to <Var>{target.label}</Var>. The agent can use
-              that link as it is; change its access in Settings → Environments.
-            </T>
+            This environment is already linked to {target.label}. The agent can use that link as it
+            is; change its access in Settings → Environments.
           </Text>
         ) : blocked !== null ? (
           <Text className="font-sans text-sm leading-5 text-warning-foreground">{blocked}</Text>
@@ -381,8 +364,8 @@ function LinkRequestSheet(props: {
             ) : (
               <View className="gap-2">
                 <TextInput
-                  accessibilityLabel={gt`Pairing code`}
-                  placeholder={gt`Paste the code`}
+                  accessibilityLabel="Pairing code"
+                  placeholder="Paste the code"
                   value={pairingCode}
                   onChangeText={(code) => setPasted({ target: targetId, code })}
                   editable={!busy}
@@ -394,23 +377,21 @@ function LinkRequestSheet(props: {
                 />
                 {pairing.kind === "manual" && pairing.denied ? (
                   <Text className="font-sans text-xs text-foreground-muted">
-                    {gt`Your session on ${{ targetName: target.label }} cannot create pairing codes.`}
+                    {`Your session on ${target.label} cannot create pairing codes.`}
                   </Text>
                 ) : null}
                 <Text className="font-sans text-xs text-foreground-muted">
-                  <T>
-                    Create a pairing code on <Var>{target.label}</Var>, in its Settings → Sharing &
-                    access, then paste it here.
-                  </T>
+                  Create a pairing code on {target.label}, in its Settings → Sharing & access, then
+                  paste it here.
                 </Text>
               </View>
             )}
-            <SettingsSection title={gt`What agents here may do there`}>
+            <SettingsSection title="What agents here may do there">
               {LINK_ACCESS_CHOICES.map((choice, index) => (
                 <SettingsChoiceRow
                   key={choice.access}
-                  label={m(choice.label)}
-                  description={m(choice.description)}
+                  label={choice.label}
+                  description={choice.description}
                   selected={choice.access === access}
                   separated={index > 0}
                   disabled={busy}
@@ -419,10 +400,8 @@ function LinkRequestSheet(props: {
               ))}
             </SettingsSection>
             <Text className="font-sans text-xs text-foreground-muted">
-              <T>
-                An agent here never gets more there than its own mode here either. Threads it starts
-                there cannot change that environment's own threads, projects or settings.
-              </T>
+              An agent here never gets more there than its own mode here either. Threads it starts
+              there cannot change that environment's own threads, projects or settings.
             </Text>
           </>
         )}
@@ -436,25 +415,13 @@ function LinkRequestSheet(props: {
           </Text>
         ) : null}
         <Button
-          label={
-            busy
-              ? gt`Linking…`
-              : useExisting
-                ? gt`Use this link`
-                : gt({ context: "verb, confirms linking the machine" })`Link`
-          }
+          label={busy ? "Linking…" : useExisting ? "Use this link" : "Link"}
           disabled={busy || !ready}
           onPress={() => void submit()}
           tone="primary"
           fullWidth
         />
-        <Button
-          label={gt`Cancel`}
-          tone="secondary"
-          disabled={busy}
-          onPress={props.onClose}
-          fullWidth
-        />
+        <Button label="Cancel" tone="secondary" disabled={busy} onPress={props.onClose} fullWidth />
       </ScrollView>
     </Sheet>
   );
@@ -470,10 +437,8 @@ function LinkPairingWait(props: {
   readonly disabled: boolean;
   readonly onUseCode: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const retry = useRetryEnvironment();
-  const notice = linkPairingNotice(props.pairing, props.machine, m);
+  const notice = linkPairingNotice(props.pairing, props.machine);
   const disabledTarget =
     props.pairing.kind === "unavailable" && props.pairing.reason === "disabled";
   return (
@@ -509,9 +474,7 @@ function LinkPairingWait(props: {
       </View>
       {notice.reconnect ? (
         <Button
-          label={
-            disabledTarget ? gt({ context: "switch an environment on" })`Turn on` : gt`Reconnect`
-          }
+          label={disabledTarget ? "Turn on" : "Reconnect"}
           tone="secondary"
           disabled={props.disabled}
           onPress={() => void retry(props.machine.environmentId)}
@@ -519,7 +482,7 @@ function LinkPairingWait(props: {
         />
       ) : null}
       <Button
-        label={gt`Use a pairing code instead`}
+        label="Use a pairing code instead"
         tone="text"
         disabled={props.disabled}
         onPress={props.onUseCode}
@@ -537,9 +500,8 @@ function MachineRow(props: {
   readonly disabled: boolean;
   readonly onPress: () => void;
 }) {
-  const gt = useGT();
   const { machine } = props;
-  const status = machine.linked ? gt`Linked` : machine.connected ? null : gt`Not connected`;
+  const status = machine.linked ? "Linked" : machine.connected ? null : "Not connected";
   return (
     <Pressable
       accessibilityRole="radio"

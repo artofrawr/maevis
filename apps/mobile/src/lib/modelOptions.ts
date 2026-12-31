@@ -3,7 +3,6 @@ import {
   type ProviderInstanceBadge,
   resolveProviderInstanceDisplayName,
 } from "@maevis/client-runtime/state/provider-instance-display";
-import { msg, type M, mSource } from "gt-react-native";
 
 import type { ProjectId } from "@maevis/contracts/baseSchemas";
 import { isManagedDriverAllowed } from "@maevis/contracts/managedPolicy";
@@ -12,19 +11,16 @@ import type { ModelSelection } from "@maevis/contracts/modelSelection";
 import { isProviderDriverKind } from "@maevis/contracts/providerInstance";
 import type { RuntimeMode } from "@maevis/contracts/providerPolicy";
 import type { ServerConfig as MaevisServerConfig } from "@maevis/contracts/server";
-import { resolveReportedProviderEnabled } from "@maevis/contracts/settings";
+import {
+  disallowedProviderMessage,
+  resolveReportedProviderEnabled,
+} from "@maevis/contracts/settings";
 import { normalizeSelectionOptions } from "@maevis/shared/model";
 import { withStoredModelOptions } from "@maevis/client-runtime/model-option-memory";
 import { resolveModelShortName } from "@maevis/client-runtime/provider-clients";
 import { resolveProvidersForCwd } from "@maevis/client-runtime/providerSkills";
 import { resolveUnstartedThreadModelSelection } from "@maevis/client-runtime/state/unstarted-thread-model";
 
-/** The contracts `disallowedProviderMessage` English, as translatable sentences. */
-function disallowedProviderText(m: M, organization: string | undefined, label: string): string {
-  return organization === undefined
-    ? m(msg`Your organization policy does not allow the ${{ label }} provider.`)
-    : m(msg`${{ organization }}'s policy does not allow the ${{ label }} provider.`);
-}
 export type ModelOption = {
   readonly key: string;
   /** The catalog slug. `selection.model` can be a saved alias of it; hide and favorite by slug. */
@@ -198,8 +194,6 @@ export function isModelSelectionUnavailable(
 export function describeUnavailableModelSelection(
   config: MaevisServerConfig | null | undefined,
   selection: ModelSelection,
-  projectId: ProjectId | null,
-  m: M = mSource,
 ): { readonly title: string; readonly detail: string } {
   const provider = config?.providers.find(
     (candidate) => candidate.instanceId === selection.instanceId,
@@ -214,15 +208,13 @@ export function describeUnavailableModelSelection(
       instanceId: selection.instanceId,
     });
     return {
-      title: m(msg("Provider not allowed")),
-      detail: m(
-        msg`${{ message: disallowedProviderText(m, config?.managedPolicy?.organization, label) }} Choose another model.`,
-      ),
+      title: "Provider not allowed",
+      detail: `${disallowedProviderMessage(config?.managedPolicy?.organization, label)} Choose another model.`,
     };
   }
   return {
-    title: m(msg("Model turned off for this project")),
-    detail: m(msg("Turn it back on from web or desktop, or choose another model.")),
+    title: "Model turned off for this project",
+    detail: "Turn it back on from web or desktop, or choose another model.",
   };
 }
 

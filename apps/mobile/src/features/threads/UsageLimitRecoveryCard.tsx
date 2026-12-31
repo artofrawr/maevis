@@ -14,7 +14,6 @@ import {
   CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
 } from "@maevis/shared/usageLimits";
 import * as Clipboard from "expo-clipboard";
-import { useMessages, T, useGT } from "gt-react-native";
 
 import { useState } from "react";
 import { Pressable, View } from "react-native";
@@ -33,8 +32,6 @@ export function UsageLimitRecoveryCard({
   thread: EnvironmentThreadShell;
   environmentId: EnvironmentId;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const updateMetadata = useAtomCommand(threadEnvironment.updateMetadata);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,14 +85,14 @@ export function UsageLimitRecoveryCard({
       })
     : null;
   const resetText = retryPending
-    ? gt`Waiting to retry.`
+    ? "Waiting to retry."
     : resetDate === null
       ? null
       : resumesUpcoming
-        ? gt`Resumes ${{ date: resetDate }}.`
+        ? `Resumes ${resetDate}.`
         : resetPassed
-          ? gt`Reset ${{ date: resetDate }}.`
-          : gt`Resets ${{ date: resetDate }}.`;
+          ? `Reset ${resetDate}.`
+          : `Resets ${resetDate}.`;
   const snoozed =
     limitRecoveryOwnsSnooze({
       runId,
@@ -106,7 +103,7 @@ export function UsageLimitRecoveryCard({
   async function toggle(action: "resume" | "snooze") {
     if (!resetAt || !runId || !canSchedule) return;
     if (action === "snooze" && !snoozed && Date.parse(resetAt) <= Date.now()) {
-      setError(gt`The reset time has passed. Retry the thread manually.`);
+      setError("The reset time has passed. Retry the thread manually.");
       return;
     }
     setPending(true);
@@ -125,12 +122,12 @@ export function UsageLimitRecoveryCard({
     setPending(false);
     if (AsyncResult.isFailure(result)) {
       const cause = squashAtomCommandFailure(result);
-      setError(errorDisplayMessage(cause, m) ?? gt`Could not change limit recovery.`);
+      setError(errorDisplayMessage(cause) ?? "Could not change limit recovery.");
     }
   }
   const action = workspaceLimit
     ? {
-        label: gt`Copy request for admin`,
+        label: "Copy request for admin",
         role: "button" as const,
         run: () => {
           setError(null);
@@ -140,13 +137,13 @@ export function UsageLimitRecoveryCard({
           void Clipboard.setStringAsync(CHATGPT_WORKSPACE_ADMIN_REQUEST)
             .then(
               () => setCopied(true),
-              () => setError(gt`Could not copy the request. Try again.`),
+              () => setError("Could not copy the request. Try again."),
             )
             .finally(() => setActionPending(false));
         },
       }
     : {
-        label: gt`Manage usage`,
+        label: "Manage usage",
         role: "link" as const,
         run: () => {
           setError(null);
@@ -154,7 +151,7 @@ export function UsageLimitRecoveryCard({
           void tryOpenExternalUrl(CHATGPT_USAGE_URL)
             .then((opened) => {
               if (!opened)
-                setError(gt`Could not open ChatGPT. Go to chatgpt.com → Settings → Usage.`);
+                setError("Could not open ChatGPT. Go to chatgpt.com → Settings → Usage.");
             })
             .finally(() => setActionPending(false));
         },
@@ -172,7 +169,7 @@ export function UsageLimitRecoveryCard({
       <View className="min-w-0 flex-1 gap-1">
         {chatGptLimit ? (
           <Text className="text-sm font-maevis-medium text-foreground">
-            <T>ChatGPT usage limit reached</T>
+            ChatGPT usage limit reached
           </Text>
         ) : null}
         <Text
@@ -182,19 +179,19 @@ export function UsageLimitRecoveryCard({
         >
           {workspaceLimit
             ? copied
-              ? gt`Request copied. Send it to your workspace admin.`
-              : gt`You've reached your workspace's limit for using your ChatGPT plan in other apps. Copy a request to ask your workspace admin for increased usage limits.`
+              ? "Request copied. Send it to your workspace admin."
+              : "You've reached your workspace's limit for using your ChatGPT plan in other apps. Copy a request to ask your workspace admin for increased usage limits."
             : chatGptLimit
-              ? (resetText ?? gt`Review your usage settings in ChatGPT.`)
+              ? (resetText ?? "Review your usage settings in ChatGPT.")
               : retryPending
-                ? gt`Usage limit reached. Waiting to retry.`
+                ? "Usage limit reached. Waiting to retry."
                 : resetDate !== null
                   ? resumesUpcoming
-                    ? gt`Usage limit reached. Resumes ${{ date: resetDate }}.`
+                    ? `Usage limit reached. Resumes ${resetDate}.`
                     : resetPassed
-                      ? gt`Usage limit reached. Reset ${{ date: resetDate }}.`
-                      : gt`Usage limit reached. Resets ${{ date: resetDate }}.`
-                  : gt`Usage limit reached. The provider did not report a reset time. Retry manually when your limit is available.`}
+                      ? `Usage limit reached. Reset ${resetDate}.`
+                      : `Usage limit reached. Resets ${resetDate}.`
+                  : "Usage limit reached. The provider did not report a reset time. Retry manually when your limit is available."}
         </Text>
         {workspaceLimit && isRetry && resumes && resetText !== null ? (
           <Text className="text-sm text-foreground-muted">{resetText}</Text>
@@ -215,16 +212,16 @@ export function UsageLimitRecoveryCard({
                 <RecoveryAction
                   label={
                     scheduled
-                      ? gt`Cancel auto-resume`
+                      ? "Cancel auto-resume"
                       : resetPassed
-                        ? gt`Resume now`
-                        : gt`Resume at reset`
+                        ? "Resume now"
+                        : "Resume at reset"
                   }
                   disabled={pending}
                   onPress={() => void toggle("resume")}
                 />
                 <RecoveryAction
-                  label={snoozed ? gt`Wake now` : gt`Snooze until reset`}
+                  label={snoozed ? "Wake now" : "Snooze until reset"}
                   disabled={pending || (!snoozed && resetPassed)}
                   onPress={() => void toggle("snooze")}
                 />

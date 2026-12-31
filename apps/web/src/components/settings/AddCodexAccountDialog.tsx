@@ -1,4 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { newChatGptAccount, newChatGptAccountId } from "@maevis/client-runtime/new-provider";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import { AuthProvidersManageScope } from "@maevis/contracts/auth";
@@ -7,7 +6,6 @@ import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { readEnvironmentScope, useEnvironmentScope } from "../../state/session";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT, useMessages } from "gt-react";
 import { useRef, useState, type ReactNode } from "react";
 import { usesChatGptSharing } from "@maevis/shared/usageLimits";
 
@@ -37,13 +35,9 @@ export function AddCodexAccountDialog({
     | undefined;
   readonly renderSetup: (instanceId: ProviderInstanceId, provider: ServerProvider) => ReactNode;
 }) {
-  const gt = useGT();
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
-  const m = useMessages();
   const persistProviderInstance = usePersistEnvironmentProviderInstanceMutation(environmentId);
-  const [name, setName] = useState(
-    () => gt({ context: "default name for a ChatGPT account" })`Personal`,
-  );
+  const [name, setName] = useState(() => "Personal");
   const account = newChatGptAccount(name);
   const displayName = account.displayName!;
   const [instanceId, setInstanceId] = useState<ProviderInstanceId | null>(null);
@@ -78,14 +72,11 @@ export function AddCodexAccountDialog({
       setInstanceId(id);
     } else {
       const failure = squashAtomCommandFailure(result);
-      const message =
-        failure instanceof Error
-          ? (thrownErrorMessage(failure, m) ?? failure.message)
-          : gt`The settings update failed.`;
+      const message = failure instanceof Error ? failure.message : "The settings update failed.";
       if (closed.current) {
         toastManager.add({
           type: "error",
-          title: gt`Could not add ${{ provider: displayName }}`,
+          title: `Could not add ${displayName}`,
           description: message,
         });
       } else {
@@ -107,15 +98,15 @@ export function AddCodexAccountDialog({
     >
       <WizardPopup size="wide">
         <WizardHeader
-          title={instanceId ? displayName : gt`Add ChatGPT account`}
-          description={gt`maevis installs its own copy of Codex, then signs in with your browser.`}
+          title={instanceId ? displayName : "Add ChatGPT account"}
+          description="maevis installs its own copy of Codex, then signs in with your browser."
         />
         <WizardPanel>
           {instanceId ? (
             provider?.setup ? (
               renderSetup(instanceId, provider)
             ) : (
-              <SettingsRow title={gt`ChatGPT account`} description={gt`Preparing sign-in.`} />
+              <SettingsRow title="ChatGPT account" description="Preparing sign-in." />
             )
           ) : (
             <form
@@ -127,24 +118,24 @@ export function AddCodexAccountDialog({
               }}
             >
               <SettingsRow
-                title={gt`Account name`}
-                description={gt`Shown in the provider list and model picker.`}
+                title="Account name"
+                description="Shown in the provider list and model picker."
                 control={
                   <Input
-                    aria-label={gt`Account name`}
+                    aria-label="Account name"
                     size="sm"
                     autoFocus
                     value={name}
                     disabled={pending}
                     onChange={(event) => setName(event.target.value)}
-                    placeholder={gt`e.g. Personal or Work`}
+                    placeholder="e.g. Personal or Work"
                   />
                 }
               />
               {canManageProviders ? null : (
                 <Alert variant="info" role="note">
                   <AlertDescription>
-                    {gt`This session can view providers but can't change their settings.`}
+                    This session can view providers but can't change their settings.
                   </AlertDescription>
                 </Alert>
               )}
@@ -159,12 +150,12 @@ export function AddCodexAccountDialog({
         <WizardFooter>
           {instanceId ? (
             <Button size="sm" variant="ghost" onClick={close}>
-              <T>Finish later</T>
+              Finish later
             </Button>
           ) : (
             <>
               <Button size="sm" variant="ghost" onClick={close}>
-                <T>Cancel</T>
+                Cancel
               </Button>
               <Button
                 size="sm"
@@ -175,10 +166,10 @@ export function AddCodexAccountDialog({
                 {pending ? (
                   <>
                     <Spinner aria-hidden />
-                    <T>Adding…</T>
+                    Adding…
                   </>
                 ) : (
-                  <T>Add provider</T>
+                  "Add provider"
                 )}
               </Button>
             </>

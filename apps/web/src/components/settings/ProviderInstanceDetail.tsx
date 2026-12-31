@@ -3,7 +3,6 @@ import {
   readInstanceCustomModels,
   withCustomModels,
 } from "@maevis/client-runtime/custom-model-editor";
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import {
   nextProviderEnvironmentWithFieldSecret,
   nextProviderEnvironmentWithFieldValue,
@@ -36,7 +35,6 @@ import type { ServerProvider } from "@maevis/contracts/server";
 import { resolveProviderInstanceEnabled } from "@maevis/contracts/settings";
 import type { ProviderClientDefinition } from "@maevis/provider-core/client";
 import type { CustomModelDefinition } from "@maevis/shared/model";
-import { T, useGT, useMessages, Var } from "gt-react";
 import {
   AlertTriangleIcon,
   ArrowUpCircleIcon,
@@ -109,18 +107,14 @@ function ManualCommand({
   readonly name: string;
   readonly installs?: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { copyToClipboard } = useCopyToClipboard<void>({
     onCopy: () => {
       toastManager.add({
         type: "success",
-        title: installs
-          ? gt`${{ provider: name }} install command copied`
-          : gt`${{ provider: name }} update command copied`,
+        title: installs ? `${name} install command copied` : `${name} update command copied`,
         description: installs
-          ? gt`Run it in a terminal, then refresh.`
-          : gt`Run it in a terminal when you are ready to update.`,
+          ? "Run it in a terminal, then refresh."
+          : "Run it in a terminal when you are ready to update.",
       });
     },
     onError: (error) => {
@@ -128,9 +122,9 @@ function ManualCommand({
         stackedThreadToast({
           type: "error",
           title: installs
-            ? gt`Could not copy ${{ provider: name }} install command`
-            : gt`Could not copy ${{ provider: name }} update command`,
-          description: thrownErrorMessage(error, m) ?? error.message,
+            ? `Could not copy ${name} install command`
+            : `Could not copy ${name} update command`,
+          description: error.message,
         }),
       );
     },
@@ -147,12 +141,12 @@ function ManualCommand({
             size="icon-xs"
             variant="ghost-muted"
             onClick={() => copyToClipboard(command)}
-            aria-label={installs ? gt`Copy install command` : gt`Copy update command`}
+            aria-label={installs ? "Copy install command" : "Copy update command"}
           >
             <CopyIcon />
           </Button>
         }
-        label={gt`Copy command`}
+        label="Copy command"
       />
     </div>
   );
@@ -253,12 +247,12 @@ export function ProviderInstanceDetail({
   readonly onToggleFavorite: (model: string) => void;
   readonly onModelOrderChange: (next: ReadonlyArray<string>) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const { name, enabled, tone, summary, versionLabel, version, ...view } = providerInstanceView(
-    { instance, provider, projectOverride, isUpdateDispatching },
-    m,
-  );
+  const { name, enabled, tone, summary, versionLabel, version, ...view } = providerInstanceView({
+    instance,
+    provider,
+    projectOverride,
+    isUpdateDispatching,
+  });
   const { advisory, isReinstall, isUpdating, progress, problem, restartNotice, run } = version;
   const canRunUpdate = run !== null && onRunUpdate !== undefined;
   const strongAdvisory = view.hasCompatibilityWarning || isReinstall;
@@ -271,18 +265,18 @@ export function ProviderInstanceDetail({
       : provider.setup?.canInstall === true);
   const showsProblem =
     (tone === "warning" || tone === "danger") && !fixedByAccountRow && !isReinstall && !progress;
-  const missing = showsProblem ? missingProviderProgram(provider, instance.config, m) : null;
+  const missing = showsProblem ? missingProviderProgram(provider, instance.config) : null;
   const problemDetail = missing?.detail ?? summary.detail;
   const urlAuthAction = provider?.auth.action;
   const email = provider?.auth.email?.trim();
 
   const managedPolicy = useManagedPolicy(environmentId);
-  const instanceLocks = managedInstanceLocks(managedPolicy, instance.driver, m);
+  const instanceLocks = managedInstanceLocks(managedPolicy, instance.driver);
   const enableDenial = managedProviderEnableDenial(managedPolicy, instance.driver);
   const removalDenial =
     managedPolicy !== undefined &&
     isManagedSettingPath(managedPolicy, `providerInstances.${instanceId}`)
-      ? gt`Managed by ${{ organization: managedPolicy.organization }}.`
+      ? `Managed by ${managedPolicy.organization}.`
       : undefined;
 
   const [customModels, updateCustomModels] = useCustomModelSaves(
@@ -292,7 +286,7 @@ export function ProviderInstanceDetail({
   const readsUsage = Object.values(PROVIDER_PRESENTATION).some(
     (presentation) => presentation.driverKind === instance.driver,
   );
-  const signInKey = driverOption?.signInKey && signInKeyText(driverOption.signInKey, m);
+  const signInKey = driverOption?.signInKey && signInKeyText(driverOption.signInKey);
   const keyVariable =
     signInKey && readProviderEnvironmentVariable(instance.environment, signInKey.name);
   const [enteringKey, setEnteringKey] = useState(false);
@@ -364,9 +358,9 @@ export function ProviderInstanceDetail({
                 <span aria-hidden> · </span>
                 <RedactedSensitiveText
                   value={email}
-                  ariaLabel={gt`Toggle account email visibility`}
-                  revealTooltip={gt`Click to reveal email`}
-                  hideTooltip={gt`Click to hide email`}
+                  ariaLabel="Toggle account email visibility"
+                  revealTooltip="Click to reveal email"
+                  hideTooltip="Click to hide email"
                   className="inline-block max-w-full truncate align-bottom"
                 />
               </>
@@ -390,12 +384,12 @@ export function ProviderInstanceDetail({
                         <Button
                           size="icon-sm"
                           variant="ghost-muted"
-                          aria-label={gt`More actions for ${{ name }}`}
+                          aria-label={`More actions for ${name}`}
                         />
                       }
                     />
                   }
-                  label={gt`More actions`}
+                  label="More actions"
                 >
                   <MoreVertical />
                 </SharedTooltipTrigger>
@@ -417,11 +411,7 @@ export function ProviderInstanceDetail({
                       disabled={removalDenial !== undefined}
                       onClick={onRemove.run}
                     >
-                      {onRemove.kind === "remove" ? (
-                        <T>Remove provider</T>
-                      ) : (
-                        <T>Reset to defaults</T>
-                      )}
+                      {onRemove.kind === "remove" ? "Remove provider" : "Reset to defaults"}
                     </MenuItem>
                   ) : null}
                 </MenuPopup>
@@ -441,9 +431,7 @@ export function ProviderInstanceDetail({
       <div className="space-y-3 px-3 empty:hidden sm:px-4">
         {projectOverride ? (
           <p className="text-xs text-muted-foreground">
-            <T>
-              The switch applies to this project. Everything below applies to the whole environment.
-            </T>
+            The switch applies to this project. Everything below applies to the whole environment.
           </p>
         ) : null}
 
@@ -451,7 +439,7 @@ export function ProviderInstanceDetail({
           <Alert variant="info" role="note">
             <InfoIcon />
             <AlertDescription>
-              {gt`${{ provider: name }} is off for this environment. Turn it on there to install it or sign in.`}
+              {`${name} is off for this environment. Turn it on there to install it or sign in.`}
             </AlertDescription>
             <AlertAction>
               <ManagedControl reason={enableDenial}>
@@ -461,7 +449,7 @@ export function ProviderInstanceDetail({
                   disabled={readOnly}
                   onClick={() => void onUpdate(withProviderEnabled(instance, true))}
                 >
-                  {gt({ context: "verb, enables a provider" })`Turn on`}
+                  Turn on
                 </Button>
               </ManagedControl>
             </AlertAction>
@@ -471,9 +459,7 @@ export function ProviderInstanceDetail({
         {urlAuthAction && onAcceptUrlAuth ? (
           <Alert variant="warning">
             <LogInIcon />
-            <AlertTitle>
-              <T>Sign in to continue</T>
-            </AlertTitle>
+            <AlertTitle>Sign in to continue</AlertTitle>
             <AlertDescription>
               <p>
                 <InlineCodeText>{urlAuthAction.message}</InlineCodeText>
@@ -496,7 +482,7 @@ export function ProviderInstanceDetail({
                 variant="outline"
               >
                 <ExternalLinkIcon />
-                <T>Continue authentication</T>
+                Continue authentication
               </Button>
             </AlertAction>
           </Alert>
@@ -527,7 +513,7 @@ export function ProviderInstanceDetail({
                     document.getElementById(`provider-instance-${instanceId}-binaryPath`)?.focus()
                   }
                 >
-                  <T>Edit command</T>
+                  Edit command
                 </Button>
               </AlertAction>
             ) : null}
@@ -590,7 +576,7 @@ export function ProviderInstanceDetail({
       </div>
 
       <SettingsSection
-        title={gt`Account`}
+        title="Account"
         hideTitle
         className="has-[>[data-slot=settings-group]:empty]:hidden"
       >
@@ -614,11 +600,11 @@ export function ProviderInstanceDetail({
           <SettingsRow
             title={
               <>
-                <T>Show in Usage</T>
+                Show in Usage
                 <SaveMark status={usageSave.status} />
               </>
             }
-            description={usageAccessReadsSentence(instance.driver, m)}
+            description={usageAccessReadsSentence(instance.driver)}
             control={
               <Switch
                 checked={instance.usageAccess === "allowed"}
@@ -628,14 +614,14 @@ export function ProviderInstanceDetail({
                     onUpdate({ ...instance, usageAccess: checked ? "allowed" : "denied" }),
                   )
                 }
-                aria-label={gt`Show ${{ provider: name }} in Usage`}
+                aria-label={`Show ${name} in Usage`}
               />
             }
           />
         ) : null}
       </SettingsSection>
 
-      <SettingsSection title={gt`Launch settings`} {...inertWhenReadOnly}>
+      <SettingsSection title="Launch settings" {...inertWhenReadOnly}>
         {managedRuntime ??
           (driverOption ? (
             <ProviderSettingsForm
@@ -651,16 +637,14 @@ export function ProviderInstanceDetail({
             />
           ) : (
             <SettingsRow
-              title={gt`Not supported`}
+              title="Not supported"
               description={
                 (instance.driver === "grok" ? provider?.unavailableReason : undefined) ?? (
-                  <T>
+                  <>
                     This provider uses{" "}
-                    <code className="text-foreground">
-                      <Var>{String(instance.driver)}</Var>
-                    </code>
-                    , which this version of maevis doesn't include. Its settings are kept.
-                  </T>
+                    <code className="text-foreground">{String(instance.driver)}</code>, which this
+                    version of maevis doesn't include. Its settings are kept.
+                  </>
                 )
               }
             />
@@ -695,15 +679,15 @@ export function ProviderInstanceDetail({
         </div>
       </SettingsSection>
 
-      <SettingsSection title={gt`Appearance`}>
+      <SettingsSection title="Appearance">
         <SettingsRow
           title={
             <>
-              <T>Display name</T>
+              Display name
               <SaveMark status={nameSave.status} />
             </>
           }
-          description={gt`Shown in the model picker and in threads.`}
+          description="Shown in the model picker and in threads."
           control={
             <div
               {...inertWhenReadOnly}
@@ -722,14 +706,14 @@ export function ProviderInstanceDetail({
               />
               <DraftInput
                 id={`provider-instance-${instanceId}-display-name`}
-                aria-label={gt`Display name`}
+                aria-label="Display name"
                 size="sm"
                 className="min-w-0 flex-1 @min-[32rem]/settings-row:w-56"
                 value={instance.displayName ?? ""}
                 onCommit={(value) =>
                   nameSave.track(onUpdate(withProviderDisplayName(instance, value)))
                 }
-                placeholder={driverOption?.label ?? gt`Provider name`}
+                placeholder={driverOption?.label ?? "Provider name"}
                 spellCheck={false}
               />
             </div>

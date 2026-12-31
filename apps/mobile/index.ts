@@ -1,12 +1,10 @@
 // Must stay first: the render counter and behavior probe wrap the DevTools hook before any React commit.
 import "./src/features/development/render-counter-entry";
 import "./src/features/development/behavior-probe-entry";
-// Loading GT captures Hermes's Intl constructors.
-import "./src/i18n/intl-polyfills";
+import "./src/lib/intl-polyfills";
 import "./src/features/files/text-decoder-polyfill";
 // Replaces the global fetch and WebSocket, so it runs before anything captures them.
 import "./src/relay/client";
-import "./src/i18n/initializeI18n";
 // Pin the splash screen and start storage/connection startup before evaluating App's UI graph.
 import { waitForEarlyStartup } from "./src/startup";
 import { registerRootComponent } from "expo";

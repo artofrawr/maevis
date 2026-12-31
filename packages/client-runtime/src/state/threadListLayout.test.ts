@@ -1,6 +1,5 @@
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import { ProviderInstanceId } from "@maevis/contracts/providerInstance";
-import { mSource, type M } from "gt-i18n";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { editedThreadGroup, groupDraft, threadGroupEdits } from "../threadGroupEditor.ts";
@@ -367,8 +366,8 @@ describe("buildThreadListRowItems time labels", () => {
       isLast: false,
       ...extra,
     });
-    const labels = (items: ReadonlyArray<ThreadListItem>, resolve: M = mSource) =>
-      buildThreadListRowItems({ items, pendingTasks: [], resolve }).map((entry) =>
+    const labels = (items: ReadonlyArray<ThreadListItem>) =>
+      buildThreadListRowItems({ items, pendingTasks: [] }).map((entry) =>
         entry.type === "list-thread" ? entry.timeLabel : entry.type,
       );
 
@@ -384,7 +383,6 @@ describe("buildThreadListRowItems time labels", () => {
 
     vi.setSystemTime(Date.parse(NOW) + 60_000);
     expect(labels([row(thread)])).toEqual(["6m"]);
-    expect(labels([row(thread)], ((message) => `x${mSource(message)}`) as M)).toEqual(["x6m"]);
     expect(labels([row({ ...thread, hasPendingApprovals: true })])).toEqual([""]);
   });
 

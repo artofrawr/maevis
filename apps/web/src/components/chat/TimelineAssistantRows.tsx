@@ -14,7 +14,6 @@ import {
   agentGitDirectories,
   agentWorkingDirectories,
 } from "@maevis/client-runtime/workspace-basename-lookup";
-import { T, useGT, useMessages } from "gt-react";
 import { use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
@@ -43,7 +42,6 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
   // The timeline holds a streaming message's row while only its text grows.
   const liveText = useAssistantMessageText(
     row.message.streaming ? ctx.threadRef : null,
@@ -52,7 +50,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
   const text = liveText ?? row.message.text;
   const readAloudId = `${ctx.routeThreadKey}:${row.message.id}`;
   const emptyResponse = !row.message.streaming && text.trim().length === 0;
-  const messageText = emptyResponse && !row.suppressEmptyResponse ? gt`(empty response)` : text;
+  const messageText = emptyResponse && !row.suppressEmptyResponse ? "(empty response)" : text;
 
   return (
     <>
@@ -66,7 +64,7 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
           onClick={(event) => {
             const reading = jumpReadAloudOnClick(readAloudId, text, event.nativeEvent);
             if (reading)
-              void reading.then(() => toastReadAloudError(readAloudId, gt`Could not read aloud`));
+              void reading.then(() => toastReadAloudError(readAloudId, "Could not read aloud"));
           }}
         >
           <AssistantCitationSource
@@ -147,14 +145,10 @@ export function HomeWidgetTimelineRow() {
     <div className="mx-1 flex items-center gap-3 rounded-xl border border-border bg-card px-3 py-2.5 text-sm">
       <LayoutGridIcon className="size-4 shrink-0 text-muted-foreground" />
       <div className="min-w-0">
-        <p className="font-medium">
-          <T>Home Screen widget</T>
-        </p>
+        <p className="font-medium">Home Screen widget</p>
         <p className="text-muted-foreground text-xs">
-          <T>
-            Home Screen widgets aren't supported on this platform. The next version of the maevis
-            phone app can add this widget.
-          </T>
+          Home Screen widgets aren't supported on this platform. The next version of the maevis
+          phone app can add this widget.
         </p>
       </div>
     </div>
@@ -203,7 +197,6 @@ function AssistantForkButton({
   readonly projectedItem: NonNullable<Extract<TimelineRow, { kind: "message" }>["projectedItem"]>;
 }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
   const [busy, setBusy] = useState(false);
   const support = useV2ItemSupport({
     environmentId: ctx.activeThreadEnvironmentId,
@@ -233,14 +226,10 @@ function AssistantForkButton({
               () => setBusy(false),
             );
           }}
-          aria-label={gt`Fork from this response`}
+          aria-label="Fork from this response"
         />
       }
-      label={
-        <>
-          <T>Fork from this response</T>
-        </>
-      }
+      label={<>Fork from this response</>}
     >
       <GitForkIcon className={cn("size-3", busy && "motion-safe:animate-pulse")} />
     </SharedTooltipTrigger>
@@ -282,7 +271,6 @@ function AssistantMessageMeta({
   alwaysVisible?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
-  const m = useMessages();
 
   return (
     <div
@@ -319,9 +307,9 @@ function AssistantMessageMeta({
       {!message.streaming && (
         <SharedTooltipTrigger
           render={<p className="text-muted-foreground text-xs tabular-nums" />}
-          label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat, m)}
+          label={formatChatTimestampTooltip(message.updatedAt, ctx.timestampFormat)}
         >
-          {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined, m)}
+          {formatDayAwareTimestamp(message.updatedAt, ctx.timestampFormat, undefined, undefined)}
         </SharedTooltipTrigger>
       )}
     </div>
@@ -330,7 +318,6 @@ function AssistantMessageMeta({
 
 function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemId: TurnItemId }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
   const { threadRef, onReplyToResponse } = ctx;
   if (!threadRef || !onReplyToResponse || !message.text.trim()) return null;
 
@@ -363,14 +350,10 @@ function AssistantReplyButton({ message, itemId }: { message: ChatMessage; itemI
           size="xs"
           variant="ghost-muted"
           onClick={(event) => reply(event.currentTarget.ownerDocument)}
-          aria-label={gt`Reply to this response`}
+          aria-label="Reply to this response"
         />
       }
-      label={
-        <>
-          <T>Reply to this response</T>
-        </>
-      }
+      label={<>Reply to this response</>}
     >
       <ReplyIcon className="size-3" />
     </SharedTooltipTrigger>

@@ -5,7 +5,6 @@ import {
 } from "@maevis/client-runtime/state/projects";
 import { useAtomValue } from "@effect/atom-react";
 import type { DesktopAppActivationRequest } from "@maevis/contracts/desktopAppActivation";
-import { useMessages, msg } from "gt-react";
 
 import { handleDesktopAppActivationRequest } from "../desktopAppActivation";
 
@@ -27,7 +26,6 @@ import { useNewThreadHandler } from "./useHandleNewThread";
  * environment's projects have loaded, so a known folder is not added twice.
  */
 export function useOpenLocalWorkspace() {
-  const m = useMessages();
   const localEnvironmentId = useAtomValue(localEnvironmentIdAtom);
   const localConnectedWithConfig = useEnvironmentConnectedWithConfig(localEnvironmentId);
   const createProject = useAtomCommand(projectEnvironment.create, { reportFailure: false });
@@ -73,9 +71,7 @@ export function useOpenLocalWorkspace() {
         });
         if (result._tag === "Failure") {
           const error = squashAtomCommandFailure(result);
-          throw error instanceof Error
-            ? error
-            : new Error(m(msg("maevis could not add the project.")));
+          throw error instanceof Error ? error : new Error("maevis could not add the project.");
         }
         return projectId;
       },
@@ -93,9 +89,7 @@ export function useOpenLocalWorkspace() {
           void updateProject({
             environmentId: projectRef.environmentId,
             input: { projectId: projectRef.projectId, archived: false },
-          }).then((result) =>
-            reportProjectFailure(m(msg("Failed to unarchive project")), result, m),
-          );
+          }).then((result) => reportProjectFailure("Failed to unarchive project", result));
         }
         return openThread(projectRef);
       },

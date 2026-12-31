@@ -16,7 +16,6 @@ import {
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { WorkflowQuestion } from "@maevis/contracts/workflow";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { T, Var, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -68,7 +67,6 @@ function QuestionCard(props: {
 }) {
   const { question, reason, onReason: setReason } = props;
   const view = readWorkflowQuestion(question);
-  const gt = useGT();
   const [busy, setBusy] = useState<string | null>(null);
   const answer = useAtomCommand(serverEnvironment.answerWorkflowQuestion, {
     label: "workflow answer",
@@ -92,16 +90,14 @@ function QuestionCard(props: {
       },
     });
     setBusy(null);
-    reportFailure(gt`Could not send the answer`, result);
+    reportFailure("Could not send the answer", result);
   };
   const thread = question.thread;
   return (
     <Card tone="input">
       {props.inline === true ? null : (
         <View className="flex-row items-center gap-2">
-          <Text className="font-maevis-medium text-xs text-warning-foreground">
-            {gt({ context: "workflow run status: it waits on a person" })`Needs you`}
-          </Text>
+          <Text className="font-maevis-medium text-xs text-warning-foreground">Needs you</Text>
           <Text className="text-xs text-foreground-muted">
             <RelativeTime timestamp={question.askedAt} sentence={askedAgo} />
           </Text>
@@ -141,30 +137,26 @@ function QuestionCard(props: {
               autoFocus
               value={reason.text}
               editable={busy === null && props.canAnswer}
-              accessibilityLabel={gt`Reason for ${{ title: view.title }}`}
-              placeholder={gt`Why, in a sentence. It goes with whichever answer you pick.`}
+              accessibilityLabel={`Reason for ${view.title}`}
+              placeholder="Why, in a sentence. It goes with whichever answer you pick."
               onChangeText={(text) => setReason({ for: reason.for, text })}
             />
             {reason.text.trim() !== "" ? null : (
-              <Text className="text-xs text-foreground-muted">
-                <T>
-                  <Var>{reason.for}</Var> needs a reason.
-                </T>
-              </Text>
+              <Text className="text-xs text-foreground-muted">{reason.for} needs a reason.</Text>
             )}
           </View>
         )}
         {thread === null || props.onOpenThread === null ? null : (
           <Button
             tone="text"
-            label={gt`Ask the agent first`}
+            label="Ask the agent first"
             onPress={() => props.onOpenThread?.(thread)}
           />
         )}
       </View>
       {props.canAnswer ? null : (
         <Text className="text-xs text-foreground-muted">
-          <T>This connection can read runs but not answer them.</T>
+          This connection can read runs but not answer them.
         </Text>
       )}
     </Card>
@@ -176,8 +168,6 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
   const { run } = node;
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const gt = useGT();
-  const m = useMessages();
   const sessionId = useEnvironmentSessionId(environmentId);
   const subjectOpener = useWorkflowSubjectOpener(environmentId);
   const detail = useEnvironmentQuery(
@@ -210,22 +200,22 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
   };
   const target = { environmentId, input: { runId: run.runId } };
   const resumeRun = () =>
-    act(async () => reportFailure(gt`Could not resume the run`, await resume(target)));
+    act(async () => reportFailure("Could not resume the run", await resume(target)));
   const cancelRun = () =>
     act(
       () =>
         new Promise<void>((done) =>
           Dialog.alert(
-            gt`Cancel this run?`,
-            gt`Its agents stop and the run cannot be resumed.`,
+            "Cancel this run?",
+            "Its agents stop and the run cannot be resumed.",
             [
-              { text: gt`Keep it`, style: "cancel", onPress: () => done() },
+              { text: "Keep it", style: "cancel", onPress: () => done() },
               {
-                text: gt`Cancel run`,
+                text: "Cancel run",
                 style: "destructive",
                 onPress: () => {
                   void cancel(target).then((result) => {
-                    reportFailure(gt`Could not cancel the run`, result);
+                    reportFailure("Could not cancel the run", result);
                     done();
                   });
                 },
@@ -244,7 +234,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
       StackActions.push("WorkflowStep", { environmentId, runId: run.runId, step }),
     );
 
-  const state = workflowRunState(node, m);
+  const state = workflowRunState(node);
   const feed = detail.data === null ? null : workflowRunFeedOf(node, detail.data);
   const beats = (feed ?? []).flatMap((row) =>
     row.kind === "quick" ? [] : row.kind === "together" ? row.beats : [row],
@@ -275,19 +265,17 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
   const pausedAt = feed === null ? null : workflowPausedBeat(feed, run.status);
   const pause = (
     <Card tone="failed">
-      <Text className="font-maevis-medium text-sm text-danger-foreground">
-        {gt({ context: "workflow run status" })`Paused`}
-      </Text>
-      <Text className="text-sm text-foreground">{run.detail ?? gt`A step failed.`}</Text>
+      <Text className="font-maevis-medium text-sm text-danger-foreground">Paused</Text>
+      <Text className="text-sm text-foreground">{run.detail ?? "A step failed."}</Text>
       <Text className="text-xs text-foreground-muted">
         {run.retired
-          ? gt`It cannot go on until its workflow version is registered again.`
+          ? "It cannot go on until its workflow version is registered again."
           : run.resumesAt === null
-            ? gt`It waits for you to resume it.`
-            : gt`It tries again by itself, or resume it now.`}
+            ? "It waits for you to resume it."
+            : "It tries again by itself, or resume it now."}
       </Text>
       <Button
-        label={gt`Resume now`}
+        label="Resume now"
         tone="primary"
         disabled={busy || !canOperate || run.retired}
         loading={busy}
@@ -350,7 +338,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
       {feed === null ? (
         <>
           <Text className="px-1 text-sm text-foreground-muted">
-            {detail.error ?? gt`Loading the run's steps…`}
+            {detail.error ?? "Loading the run's steps…"}
           </Text>
           {/* What waits on a person comes with the run, not its steps, so it stays answerable. */}
           {run.status === "paused" ? pause : null}
@@ -392,12 +380,7 @@ function RunBody(props: { readonly environmentId: EnvironmentId; readonly node: 
         </View>
       )}
       {!ended && canOperate ? (
-        <Button
-          tone="text"
-          label={gt`Cancel run`}
-          disabled={busy}
-          onPress={() => void cancelRun()}
-        />
+        <Button tone="text" label="Cancel run" disabled={busy} onPress={() => void cancelRun()} />
       ) : null}
     </ScreenScrollView>
   );
@@ -417,7 +400,6 @@ export function WorkflowRunRouteScreen({ route }: StaticScreenProps<WorkflowRunP
     live.data === null || (lookUp && unlisted.data === null && unlisted.error === null)
       ? null
       : withWorkflowRun(live.data, unlisted.data);
-  const gt = useGT();
   const navigation = useNavigation();
   const groups =
     snapshot === null
@@ -430,7 +412,7 @@ export function WorkflowRunRouteScreen({ route }: StaticScreenProps<WorkflowRunP
   return (
     <View className="flex-1 bg-screen">
       <AppBar
-        title={node?.run.workflow ?? gt({ context: "noun, page title for one workflow run" })`Run`}
+        title={node?.run.workflow ?? "Run"}
         onBack={() => {
           if (navigation.canGoBack()) navigation.goBack();
         }}
@@ -438,14 +420,14 @@ export function WorkflowRunRouteScreen({ route }: StaticScreenProps<WorkflowRunP
       {snapshot === null ? (
         <EmptyState
           variant="plain"
-          title={live.error === null ? gt`Loading the run…` : gt`Could not load the run`}
-          detail={live.error ?? gt`One moment.`}
+          title={live.error === null ? "Loading the run…" : "Could not load the run"}
+          detail={live.error ?? "One moment."}
         />
       ) : node === undefined ? (
         <EmptyState
           variant="plain"
-          title={gt`This run is not in the list`}
-          detail={unlisted.error ?? gt`It may be older than the runs this server still lists.`}
+          title="This run is not in the list"
+          detail={unlisted.error ?? "It may be older than the runs this server still lists."}
         />
       ) : (
         <RunBody key={node.run.runId} environmentId={environmentId} node={node} />

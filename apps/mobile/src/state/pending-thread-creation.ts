@@ -4,9 +4,6 @@ import { threadKey } from "@maevis/client-runtime/state/entities";
 import { asLaunchingThread } from "@maevis/client-runtime/state/thread-inbox";
 import { pendingThreadCreationShell as sharedPendingThreadCreationShell } from "@maevis/client-runtime/state/thread-outbox";
 import * as Atom from "effect/reactivity/Atom";
-
-import { mSource } from "gt-react-native";
-import type { MessageResolver } from "../i18n/messages";
 import { deriveUnsentThreadTitle } from "../lib/projectThreadStartTurn";
 import { scopedThreadKey } from "../lib/scopedEntities";
 import { appAtomRegistry } from "./atom-registry";
@@ -134,14 +131,11 @@ export function pendingThreadCreationMessage(message: QueuedThreadMessage): Loca
 }
 
 /** Launches show as preparing from Send, before the server's shell exists, until their first run. */
-export function withLaunchingThreads(
-  input: {
-    readonly threads: ReadonlyArray<EnvironmentThreadShell>;
-    readonly launches: ReadonlyArray<QueuedThreadMessage>;
-    readonly hiddenThreadKeys: ReadonlySet<string>;
-  },
-  resolve: MessageResolver = mSource,
-): ReadonlyArray<EnvironmentThreadShell> {
+export function withLaunchingThreads(input: {
+  readonly threads: ReadonlyArray<EnvironmentThreadShell>;
+  readonly launches: ReadonlyArray<QueuedThreadMessage>;
+  readonly hiddenThreadKeys: ReadonlySet<string>;
+}): ReadonlyArray<EnvironmentThreadShell> {
   if (input.launches.length === 0) return input.threads;
   const launchByKey = new Map<string, QueuedThreadMessage>();
   for (const message of input.launches) {
@@ -157,7 +151,7 @@ export function withLaunchingThreads(
     return asLaunchingThread(thread);
   });
   for (const launch of launchByKey.values()) {
-    const shell = pendingThreadCreationShell(launch, resolve);
+    const shell = pendingThreadCreationShell(launch);
     if (shell) threads.push(asLaunchingThread(shell));
   }
   return threads;
@@ -165,7 +159,6 @@ export function withLaunchingThreads(
 
 export function pendingThreadCreationShell(
   message: QueuedThreadMessage,
-  resolve: MessageResolver = mSource,
 ): EnvironmentThreadShell | null {
   const { creation, modelSelection } = message;
   if (!creation || !modelSelection) {
@@ -173,6 +166,6 @@ export function pendingThreadCreationShell(
   }
   return sharedPendingThreadCreationShell(
     { ...message, modelSelection, creation },
-    deriveUnsentThreadTitle(message, resolve),
+    deriveUnsentThreadTitle(message),
   );
 }

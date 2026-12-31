@@ -131,8 +131,8 @@ export const SpeechMathRequest = Schema.Struct({
       display: Schema.Boolean,
     }),
   ).check(Schema.isMaxLength(1_000)),
-  /** The app's language; formulas are read in English where the environment has no rules for it. */
-  language: Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(16)),
+  /** Unused: formulas are read in English. Clients still send it because older environments need it. */
+  language: Schema.optionalKey(Schema.String.check(Schema.isMinLength(2), Schema.isMaxLength(16))),
 });
 /** The words for each formula, in order, as screen readers say them; null for one read as its TeX. */
 export const SpeechMath = Schema.Struct({ words: Schema.Array(Schema.NullOr(Schema.String)) });

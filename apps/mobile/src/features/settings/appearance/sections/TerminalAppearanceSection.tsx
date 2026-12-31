@@ -1,5 +1,5 @@
-import { useGT } from "gt-react-native";
-import { useFormattingLocale } from "../../../../i18n/formattingLocale";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
+
 import {
   MAX_TERMINAL_FONT_SIZE,
   MIN_TERMINAL_FONT_SIZE,
@@ -15,10 +15,8 @@ import {
 import { FontSizeSliderRow } from "../components/FontSizeSliderRow";
 
 export function TerminalAppearanceSection() {
-  const gt = useGT();
-  const locale = useFormattingLocale();
   const { isReady, appearance, setTerminalFontSize } = useAppearancePreferences();
-  const fontSizeFormat = new Intl.NumberFormat(locale, {
+  const fontSizeFormat = new Intl.NumberFormat(FORMATTING_LOCALE, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -29,13 +27,13 @@ export function TerminalAppearanceSection() {
   };
 
   return (
-    <SettingsSection title={gt({ context: "settings section for the terminal" })`Terminal`}>
+    <SettingsSection title="Terminal">
       <TerminalAppearancePreview fontSize={appearance.terminalFontSize} />
       <AppearancePreviewSeparator />
       <SettingsSwitchRow
         disabled={!isReady}
         icon="terminal"
-        label={gt`Custom font size`}
+        label="Custom font size"
         onValueChange={handleToggleCustom}
         value={custom}
       />
@@ -43,13 +41,13 @@ export function TerminalAppearanceSection() {
         <FontSizeSliderRow
           disabled={!isReady}
           icon="textformat.size"
-          label={gt`Font size`}
+          label="Font size"
           max={MAX_TERMINAL_FONT_SIZE}
           min={MIN_TERMINAL_FONT_SIZE}
           onChange={setTerminalFontSize}
           step={TERMINAL_FONT_SIZE_STEP}
           value={appearance.terminalFontSize}
-          valueLabel={gt`${{ size: fontSizeFormat.format(appearance.terminalFontSize) }} pt`}
+          valueLabel={`${fontSizeFormat.format(appearance.terminalFontSize)} pt`}
         />
       ) : null}
     </SettingsSection>

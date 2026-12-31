@@ -8,7 +8,6 @@ import { AppBar } from "../../components/ui/AppBar";
 import type { AppBarMenuItem } from "../../components/ui/AppBar.types";
 import { getReviewSectionIdForCheckpoint, type ReviewSectionItem } from "./reviewModel";
 import { useReviewHeaderPresentation } from "./useReviewHeaderPresentation";
-import { T, useGT, Var, plural, part as gtPart } from "gt-react-native";
 import {
   type Ref,
   type ReactElement,
@@ -87,7 +86,6 @@ function ReviewHeader(
   const { toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const presentation = useReviewHeaderPresentation(props);
-  const gt = useGT();
   const sectionAction = (section: ReviewSectionItem | null, title: string): AppBarMenuItem => ({
     id: section ? `section:${section.id}` : `unavailable:${title}`,
     title,
@@ -103,14 +101,14 @@ function ReviewHeader(
       subtitle={presentation.subtitle}
       onBack={props.onReturnToThread}
       hideBottomBorder
-      backInSplitView={{ accessibilityLabel: gt`Back to chat`, icon: "chevron.left" }}
+      backInSplitView={{ accessibilityLabel: "Back to chat", icon: "chevron.left" }}
       actions={
         props.showChangedFilesToggle
           ? [
               {
                 accessibilityLabel: panes.auxiliaryPaneVisible
-                  ? gt`Hide changed files`
-                  : gt`Show changed files`,
+                  ? "Hide changed files"
+                  : "Show changed files",
                 icon: "sidebar.right",
                 selected: panes.auxiliaryPaneVisible,
                 onPress: toggleAuxiliaryPane,
@@ -123,22 +121,16 @@ function ReviewHeader(
         ...(props.showSectionToolbar
           ? [
               {
-                title: gt`Select diff`,
+                title: "Select diff",
                 icon: presentation.menuIcon,
                 items: [
                   {
                     id: "sections",
                     inline: true,
                     items: [
-                      sectionAction(
-                        props.sectionMenu.branchChanges,
-                        gt({ context: "diff section: branch changes" })`Changes`,
-                      ),
-                      sectionAction(
-                        props.sectionMenu.workingTree,
-                        gt({ context: "diff section: working tree" })`Uncommitted`,
-                      ),
-                      sectionAction(props.sectionMenu.latestTurn, gt`Latest turn`),
+                      sectionAction(props.sectionMenu.branchChanges, "Changes"),
+                      sectionAction(props.sectionMenu.workingTree, "Uncommitted"),
+                      sectionAction(props.sectionMenu.latestTurn, "Latest turn"),
                     ],
                   },
                   {
@@ -147,7 +139,7 @@ function ReviewHeader(
                     items: [
                       {
                         id: "hide-tests",
-                        title: gt`Hide test files`,
+                        title: "Hide test files",
                         icon: "line.3.horizontal.decrease",
                         selected: props.fileFilter.hideTestFiles,
                         onPress: props.fileFilter.toggle,
@@ -158,7 +150,7 @@ function ReviewHeader(
                     ? [
                         {
                           id: "turns",
-                          title: gt({ context: "agent turn, diff section menu" })`Turn`,
+                          title: "Turn",
                           items: props.sectionMenu.turns.map((section) => ({
                             id: `section:${section.id}`,
                             title: section.title,
@@ -173,11 +165,11 @@ function ReviewHeader(
                     ? [
                         {
                           id: "repositories",
-                          title: gt`Repository`,
+                          title: "Repository",
                           items: [
                             {
                               id: "repository:all",
-                              title: gt`All repositories`,
+                              title: "All repositories",
                               selected: props.selectedRepositoryKey === null,
                               onPress: () => props.onSelectRepository(null),
                             },
@@ -205,11 +197,10 @@ function ReviewHeader(
 const SHOWCASE_ENABLED = process.env.EXPO_PUBLIC_SHOWCASE === "1";
 
 const ReviewNotice = function ReviewNotice(props: { readonly notice: string }) {
-  const gt = useGT();
   return (
     <ContentBand tone="warning">
       <Text className="text-xs font-maevis-bold text-warning-foreground">
-        {gt`Partial diff`.toUpperCase()}
+        {"Partial diff".toUpperCase()}
       </Text>
       <Text className="text-xs leading-normal text-warning-foreground">{props.notice}</Text>
     </ContentBand>
@@ -221,7 +212,6 @@ export function ReviewSelectionActionBar(props: {
   readonly action: ReviewSelectionActionState | null;
   readonly onClear: () => void;
 }) {
-  const gt = useGT();
   const action = props.action;
   if (!action) {
     return null;
@@ -252,7 +242,7 @@ export function ReviewSelectionActionBar(props: {
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt`Clear line selection`}
+          accessibilityLabel="Clear line selection"
           className="h-12 w-12 items-center justify-center rounded-full bg-primary"
           onPress={props.onClear}
         >
@@ -291,7 +281,7 @@ export function ReviewSelectionActionBar(props: {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt`Clear line selection`}
+            accessibilityLabel="Clear line selection"
             hitSlop={8}
             className="h-7 w-7 items-center justify-center rounded-full bg-subtle-strong"
             onPress={props.onClear}
@@ -309,7 +299,7 @@ export function ReviewSelectionActionBar(props: {
           {action.onQuote ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`Quote selection in composer`}
+              accessibilityLabel="Quote selection in composer"
               className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-primary px-4"
               onPress={action.onQuote}
             >
@@ -319,15 +309,13 @@ export function ReviewSelectionActionBar(props: {
                 tintColorClassName="accent-primary-foreground"
                 type="monochrome"
               />
-              <Text className="text-sm font-maevis-bold text-primary-foreground">
-                {gt({ context: "verb, quotes selected code into the prompt" })`Quote`}
-              </Text>
+              <Text className="text-sm font-maevis-bold text-primary-foreground">Quote</Text>
             </Pressable>
           ) : null}
           {action.onOpenComment ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`Comment on selection`}
+              accessibilityLabel="Comment on selection"
               className="h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full border border-border bg-sheet px-4"
               onPress={action.onOpenComment}
             >
@@ -337,9 +325,7 @@ export function ReviewSelectionActionBar(props: {
                 tintColorClassName="accent-foreground"
                 type="monochrome"
               />
-              <Text className="text-sm font-maevis-bold text-foreground">
-                {gt({ context: "verb, adds a comment on selected code" })`Comment`}
-              </Text>
+              <Text className="text-sm font-maevis-bold text-foreground">Comment</Text>
             </Pressable>
           ) : null}
         </View>
@@ -440,7 +426,6 @@ function ReviewFileNavigator({ files, sectionId, onSelectFile, ref }: ReviewFile
     setFileSelection({ sectionId, fileId });
     onSelectFile(fileId);
   };
-  const gt = useGT();
 
   const renderFile = ({ item }: { readonly item: ReviewNavigatorFile }) => (
     <ReviewFileNavigatorRow
@@ -453,14 +438,8 @@ function ReviewFileNavigator({ files, sectionId, onSelectFile, ref }: ReviewFile
   return (
     <SheetPane>
       <AppBar
-        title={gt`Changed files`}
-        subtitle={gt`${plural(
-          { count: files.length },
-          {
-            one: gtPart`${{ count: files.length }} file`,
-            other: gtPart`${{ count: files.length }} files`,
-          },
-        )}`}
+        title="Changed files"
+        subtitle={`${files.length} ${files.length === 1 ? "file" : "files"}`}
         hideBottomBorder
       />
       <ScreenContent insetHorizontal>
@@ -490,7 +469,6 @@ type ReviewSheetProps = StaticScreenProps<{
 }>;
 
 export function ReviewSheet(props: ReviewSheetProps) {
-  const gt = useGT();
   const reduceMotion = useReduceMotionEnabled();
   const { nativeReviewDiffStyle } = useAppearanceCodeSurface();
   const { panes } = useWorkspacePaneState();
@@ -768,9 +746,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
     if (error) {
       children.push(
         <ContentBand key="review-error">
-          <Text className="text-sm font-maevis-bold text-foreground">
-            <T>Review unavailable</T>
-          </Text>
+          <Text className="text-sm font-maevis-bold text-foreground">Review unavailable</Text>
           <Text className="text-xs leading-normal text-foreground-muted">{error}</Text>
         </ContentBand>,
       );
@@ -784,10 +760,8 @@ export function ReviewSheet(props: ReviewSheetProps) {
       children.push(
         <ContentBand key="review-unlisted-repositories">
           <Text className="text-xs leading-normal text-foreground-muted">
-            <T>
-              This turn's changes in <Var>{selectedSection.unlistedRepositories.join(", ")}</Var>{" "}
-              cannot be listed.
-            </T>
+            This turn's changes in {selectedSection.unlistedRepositories.join(", ")} cannot be
+            listed.
           </Text>
         </ContentBand>,
       );
@@ -797,11 +771,9 @@ export function ReviewSheet(props: ReviewSheetProps) {
       children.push(
         <EmptyState
           key="review-tests-hidden"
-          title={gt`Only test files changed`}
-          detail={gt`Test files are hidden from this review.`}
-          action={
-            <Button label={gt`Show test files`} tone="contrast" onPress={fileFilter.showAll} />
-          }
+          title="Only test files changed"
+          detail="Test files are hidden from this review."
+          action={<Button label="Show test files" tone="contrast" onPress={fileFilter.showAll} />}
           variant="plain"
         />,
       );
@@ -818,18 +790,12 @@ export function ReviewSheet(props: ReviewSheetProps) {
     headerDiffSummary.additions,
     headerDiffSummary.deletions,
     pendingReviewCommentCount > 0
-      ? gt`${plural(
-          { count: pendingReviewCommentCount },
-          {
-            one: gtPart`${{ count: pendingReviewCommentCount }} comment`,
-            other: gtPart`${{ count: pendingReviewCommentCount }} comments`,
-          },
-        )}`
+      ? `${pendingReviewCommentCount} ${pendingReviewCommentCount === 1 ? "comment" : "comments"}`
       : null,
   ]
     .filter(Boolean)
     .join(" · ");
-  const headerTitleText = selectedSection?.title ?? gt`Review changes`;
+  const headerTitleText = selectedSection?.title ?? "Review changes";
 
   return (
     <>
@@ -863,10 +829,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
           {showConnectionNotice ? (
             <View className="flex-1" style={{ paddingTop: topContentInset }}>
               <EnvironmentConnectionNotice
-                environmentLabel={
-                  environment.presentation?.entry.target.label ??
-                  gt({ context: "fallback name for a server" })`Environment`
-                }
+                environmentLabel={environment.presentation?.entry.target.label ?? "Environment"}
                 connection={
                   environment.presentation?.connection ?? {
                     phase: "available",
@@ -900,7 +863,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
                     testID="review-native-diff-view"
                     loadingFallback={
                       <View style={contentStatusContainerStyle}>
-                        <ContentStatus loading detail={gt`Loading diff…`} />
+                        <ContentStatus loading detail="Loading diff…" />
                       </View>
                     }
                     refreshing={
@@ -963,16 +926,16 @@ export function ReviewSheet(props: ReviewSheetProps) {
               {!selectedSection ? (
                 error ? null : (
                   <ContentStatus
-                    title={gt`No review diffs`}
-                    detail={gt`This thread has no ready turn diffs and the worktree diff is empty.`}
+                    title="No review diffs"
+                    detail="This thread has no ready turn diffs and the worktree diff is empty."
                   />
                 )
               ) : error && selectedSection.diff === null ? null : isFallbackLoadingStatus ? (
-                <ContentStatus loading detail={gt`Loading diff…`} />
+                <ContentStatus loading detail="Loading diff…" />
               ) : parsedDiff.kind === "empty" ? (
                 <ContentStatus
-                  title={gt`No changes`}
-                  detail={selectedSection.subtitle ?? gt`This diff is empty.`}
+                  title="No changes"
+                  detail={selectedSection.subtitle ?? "This diff is empty."}
                 />
               ) : parsedDiff.kind === "raw" ? (
                 <ContentBand spacing="roomy">
@@ -988,7 +951,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
               ) : parsedDiff.kind === "files" && !allFilesHidden ? (
                 <ContentBand spacing="roomy">
                   <Text className="text-xs leading-normal text-foreground-muted">
-                    <T>Native diff view unavailable. Showing the raw patch.</T>
+                    Native diff view unavailable. Showing the raw patch.
                   </Text>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={false}>
                     <Text selectable className="font-mono text-xs leading-relaxed text-foreground">
@@ -1010,7 +973,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
               className="absolute inset-x-6 z-50"
               style={{ bottom: insets.bottom + 12 }}
             >
-              <Toast message={gt`Quoted in draft`} singleLine />
+              <Toast message="Quoted in draft" singleLine />
             </View>
           ) : null}
         </View>

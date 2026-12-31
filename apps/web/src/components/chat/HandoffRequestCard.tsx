@@ -15,7 +15,6 @@ import { AuthAccessWriteScope, type AuthMcpClientAccess } from "@maevis/contract
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { OrchestrationV2ProjectedTurnItem } from "@maevis/contracts/orchestrationV2";
 import * as Result from "effect/Result";
-import { T, msg, useGT, useMessages } from "gt-react";
 import { CheckIcon, LockIcon, MinusIcon, MonitorUpIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -31,7 +30,7 @@ import { LinkAccessPicker } from "../settings/LinkAccessPicker";
 import { useHandoffProject } from "./useHandoffProject";
 import { WorkLogRow } from "./WorkLog";
 
-const TITLE = msg("Move this thread");
+const TITLE = "Move this thread";
 
 /** An agent's ask to move its thread: the user picks the machine and moves it, or declines. */
 export function HandoffRequestCard(props: {
@@ -39,8 +38,7 @@ export function HandoffRequestCard(props: {
   readonly item: HandoffRequestItem;
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
-  const m = useMessages();
-  const display = handoffRequestDisplay(props.item, props.visibility, m);
+  const display = handoffRequestDisplay(props.item, props.visibility);
   if (display.kind === "pending") {
     return <PendingHandoffRequest environmentId={props.environmentId} item={props.item} />;
   }
@@ -52,7 +50,7 @@ export function HandoffRequestCard(props: {
       icon={<Icon className="size-3.5 text-icon-muted" aria-hidden />}
       label={
         <>
-          {m(TITLE)} · {display.label}
+          {TITLE} · {display.label}
         </>
       }
     />
@@ -63,8 +61,6 @@ function PendingHandoffRequest(props: {
   readonly environmentId: EnvironmentId;
   readonly item: HandoffRequestItem;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { item } = props;
   const canMove = useAtomValue(canMoveThreadsAtom(props.environmentId));
   const targets = useEnvironmentQuery(
@@ -129,7 +125,7 @@ function PendingHandoffRequest(props: {
     });
     if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
     const failure = squashAtomCommandFailure(result);
-    setError(failure instanceof Error ? failure.message : gt`The thread could not be moved.`);
+    setError(failure instanceof Error ? failure.message : "The thread could not be moved.");
   };
   const disabled = submitting || !canMove;
 
@@ -175,7 +171,7 @@ function PendingHandoffRequest(props: {
     inFlight.current = false;
     setSubmitting(false);
     if (failure !== null) {
-      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure, m));
+      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure));
       return;
     }
     targets.refresh();
@@ -190,21 +186,19 @@ function PendingHandoffRequest(props: {
   return (
     <section
       data-v2-item-type={item.type}
-      aria-label={m(TITLE)}
+      aria-label={TITLE}
       className="flex min-w-0 flex-col rounded-xl border border-border/60 bg-card p-1"
     >
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 pb-1">
         <MonitorUpIcon aria-hidden className="size-4 shrink-0 text-icon-muted" />
         <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
-          <T>Move this thread to another machine?</T>
+          Move this thread to another machine?
         </h3>
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 pt-2 pb-2.5">
         <p className="min-w-0 px-1 text-xs text-muted-foreground">
-          <T>
-            It moves with its conversation and its code, uncommitted changes included. This copy
-            becomes read-only.
-          </T>
+          It moves with its conversation and its code, uncommitted changes included. This copy
+          becomes read-only.
         </p>
         <Select
           value={target?.environmentId ?? null}
@@ -213,12 +207,12 @@ function PendingHandoffRequest(props: {
             if (value) setPicked(value);
           }}
         >
-          <SelectTrigger size="sm" aria-label={gt`Machine to continue on`}>
+          <SelectTrigger size="sm" aria-label="Machine to continue on">
             <SelectValue>
               {target?.label ??
                 (targets.data === null && targets.error === null
-                  ? gt`Asking linked machines…`
-                  : gt`Choose a machine`)}
+                  ? "Asking linked machines…"
+                  : "Choose a machine")}
             </SelectValue>
           </SelectTrigger>
           <SelectPopup alignItemWithTrigger={false}>
@@ -235,7 +229,7 @@ function PendingHandoffRequest(props: {
             ))}
             {linkable.map((machine) => (
               <SelectItem key={machine.environmentId} value={machine.environmentId}>
-                {gt`${{ machine: machine.label }} (not linked yet)`}
+                {`${machine.label} (not linked yet)`}
               </SelectItem>
             ))}
           </SelectPopup>
@@ -243,7 +237,7 @@ function PendingHandoffRequest(props: {
         {toLink !== undefined ? (
           <div className="flex min-w-0 flex-col gap-2">
             <p className="px-1 text-xs text-muted-foreground">
-              {gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
+              {`This machine is not linked to ${toLink.label} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
             </p>
             <LinkAccessPicker value={access} onChange={setAccess} disabled={disabled} forWriting />
           </div>
@@ -251,7 +245,7 @@ function PendingHandoffRequest(props: {
         {project.picker}
         {needsProject && project.picker === null && project.clone === undefined ? (
           <p className="px-1 text-xs text-muted-foreground">
-            {chosen?.reason ?? gt`No project is available on this machine.`}
+            {chosen?.reason ?? "No project is available on this machine."}
           </p>
         ) : null}
         {(error ?? targets.error) !== null ? (
@@ -260,7 +254,7 @@ function PendingHandoffRequest(props: {
           </p>
         ) : !canMove ? (
           <p className="px-1 text-xs text-muted-foreground">
-            <T>Only someone who can run agents on this machine can move it or decline.</T>
+            Only someone who can run agents on this machine can move it or decline.
           </p>
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-1">
@@ -276,13 +270,11 @@ function PendingHandoffRequest(props: {
               else moveToTarget(project.projectId ?? suggestedProject);
             }}
           >
-            {project.clone ? (
-              gt`Add project and move`
-            ) : toLink === undefined ? (
-              <T>Move</T>
-            ) : (
-              <T>Link and move</T>
-            )}
+            {project.clone
+              ? "Add project and move"
+              : toLink === undefined
+                ? "Move"
+                : "Link and move"}
           </Button>
           <Button
             type="button"
@@ -297,7 +289,7 @@ function PendingHandoffRequest(props: {
               )
             }
           >
-            <T>Not now</T>
+            Not now
           </Button>
         </div>
       </div>

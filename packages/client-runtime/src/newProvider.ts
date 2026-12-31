@@ -14,7 +14,6 @@ import { isProviderAvailable, type ServerProvider } from "@maevis/contracts/serv
 import type { ServerSettings } from "@maevis/contracts/settings";
 import { containsSecretReference } from "@maevis/contracts/settingsSecretValue";
 import type { ProviderClientDefinition } from "@maevis/provider-core/client";
-import { type M, mSource, msg, type Msg } from "gt-i18n";
 
 import {
   acpAgentToPrepare,
@@ -83,10 +82,10 @@ export interface NewProviderOption extends Pick<
   "driverKind" | "badgeLabel"
 > {
   readonly key: string;
-  readonly label: string | Msg;
+  readonly label: string;
   /** An agent is searched for before the details. */
   readonly searches?: true;
-  readonly note?: Msg | string;
+  readonly note?: string;
 }
 
 const CHATGPT_KEY = "chatgpt";
@@ -96,7 +95,7 @@ const CHATGPT_OPTION: NewProviderOption = {
   key: CHATGPT_KEY,
   driverKind: CODEX_DRIVER,
   label: "ChatGPT",
-  note: msg("Codex with your ChatGPT subscription"),
+  note: "Codex with your ChatGPT subscription",
 };
 
 /** The providers Add provider offers by name; ACP Registry agents are found by searching. */
@@ -114,15 +113,15 @@ export const SEEDED_ACP_OPTIONS: ReadonlyArray<NewProviderOption> = [
   {
     key: ACP_AGENT_KEY,
     driverKind: ProviderDriverKind.make(ACP_REGISTRY_DRIVER),
-    label: msg("ACP Registry"),
+    label: "ACP Registry",
     searches: true,
-    note: msg("Search agents that speak the Agent Client Protocol"),
+    note: "Search agents that speak the Agent Client Protocol",
   },
   {
     key: ACP_MANUAL_KEY,
     driverKind: ProviderDriverKind.make(ACP_REGISTRY_DRIVER),
-    label: msg("Enter manually"),
-    note: msg("A registry ID, or a command on the environment"),
+    label: "Enter manually",
+    note: "A registry ID, or a command on the environment",
   },
 ];
 
@@ -146,19 +145,15 @@ export interface NewProviderDraft {
   readonly environment?: ReadonlyArray<ProviderInstanceEnvironmentVariable> | undefined;
 }
 
-const newProviderDraft = (
-  option: NewProviderOption,
-  uuid: () => string,
-  resolve: M,
-): NewProviderDraft => ({
+const newProviderDraft = (option: NewProviderOption, uuid: () => string): NewProviderDraft => ({
   ...(option.key === CHATGPT_KEY ? { chatGptId: newChatGptAccountId(uuid()) } : {}),
   driver: option.driverKind,
   label:
     option.key === CHATGPT_KEY
-      ? resolve(msg({ context: "default name for a ChatGPT account" })`Personal`)
+      ? "Personal"
       : option.driverKind === ACP_REGISTRY_DRIVER
         ? ""
-        : resolve(option.label),
+        : option.label,
   accentColor: "",
   instanceIdOverride: null,
   config: undefined,
@@ -212,15 +207,14 @@ const INSTANCE_ID_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
 export function newProviderInstanceIdProblem(
   id: string,
   taken: ReadonlySet<string>,
-  resolve: M = mSource,
 ): string | null {
-  if (id.length === 0) return resolve(msg("Enter an ID."));
-  if (id.length > 64) return resolve(msg("Use 64 characters or fewer for the ID."));
+  if (id.length === 0) return "Enter an ID.";
+  if (id.length > 64) return "Use 64 characters or fewer for the ID.";
   if (!INSTANCE_ID_PATTERN.test(id)) {
-    return resolve(msg("Start the ID with a letter, then use only letters, digits, '-', or '_'."));
+    return "Start the ID with a letter, then use only letters, digits, '-', or '_'.";
   }
   return taken.has(id)
-    ? resolve(msg`Another provider already uses the ID ${{ id }}. Choose a different one.`)
+    ? `Another provider already uses the ID ${id}. Choose a different one.`
     : null;
 }
 
@@ -293,20 +287,20 @@ export function newProviderOptions(environments: ReadonlyArray<ProvidersEnvironm
 function newProviderDenial(
   policy: ManagedPolicySummary | undefined,
   { key, driverKind }: Pick<NewProviderOption, "key" | "driverKind">,
-): Msg | string | null {
+): string | null {
   const denial = managedProviderEnableDenial(policy, driverKind) ?? managedInstanceDenial(policy);
   if (denial !== null) return denial;
   return policy !== undefined &&
     key === CHATGPT_KEY &&
     managedInstanceLocks(policy, driverKind)?.configKeys.has("setupMode")
-    ? msg`Managed by ${{ organization: policy.organization }}.`
+    ? `Managed by ${policy.organization}.`
     : null;
 }
 
 /** Set when the policy owns the instance, or every instance when no ID is given. */
 const managedInstanceDenial = (policy: ManagedPolicySummary | undefined, instanceId = "") =>
   policy !== undefined && isManagedSettingPath(policy, `providerInstances.${instanceId}`)
-    ? msg`Managed by ${{ organization: policy.organization }}.`
+    ? `Managed by ${policy.organization}.`
     : null;
 
 /** Why a provider can't be added on a connected environment, or null when it can. */
@@ -315,7 +309,7 @@ function newProviderLock(
   option: Pick<NewProviderOption, "key" | "driverKind">,
 ) {
   if (!environment.canManage) {
-    return msg("This session can view providers but can't change their settings.");
+    return "This session can view providers but can't change their settings.";
   }
   return newProviderDenial(environment.config?.managedPolicy, option);
 }
@@ -418,7 +412,7 @@ function newProviderTargets(
     );
     return isConfiguredAcpRegistryAgent(others, agent.id);
   };
-  const targetsWith = (lock: (environment: ProvidersEnvironment) => Msg | string | null) =>
+  const targetsWith = (lock: (environment: ProvidersEnvironment) => string | null) =>
     environmentFormTargets({
       environments,
       // Where the agent already is, there is nothing to add, so the save doesn't wait for it.
@@ -448,7 +442,7 @@ function newProviderTargets(
       lists: () => true,
     });
   const lockOf = (environment: ProvidersEnvironment) =>
-    hasAgent(environment) ? msg("Already added") : newProviderLock(environment, option);
+    hasAgent(environment) ? "Already added" : newProviderLock(environment, option);
   let targets = targetsWith(lockOf);
   if (targets.fixed && attempt !== null && containsSecretReference(attempt.draft.instance)) {
     // The others would get the very same reference, which names a secret they don't have.
@@ -461,7 +455,7 @@ function newProviderTargets(
     targets = targetsWith((environment) =>
       owners.has(environment.environmentId)
         ? lockOf(environment)
-        : msg("The details use a secret of another environment. Add the provider here separately."),
+        : "The details use a secret of another environment. Add the provider here separately.",
     );
   }
   const { listed } = targets;
@@ -520,7 +514,7 @@ export function addProviderTo(
     if (denial !== null) return { refused: denial };
     if (currentInstances(environmentId)?.[instanceId] !== undefined) {
       return {
-        refused: msg`Another provider already uses the ID ${{ id: instanceId }}. Choose a different one.`,
+        refused: `Another provider already uses the ID ${instanceId}. Choose a different one.`,
       };
     }
     const agentId = acpAgentToPrepare(instance);
@@ -564,23 +558,21 @@ function missingProviderPrograms(
 function missingProviderProgramsNote(
   environments: ReadonlyArray<ProvidersEnvironment>,
   draft: Pick<NewProviderDraft, "driver" | "config" | "chatGptId">,
-): string | Msg | null {
+): string | null {
   const provider = providerName(draft.driver);
   const { missing, installable, unchecked } = missingProviderPrograms(environments, draft);
   if (missing.length > 0) {
     const labels = missing.map(({ label }) => label).join(", ");
     if (environments.length === 1) {
       return installable
-        ? msg`${{ provider }} isn't installed. You can install it when you sign in.`
-        : msg`${{ provider }} isn't installed. You can add it now, and it works once it is.`;
+        ? `${provider} isn't installed. You can install it when you sign in.`
+        : `${provider} isn't installed. You can add it now, and it works once it is.`;
     }
     return installable
-      ? msg`${{ provider }} isn't installed on ${{ environments: labels }}. You can install it there when you sign in.`
-      : msg`${{ provider }} isn't installed on ${{ environments: labels }}. You can add it now, and it works there once it is.`;
+      ? `${provider} isn't installed on ${labels}. You can install it there when you sign in.`
+      : `${provider} isn't installed on ${labels}. You can add it now, and it works there once it is.`;
   }
-  return unchecked
-    ? msg`maevis checks whether ${{ provider }} is installed once you add it.`
-    : null;
+  return unchecked ? `maevis checks whether ${provider} is installed once you add it.` : null;
 }
 
 /**
@@ -590,23 +582,19 @@ function missingProviderProgramsNote(
 function describeNewProvider(
   environments: ReadonlyArray<ProvidersEnvironment>,
   draft: NewProviderDraft,
-  resolve: M = mSource,
 ) {
   const descriptions = environments.filter(isReady).map(({ config, providers }) =>
-    describeProviderInstance(
-      {
-        config,
-        providers,
-        projectIds: null,
-        row: {
-          instanceId: ProviderInstanceId.make("new"),
-          explicitInstance: newProviderInstance(draft),
-          driver: draft.driver,
-          isDefault: false,
-        },
+    describeProviderInstance({
+      config,
+      providers,
+      projectIds: null,
+      row: {
+        instanceId: ProviderInstanceId.make("new"),
+        explicitInstance: newProviderInstance(draft),
+        driver: draft.driver,
+        isDefault: false,
       },
-      resolve,
-    ),
+    }),
   );
   const [first] = descriptions;
   if (first === undefined) return undefined;
@@ -691,7 +679,6 @@ export function chooseNewProvider(
   form: NewProviderForm,
   option: NewProviderOption,
   uuid: () => string,
-  resolve: M = mSource,
 ): NewProviderForm {
   const { key } = option;
   // A save on its way belongs to the provider it was started for.
@@ -701,7 +688,7 @@ export function chooseNewProvider(
     drafts: {
       ...form.drafts,
       [key]: form.drafts[key] ?? {
-        draft: newProviderDraft(option, uuid, resolve),
+        draft: newProviderDraft(option, uuid),
         texts: EMPTY_PROVIDER_DRAFT,
         named: false,
         variables: [],
@@ -845,11 +832,10 @@ export const updateNewProviderVariable = (
 function newProviderSources(
   picked: ReadonlyArray<ProvidersEnvironment>,
   setting: Pick<ProviderSecretSetting, "acceptsReference" | "saved">,
-  resolve: M,
 ) {
   const config = picked.length === 1 ? picked[0]!.config : null;
   return setting.acceptsReference && config !== null
-    ? settingSecretSources(config, setting.saved, resolve)
+    ? settingSecretSources(config, setting.saved)
     : [];
 }
 
@@ -879,18 +865,18 @@ export function newProviderCloseQuestion(
   if (view?.targets.complete === true) return null;
   if (form.choice.saving.size > 0) {
     return {
-      title: msg("Close while it's being added?"),
-      message: msg("It's still added once that finishes."),
-      stay: msg("Keep open"),
-      leave: msg("Close"),
+      title: "Close while it's being added?",
+      message: "It's still added once that finishes.",
+      stay: "Keep open",
+      leave: "Close",
     };
   }
   return hasNewProviderInput(form, environments)
     ? {
-        title: msg("Discard changes?"),
-        message: msg("Your unsaved changes will be lost."),
-        stay: msg("Keep editing"),
-        leave: msg("Discard changes"),
+        title: "Discard changes?",
+        message: "Your unsaved changes will be lost.",
+        stay: "Keep editing",
+        leave: "Discard changes",
       }
     : null;
 }
@@ -899,14 +885,13 @@ export function newProviderCloseQuestion(
 export const newProviderLateFailure = (
   outcome: EnvironmentWriteOutcome<ProvidersEnvironment>,
   title: string,
-  resolve: M,
 ): { readonly title: string; readonly message: string } | null =>
   outcome.failed.length === 0
     ? null
     : {
-        title: resolve(msg`Could not add ${{ provider: title }}`),
+        title: `Could not add ${title}`,
         message: outcome.failed
-          .map(({ environment, reason }) => `${environment.label}: ${reason(resolve)}`)
+          .map(({ environment, reason }) => `${environment.label}: ${reason()}`)
           .join("\n"),
       };
 
@@ -919,18 +904,15 @@ export type NewProviderProblem = "name" | "id" | "variables" | ProviderTextId;
 export function newProviderNameProblem(
   { driver, label, chatGptId }: Pick<NewProviderDraft, "driver" | "label" | "chatGptId">,
   instanceId: ProviderInstanceId,
-  resolve: M,
 ): string | null {
   const name = label.trim();
   if (instanceId === defaultInstanceIdForDriver(driver)) return null;
-  if (name === "") return resolve(msg("Enter a name."));
+  if (name === "") return "Enter a name.";
   // A ChatGPT account's name is added to "ChatGPT", so any will do.
   if (chatGptId !== undefined) return null;
   return resolveProviderInstanceDisplayName({ instanceId, driver, displayName: name }) === name
     ? null
-    : resolve(
-        msg`maevis uses the name ${{ name }} for the provider itself. Choose another one for this account.`,
-      );
+    : `maevis uses the name ${name} for the provider itself. Choose another one for this account.`;
 }
 
 /** Puts the typed secrets into the draft, and tells which ones can't be saved as they are. */
@@ -939,7 +921,6 @@ function applySecrets(
   secrets: NewProviderEntry["secrets"],
   describe: (draft: NewProviderDraft) => ProviderInstanceDescription | undefined,
   picked: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M,
 ) {
   let { config, environment } = draft;
   const secretProblems: ProviderTextId[] = [];
@@ -947,12 +928,7 @@ function applySecrets(
     const description = describe({ ...draft, config, environment });
     const setting = description && providerSecretSettings(description).find((s) => s.id === id);
     if (setting === undefined) continue;
-    const settled = settleProviderSecret(
-      setting,
-      typed,
-      newProviderSources(picked, setting, resolve),
-      resolve,
-    );
+    const settled = settleProviderSecret(setting, typed, newProviderSources(picked, setting));
     if ("problem" in settled) secretProblems.push(id as ProviderTextId);
     else if (settled.next !== null) {
       config = settled.next.config as NewProviderDraft["config"];
@@ -968,7 +944,6 @@ function applyVariables(
   variables: ReadonlyArray<NewProviderVariable>,
   describe: (draft: NewProviderDraft) => ProviderInstanceDescription | undefined,
   picked: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M,
 ) {
   let { environment } = draft;
   const variableProblems = new Map<number, string>();
@@ -976,8 +951,8 @@ function applyVariables(
     const description = describe({ ...draft, environment });
     if (description?.hasCommandArguments !== true || isBlankVariable(variable)) continue;
     const { form } = variable;
-    const sources = variableSources(picked, form, resolve);
-    const settled = settleProviderVariable(description, null, form, sources, resolve);
+    const sources = variableSources(picked, form);
+    const settled = settleProviderVariable(description, null, form, sources);
     if ("problem" in settled) variableProblems.set(variable.id, settled.problem);
     else environment = settled.next.environment;
   }
@@ -987,21 +962,19 @@ function applyVariables(
 const variableSources = (
   picked: ReadonlyArray<ProvidersEnvironment>,
   { sensitive }: ProviderVariableForm,
-  resolve: M,
-) => newProviderSources(picked, { acceptsReference: sensitive, saved: undefined }, resolve);
+) => newProviderSources(picked, { acceptsReference: sensitive, saved: undefined });
 
 /** One of the new command's variables, for its own page: as typed, and what is wrong with it. */
 export function newProviderVariablePage(
   { variables, variableProblems, picked, targets }: NewProviderView,
   id: number,
-  resolve: M = mSource,
 ) {
   const variable = variables.find((entry) => entry.id === id);
   return variable === undefined || targets.fixed
     ? null
     : {
         form: variable.form,
-        sources: variableSources(picked, variable.form, resolve),
+        sources: variableSources(picked, variable.form),
         problem: variableProblems.get(id),
       };
 }
@@ -1010,7 +983,6 @@ export function newProviderVariablePage(
 export function newProviderSecret(
   { secretForms, secrets, picked, targets }: NewProviderView,
   id: string,
-  resolve: M = mSource,
 ) {
   const setting =
     secretForms === undefined || targets.fixed
@@ -1018,8 +990,8 @@ export function newProviderSecret(
       : providerSecretSettings(secretForms).find((entry) => entry.id === id);
   if (setting === undefined) return null;
   const draft = secrets[id] ?? providerSecretDraft(setting);
-  const sources = newProviderSources(picked, setting, resolve);
-  const settled = settleProviderSecret(setting, draft, sources, resolve);
+  const sources = newProviderSources(picked, setting);
+  const settled = settleProviderSecret(setting, draft, sources);
   return { setting, draft, sources, problem: "problem" in settled ? settled.problem : undefined };
 }
 
@@ -1027,7 +999,6 @@ export function newProviderSecret(
 export function newProviderView(
   form: NewProviderForm,
   environments: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M = mSource,
 ) {
   const { option } = form;
   const entry = option === null ? undefined : form.drafts[option.key];
@@ -1051,25 +1022,23 @@ export function newProviderView(
   };
   const describe = (edited: NewProviderDraft) =>
     // An environment that is away doesn't take the details with it.
-    describeNewProvider(ready.length > 0 ? ready : environments.filter(isReady), edited, resolve);
+    describeNewProvider(ready.length > 0 ? ready : environments.filter(isReady), edited);
   const secretForms = describe(draft);
-  const { withSecrets, secretProblems } = applySecrets(draft, secrets, describe, picked, resolve);
+  const { withSecrets, secretProblems } = applySecrets(draft, secrets, describe, picked);
   const { edited: complete, variableProblems } = applyVariables(
     withSecrets,
     // What was sent is complete, and its secrets are not shown again.
     sentBefore === null ? variables : [],
     describe,
     picked,
-    resolve,
   );
   const description = describe(complete);
   const instanceId =
     sentBefore?.instanceId ?? draft.chatGptId ?? newProviderInstanceId(draft, taken);
-  const idProblem =
-    sentBefore === null ? newProviderInstanceIdProblem(instanceId, taken, resolve) : null;
+  const idProblem = sentBefore === null ? newProviderInstanceIdProblem(instanceId, taken) : null;
   const nameProblem =
     sentBefore === null && idProblem === null
-      ? newProviderNameProblem(draft, ProviderInstanceId.make(instanceId), resolve)
+      ? newProviderNameProblem(draft, ProviderInstanceId.make(instanceId))
       : null;
   const edited = description === undefined ? null : applyProviderDraft(texts, description);
   const problems: ReadonlyArray<NewProviderProblem> =
@@ -1100,7 +1069,7 @@ export function newProviderView(
     agent: entry.draft.agent,
     /** The chosen environments, also where the picked agent already is. */
     searched: environments.filter(({ environmentId }) => form.choice.picked.has(environmentId)),
-    title: entry.draft.agent?.name ?? resolve(option.label),
+    title: entry.draft.agent?.name ?? option.label,
     /** The provider's own settings, which a searched agent and a ChatGPT account come with. */
     hasOwnSettings: !chatGpt && option.key !== ACP_AGENT_KEY,
     /** A command takes its variables with it. Any other provider gets them on its own page. */
@@ -1150,11 +1119,11 @@ export type NewProviderView = NonNullable<ReturnType<typeof newProviderView>>;
 export function newProviderEnvironmentNote(
   { provider, draft }: Pick<NewProviderView, "provider" | "draft">,
   { environment, saved, blocked }: FormEnvironment<ProvidersEnvironment>,
-): string | Msg | null {
-  if (saved) return msg({ context: "an environment a form was saved on" })`Saved`;
+): string | null {
+  if (saved) return "Saved";
   if (blocked !== null) return blocked;
   return missingProviderPrograms([environment], draft).missing.length > 0
-    ? msg`${{ provider }} isn't installed`
+    ? `${provider} isn't installed`
     : null;
 }
 
@@ -1165,7 +1134,6 @@ export function newProviderEnvironmentNote(
 export function newProviderSignIn(
   { providers }: Pick<ProvidersEnvironment, "providers">,
   { instanceId }: SentProvider,
-  resolve: M = mSource,
 ): {
   readonly account: ServerProvider | null;
   readonly status: {
@@ -1187,6 +1155,6 @@ export function newProviderSignIn(
       ? provider
       : null;
   if (account !== null && !failed) return { account, status: null };
-  const { headline, detail } = getProviderSummary(provider, resolve);
+  const { headline, detail } = getProviderSummary(provider);
   return { account, status: { tone: failed ? "warning" : "muted", title: headline, detail } };
 }

@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import {
   latestExecutedRun,
   latestRootProviderFailure,
@@ -42,7 +43,7 @@ import {
   withLegacyUltracodeEffort,
 } from "@maevis/shared/model";
 import { unsentManualContinuationSource } from "@maevis/shared/orchestrationV2ManualContinuation";
-import { formatDuration } from "@maevis/shared/orchestrationTimingCopy";
+import { formatDuration } from "@maevis/shared/orchestrationTiming";
 import * as DateTime from "effect/DateTime";
 import * as Schema from "effect/Schema";
 
@@ -57,9 +58,6 @@ import {
 } from "./models.ts";
 import { commandDisplayText } from "../work-log/commandLabel.ts";
 import { formatSubagentDisplayTitle } from "./subagentDisplay.ts";
-import { mSource, msg, plural, part, type Msg } from "gt-i18n";
-import { markedTextEnglish } from "../errors/translatable.ts";
-import type { M } from "gt-i18n";
 
 const ACTIVITY_RUN_STATUSES = new Set(["preparing", "starting", "running", "waiting"]);
 const INTERRUPTIBLE_RUN_STATUSES = new Set(["preparing", "starting", "running"]);
@@ -139,19 +137,19 @@ function latestMatchingRun(
 function providerStartingPhase(phase: string | undefined, provider: string) {
   switch (phase) {
     case "plugins":
-      return msg`Loading ${{ provider }} plugins`;
+      return `Loading ${provider} plugins`;
     case "mcp":
-      return msg`Starting ${{ provider }} MCP servers`;
+      return `Starting ${provider} MCP servers`;
     case "hooks":
-      return msg`Loading ${{ provider }} hooks`;
+      return `Loading ${provider} hooks`;
     case "skills":
-      return msg`Loading ${{ provider }} rules and skills`;
+      return `Loading ${provider} rules and skills`;
     case "resume":
-      return msg`Resuming ${{ provider }} session`;
+      return `Resuming ${provider} session`;
     case "connecting":
-      return msg`Connecting to ${{ provider }}`;
+      return `Connecting to ${provider}`;
     default:
-      return msg`Starting ${{ provider }}`;
+      return `Starting ${provider}`;
   }
 }
 
@@ -166,20 +164,13 @@ export function presentProviderStarting(input: {
   readonly driver: ProviderDriverKind | undefined;
   readonly displayName?: string | undefined;
   readonly phase?: string | undefined;
-}): Pick<
-  ThreadRunSummary,
-  "providerStartingLabel" | "providerStartingLabelMsg" | "providerStarting"
-> {
+}): Pick<ThreadRunSummary, "providerStartingLabel" | "providerStarting"> {
   const name =
     input.displayName?.trim() ||
     (input.driver === undefined ? undefined : PROVIDER_DISPLAY_NAMES[input.driver]);
-  const label =
-    name === undefined
-      ? msg({ context: "a provider is launching" })`Starting`
-      : providerStartingPhase(input.phase, name);
+  const label = name === undefined ? "Starting" : providerStartingPhase(input.phase, name);
   return {
-    providerStartingLabel: markedTextEnglish([label]),
-    providerStartingLabelMsg: label,
+    providerStartingLabel: label,
     ...(input.driver === undefined
       ? {}
       : { providerStarting: { instanceId: input.instanceId, driver: input.driver } }),
@@ -421,24 +412,23 @@ export function formatSelectedEffort(
 }
 
 const SUBAGENT_STATUS_LABELS: Record<OrchestrationV2ExecutionNode["status"], string> = {
-  idle: msg("Idle"),
-  pending: msg("Working"),
-  running: msg("Working"),
-  waiting: msg("Waiting"),
-  completed: msg("Completed"),
-  interrupted: msg("Interrupted"),
-  failed: msg("Failed"),
-  cancelled: msg("Cancelled"),
-  rolled_back: msg("Cancelled"),
+  idle: "Idle",
+  pending: "Working",
+  running: "Working",
+  waiting: "Waiting",
+  completed: "Completed",
+  interrupted: "Interrupted",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  rolled_back: "Cancelled",
 };
 
 export function formatProviderSubagentStatus(
   status: ProviderSubagentStatus | null,
   nowMs: number,
-  resolve: M = mSource,
 ): string {
-  if (status === null) return resolve(msg("Starting"));
-  const label = resolve(SUBAGENT_STATUS_LABELS[status.status]);
+  if (status === null) return "Starting";
+  const label = SUBAGENT_STATUS_LABELS[status.status];
   const live = isOrchestrationV2WorkActive(status.status);
   if (!live && status.status !== "completed") return label;
   const start = status.startedAt === null ? Number.NaN : Date.parse(status.startedAt);
@@ -448,13 +438,8 @@ export function formatProviderSubagentStatus(
       ? Number.NaN
       : Date.parse(status.completedAt);
   if (!Number.isFinite(start) || !Number.isFinite(end)) return label;
-  const elapsed = formatDuration(
-    Math.max(1_000, Math.floor((end - start) / 1_000) * 1_000),
-    resolve,
-  );
-  return live
-    ? resolve(msg`${{ label }} ${{ elapsed }}`)
-    : resolve(msg`${{ label }} in ${{ elapsed }}`);
+  const elapsed = formatDuration(Math.max(1_000, Math.floor((end - start) / 1_000) * 1_000));
+  return live ? `${label} ${elapsed}` : `${label} in ${elapsed}`;
 }
 
 /** The run a manual continuation resumes; the server holds the queue until it does. */
@@ -747,56 +732,29 @@ const BACKGROUND_WORK_KINDS: Record<
   {
     readonly order: number;
     readonly singular: string;
-    readonly count: (values: { count: number }) => string | Msg;
+    readonly count: (values: { count: number }) => string;
   }
 > = {
   subagent: {
     order: 0,
-    singular: msg("subagent"),
-    count: ({ count }: { count: number }) =>
-      msg`${plural(
-        { count },
-        {
-          one: part`${{ count }} subagent`,
-          other: part`${{ count }} subagents`,
-        },
-      )}`,
+    singular: "subagent",
+    count: ({ count }: { count: number }) => `${count} ${count === 1 ? "subagent" : "subagents"}`,
   },
   command: {
     order: 1,
-    singular: msg("command"),
-    count: ({ count }: { count: number }) =>
-      msg`${plural(
-        { count },
-        {
-          one: part`${{ count }} command`,
-          other: part`${{ count }} commands`,
-        },
-      )}`,
+    singular: "command",
+    count: ({ count }: { count: number }) => `${count} ${count === 1 ? "command" : "commands"}`,
   },
   monitor: {
     order: 2,
-    singular: msg("monitor"),
-    count: ({ count }: { count: number }) =>
-      msg`${plural(
-        { count },
-        {
-          one: part`${{ count }} monitor`,
-          other: part`${{ count }} monitors`,
-        },
-      )}`,
+    singular: "monitor",
+    count: ({ count }: { count: number }) => `${count} ${count === 1 ? "monitor" : "monitors"}`,
   },
   background_task: {
     order: 3,
-    singular: msg("background task"),
+    singular: "background task",
     count: ({ count }: { count: number }) =>
-      msg`${plural(
-        { count },
-        {
-          one: part`${{ count }} background task`,
-          other: part`${{ count }} background tasks`,
-        },
-      )}`,
+      `${count} background ${count === 1 ? "task" : "tasks"}`,
   },
 };
 
@@ -864,16 +822,10 @@ export interface PendingBackgroundWorkPresentation {
   readonly waiting: boolean;
 }
 
-function joinWithAnd(parts: ReadonlyArray<string>, resolve: M): string {
+function joinWithAnd(parts: ReadonlyArray<string>): string {
   if (parts.length <= 1) return parts.join("");
-  const items = parts
-    .slice(0, -1)
-    .reduceRight((rest, first) =>
-      resolve(
-        msg({ context: "an item followed by the rest of a list" })`${{ first }}, ${{ rest }}`,
-      ),
-    );
-  return resolve(msg`${{ items }} and ${{ last: parts.at(-1)! }}`);
+  const items = parts.slice(0, -1).reduceRight((rest, first) => `${first}, ${rest}`);
+  return `${items} and ${parts.at(-1)!}`;
 }
 
 export function compactBackgroundWorkLabels<Label>(
@@ -882,7 +834,6 @@ export function compactBackgroundWorkLabels<Label>(
     readonly kind: BackgroundWorkKind;
     readonly label: Label;
   }>,
-  resolve: M = mSource,
 ) {
   if (items.length < 2) return items;
 
@@ -899,8 +850,8 @@ export function compactBackgroundWorkLabels<Label>(
     new Set(numbers).size === numbers.length
       ? numbers
       : [...watches.keys()].map((taskId) => taskId.slice(taskId.indexOf(":") + 1));
-  const list = joinWithAnd(references, resolve);
-  const label = resolve(msg`Watching pull requests ${{ references: list }}`);
+  const list = joinWithAnd(references);
+  const label = `Watching pull requests ${list}`;
   const first = watches.keys().next().value;
   return items.flatMap<{ readonly taskId: string; readonly label: Label | string }>((item) => {
     if (item.taskId === first) return [{ taskId: item.taskId, label }];
@@ -1025,7 +976,6 @@ export function makeBackgroundWorkTurnItemsSelector(
 
 export function presentPendingBackgroundWork(
   tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
-  resolve: M = mSource,
 ): PendingBackgroundWorkPresentation | null {
   if (tasks.length === 0) return null;
   const waiting = backgroundWorkHoldsCompletion(tasks);
@@ -1045,7 +995,7 @@ export function presentPendingBackgroundWork(
         kind: task.kind,
         label:
           label === undefined || label.length === 0
-            ? resolve(BACKGROUND_WORK_KINDS[task.kind].singular)
+            ? BACKGROUND_WORK_KINDS[task.kind].singular
             : label,
         childThreadId: task.kind === "subagent" ? task.childThreadId : undefined,
         needsUserAction: task.needsUserAction === true,
@@ -1059,23 +1009,22 @@ export function presentPendingBackgroundWork(
     );
   const [only] = items;
   if (items.length === 1 && only !== undefined) {
-    const noun = resolve(BACKGROUND_WORK_KINDS[only.kind].singular);
+    const noun = BACKGROUND_WORK_KINDS[only.kind].singular;
     const named = only.label !== noun;
     const title = named
       ? waiting
-        ? resolve(msg`Waiting · ${{ label: only.label }}`)
-        : resolve(msg`Running · ${{ label: only.label }}`)
-      : backgroundWorkSingleTitle(only.kind, waiting, resolve);
+        ? `Waiting · ${only.label}`
+        : `Running · ${only.label}`
+      : backgroundWorkSingleTitle(only.kind, waiting);
     return { title, items, waiting };
   }
   const counts = new Map<BackgroundWorkKind, number>();
   for (const item of items) counts.set(item.kind, (counts.get(item.kind) ?? 0) + 1);
   const groups = joinWithAnd(
-    Array.from(counts, ([kind, count]) => resolve(BACKGROUND_WORK_KINDS[kind].count({ count }))),
-    resolve,
+    Array.from(counts, ([kind, count]) => BACKGROUND_WORK_KINDS[kind].count({ count })),
   );
   return {
-    title: waiting ? resolve(msg`Waiting on ${{ groups }}`) : resolve(msg`Running ${{ groups }}`),
+    title: waiting ? `Waiting on ${groups}` : `Running ${groups}`,
     items,
     waiting,
   };
@@ -1087,11 +1036,9 @@ export function presentPendingBackgroundWork(
  */
 export function splitPendingBackgroundWork(
   tasks: ReadonlyArray<OrchestrationV2PendingBackgroundTask>,
-  resolve: M = mSource,
 ) {
   const forUser = presentPendingBackgroundWork(
     tasks.filter((task) => task.needsUserAction === true),
-    resolve,
   );
   return {
     userAction:
@@ -1099,19 +1046,9 @@ export function splitPendingBackgroundWork(
         ? null
         : {
             ...forUser,
-            title: resolve(
-              msg`Waiting on you · ${{
-                tasks: joinWithAnd(
-                  forUser.items.map((item) => item.label),
-                  resolve,
-                ),
-              }}`,
-            ),
+            title: `Waiting on you · ${joinWithAnd(forUser.items.map((item) => item.label))}`,
           },
-    background: presentPendingBackgroundWork(
-      tasks.filter((task) => task.needsUserAction !== true),
-      resolve,
-    ),
+    background: presentPendingBackgroundWork(tasks.filter((task) => task.needsUserAction !== true)),
   };
 }
 
@@ -1134,18 +1071,16 @@ export function backgroundWorkRefusedRunId(
     : null;
 }
 
-function backgroundWorkSingleTitle(kind: BackgroundWorkKind, waiting: boolean, resolve: M): string {
+function backgroundWorkSingleTitle(kind: BackgroundWorkKind, waiting: boolean): string {
   switch (kind) {
     case "subagent":
-      return waiting ? resolve(msg("Waiting on a subagent")) : resolve(msg("Running a subagent"));
+      return waiting ? "Waiting on a subagent" : "Running a subagent";
     case "command":
-      return waiting ? resolve(msg("Waiting on a command")) : resolve(msg("Running a command"));
+      return waiting ? "Waiting on a command" : "Running a command";
     case "monitor":
-      return waiting ? resolve(msg("Waiting on a monitor")) : resolve(msg("Running a monitor"));
+      return waiting ? "Waiting on a monitor" : "Running a monitor";
     case "background_task":
-      return waiting
-        ? resolve(msg("Waiting on a background task"))
-        : resolve(msg("Running a background task"));
+      return waiting ? "Waiting on a background task" : "Running a background task";
   }
 }
 
@@ -1175,66 +1110,46 @@ export function providerGoalControls(input: {
 }
 
 const PROVIDER_GOAL_TITLES: Record<OrchestrationV2ProviderGoal["status"], string> = {
-  active: msg("Pursuing goal"),
-  paused: msg("Goal paused"),
-  blocked: msg("Goal blocked"),
-  usage_limited: msg("Goal hit a usage limit"),
-  budget_limited: msg("Goal reached its token budget"),
-  complete: msg("Goal complete"),
+  active: "Pursuing goal",
+  paused: "Goal paused",
+  blocked: "Goal blocked",
+  usage_limited: "Goal hit a usage limit",
+  budget_limited: "Goal reached its token budget",
+  complete: "Goal complete",
 };
 
-const goalMillionFormats = new Map<string | undefined, Intl.NumberFormat>();
+const goalMillionFormat = new Intl.NumberFormat(FORMATTING_LOCALE, {
+  maximumFractionDigits: 1,
+  useGrouping: false,
+});
 
-function formatGoalTokens(tokens: number, locale: string | undefined): string {
+function formatGoalTokens(tokens: number): string {
   if (tokens < 1_000) return `${tokens}`;
   const thousands = Math.round(tokens / 1_000);
   if (thousands < 1_000) return `${thousands}k`;
-  let format = goalMillionFormats.get(locale);
-  if (!format) {
-    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
-    goalMillionFormats.set(locale, format);
-  }
-  return `${format.format(tokens / 1_000_000)}m`;
+  return `${goalMillionFormat.format(tokens / 1_000_000)}m`;
 }
 
-/** `locale` is the app's formatting locale; `undefined` follows the host's, like `Intl`. */
 export function presentProviderGoal(
   goal: OrchestrationV2ProviderGoal,
   working: boolean,
-  resolve: M = mSource,
-  locale: string | undefined,
 ): ProviderGoalPresentation {
   const usage: Array<string> = [];
   if (goal.tokensUsed !== undefined && goal.tokensUsed > 0) {
     usage.push(
       goal.tokenBudget == null
-        ? resolve(msg`${{ used: formatGoalTokens(goal.tokensUsed, locale) }} tokens`)
-        : resolve(
-            msg`${{ used: formatGoalTokens(goal.tokensUsed, locale) }} / ${{ budget: formatGoalTokens(goal.tokenBudget, locale) }} tokens`,
-          ),
+        ? `${formatGoalTokens(goal.tokensUsed)} tokens`
+        : `${formatGoalTokens(goal.tokensUsed)} / ${formatGoalTokens(goal.tokenBudget)} tokens`,
     );
   }
   if (goal.timeUsedSeconds !== undefined && goal.timeUsedSeconds >= 60) {
-    usage.push(formatDuration(goal.timeUsedSeconds * 1_000, resolve));
+    usage.push(formatDuration(goal.timeUsedSeconds * 1_000));
   }
   if (goal.checks !== undefined && goal.checks > 0) {
-    usage.push(
-      resolve(
-        msg`${plural(
-          { count: goal.checks },
-          {
-            one: part`${{ count: goal.checks }} check`,
-            other: part`${{ count: goal.checks }} checks`,
-          },
-        )}`,
-      ),
-    );
+    usage.push(`${goal.checks} ${goal.checks === 1 ? "check" : "checks"}`);
   }
   return {
-    title:
-      goal.status === "active" && !working
-        ? resolve(msg("Goal set"))
-        : resolve(PROVIDER_GOAL_TITLES[goal.status]),
+    title: goal.status === "active" && !working ? "Goal set" : PROVIDER_GOAL_TITLES[goal.status],
     objective: goal.objective,
     usage: usage.length === 0 ? null : usage.join(" · "),
   };

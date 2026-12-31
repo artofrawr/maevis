@@ -22,8 +22,6 @@ import type {
 import type { ProviderDriverKind, ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ThreadLinkedPullRequest } from "@maevis/contracts/threadPullRequest";
 import * as DateTime from "effect/DateTime";
-import { mSource, msg, type Msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import { formatSubagentDisplayTitle } from "./subagentDisplay.ts";
 import { hasUnseenPermissionDenial } from "./threadSettled.ts";
@@ -116,8 +114,6 @@ export interface ThreadRunSummary {
    * instead of "Thinking".
    */
   readonly providerStartingLabel?: string;
-  /** `providerStartingLabel` as a `msg()` string; display sites resolve this one. */
-  readonly providerStartingLabelMsg?: string | Msg;
   /** The starting provider, so clients can show its logo beside the label. */
   readonly providerStarting?: {
     readonly instanceId: ProviderInstanceId;
@@ -527,10 +523,10 @@ export function workingDurationShownMs(elapsedMs: number): number {
   return (seconds < 60 ? seconds : seconds - (seconds % 60)) * 1000;
 }
 
-export function formatWorkingDurationLabel(elapsedMs: number, resolve: M = mSource): string {
+export function formatWorkingDurationLabel(elapsedMs: number): string {
   const seconds = Number.isFinite(elapsedMs) ? Math.max(0, Math.floor(elapsedMs / 1000)) : 0;
-  if (seconds < 60) return resolve(msg`${{ count: seconds }}s`);
+  if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return resolve(msg`${{ count: minutes }}m`);
-  return resolve(msg`${{ hours: Math.floor(minutes / 60) }}h ${{ minutes: minutes % 60 }}m`);
+  if (minutes < 60) return `${minutes}m`;
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
 }

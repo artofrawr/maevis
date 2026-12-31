@@ -9,7 +9,6 @@ import {
 } from "@maevis/client-runtime/state/usage-access";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, mSource, useLocale, useMessages } from "gt-react";
 import { useState } from "react";
 
 import type { MergedUsage } from "@maevis/shared/usageMerge";
@@ -31,14 +30,11 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
     for (const [environmentId, presentation] of presentations) {
       const isConnected = presentation.connection.phase === "connected";
       const sessionResult = get(environmentSession.sessionStateAtom(environmentId));
-      const access = resolveUsageAccess(
-        {
-          connectionPhase: presentation.connection.phase,
-          session: AsyncResult.getOrElse(sessionResult, () => null),
-          hasSessionError: sessionResult._tag === "Failure",
-        },
-        mSource,
-      );
+      const access = resolveUsageAccess({
+        connectionPhase: presentation.connection.phase,
+        session: AsyncResult.getOrElse(sessionResult, () => null),
+        hasSessionError: sessionResult._tag === "Failure",
+      });
       if (!access.canReadDiagnostics) {
         statuses.push({
           environmentId,
@@ -76,7 +72,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
                 config: get(serverEnvironment.configValueAtom(environmentId)),
               }),
         isConnected,
-        error: result._tag === "Failure" ? msg("This environment could not report usage.") : null,
+        error: result._tag === "Failure" ? "This environment could not report usage." : null,
         summary,
       });
     }
@@ -124,25 +120,15 @@ export function useUsage(
   });
   const atom = usageByWindowAtom(windowKey);
   const marked = useAtomValue(atom);
-  const m = useMessages();
-  const locale = useLocale();
   const derive = () => ({
     marked,
-    locale,
-    ...selectEnvironmentUsage(
-      marked.map((environment) =>
-        environment.error === null ? environment : { ...environment, error: m(environment.error) },
-      ),
-      selectedEnvironmentIds,
-      hiddenProviders,
-    ),
+    ...selectEnvironmentUsage(marked, selectedEnvironmentIds, hiddenProviders),
   });
   // Identity-based render sync needs a derivation retained by inputs across renders.
   const [derived, setDerived] = useState(derive);
   let current = derived;
   if (
     derived.marked !== marked ||
-    derived.locale !== locale ||
     !sameSet(derived.selectedEnvironmentIds, selectedEnvironmentIds) ||
     !sameSet(derived.hiddenProviders, hiddenProviders)
   ) {

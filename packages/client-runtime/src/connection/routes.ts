@@ -2,8 +2,6 @@ import { machineIdFromUrl } from "@maevis/relay-link";
 import { isLocalLoopbackHost } from "@maevis/shared/hostClassification";
 import { parseUrl } from "@maevis/shared/url";
 import * as Option from "effect/Option";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import type { ConnectionCatalogEntry, ConnectionRoute } from "./catalog.ts";
 import { BearerConnectionTarget, type ConnectionTarget, PrimaryConnectionTarget } from "./model.ts";
@@ -143,6 +141,6 @@ export function upsertRoute(
 }
 
 /** @public */
-export function connectionRouteLabelText(route: ConnectionRoute, resolve: M = mSource): string {
-  return resolve(connectionRouteKind(route) === "relay" ? msg("Relay") : msg("This computer"));
+export function connectionRouteLabelText(route: ConnectionRoute): string {
+  return connectionRouteKind(route) === "relay" ? "Relay" : "This computer";
 }

@@ -2,7 +2,6 @@ import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { ThreadHandoffProjectChoice } from "@maevis/contracts/rpc";
 import { projectsWithRepository } from "@maevis/shared/repositoryProjects";
-import { useGT } from "gt-react";
 import { useState } from "react";
 
 import { useAddProjectTargets } from "~/hooks/useAddProjectTargets";
@@ -18,7 +17,6 @@ export function useHandoffProject(
   disabled: boolean,
   projectChoices?: ReadonlyArray<ThreadHandoffProjectChoice>,
 ) {
-  const gt = useGT();
   const workspace = useThreadWorkspace(threadRef);
   const source = useProject(
     workspace ? { environmentId: threadRef.environmentId, projectId: workspace.projectId } : null,
@@ -69,8 +67,8 @@ export function useHandoffProject(
             if (projectId && targetId) setPicked({ environmentId: targetId, projectId });
           }}
         >
-          <SelectTrigger size="sm" aria-label={gt`Choose a project`}>
-            <SelectValue>{project?.title ?? gt`Choose a project`}</SelectValue>
+          <SelectTrigger size="sm" aria-label="Choose a project">
+            <SelectValue>{project?.title ?? "Choose a project"}</SelectValue>
           </SelectTrigger>
           <SelectPopup alignItemWithTrigger={false}>
             {candidates.map((candidate) => (

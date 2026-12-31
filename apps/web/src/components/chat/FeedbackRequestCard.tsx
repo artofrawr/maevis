@@ -1,4 +1,3 @@
-import { T, msg, useMessages } from "gt-react";
 import * as Function from "effect/Function";
 import {
   feedbackCardPreview,
@@ -28,16 +27,15 @@ import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collaps
 import { Switch } from "../ui/switch";
 import { WorkLogButton } from "./WorkLog";
 
-const TITLE = msg("Feedback for the maevis team");
+const TITLE = "Feedback for the maevis team";
 
 export function FeedbackRequestCard(props: {
   readonly environmentId: EnvironmentId;
   readonly item: FeedbackRequestItem;
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
-  const m = useMessages();
   const { item } = props;
-  const display = feedbackRequestDisplay(item, props.visibility, m);
+  const display = feedbackRequestDisplay(item, props.visibility);
   if (display.kind !== "pending") {
     const Icon =
       display.kind === "pending-elsewhere"
@@ -53,7 +51,7 @@ export function FeedbackRequestCard(props: {
               icon={<Icon className="size-3.5 text-icon-muted" aria-hidden />}
               label={
                 <>
-                  {m(TITLE)} · {display.label}
+                  {TITLE} · {display.label}
                 </>
               }
               trailing={<ChevronDownIcon className="size-3.5 text-icon-muted" aria-hidden />}
@@ -75,7 +73,6 @@ function PendingFeedbackRequest(props: {
   readonly environmentId: EnvironmentId;
   readonly item: FeedbackRequestItem;
 }) {
-  const m = useMessages();
   const answer = useAtomCommand(serverEnvironment.answerFeedbackRequest, {
     label: "answer feedback request",
     reportFailure: false,
@@ -109,7 +106,7 @@ function PendingFeedbackRequest(props: {
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
     Function.pipe(
       squashAtomCommandFailure(result),
-      (failure) => feedbackRequestFailureMessage(failure, m),
+      (failure) => feedbackRequestFailureMessage(failure),
       setError,
     );
   };
@@ -118,27 +115,25 @@ function PendingFeedbackRequest(props: {
   return (
     <section
       data-v2-item-type={props.item.type}
-      aria-label={m(TITLE)}
+      aria-label={TITLE}
       className="flex min-w-0 flex-col rounded-xl border border-border/60 bg-card p-1"
     >
       <div className="flex min-h-9 min-w-0 items-center gap-2 px-2.5 pb-1">
         <MessageSquareIcon aria-hidden className="size-4 shrink-0 text-icon-muted" />
         <h3 className="min-w-0 flex-1 text-sm font-medium text-foreground">
-          <T>Send this report to the maevis team?</T>
+          Send this report to the maevis team?
         </h3>
       </div>
       <div className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-background px-2.5 pt-2 pb-2.5">
         <p className="min-w-0 px-1 text-xs text-muted-foreground">
-          <T>This is everything that leaves your machine. Nothing is sent unless you press Send.</T>
+          This is everything that leaves your machine. Nothing is sent unless you press Send.
         </p>
         {props.item.conversationTrace !== undefined ? (
           <label className="flex min-w-0 items-center justify-between gap-3 px-1">
             <span className="flex min-w-0 flex-col">
-              <span className="text-sm text-foreground">
-                <T>Include the conversation</T>
-              </span>
+              <span className="text-sm text-foreground">Include the conversation</span>
               <span className="text-xs text-muted-foreground">
-                {feedbackConversationHint(props.item.conversationTrace, m)}
+                {feedbackConversationHint(props.item.conversationTrace)}
               </span>
             </span>
             <Switch
@@ -158,12 +153,12 @@ function PendingFeedbackRequest(props: {
           </p>
         ) : !canAnswer ? (
           <p className="px-1 text-xs text-muted-foreground">
-            <T>Only someone who can run agents on this machine can send or decline it.</T>
+            Only someone who can run agents on this machine can send or decline it.
           </p>
         ) : null}
         <div className="flex flex-wrap items-center justify-end gap-1">
           <Button type="button" disabled={disabled} onClick={() => void send("send")}>
-            <T>Send</T>
+            Send
           </Button>
           <Button
             type="button"
@@ -171,7 +166,7 @@ function PendingFeedbackRequest(props: {
             disabled={disabled}
             onClick={() => void send("decline")}
           >
-            <T>Don't send</T>
+            Don't send
           </Button>
         </div>
       </div>
@@ -180,12 +175,10 @@ function PendingFeedbackRequest(props: {
 }
 
 function FeedbackPreview({ preview }: { readonly preview: AgentFeedbackPreview }) {
-  const m = useMessages();
-
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <dl className="grid min-w-0 grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-        {feedbackPreviewFields(preview, m).map((field) => (
+        {feedbackPreviewFields(preview).map((field) => (
           <div key={field.label} className="contents">
             <dt className="text-muted-foreground">{field.label}</dt>
             <dd className="min-w-0 wrap-anywhere text-foreground">{field.value}</dd>
@@ -196,11 +189,11 @@ function FeedbackPreview({ preview }: { readonly preview: AgentFeedbackPreview }
         <Collapsible>
           <CollapsibleTrigger className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
             <ChevronDownIcon className="size-3.5" aria-hidden />
-            {feedbackTraceSummary(preview.trace, m)}
+            {feedbackTraceSummary(preview.trace)}
           </CollapsibleTrigger>
           <CollapsiblePanel>
             <ol className="mt-2 flex max-h-80 min-w-0 flex-col gap-1 overflow-y-auto font-mono text-xs">
-              {feedbackTraceLines(preview.trace, m).map((entry) => (
+              {feedbackTraceLines(preview.trace).map((entry) => (
                 <li key={entry.key} className="min-w-0">
                   <span className="text-muted-foreground">{entry.line}</span>
                   {entry.text !== undefined ? (

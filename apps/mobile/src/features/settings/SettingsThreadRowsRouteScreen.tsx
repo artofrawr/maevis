@@ -33,7 +33,6 @@ import {
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { ProviderDriverKind, ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -81,10 +80,8 @@ const noopAsync = async () => false;
 
 /** Sample item content for the lane chips and the item-form sheet. */
 function useSampleChipContent(): ThreadRowItemContent {
-  const gt = useGT();
-  const m = useMessages();
   const metrics = useThreadRowMetrics();
-  const title = gt({ context: "sample thread title" })`Add dynamic workflows to mobile`;
+  const title = "Add dynamic workflows to mobile";
   return {
     environmentId: SAMPLE_ENVIRONMENT_ID,
     title,
@@ -109,9 +106,8 @@ function useSampleChipContent(): ThreadRowItemContent {
         state: "merged",
       },
       null,
-      m,
     ),
-    environmentLabel: gt({ context: "sample machine name" })`Studio Mac`,
+    environmentLabel: "Studio Mac",
     environmentMachine: "laptop",
     agents: {
       instance: {
@@ -123,11 +119,7 @@ function useSampleChipContent(): ThreadRowItemContent {
       nameLabel: null,
     },
     subagents: 2,
-    timeLabel: formatCompactRelativeTime(
-      new Date(SAMPLE_NOW - 3 * HOUR).toISOString(),
-      m,
-      SAMPLE_NOW,
-    ),
+    timeLabel: formatCompactRelativeTime(new Date(SAMPLE_NOW - 3 * HOUR).toISOString(), SAMPLE_NOW),
     metrics,
     tone: {
       text: "text-foreground-tertiary",
@@ -221,8 +213,6 @@ const editedAt = (current: { readonly threadRowLayoutSetAt?: string }) =>
   sidebarRowLayoutEditedAt(current.threadRowLayoutSetAt ?? "", new Date().toISOString());
 
 export function SettingsThreadRowsRouteScreen() {
-  const gt = useGT();
-  const m = useMessages();
   const insets = useSafeAreaInsets();
   const preferences = useAtomValue(mobilePreferencesAtom);
   const ready = AsyncResult.isSuccess(preferences) && !preferences.waiting;
@@ -247,32 +237,30 @@ export function SettingsThreadRowsRouteScreen() {
     previewProviders[0]?.instanceId ?? FALLBACK_PROVIDER_INSTANCE_ID;
   const localMachine =
     listEnvironments.machineByEnvironmentId.get(primaryEnvironmentId) ?? "server";
-  const localLabel =
-    primaryConnection?.environmentLabel ?? gt({ context: "sample machine name" })`Workstation`;
+  const localLabel = primaryConnection?.environmentLabel ?? "Workstation";
   const showsEnvironments = several ?? connectionList.length > 1;
-  const remoteLabel = gt({ context: "sample machine name" })`Studio Mac`;
+  const remoteLabel = "Studio Mac";
 
   const samples = previewThreads({
     environmentId: SAMPLE_ENVIRONMENT_ID,
     providerInstanceId: previewProviderInstanceId,
-    resolve: m,
     now: previewNow,
     random: seed === null ? null : seededPreviewRandom(seed),
   });
 
   const swipes = (ready ? preferences.value.threadSwipes : undefined) ?? DEFAULT_THREAD_SWIPES;
   const swipeLabels = {
-    settle: gt({ context: "verb, thread action" })`Settle`,
-    pin: gt({ context: "verb, thread action" })`Pin`,
-    "copy-thread": gt`Copy thread`,
-    "mark-unread": gt`Mark unread`,
-    snooze: gt({ context: "verb, thread action" })`Snooze`,
+    settle: "Settle",
+    pin: "Pin",
+    "copy-thread": "Copy thread",
+    "mark-unread": "Mark unread",
+    snooze: "Snooze",
   };
   const swipeRows = [
-    { slot: "full", title: gt`Full swipe`, choices: THREAD_SWIPE_ACTIONS },
+    { slot: "full", title: "Full swipe", choices: THREAD_SWIPE_ACTIONS },
     {
       slot: "secondary",
-      title: gt`Second button`,
+      title: "Second button",
       choices: THREAD_SWIPE_ACTIONS.filter((id) => id !== swipes.full),
     },
   ] as const;
@@ -305,7 +293,7 @@ export function SettingsThreadRowsRouteScreen() {
     );
 
   return (
-    <SettingsScreen title={gt`Thread rows`}>
+    <SettingsScreen title="Thread rows">
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-6 px-5 pt-4"
@@ -315,13 +303,11 @@ export function SettingsThreadRowsRouteScreen() {
         <View className="gap-2">
           <View className="flex-row items-center justify-between gap-2 px-2">
             <Text textRole="footnote" className="font-maevis-medium text-foreground-muted">
-              {gt({ context: "sample of how thread rows look" })`Preview`}
+              Preview
             </Text>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt({
-                context: "make a new random set of sample threads",
-              })`Randomize`}
+              accessibilityLabel="Randomize"
               onPress={() => setSeed(Math.floor(Math.random() * 2 ** 32))}
               className="-my-3 flex-row items-center gap-1 px-2 py-3 active:opacity-60"
             >
@@ -330,15 +316,13 @@ export function SettingsThreadRowsRouteScreen() {
                 size={13}
                 tintColorClassName="accent-primary-text"
               />
-              <Text className="text-sm font-maevis-medium text-primary-text">
-                {gt({ context: "make a new random set of sample threads" })`Randomize`}
-              </Text>
+              <Text className="text-sm font-maevis-medium text-primary-text">Randomize</Text>
             </Pressable>
           </View>
           <View className="flex-row gap-2 px-0.5">
             {([false, true] as const).map((value) => {
               const active = showsEnvironments === value;
-              const label = value ? gt`Multiple environments` : gt`One environment`;
+              const label = value ? "Multiple environments" : "One environment";
               return (
                 <Pressable
                   key={String(value)}
@@ -386,7 +370,6 @@ export function SettingsThreadRowsRouteScreen() {
                   wokeAt={sample.wokeAt}
                   timeLabel={formatCompactRelativeTime(
                     resolveThreadActivityTimestamp(sample.thread) ?? sample.thread.createdAt,
-                    m,
                     previewNow,
                   )}
                   snoozePresetMinute={undefined}
@@ -438,11 +421,11 @@ export function SettingsThreadRowsRouteScreen() {
           </SettingsSection>
         </View>
         <SettingsSection
-          title={gt({ context: "arrangement of items in a thread row" })`Layout`}
+          title="Layout"
           trailing={
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`Add spacer`}
+              accessibilityLabel="Add spacer"
               disabled={!ready}
               onPress={() =>
                 edit(
@@ -454,12 +437,10 @@ export function SettingsThreadRowsRouteScreen() {
               style={{ opacity: ready ? 1 : 0.4 }}
             >
               <SymbolView name="plus" size={14} tintColorClassName="accent-primary-text" />
-              <Text className="font-maevis-medium text-primary-text">
-                {gt({ context: "flexible empty space in a layout" })`Spacer`}
-              </Text>
+              <Text className="font-maevis-medium text-primary-text">Spacer</Text>
             </Pressable>
           }
-          footer={gt`Touch and hold an item to drag it to another line, or to Hidden to hide it. Tap the title, Branch or Environment to change how it shows. A thread's status, such as Working or Done, shows in place of its time. With the time hidden, the status stays at the end of the top line.`}
+          footer="Touch and hold an item to drag it to another line, or to Hidden to hide it. Tap the title, Branch or Environment to change how it shows. A thread's status, such as Working or Done, shows in place of its time. With the time hidden, the status stays at the end of the top line."
         >
           <ThreadRowLayoutLanes
             layout={layout}
@@ -472,18 +453,18 @@ export function SettingsThreadRowsRouteScreen() {
         </SettingsSection>
         <View className="gap-2">
           <Text textRole="footnote" className="px-2 font-maevis-medium text-foreground-muted">
-            {gt`Row height`}
+            Row height
           </Text>
           <View className="flex-row gap-2.5">
             <PictureChoice
-              label={gt`Fit each thread`}
+              label="Fit each thread"
               picture={<HeightSketch sameHeight={false} />}
               selected={!sameHeight}
               disabled={!ready}
               onPress={() => setSameHeight(false)}
             />
             <PictureChoice
-              label={gt({ context: "every thread row has the same height" })`Same height`}
+              label="Same height"
               picture={<HeightSketch sameHeight />}
               selected={sameHeight}
               disabled={!ready}
@@ -493,7 +474,7 @@ export function SettingsThreadRowsRouteScreen() {
         </View>
         <View className="rounded-full bg-grouped-card">
           <Button
-            label={gt`Reset to default`}
+            label="Reset to default"
             tone="text"
             fullWidth
             disabled={!ready || isDefaultSidebarRowLayout(layout, MOBILE_DEFAULT_STORED_LAYOUT)}
@@ -508,8 +489,8 @@ export function SettingsThreadRowsRouteScreen() {
           />
         </View>
         <SettingsSection
-          title={gt`Swipe actions`}
-          footer={gt`A full swipe runs the first button. Snooze opens a time picker.`}
+          title="Swipe actions"
+          footer="A full swipe runs the first button. Snooze opens a time picker."
         >
           {swipeRows.map(({ slot, title, choices }) => (
             <Menu
@@ -544,7 +525,7 @@ export function SettingsThreadRowsRouteScreen() {
           ))}
           {!hasDefaultThreadSwipes(swipes) ? (
             <Button
-              label={gt`Reset swipe actions`}
+              label="Reset swipe actions"
               tone="text"
               fullWidth
               onPress={() => void save({ threadSwipes: DEFAULT_THREAD_SWIPES })}
@@ -593,27 +574,24 @@ function ItemFormSheet(props: {
   readonly onHide: (() => void) | null;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const forms = FORM_ORDER.filter((form) => sidebarRowItemForms(props.token.id).includes(form));
   const formLabel = (form: SidebarRowItemForm) => {
     switch (form) {
       case "compact":
-        return gt`Icon only`;
+        return "Icon only";
       case "wide":
-        return gt`Icon and name`;
+        return "Icon and name";
       case "truncate":
-        return gt({ context: "thread title stays on one line" })`One line`;
+        return "One line";
       case "wrap":
-        return gt({ context: "thread title may wrap" })`Wrap to two lines`;
+        return "Wrap to two lines";
     }
   };
-  const name = m(
+  const name =
     SIDEBAR_ROW_ITEMS.find((item) => item.id === props.token.id)?.label ??
-      SIDEBAR_ROW_ITEMS[0].label,
-  );
+    SIDEBAR_ROW_ITEMS[0].label;
   return (
-    <Sheet title={gt`Show ${{ item: name }} as`} onClose={props.onClose}>
+    <Sheet title={`Show ${name} as`} onClose={props.onClose}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         contentContainerClassName="gap-4 px-5 pt-2 pb-8"
@@ -633,10 +611,10 @@ function ItemFormSheet(props: {
                   >
                     {props.token.id === "title" ? (
                       <View className="flex-1">
-                        {threadRowItemNode({ ...props.token, form }, props.content, m)}
+                        {threadRowItemNode({ ...props.token, form }, props.content)}
                       </View>
                     ) : (
-                      threadRowItemNode({ ...props.token, form }, props.content, m)
+                      threadRowItemNode({ ...props.token, form }, props.content)
                     )}
                   </View>
                 </View>
@@ -650,7 +628,7 @@ function ItemFormSheet(props: {
         {props.onHide ? (
           <View className="rounded-full bg-grouped-card">
             <Button
-              label={gt`Hide ${{ item: name }}`}
+              label={`Hide ${name}`}
               tone="text"
               fullWidth
               disabled={props.disabled}

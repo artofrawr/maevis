@@ -5,7 +5,6 @@ import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { ChevronRightIcon } from "lucide-react";
 import { type ComponentProps, Fragment, memo, type RefObject, useState } from "react";
-import { T } from "gt-react";
 import { createStore, useStore } from "zustand";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
@@ -51,11 +50,9 @@ function CommandPaletteEmptyState(props: { emptyStateMessage?: string; isActions
   return (
     <div className="py-10 text-center text-sm text-muted-foreground">
       {props.emptyStateMessage ??
-        (props.isActionsOnly ? (
-          <T>No matching actions.</T>
-        ) : (
-          <T>No matching commands, projects, or threads.</T>
-        ))}
+        (props.isActionsOnly
+          ? "No matching actions."
+          : "No matching commands, projects, or threads.")}
     </div>
   );
 }

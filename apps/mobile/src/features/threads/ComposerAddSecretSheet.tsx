@@ -18,7 +18,6 @@ import { AuthProvidersManageScope } from "@maevis/contracts/auth";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { SecretProviderId } from "@maevis/contracts/secretReference";
 import type { ServerSettings } from "@maevis/contracts/settings";
-import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { ScrollView, View } from "react-native";
 
@@ -43,8 +42,6 @@ export function ComposerAddSecretSheet(props: {
   readonly onAdded: (reference: string) => void;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const storeKey = useAtomCommand(serverEnvironment.storePastedSecret, {
     label: "store composer secret",
     // Failure causes can contain the key.
@@ -64,9 +61,7 @@ export function ComposerAddSecretSheet(props: {
   // The server reads a reference only for this scope; without it the sheet is typed.
   const canUseReferences = useEnvironmentScope(props.environmentId, AuthProvidersManageScope);
   const sources =
-    canUseReferences && supportsReferences
-      ? configuredSecretSources(secretProviders, m)
-      : NO_SOURCES;
+    canUseReferences && supportsReferences ? configuredSecretSources(secretProviders) : NO_SOURCES;
   const [sourceId, setSourceId] = useState<SecretProviderId | null>(null);
   const source = sources.find((candidate) => candidate.id === sourceId) ?? null;
   const [reference, setReference] = useState("");
@@ -116,30 +111,28 @@ export function ComposerAddSecretSheet(props: {
     if (isAtomCommandInterrupted(result)) return;
     setError(
       parsed === undefined
-        ? gt`Could not save the secret. Try again.`
+        ? "Could not save the secret. Try again."
         : // A provider read can fail for a reason the user can fix, like a locked vault.
-          secretRequestFailureMessage(squashAtomCommandFailure(result), m),
+          secretRequestFailureMessage(squashAtomCommandFailure(result)),
     );
   };
 
   return (
-    <Sheet title={gt`Add a secret`} onClose={props.onClose} dismissDisabled={saving}>
+    <Sheet title="Add a secret" onClose={props.onClose} dismissDisabled={saving}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         keyboardShouldPersistTaps="always"
         contentContainerClassName="gap-4 px-5 pt-2 pb-8"
       >
         <Text className="font-sans text-sm leading-5 text-foreground-muted">
-          {secretRequestPrivacyNote({ delivery: "file" }, m)}
+          {secretRequestPrivacyNote({ delivery: "file" })}
         </Text>
         <View className="gap-1.5">
-          <Text className="font-maevis-medium text-sm text-foreground-muted">
-            {gt({ context: "noun, the secret's value" })`Value`}
-          </Text>
+          <Text className="font-maevis-medium text-sm text-foreground-muted">Value</Text>
           {sources.length > 0 ? (
             <View className="flex-row flex-wrap gap-2">
               <Chip
-                label={gt({ context: "noun, enter the secret value directly" })`Value`}
+                label="Value"
                 size="small"
                 selected={source === null}
                 disabled={saving}
@@ -165,8 +158,8 @@ export function ComposerAddSecretSheet(props: {
           ) : null}
           {source === null ? (
             <SecretTextInput
-              accessibilityLabel={gt({ context: "noun, the secret's value" })`Value`}
-              placeholder={gt`Paste the secret`}
+              accessibilityLabel="Value"
+              placeholder="Paste the secret"
               value={value}
               onChangeText={(next) => {
                 setValue(next);
@@ -180,7 +173,7 @@ export function ComposerAddSecretSheet(props: {
           ) : (
             <TextInput
               key={source.id}
-              accessibilityLabel={gt`Reference in ${{ source: source.label }}`}
+              accessibilityLabel={`Reference in ${source.label}`}
               placeholder={source.referencePlaceholder}
               value={reference}
               onChangeText={(next) => {
@@ -200,11 +193,9 @@ export function ComposerAddSecretSheet(props: {
           )}
         </View>
         <View className="gap-1.5">
-          <Text className="font-maevis-medium text-sm text-foreground-muted">
-            {gt({ context: "the secret's variable name" })`Name`}
-          </Text>
+          <Text className="font-maevis-medium text-sm text-foreground-muted">Name</Text>
           <TextInput
-            accessibilityLabel={gt({ context: "the secret's variable name" })`Name`}
+            accessibilityLabel="Name"
             placeholder={EXAMPLE_KEY_NAME}
             value={name}
             onChangeText={(next) => {
@@ -223,11 +214,11 @@ export function ComposerAddSecretSheet(props: {
           />
           {problem === "taken" ? (
             <Text className="font-sans text-sm text-warning-foreground">
-              {gt`This message already has a key with that name.`}
+              This message already has a key with that name.
             </Text>
           ) : problem === "invalid" ? (
             <Text className="font-sans text-sm text-foreground-muted">
-              {gt`Use letters, digits and underscores, starting with a letter or underscore.`}
+              Use letters, digits and underscores, starting with a letter or underscore.
             </Text>
           ) : null}
         </View>
@@ -241,7 +232,7 @@ export function ComposerAddSecretSheet(props: {
           </Text>
         ) : null}
         <Button
-          label={gt`Add to message`}
+          label="Add to message"
           tone="primary"
           fullWidth
           disabled={saving || !filled || trimmedName === "" || problem !== null}

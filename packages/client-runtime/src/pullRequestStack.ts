@@ -1,6 +1,5 @@
 import type { PullRequestRef, PullRequestStack } from "@maevis/contracts/pullRequest";
 import type { ThreadPullRequestLink } from "@maevis/contracts/threadPullRequest";
-import { mSource, msg, part, plural, type M } from "gt-i18n";
 
 /** Why a stack cannot merge through a layer; each client words it. */
 export type PullRequestStackMergeBlocker =
@@ -92,19 +91,6 @@ export function singlePullRequestMergeAllowed(input: {
   return !input.supportsStackActions || (!input.hasStack && input.isFresh);
 }
 
-export function pullRequestStackMergeLabel(
-  label: string,
-  count: number,
-  number: number,
-  resolve: M = mSource,
-) {
-  return resolve(
-    msg`${plural(
-      { count },
-      {
-        one: part`${{ label }}, ${{ count }} stack layer through #${{ number }}`,
-        other: part`${{ label }}, ${{ count }} stack layers through #${{ number }}`,
-      },
-    )}`,
-  );
+export function pullRequestStackMergeLabel(label: string, count: number, number: number) {
+  return `${label}, ${count} stack ${count === 1 ? "layer" : "layers"} through #${number}`;
 }

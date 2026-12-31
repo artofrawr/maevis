@@ -4,7 +4,6 @@ import type { EditorId } from "@maevis/contracts/editor";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
 import * as Schema from "effect/Schema";
-import { T } from "gt-react";
 import { PanelRightIcon } from "lucide-react";
 import { type KeyboardEvent as ReactKeyboardEvent, Suspense, useState } from "react";
 
@@ -228,7 +227,7 @@ export function FilePreviewDialogHost(props: {
                 onClick={() => openInPanel(file.relativePath, file.line)}
               >
                 <PanelRightIcon />
-                <T>Open in panel</T>
+                Open in panel
               </Button>
             </div>
             <FileLinkOpenerContext value={openFileLinkFromChat}>

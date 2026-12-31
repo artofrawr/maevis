@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { useAtomValue } from "@effect/atom-react";
 import { AuthProvidersManageScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
@@ -16,11 +17,10 @@ import {
   remainingPercent,
   usageLimitDisplayPercent,
 } from "@maevis/shared/usageLimits";
-import { formatDuration, limitsNotice } from "@maevis/shared/usageLimitsCopy";
+import { formatDuration, limitsNotice } from "@maevis/shared/usageLimits";
 import { Link } from "@tanstack/react-router";
 import * as Arr from "effect/Array";
 import * as Schema from "effect/Schema";
-import { msg, part, plural, useGT, useMessages } from "gt-react";
 import { ChevronDownIcon, TrendingUpIcon } from "lucide-react";
 import { useRef, useState, type ReactNode, type RefObject } from "react";
 
@@ -31,7 +31,7 @@ import { EMPTY_SERVER_PROVIDERS, serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
 import type { ContextWindowSnapshot } from "@maevis/client-runtime/state/context-window";
 import { resolveProvidersForCwd } from "@maevis/client-runtime/providerSkills";
-import { useFormattingLocale } from "../../i18n/I18nProvider";
+
 import { formatContextWindowTokens } from "../../lib/contextWindow";
 import { cn } from "../../lib/utils";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
@@ -62,9 +62,9 @@ const CollapsedLimitGroups = Schema.Union([
 ]);
 
 const PACE_LABEL: Record<LimitPace, string> = {
-  ahead: msg("Ahead of pace"),
-  on: msg("On pace"),
-  under: msg("Under pace"),
+  ahead: "Ahead of pace",
+  on: "On pace",
+  under: "Under pace",
 };
 
 export interface ThreadDetailsUsageInput {
@@ -96,8 +96,6 @@ export function ThreadDetailsUsage({
   readonly environmentId: EnvironmentId;
   readonly cwd: string | null;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const providers = resolveProvidersForCwd(
     useAtomValue(serverEnvironment.providersValueAtom(environmentId)) ?? EMPTY_SERVER_PROVIDERS,
     cwd,
@@ -111,7 +109,7 @@ export function ThreadDetailsUsage({
 
   const provider = providers.find((entry) => entry.instanceId === providerInstanceId);
   const limits = resolved?.kind === "instance" ? resolved.limits : undefined;
-  const notice = limits && limitsNotice(limits, m);
+  const notice = limits && limitsNotice(limits);
   const windows =
     resolved?.kind === "pool" ? resolved.windows : notice ? [] : (limits?.windows ?? []);
   const rows = [
@@ -160,7 +158,7 @@ export function ThreadDetailsUsage({
   return (
     <ThreadDetailsSection
       headingId="thread-details-usage-heading"
-      title={gt`Usage limits`}
+      title="Usage limits"
       showHeading={false}
       data-thread-details-compact-rows={
         limits?.needsUsageAccess || rows.length === 0 ? true : undefined
@@ -178,10 +176,10 @@ export function ThreadDetailsUsage({
           />
         ) : notice && quotas.length === 0 ? (
           <UsageRow
-            label={gt({ context: "usage limits row label" })`Limits`}
+            label="Limits"
             fill={null}
             tone={null}
-            value={gt`Unavailable`}
+            value="Unavailable"
             description={[notice]}
             tooltip={<span className="text-foreground">{notice}</span>}
             opensUsage
@@ -192,7 +190,7 @@ export function ThreadDetailsUsage({
           const pool = "members" in first ? first : null;
           const label =
             (driver === provider?.driver && !pool && provider?.displayName?.trim()) ||
-            (driver ? (providerClients.get(driver)?.label ?? driver) : gt`Usage limits`);
+            (driver ? (providerClients.get(driver)?.label ?? driver) : "Usage limits");
           const count = pool?.columns.length ?? 1;
           const [weekly] = weeklyLimits;
           const summary = weekly ? [weekly] : limits.length > 3 ? limits.slice(0, 2) : limits;
@@ -227,15 +225,7 @@ export function ThreadDetailsUsage({
                     </span>
                   ) : count > 1 ? (
                     <span className="hidden truncate text-xs font-normal text-muted-foreground group-aria-expanded/limits:inline">
-                      {m(
-                        msg`${plural(
-                          { count },
-                          {
-                            one: part`${{ count }} account`,
-                            other: part`${{ count }} accounts`,
-                          },
-                        )}`,
-                      )}
+                      {`${count} ${count === 1 ? "account" : "accounts"}`}
                     </span>
                   ) : null}
                 </span>
@@ -257,9 +247,7 @@ export function ThreadDetailsUsage({
                     ) : null}
                   </span>
                   <span className="sr-only group-aria-expanded/limits:hidden">
-                    {showUsed
-                      ? gt({ context: "consumed usage" })`Used`
-                      : gt({ context: "remaining usage" })`Left`}
+                    {showUsed ? "Used" : "Left"}
                   </span>
                   <ChevronDownIcon
                     aria-hidden
@@ -307,7 +295,6 @@ function UsageAccessRow({
   readonly instanceId: ProviderInstanceId;
   readonly providers: readonly ServerProvider[];
 }) {
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   const canAnswer = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const provider = providers.find((entry) => entry.instanceId === instanceId);
@@ -315,16 +302,14 @@ function UsageAccessRow({
   return (
     <>
       <div className="col-span-3 grid h-6 grid-cols-subgrid items-center px-2.5">
-        <span className="text-muted-foreground">
-          {gt({ context: "usage limits row label" })`Limits`}
-        </span>
+        <span className="text-muted-foreground">Limits</span>
         <span className="col-span-2 text-end">
           {canAnswer ? (
             <Button size="micro" variant="outline" onClick={() => setOpen(true)}>
-              {gt({ context: "allow reading an agent's usage limits" })`Set up`}
+              Set up
             </Button>
           ) : (
-            <span className="text-muted-foreground">{gt`Unavailable`}</span>
+            <span className="text-muted-foreground">Unavailable</span>
           )}
         </span>
       </div>
@@ -358,80 +343,65 @@ export function ThreadDetailsContext({ usage }: { readonly usage: ContextWindowS
     maxTokens !== null && threshold !== null && threshold > 0 && threshold < maxTokens
       ? (threshold / maxTokens) * 100
       : null;
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useFormattingLocale();
-  const usedTokens = formatContextWindowTokens(usage.usedTokens, locale);
+  const usedTokens = formatContextWindowTokens(usage.usedTokens);
   // NVDA splits browse mode lines at 100 characters, so the spoken details stay shorter than the tooltip.
   const description = [
-    maxTokens !== null
-      ? gt`${{ used: usedTokens }} of ${{ max: formatContextWindowTokens(maxTokens, locale) }} tokens`
-      : null,
-    inputTokens !== null
-      ? gt`Input: ${{ tokens: formatContextWindowTokens(inputTokens, locale) }}`
-      : null,
+    maxTokens !== null ? `${usedTokens} of ${formatContextWindowTokens(maxTokens)} tokens` : null,
+    inputTokens !== null ? `Input: ${formatContextWindowTokens(inputTokens)}` : null,
     inputTokens !== null && cachedInputTokens !== null && cachedInputTokens > 0
-      ? gt({
-          context: "input tokens read from the cache",
-        })`Cached: ${{ tokens: formatContextWindowTokens(cachedInputTokens, locale) }}`
+      ? `Cached: ${formatContextWindowTokens(cachedInputTokens)}`
       : null,
-    outputTokens !== null
-      ? gt`Output: ${{ tokens: formatContextWindowTokens(outputTokens, locale) }}`
-      : null,
+    outputTokens !== null ? `Output: ${formatContextWindowTokens(outputTokens)}` : null,
     threshold !== null && threshold > 0
-      ? gt({
-          context: "token count at which the context is compacted automatically",
-        })`Compacts at ${{ tokens: formatContextWindowTokens(threshold, locale) }}`
+      ? `Compacts at ${formatContextWindowTokens(threshold)}`
       : null,
   ].filter((detail) => detail !== null);
   return (
     <ThreadDetailsSection
       headingId="thread-details-context-heading"
-      title={gt`Context window`}
+      title="Context window"
       showHeading={false}
       data-thread-details-compact-rows
     >
       <div className="grid grid-cols-[auto_minmax(3rem,1fr)_auto] gap-x-3 text-xs">
         <UsageRow
-          label={gt({ context: "context window row label" })`Context`}
+          label="Context"
           fill={used}
           tone={used === null ? null : used >= 90 ? "error" : used >= 80 ? "warning" : null}
           tick={tick}
           muted
           value={
             maxTokens !== null
-              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens, locale)}`
+              ? `${usedTokens} / ${formatContextWindowTokens(maxTokens)}`
               : usedTokens
           }
-          ariaValue={used !== null ? gt`${{ used }}% used` : gt`${{ usedTokens }} tokens used`}
+          ariaValue={used !== null ? `${used}% used` : `${usedTokens} tokens used`}
           description={description}
           tooltip={
             <>
               <span className="text-foreground">
-                {used !== null
-                  ? gt`Context: ${{ used }}% used`
-                  : gt`Context: ${{ usedTokens }} tokens used`}
+                {used !== null ? `Context: ${used}% used` : `Context: ${usedTokens} tokens used`}
               </span>
               {maxTokens !== null ? (
                 <span className="text-muted-foreground">
-                  {gt`${{ used: usage.usedTokens.toLocaleString(locale) }} of ${{ max: maxTokens.toLocaleString(locale) }} tokens`}
+                  {`${usage.usedTokens.toLocaleString(FORMATTING_LOCALE)} of ${maxTokens.toLocaleString(FORMATTING_LOCALE)} tokens`}
                 </span>
               ) : null}
               {inputTokens !== null ? (
                 <span className="text-muted-foreground">
                   {cachedInputTokens !== null && cachedInputTokens > 0
-                    ? gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}, ${{ cached: cachedInputTokens.toLocaleString(locale) }} cached`
-                    : gt`Input: ${{ tokens: inputTokens.toLocaleString(locale) }}`}
+                    ? `Input: ${inputTokens.toLocaleString(FORMATTING_LOCALE)}, ${cachedInputTokens.toLocaleString(FORMATTING_LOCALE)} cached`
+                    : `Input: ${inputTokens.toLocaleString(FORMATTING_LOCALE)}`}
                 </span>
               ) : null}
               {outputTokens !== null ? (
                 <span className="text-muted-foreground">
-                  {gt`Output: ${{ tokens: outputTokens.toLocaleString(locale) }}`}
+                  {`Output: ${outputTokens.toLocaleString(FORMATTING_LOCALE)}`}
                 </span>
               ) : null}
               {threshold !== null && threshold > 0 ? (
                 <span className="text-muted-foreground">
-                  {formatContextWindowCompactionMessage(threshold, m, locale)}
+                  {formatContextWindowCompactionMessage(threshold)}
                 </span>
               ) : null}
             </>
@@ -493,49 +463,43 @@ function LimitRow({
   readonly accountLabel: string | undefined;
   readonly showUsed: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
   const { window, pool, left, displayed, pace, timeLeft, next, ahead, tone } = reading;
   const accounts = pool?.members.length ?? 1;
   const from = member ? poolSources({ members: [member] }) : pool && poolSources(pool);
   const name = member?.account.displayName ?? member?.account.email;
   const chip = name?.includes("@") ? name : null;
-  const identity = chip ? gt`Account ${{ initials: accountInitials(chip) }}` : name;
-  const sourceLabels = from
-    ? [...from.hubs, ...(from.signedIn ? [gt`Signed-in accounts`] : [])]
-    : [];
+  const identity = chip ? `Account ${accountInitials(chip)}` : name;
+  const sourceLabels = from ? [...from.hubs, ...(from.signedIn ? ["Signed-in accounts"] : [])] : [];
   const tick = timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed);
   const resetsAt = "members" in window ? next?.member.window.resetsAt : window.resetsAt;
   const resetAt = resetsAt ? Date.parse(resetsAt) : Number.NaN;
   const reset =
     resetsAt && resetAt > now
       ? {
-          duration: formatDuration(resetAt - now, m),
-          time: formatUpcomingTimestamp(resetsAt, timestampFormat, now, undefined, m),
+          duration: formatDuration(resetAt - now),
+          time: formatUpcomingTimestamp(resetsAt, timestampFormat, now, undefined),
         }
       : null;
   const timing = [
-    pace && timeLeft !== null
-      ? `${m(PACE_LABEL[pace])} · ${gt`${{ timeLeft }}% of the window left`}`
-      : null,
+    pace && timeLeft !== null ? `${PACE_LABEL[pace]} · ${timeLeft}% of the window left` : null,
     reset
       ? accounts > 1 && next
-        ? gt`+${{ percent: next.restoresPercent }}% in ${{ duration: reset.duration }} · ${{ time: reset.time }}`
-        : gt`Resets in ${{ duration: reset.duration }} · ${{ time: reset.time }}`
+        ? `+${next.restoresPercent}% in ${reset.duration} · ${reset.time}`
+        : `Resets in ${reset.duration} · ${reset.time}`
       : null,
-    sourceLabels.length > 0 ? gt`From ${{ sources: sourceLabels.join(", ") }}` : null,
+    sourceLabels.length > 0 ? `From ${sourceLabels.join(", ")}` : null,
   ].filter((detail) => detail !== null);
   const account = identity || accountLabel;
   const details = account ? [account, ...timing] : timing;
   const title = showUsed
     ? accounts > 1
-      ? gt`${{ label: window.label }}: ${{ used: displayed }}% used across ${{ accounts }} accounts`
-      : gt`${{ label: window.label }}: ${{ used: displayed }}% used`
+      ? `${window.label}: ${displayed}% used across ${accounts} accounts`
+      : `${window.label}: ${displayed}% used`
     : accounts > 1
-      ? gt`${{ label: window.label }}: ${{ left }}% left across ${{ accounts }} accounts`
-      : gt`${{ label: window.label }}: ${{ left }}% left`;
-  const ariaValue = showUsed ? gt`${{ used: displayed }}% used` : gt`${{ left }}% left`;
+      ? `${window.label}: ${left}% left across ${accounts} accounts`
+      : `${window.label}: ${left}% left`;
+  const ariaValue = showUsed ? `${displayed}% used` : `${left}% left`;
   const wide = member !== undefined || window.label.length > 9 || window.label.includes("·");
   return (
     <Tooltip>
@@ -546,7 +510,7 @@ function LimitRow({
             onClick={openUsageLimits}
             // A description is only read on focus, so NVDA browse mode would skip these details.
             aria-label={[
-              accounts > 1 ? title : gt`${{ label: window.label }}: ${{ value: ariaValue }}`,
+              accounts > 1 ? title : `${window.label}: ${ariaValue}`,
               ...timing,
               ...(account ? [account] : []),
             ].join(". ")}
@@ -604,7 +568,7 @@ function LimitRow({
           {details.map((detail) => (
             <span key={detail}>{detail}</span>
           ))}
-          <span>{gt`Open usage`}</span>
+          <span>Open usage</span>
         </div>
       </TooltipPopup>
     </Tooltip>
@@ -638,10 +602,9 @@ export function UsageRow({
   readonly muted?: boolean;
   readonly opensUsage?: boolean;
 }) {
-  const gt = useGT();
   // A description is only read on focus, so NVDA browse mode would skip these details.
   const rowProps = {
-    "aria-label": [gt`${{ label }}: ${{ value: ariaValue }}`, ...description].join(". "),
+    "aria-label": [`${label}: ${ariaValue}`, ...description].join(". "),
     className: cn(
       "col-span-3 grid h-6 grid-cols-subgrid items-center rounded-lg px-2.5 outline-none hover:bg-black/[0.035] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring data-popup-open:bg-black/[0.035] dark:hover:bg-white/[0.08] dark:data-popup-open:bg-white/[0.08]",
       opensUsage
@@ -712,7 +675,7 @@ export function UsageRow({
       <TooltipPopup side="left" sideOffset={16} describesTrigger={description.length === 0}>
         <div className="flex flex-col gap-0.5">
           {tooltip}
-          {opensUsage ? <span className="text-muted-foreground">{gt`Open usage`}</span> : null}
+          {opensUsage ? <span className="text-muted-foreground">Open usage</span> : null}
         </div>
       </TooltipPopup>
     </Tooltip>

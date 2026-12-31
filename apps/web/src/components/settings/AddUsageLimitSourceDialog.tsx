@@ -14,7 +14,6 @@ import type { SecretReference } from "@maevis/contracts/secretReference";
 import type { UnifiedSettings, UsageLimitSourceConfig } from "@maevis/contracts/settings";
 import { isSecretReference } from "@maevis/contracts/settingsSecretValue";
 import type { UsageLimitSourceId } from "@maevis/contracts/usageLimitSourceId";
-import { T, useGT, useMessages, Var } from "gt-react";
 import { useId, useState } from "react";
 
 import { Button } from "../ui/button";
@@ -60,8 +59,6 @@ export function UsageLimitSourceDialog({
   readonly sources: UnifiedSettings["usageLimitSources"];
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const formId = useId();
   const saveSettings = useSaveEnvironmentSettings(environmentId);
   const secretSources = useSecretSources(environmentId);
@@ -87,10 +84,10 @@ export function UsageLimitSourceDialog({
   );
   const duplicate = usageSourceWithUrl(sources, { kind, url }, saved?.id);
   const urlProblem =
-    usageSourceUrlProblem(url, m) ?? (duplicate ? usageSourceUrlTaken(duplicate, m) : null);
+    usageSourceUrlProblem(url) ?? (duplicate ? usageSourceUrlTaken(duplicate) : null);
   const keyProblem = !keyValid
-    ? gt`Enter a valid secret reference.`
-    : usageSourceKeyProblem(kind, key, m);
+    ? "Enter a valid secret reference."
+    : usageSourceKeyProblem(kind, key);
 
   const save = async () => {
     setAttempted(true);
@@ -112,12 +109,12 @@ export function UsageLimitSourceDialog({
     const name = usageSourceName(source);
     toastManager.add({
       type: "success",
-      title: saved === null ? gt`Added ${{ name }}` : gt`Saved ${{ name }}`,
-      ...(saved === null ? { description: gt`Its limits show in Usage → Limits.` } : {}),
+      title: saved === null ? `Added ${name}` : `Saved ${name}`,
+      ...(saved === null ? { description: "Its limits show in Usage → Limits." } : {}),
     });
   };
 
-  const keyLabel = http ? gt`Bearer token (optional)` : gt`Management key`;
+  const keyLabel = http ? "Bearer token (optional)" : "Management key";
   return (
     <Dialog
       open
@@ -129,22 +126,22 @@ export function UsageLimitSourceDialog({
         <DialogHeader>
           <DialogTitle>
             {saved !== null
-              ? gt`Edit ${{ name: usageSourceName(saved.source) }}`
+              ? `Edit ${usageSourceName(saved.source)}`
               : http
-                ? gt`Add an HTTP quota source`
-                : gt`Add a CLIProxyAPI hub`}
+                ? "Add an HTTP quota source"
+                : "Add a CLIProxyAPI hub"}
           </DialogTitle>
           <DialogDescription>
             {http ? (
-              <T>
-                Shows the limits an endpoint reports. <Var>{environmentLabel}</Var> reads it and
-                stores the token.
-              </T>
+              <>
+                Shows the limits an endpoint reports. {environmentLabel} reads it and stores the
+                token.
+              </>
             ) : (
-              <T>
+              <>
                 Shows the limits of every Codex, Claude, and Grok account the hub pools.{" "}
-                <Var>{environmentLabel}</Var> reads it and stores the key.
-              </T>
+                {environmentLabel} reads it and stores the key.
+              </>
             )}
           </DialogDescription>
         </DialogHeader>
@@ -160,9 +157,7 @@ export function UsageLimitSourceDialog({
           >
             <fieldset disabled={saving} className="contents">
               <div className="grid gap-1.5">
-                <Label htmlFor="usage-source-url">
-                  {http ? <T>Endpoint URL</T> : <T>Hub URL</T>}
-                </Label>
+                <Label htmlFor="usage-source-url">{http ? "Endpoint URL" : "Hub URL"}</Label>
                 <Input
                   id="usage-source-url"
                   dir="ltr"
@@ -196,43 +191,33 @@ export function UsageLimitSourceDialog({
                 {attempted && keyProblem !== null ? (
                   <FieldProblem>{keyProblem}</FieldProblem>
                 ) : key.leftBehind && keyDraft === "" ? (
-                  <p className="text-xs text-muted-foreground">{usageSourceKeyNote(kind, m)}</p>
+                  <p className="text-xs text-muted-foreground">{usageSourceKeyNote(kind)}</p>
                 ) : null}
               </div>
               <div className="grid gap-1.5">
-                <Label htmlFor="usage-source-label">
-                  <T>Name (optional)</T>
-                </Label>
+                <Label htmlFor="usage-source-label">Name (optional)</Label>
                 <Input
                   id="usage-source-label"
                   placeholder={
                     usageSourceUrlProblem(url) === null
                       ? usageSourceName({ url })
-                      : gt`If empty, uses the host name`
+                      : "If empty, uses the host name"
                   }
                   value={label}
                   onChange={(event) => setLabel(event.target.value)}
                 />
               </div>
-              <FieldProblem>
-                {removed ? gt`This usage source no longer exists.` : null}
-              </FieldProblem>
+              <FieldProblem>{removed ? "This usage source no longer exists." : null}</FieldProblem>
             </fieldset>
           </form>
         </DialogPanel>
         <DialogFooter variant="bare">
           <Button variant="ghost" onClick={onClose}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button type="submit" form={formId} aria-busy={saving} disabled={saving || removed}>
             {saving ? <Spinner /> : null}
-            {saved === null
-              ? saving
-                ? gt`Adding`
-                : gt`Add source`
-              : saving
-                ? gt`Saving`
-                : gt`Save`}
+            {saved === null ? (saving ? "Adding" : "Add source") : saving ? "Saving" : "Save"}
           </Button>
         </DialogFooter>
       </DialogPopup>

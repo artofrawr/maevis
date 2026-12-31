@@ -1,13 +1,8 @@
 import { toServerClock } from "@maevis/client-runtime/clock";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { formatWholeSecondsDuration } from "@maevis/shared/orchestrationTimingCopy";
-import type { M } from "gt-react";
+import { formatWholeSecondsDuration } from "@maevis/shared/orchestrationTiming";
 
-export function formatWorkingTimerNow(
-  startIso: string,
-  environmentId: EnvironmentId,
-  m: M,
-): string {
+export function formatWorkingTimerNow(startIso: string, environmentId: EnvironmentId): string {
   const startedAtMs = Date.parse(startIso);
-  return formatWholeSecondsDuration(toServerClock(environmentId, Date.now()) - startedAtMs, m);
+  return formatWholeSecondsDuration(toServerClock(environmentId, Date.now()) - startedAtMs);
 }

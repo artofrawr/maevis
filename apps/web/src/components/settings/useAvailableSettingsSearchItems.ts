@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { relayViewsAtom } from "@maevis/client-runtime/state/relay-setup";
-import { useMessages } from "gt-react";
 import { hasFeatureFlag } from "@maevis/client-runtime/state/server";
 import { AuthEnvironmentMaintainScope } from "@maevis/contracts/auth";
 
@@ -74,7 +73,6 @@ export function useAvailableSettingsSearchItems() {
   const canManageLocalBackend = !localEnvironmentDisabled && canMaintain;
   const desktopWsl = useEnvironmentQuery(
     isElectron && canManageLocalBackend ? desktopWslStateAtom : null,
-    useMessages(),
   );
   const wslSettingsRowVisible =
     isWslSettingsRowVisible({ state: desktopWsl.data, error: desktopWsl.error }) === true;

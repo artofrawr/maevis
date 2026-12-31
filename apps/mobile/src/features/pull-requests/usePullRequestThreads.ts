@@ -1,8 +1,6 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { useAtomValue } from "@effect/atom-react";
 import { visibleLinkedThreads } from "@maevis/client-runtime/state/threads";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMessages, useGT, select } from "gt-react-native";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import * as Dialog from "../../components/ui/Dialog";
 import {
@@ -20,7 +18,6 @@ import type {
 } from "@maevis/contracts/pullRequest";
 import { formatComposerContextReference } from "@maevis/shared/composerContextReferences";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { normalizeThreadPullRequestKey } from "@maevis/client-runtime/thread-pull-requests";
 import { useRef, useState } from "react";
 import { scopedThreadKey } from "../../lib/scopedEntities";
@@ -55,7 +52,6 @@ export function usePullRequestThreads(
   pr: PullRequestDetail | null,
   filePath?: string,
 ) {
-  const m = useMessages();
   const target = pullRequestTarget(params);
   const config = useEnvironmentServerConfig(target.environmentId);
   const supported = threadPullRequestLinkMode(config?.environment.capabilities) === "multiple";
@@ -91,7 +87,6 @@ export function usePullRequestThreads(
   const canAsk = !connected || canOperate;
   const canCheckout = useEnvironmentScope(target.environmentId, AuthSourceControlWriteScope);
   const navigation = useNavigation();
-  const gt = useGT();
   const pending = useRef(false);
   const previousPrompts = useRef(new Map<string, string>());
   const openExistingThread = useOpenThread();
@@ -110,14 +105,7 @@ export function usePullRequestThreads(
     const result = await settlePromise(async () => {
       if (connected && !thread && !canCheckout)
         throw new Error(
-          gt`Starting work from this ${select(
-            { term: changeRequestTermKind(terminology) },
-            {
-              mr: "MR",
-              cr: "change request",
-              other: "PR",
-            },
-          )} requires source control write access.`,
+          `Starting work from this ${terminology.shortLabel} requires source control write access.`,
         );
       await waitForComposerDraftsLoaded();
       const draftKey = thread
@@ -168,7 +156,7 @@ export function usePullRequestThreads(
           { text: draft.text, start: draft.text.length, end: draft.text.length },
         )
       )
-        throw new Error(gt`Remove some context from this thread's draft, then try again.`);
+        throw new Error("Remove some context from this thread's draft, then try again.");
       const withContext = getComposerDraftSnapshot(draftKey);
       setComposerDraftText(
         draftKey,
@@ -183,17 +171,14 @@ export function usePullRequestThreads(
       if (thread) openThread(thread);
       else
         openThreadRoute({
-          draft: { draftId: draftKey, title: gt`Ask about #${{ number: pr.number }}` },
+          draft: { draftId: draftKey, title: `Ask about #${pr.number}` },
         });
     });
     pending.current = false;
     setBusy(false);
     if (AsyncResult.isFailure(result)) {
       const cause = squashAtomCommandFailure(result);
-      Dialog.alert(
-        gt`Couldn't open a thread`,
-        cause instanceof Error ? (errorDisplayMessage(cause, m) ?? cause.message) : gt`Try again.`,
-      );
+      Dialog.alert("Couldn't open a thread", cause instanceof Error ? cause.message : "Try again.");
     }
   };
   return {

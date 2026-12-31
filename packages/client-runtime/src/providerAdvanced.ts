@@ -13,7 +13,6 @@ import {
   resolveServerBackgroundActivitySettings,
 } from "@maevis/shared/backgroundActivitySettings";
 import * as Duration from "effect/Duration";
-import { type M, mSource, msg, type Msg, part, plural } from "gt-i18n";
 
 import { idleCompactionModeLabel } from "./contractLabels.ts";
 import type { ProvidersEnvironment } from "./providersMatrix.ts";
@@ -77,11 +76,11 @@ function settingLock(
   { config }: ProvidersEnvironment,
   key: keyof ServerSettings,
   allowed: boolean,
-): string | Msg | null {
-  if (!allowed) return msg("View only");
+): string | null {
+  if (!allowed) return "View only";
   const policy = config?.managedPolicy;
   return policy !== undefined && isManagedSettingPath(policy, key)
-    ? msg`Managed by ${{ organization: policy.organization }}.`
+    ? `Managed by ${policy.organization}.`
     : null;
 }
 
@@ -135,26 +134,12 @@ export const statusCheckOptions = (
     (left, right) => left - right,
   );
 
-export const statusCheckLabel = (seconds: number, resolve: M = mSource): string =>
-  resolve(
-    seconds === 0
-      ? msg({ context: "checks that never run" })`Off`
-      : seconds % 60 === 0
-        ? msg`${plural(
-            { count: seconds / 60 },
-            {
-              one: part`Every ${{ count: seconds / 60 }} minute`,
-              other: part`Every ${{ count: seconds / 60 }} minutes`,
-            },
-          )}`
-        : msg`${plural(
-            { count: seconds },
-            {
-              one: part`Every ${{ count: seconds }} second`,
-              other: part`Every ${{ count: seconds }} seconds`,
-            },
-          )}`,
-  );
+export const statusCheckLabel = (seconds: number): string =>
+  seconds === 0
+    ? "Off"
+    : seconds % 60 === 0
+      ? `Every ${seconds / 60} ${seconds / 60 === 1 ? "minute" : "minutes"}`
+      : `Every ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
 
 export const statusCheckPatch = (settings: ServerSettings, seconds: number): ServerSettingsPatch =>
   backgroundActivityOverrideSettings(
@@ -196,7 +181,5 @@ export function idleCompactionOptions(
 }
 
 /** The mode in few enough words for a phone's row; that one is in beta is said under the list. */
-export const idleCompactionShortLabel = (mode: IdleCompactionMode, resolve: M = mSource): string =>
-  mode === "beforeCacheExpires"
-    ? resolve(msg("Before cache expires"))
-    : idleCompactionModeLabel(mode, resolve);
+export const idleCompactionShortLabel = (mode: IdleCompactionMode): string =>
+  mode === "beforeCacheExpires" ? "Before cache expires" : idleCompactionModeLabel(mode);

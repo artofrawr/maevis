@@ -1,5 +1,3 @@
-import { getMessages, msg, mSource } from "gt-react";
-import type { MessageResolver } from "../i18n/messages";
 import {
   type EnvironmentThreadShell,
   type PendingSubagentRequest,
@@ -277,7 +275,6 @@ export function startThreadNotifications(
     environmentId: EnvironmentId,
     state: NotificationState,
     kind: ThreadNotificationKind,
-    m: MessageResolver,
   ) => {
     const { thread, status } = state;
     if (
@@ -297,14 +294,14 @@ export function startThreadNotifications(
         : notificationMode;
     const title =
       kind === "completion"
-        ? m(msg("Thread completed"))
+        ? "Thread completed"
         : status === "approval"
-          ? m(msg("Approval needed"))
+          ? "Approval needed"
           : status === "limited"
-            ? m(msg("Usage limit reached"))
+            ? "Usage limit reached"
             : status === "failed"
-              ? m(msg("Thread failed"))
-              : m(msg("Input needed"));
+              ? "Thread failed"
+              : "Input needed";
     if (hasNotificationSound(mode)) {
       void playNotificationSound(kind, () =>
         hasNotificationSound(getClientSettings().notificationMode),
@@ -347,7 +344,7 @@ export function startThreadNotifications(
             ),
         },
         actionProps: {
-          children: m(msg("Open thread")),
+          children: "Open thread",
           onClick: () => {
             toastManager.close(toastId);
             if (revealThreadPopout(threadRef)) return;
@@ -504,13 +501,7 @@ export function startThreadNotifications(
         if (!state) return;
         // A run that ended on blocked tool calls alerts like a finished one, but asks for the user.
         const kind = hasUnseenPermissionDenial(state.thread) ? "input" : gateKind;
-        void getMessages().then((m) => {
-          if (watched.get(environmentId) !== entry) return;
-          const current = entry.previous.get(threadId);
-          if (current && visitedAtMs(current.thread) <= visitedAtMs(state.thread)) {
-            present(environmentId, state, kind, m);
-          }
-        });
+        present(environmentId, state, kind);
       }),
     };
     let threads: ReadonlyArray<OrchestrationV2ThreadShell> | null = null;
@@ -613,16 +604,13 @@ export function startThreadNotifications(
 
   const syncProjectScope = () => {
     const settings = selectProjectGroupingSettings(getClientSettings());
-    const groups = buildSidebarProjectSnapshots(
-      {
-        projects: registry.get(environmentProjects.projectsAtom),
-        settings,
-        groupScratchProjects: true,
-        primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
-        resolveEnvironmentLabel: () => null,
-      },
-      mSource,
-    );
+    const groups = buildSidebarProjectSnapshots({
+      projects: registry.get(environmentProjects.projectsAtom),
+      settings,
+      groupScratchProjects: true,
+      primaryEnvironmentId: registry.get(primaryEnvironmentIdAtom),
+      resolveEnvironmentLabel: () => null,
+    });
     const scope = resolveSidebarProjectScope({
       groups,
       keys: useUiStateStore.getState().sidebarProjectScopeKeys,

@@ -1,5 +1,3 @@
-import { msg } from "gt-react";
-import type { MessageResolver } from "~/i18n/messages";
 import { hasPendingKeys } from "./pendingKeys";
 import { toastManager } from "../ui/toast";
 import { invalidatePendingSubmit } from "./preparingComposerImages";
@@ -75,11 +73,11 @@ class PendingDraftWork {
 // Keep claims across composer remounts.
 export const pendingDraftWork = new PendingDraftWork();
 
-export function notifyIfDraftWorkPending(draftKey: string, resolve: MessageResolver): boolean {
+export function notifyIfDraftWorkPending(draftKey: string): boolean {
   if (hasPendingKeys(draftKey)) {
     toastManager.add({
       type: "info",
-      title: resolve(msg("Secure or remove pending keys before sending.")),
+      title: "Secure or remove pending keys before sending.",
     });
     return true;
   }
@@ -88,13 +86,13 @@ export function notifyIfDraftWorkPending(draftKey: string, resolve: MessageResol
     pendingDraftWork.readingSkillText(draftKey)
       ? {
           type: "info",
-          title: resolve(msg("Still inserting skill instructions into this message.")),
-          description: resolve(msg("Send again once they appear in the draft.")),
+          title: "Still inserting skill instructions into this message.",
+          description: "Send again once they appear in the draft.",
         }
       : {
           type: "info",
-          title: resolve(msg("Still bringing attached context into this message.")),
-          description: resolve(msg("Send again once its chip resolves.")),
+          title: "Still bringing attached context into this message.",
+          description: "Send again once its chip resolves.",
         },
   );
   return true;

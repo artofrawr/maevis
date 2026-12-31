@@ -1,18 +1,14 @@
 import { foldSearchText } from "@maevis/shared/path";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "./i18n/messages";
 
 export const CODE_BLOCK_LANGUAGES = [
-  { id: "", label: msg("Plain text") },
-  { id: "asm", label: msg("Assembly") },
+  { id: "", label: "Plain text" },
+  { id: "asm", label: "Assembly" },
   { id: "bash", label: "Bash" },
   { id: "c", label: "C" },
   { id: "cpp", label: "C++" },
   { id: "csharp", label: "C#" },
   { id: "css", label: "CSS" },
   { id: "dart", label: "Dart" },
-  // oxlint-disable-next-line maevis/no-untranslated-copy -- code language name
   { id: "diff", label: "Diff" },
   { id: "dockerfile", label: "Dockerfile" },
   { id: "elixir", label: "Elixir" },
@@ -42,7 +38,6 @@ export const CODE_BLOCK_LANGUAGES = [
   { id: "toml", label: "TOML" },
   { id: "tsx", label: "TSX" },
   { id: "typescript", label: "TypeScript" },
-  // oxlint-disable-next-line maevis/no-untranslated-copy -- code language name
   { id: "verilog", label: "Verilog" },
   { id: "vhdl", label: "VHDL" },
   { id: "vue", label: "Vue" },
@@ -111,7 +106,7 @@ export function filterCodeLanguages<T extends CodeBlockLanguage>(
   return aliased ? [aliased, ...matches] : matches;
 }
 
-export function codeLanguageLabel(language: string, resolve: MessageResolver = mSource): string {
+export function codeLanguageLabel(language: string): string {
   const label = codeLanguageEntry(language)?.label;
-  return label === undefined ? language : resolve(label);
+  return label === undefined ? language : label;
 }

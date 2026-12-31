@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { readWorkflowQuestion } from "@maevis/client-runtime/workflows";
 import type { WorkflowRunsAboutInput } from "@maevis/contracts/workflow";
 import { Link } from "@tanstack/react-router";
-import { useGT } from "gt-react";
 
 import { serverEnvironment } from "../../state/server";
 import { useWorkflowEnvironmentIds } from "./useWorkflowEnvironmentIds";
@@ -10,7 +9,6 @@ import { WorkflowChip, WorkflowStateWord } from "./WorkflowRunFeed";
 
 /** The workflow runs about `item` or that touched it on any connected server, on its own view. */
 export function WorkflowRunsAbout({ item }: { readonly item: WorkflowRunsAboutInput }) {
-  const gt = useGT();
   const rows = useAtomValue(
     serverEnvironment.workflowRunsAboutEverywhere({
       environmentIds: useWorkflowEnvironmentIds(),
@@ -20,7 +18,7 @@ export function WorkflowRunsAbout({ item }: { readonly item: WorkflowRunsAboutIn
   if (rows.length === 0) return null;
   return (
     <section className="mt-3 space-y-1">
-      <h3 className="text-xs font-medium text-muted-foreground">{gt`Workflow runs`}</h3>
+      <h3 className="text-xs font-medium text-muted-foreground">Workflow runs</h3>
       <ul className="space-y-0.5">
         {rows.map(({ environmentId, node }) => {
           const question = node.questions[0];

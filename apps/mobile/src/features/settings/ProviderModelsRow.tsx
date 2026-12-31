@@ -2,7 +2,6 @@ import type { ProviderInstanceDescription } from "@maevis/client-runtime/provide
 import { providerModelLists, shownModelsLabel } from "@maevis/client-runtime/provider-models";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 
 import { ListRow } from "../../components/ui/ListRow";
 import { SettingsSection } from "./components/SettingsSection";
@@ -15,8 +14,6 @@ export function ProviderModelsRow(props: {
   readonly description: ProviderInstanceDescription;
   readonly providers: ReadonlyArray<ServerProvider>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const { environment, description, providers } = props;
   if (description.definition === undefined) return null;
@@ -29,8 +26,8 @@ export function ProviderModelsRow(props: {
   return (
     <SettingsSection>
       <ListRow
-        label={gt`Models`}
-        detail={m(shownModelsLabel(lists))}
+        label="Models"
+        detail={shownModelsLabel(lists)}
         onPress={() =>
           pushSettingsPage(navigation, "SettingsProviderModels", {
             environmentId: environment.environmentId,

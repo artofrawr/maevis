@@ -2,23 +2,17 @@ import { serviceTierSpeed } from "@maevis/client-runtime/model-traits";
 import type { ProviderOptionDescriptor } from "@maevis/contracts/model";
 import type { ProviderDriverKind } from "@maevis/contracts/providerInstance";
 import { getProviderOptionCurrentValue } from "@maevis/shared/model";
-import { mSource, msg, T } from "gt-react";
 import { ZapIcon } from "lucide-react";
-import type { MessageResolver } from "~/i18n/messages";
 import { UltrafastIcon } from "../Icons";
 import { cn } from "~/lib/utils";
 import { ComposerControlIcon, type ComposerControlSize } from "./ComposerControl";
 
 export function getTraitsSpeedDisplay(
   descriptor: ProviderOptionDescriptor,
-  resolve: MessageResolver = mSource,
 ): { label: string; speedIcon: "fast" | "ultrafast" | null } | null {
   if (descriptor.id === "fastMode" && descriptor.type === "boolean") {
     return {
-      label:
-        descriptor.currentValue === true
-          ? resolve(msg({ context: "model speed" })`Fast`)
-          : resolve(msg({ context: "model speed" })`Normal`),
+      label: descriptor.currentValue === true ? "Fast" : "Normal",
       speedIcon: descriptor.currentValue === true ? "fast" : null,
     };
   }
@@ -30,7 +24,7 @@ export function getTraitsSpeedDisplay(
   const speed = serviceTierSpeed(choice);
   if (speed || (currentValue === "default" && descriptor.options.some(serviceTierSpeed))) {
     return {
-      label: choice?.label ?? resolve(msg({ context: "model speed" })`Normal`),
+      label: choice?.label ?? "Normal",
       speedIcon: speed,
     };
   }
@@ -61,7 +55,7 @@ export function TraitsSpeedIcon({
         )}
       />
       <span className="sr-only">
-        {speedIcon === "ultrafast" ? <T>Ultrafast mode on</T> : <T>Fast mode on</T>}
+        {speedIcon === "ultrafast" ? "Ultrafast mode on" : "Fast mode on"}
       </span>
     </>
   );

@@ -253,7 +253,7 @@ it("shows a compact command as one mobile divider before, during, and after comp
   }
 });
 
-it("formats compaction token counts in the feed locale", () => {
+it("formats compaction token counts", () => {
   const compaction = projected(
     {
       ...base("compaction", "2026-06-20T00:00:02.000Z", 1),
@@ -265,10 +265,10 @@ it("formats compaction token counts in the feed locale", () => {
     },
     0,
   );
-  const [entry] = buildThreadFeed([compaction], { locale: "de" });
+  const [entry] = buildThreadFeed([compaction], {});
 
   expect(entry?.type === "activity-group" ? entry.activities[0]?.summary : null).toBe(
-    "Context compacted 45,6K → 12,5K tokens",
+    "Context compacted 45.6K → 12.5K tokens",
   );
 });
 

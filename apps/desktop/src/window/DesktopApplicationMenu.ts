@@ -7,21 +7,16 @@ import * as Schema from "effect/Schema";
 import * as Semaphore from "effect/Semaphore";
 
 import { desktopDownloadPage } from "@maevis/shared/cliRelease";
-import type { DesktopUpdateChannel } from "@maevis/contracts/ipc";
 import * as Electron from "electron";
-import { msg } from "gt-i18n";
 
 import { makeComponentLogger } from "../app/DesktopObservability.ts";
-import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
 import * as DesktopCustomFrontend from "../app/DesktopCustomFrontend.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
-import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
-import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import { pickCustomFrontend } from "./DesktopFrontendPicker.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
@@ -42,7 +37,6 @@ export class DesktopApplicationMenu extends Context.Service<
   DesktopApplicationMenu,
   {
     /** For dialogs shown before the menu exists. */
-    readonly applySavedLanguage: Effect.Effect<void>;
     readonly configure: Effect.Effect<void>;
   }
 >()("@maevis/desktop/window/DesktopApplicationMenu") {}
@@ -82,11 +76,6 @@ const runMainContentsCommand = Effect.fn("desktop.menu.runMainContentsCommand")(
   yield* desktopWindow.runMainContentsCommand(command);
 });
 
-const trackLabel = (channel: DesktopUpdateChannel) =>
-  channel === "nightly"
-    ? m(msg({ context: "release track" })`Nightly`)
-    : m(msg({ context: "release track" })`Stable`);
-
 const checkForUpdatesFromMenu = Effect.fn("desktop.menu.checkForUpdates")(function* (
   checkLock: Semaphore.Semaphore,
 ) {
@@ -110,13 +99,13 @@ const checkForUpdatesFromMenu = Effect.fn("desktop.menu.checkForUpdates")(functi
     const version = updateState.downloadedVersion ?? updateState.availableVersion;
     const { response } = yield* electronDialog.showMessageBox({
       type: "info",
-      title: m(msg("Update ready")),
+      title: "Update ready",
       message:
         version === null
-          ? m(msg("A new version of Maevis is ready to install."))
-          : m(msg`Maevis ${{ version }} is ready to install.`),
-      detail: m(msg("Maevis will restart to install it. Any running tasks will be interrupted.")),
-      buttons: [m(msg({ context: "button, restarts the app" })`Restart`), m(msg("Later"))],
+          ? "A new version of Maevis is ready to install."
+          : `Maevis ${version} is ready to install.`,
+      detail: "Maevis will restart to install it. Any running tasks will be interrupted.",
+      buttons: ["Restart", "Later"],
       defaultId: 0,
       cancelId: 1,
     });
@@ -130,23 +119,18 @@ const checkForUpdatesFromMenu = Effect.fn("desktop.menu.checkForUpdates")(functi
   if (updateState.status === "up-to-date") {
     yield* electronDialog.showMessageBox({
       type: "info",
-      title: m(msg("You're up to date!")),
-      message: m(
-        msg`Maevis ${{ version: updateState.currentVersion }} is currently the newest version available.`,
-      ),
-      buttons: [m(msg("OK"))],
+      title: "You're up to date!",
+      message: `Maevis ${updateState.currentVersion} is currently the newest version available.`,
+      buttons: ["OK"],
     });
   } else if (updateState.status === "manual" && updateState.availableVersion) {
     const { response } = yield* electronDialog.showMessageBox({
       type: "info",
-      title: m(msg("Manual update required")),
-      message: m(msg`Maevis ${{ version: updateState.availableVersion }} is available.`),
-      detail: m(
-        msg(
-          "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian.",
-        ),
-      ),
-      buttons: [m(msg("Open downloads")), m(msg("Later"))],
+      title: "Manual update required",
+      message: `Maevis ${updateState.availableVersion} is available.`,
+      detail:
+        "This copy can’t install updates. Run the AppImage directly or install the .deb on Ubuntu or Debian.",
+      buttons: ["Open downloads", "Later"],
       defaultId: 0,
       cancelId: 1,
     });
@@ -157,13 +141,13 @@ const checkForUpdatesFromMenu = Effect.fn("desktop.menu.checkForUpdates")(functi
   } else if (updateState.status === "available") {
     const { response } = yield* electronDialog.showMessageBox({
       type: "info",
-      title: m(msg("Update available")),
+      title: "Update available",
       message:
         updateState.availableVersion === null
-          ? m(msg("A new version of Maevis is available."))
-          : m(msg`Maevis ${{ version: updateState.availableVersion }} is available.`),
-      detail: m(msg`You're running Maevis ${{ version: updateState.currentVersion }}.`),
-      buttons: [m(msg({ context: "button, downloads an app update" })`Download`), m(msg("Later"))],
+          ? "A new version of Maevis is available."
+          : `Maevis ${updateState.availableVersion} is available.`,
+      detail: `You're running Maevis ${updateState.currentVersion}.`,
+      buttons: ["Download", "Later"],
       defaultId: 0,
       cancelId: 1,
     });
@@ -171,25 +155,20 @@ const checkForUpdatesFromMenu = Effect.fn("desktop.menu.checkForUpdates")(functi
   } else if (updateState.status === "downloading") {
     yield* electronDialog.showMessageBox({
       type: "info",
-      title: m(msg("Update downloading")),
+      title: "Update downloading",
       message:
         updateState.availableVersion === null
-          ? m(msg("A new version of Maevis is already downloading."))
-          : m(msg`Maevis ${{ version: updateState.availableVersion }} is already downloading.`),
-      buttons: [m(msg("OK"))],
+          ? "A new version of Maevis is already downloading."
+          : `Maevis ${updateState.availableVersion} is already downloading.`,
+      buttons: ["OK"],
     });
   } else if (updateState.status === "error") {
     yield* electronDialog.showMessageBox({
       type: "warning",
-      title: m(msg("Update check failed")),
-      message: m(msg("Could not check for updates.")),
-      detail:
-        updateState.trackMismatch !== undefined
-          ? m(
-              msg`This ${{ build: trackLabel(updateState.trackMismatch.buildChannel) }} build can't update from the ${{ saved: trackLabel(updateState.channel) }} track on its own. Switch the update track back to ${{ build: trackLabel(updateState.trackMismatch.buildChannel) }}, or use Review beside Update track to retry the switch to ${{ saved: trackLabel(updateState.channel) }}.`,
-            )
-          : (updateState.message ?? m(msg("An unknown error occurred. Please try again later."))),
-      buttons: [m(msg("OK"))],
+      title: "Update check failed",
+      message: "Could not check for updates.",
+      detail: updateState.message ?? "An unknown error occurred. Please try again later.",
+      buttons: ["OK"],
     });
   }
 });
@@ -206,10 +185,10 @@ const handleCheckForUpdatesClick = Effect.fn("desktop.menu.handleCheckForUpdates
     });
     yield* electronDialog.showMessageBox({
       type: "info",
-      title: m(msg("Updates unavailable")),
-      message: m(msg("Automatic updates are not available right now.")),
+      title: "Updates unavailable",
+      message: "Automatic updates are not available right now.",
       detail: disabledReason.value,
-      buttons: [m(msg("OK"))],
+      buttons: ["OK"],
     });
     return;
   }
@@ -226,8 +205,6 @@ export const make = Effect.gen(function* () {
   const frontend = yield* DesktopCustomFrontend.DesktopCustomFrontend;
   const settings = yield* DesktopAppSettings.DesktopAppSettings;
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
-  const electronApp = yield* ElectronApp.ElectronApp;
-  const clientSettings = yield* Effect.serviceOption(DesktopClientSettings.DesktopClientSettings);
   const context = yield* Effect.context<DesktopApplicationMenuRuntimeServices>();
   const runPromise = Effect.runPromiseWith(context);
   const runFork = Effect.runForkWith(context);
@@ -292,48 +269,48 @@ export const make = Effect.gen(function* () {
       template.push({
         label: environment.displayName,
         submenu: [
-          { role: "about", label: m(msg`About ${{ appName: environment.displayName }}`) },
+          { role: "about", label: `About ${environment.displayName}` },
           {
-            label: m(msg("Check for Updates...")),
+            label: "Check for Updates...",
             click: checkForUpdatesClick,
           },
           { type: "separator" },
           {
-            label: m(msg("Settings...")),
+            label: "Settings...",
             accelerator: "CmdOrCtrl+,",
             click: settingsClick,
           },
           { type: "separator" },
-          { role: "services", label: m(msg({ context: "macOS app menu item" })`Services`) },
+          { role: "services", label: "Services" },
           { type: "separator" },
-          { role: "hide", label: m(msg`Hide ${{ appName: environment.displayName }}`) },
-          { role: "hideOthers", label: m(msg("Hide Others")) },
+          { role: "hide", label: `Hide ${environment.displayName}` },
+          { role: "hideOthers", label: "Hide Others" },
           {
             role: "unhide",
-            label: m(msg({ context: "macOS app menu item, shows hidden apps" })`Show All`),
+            label: "Show All",
           },
           { type: "separator" },
-          { role: "quit", label: m(msg`Quit ${{ appName: environment.displayName }}`) },
+          { role: "quit", label: `Quit ${environment.displayName}` },
         ],
       });
     }
 
     template.push(
       {
-        label: m(msg({ context: "menu bar title" })`File`),
+        label: "File",
         submenu: [
           ...(environment.platform === "darwin"
             ? []
             : [
                 {
-                  label: m(msg("Settings...")),
+                  label: "Settings...",
                   accelerator: "CmdOrCtrl+,",
                   click: settingsClick,
                 },
                 { type: "separator" as const },
               ]),
           {
-            label: m(msg("Close Developer Tools")),
+            label: "Close Developer Tools",
             accelerator: "CmdOrCtrl+W",
             visible: false,
             click: () => {
@@ -345,41 +322,38 @@ export const make = Effect.gen(function* () {
           },
           // Cmd/Ctrl+W belongs to the renderer's tab close; it must never close the window.
           environment.platform === "darwin"
-            ? { label: m(msg("Close Window")), click: (_item, window) => window?.close() }
+            ? { label: "Close Window", click: (_item, window) => window?.close() }
             : {
                 role: "quit",
-                label:
-                  environment.platform === "win32"
-                    ? m(msg({ context: "File menu item, quits the app" })`Exit`)
-                    : m(msg("Quit")),
+                label: environment.platform === "win32" ? "Exit" : "Quit",
               },
         ],
       },
       {
-        label: m(msg({ context: "menu bar title" })`Edit`),
+        label: "Edit",
         submenu: [
-          { role: "undo", label: m(msg({ context: "Edit menu item" })`Undo`) },
-          { role: "redo", label: m(msg({ context: "Edit menu item" })`Redo`) },
+          { role: "undo", label: "Undo" },
+          { role: "redo", label: "Redo" },
           { type: "separator" },
-          { role: "cut", label: m(msg({ context: "Edit menu item" })`Cut`) },
-          { role: "copy", label: m(msg({ context: "Edit menu item" })`Copy`) },
-          { role: "paste", label: m(msg({ context: "Edit menu item" })`Paste`) },
+          { role: "cut", label: "Cut" },
+          { role: "copy", label: "Copy" },
+          { role: "paste", label: "Paste" },
           {
-            label: m(msg("Paste as Text")),
+            label: "Paste as Text",
             accelerator: "CmdOrCtrl+Shift+V",
             click: pasteAsTextClick,
           },
-          { role: "delete", label: m(msg({ context: "Edit menu item" })`Delete`) },
+          { role: "delete", label: "Delete" },
           { type: "separator" },
-          { role: "selectAll", label: m(msg({ context: "Edit menu item" })`Select All`) },
+          { role: "selectAll", label: "Select All" },
           ...(environment.platform === "darwin"
             ? [
                 { type: "separator" as const },
                 {
-                  label: m(msg({ context: "menu, text-to-speech" })`Speech`),
+                  label: "Speech",
                   submenu: [
-                    { role: "startSpeaking" as const, label: m(msg("Start Speaking")) },
-                    { role: "stopSpeaking" as const, label: m(msg("Stop Speaking")) },
+                    { role: "startSpeaking" as const, label: "Start Speaking" },
+                    { role: "stopSpeaking" as const, label: "Stop Speaking" },
                   ],
                 },
               ]
@@ -387,47 +361,45 @@ export const make = Effect.gen(function* () {
         ],
       },
       {
-        label: m(msg({ context: "menu bar title" })`View`),
+        label: "View",
         submenu: [
           /* Native reload/DevTools/zoom roles target focused guests; these commands must target the app. */
           {
-            label: m(msg("Reload")),
+            label: "Reload",
             accelerator: "CmdOrCtrl+R",
             click: mainContentsClick("reload"),
           },
           {
-            label: m(msg("Force Reload")),
+            label: "Force Reload",
             accelerator: "Shift+CmdOrCtrl+R",
             click: mainContentsClick("forceReload"),
           },
           {
-            label: m(msg("Toggle Developer Tools")),
+            label: "Toggle Developer Tools",
             accelerator: environment.platform === "darwin" ? "Alt+Command+I" : "Ctrl+Shift+I",
             click: mainContentsClick("toggleDevTools"),
           },
           {
-            label: m(msg("Use Custom Frontend…")),
+            label: "Use Custom Frontend…",
             click: () => runMenuEffect("use-custom-frontend", chooseFrontend),
           },
           ...(source
             ? [
                 { label: source.replaceAll("&", "&&"), enabled: false },
-                ...(!active
-                  ? [{ label: m(msg("Saved frontend unavailable")), enabled: false }]
-                  : []),
+                ...(!active ? [{ label: "Saved frontend unavailable", enabled: false }] : []),
                 {
                   label: environment.isDevelopment
-                    ? m(msg("Restore Default Frontend"))
-                    : m(msg("Restore Bundled Frontend")),
+                    ? "Restore Default Frontend"
+                    : "Restore Bundled Frontend",
                   click: () => runMenuEffect("restore-frontend", frontend.restore),
                 },
               ]
             : []),
           { type: "separator" },
-          { label: m(msg("Actual Size")), accelerator: "CmdOrCtrl+0", click: zoomClick("reset") },
-          { label: m(msg("Zoom In")), accelerator: "CmdOrCtrl+=", click: zoomClick("in") },
+          { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: zoomClick("reset") },
+          { label: "Zoom In", accelerator: "CmdOrCtrl+=", click: zoomClick("in") },
           {
-            label: m(msg("Zoom In")),
+            label: "Zoom In",
             accelerator: "CmdOrCtrl+Plus",
             visible: false,
             click: zoomClick("in"),
@@ -435,47 +407,47 @@ export const make = Effect.gen(function* () {
           ...(environment.platform === "darwin"
             ? [
                 {
-                  label: m(msg("Zoom In")),
+                  label: "Zoom In",
                   accelerator: "CmdOrCtrl+Shift+=",
                   visible: false,
                   click: zoomClick("in"),
                 },
               ]
             : []),
-          { label: m(msg("Zoom Out")), accelerator: "CmdOrCtrl+-", click: zoomClick("out") },
+          { label: "Zoom Out", accelerator: "CmdOrCtrl+-", click: zoomClick("out") },
           // Keypad codes do not match number-row accelerators.
           {
-            label: m(msg("Actual Size")),
+            label: "Actual Size",
             accelerator: "CmdOrCtrl+num0",
             visible: false,
             click: zoomClick("reset"),
           },
           {
-            label: m(msg("Zoom In")),
+            label: "Zoom In",
             accelerator: "CmdOrCtrl+numadd",
             visible: false,
             click: zoomClick("in"),
           },
           {
-            label: m(msg("Zoom Out")),
+            label: "Zoom Out",
             accelerator: "CmdOrCtrl+numsub",
             visible: false,
             click: zoomClick("out"),
           },
           { type: "separator" },
-          { role: "togglefullscreen", label: m(msg("Toggle Full Screen")) },
+          { role: "togglefullscreen", label: "Toggle Full Screen" },
         ],
       },
       {
         // Electron's default Window submenu adds a Ctrl+W close role off macOS.
         role: "windowMenu",
-        label: m(msg({ context: "menu bar title" })`Window`),
+        label: "Window",
         submenu: [
           // The minimize role registers Ctrl+M off macOS, taking it from user keybindings.
           environment.platform === "darwin"
-            ? { role: "minimize", label: m(msg({ context: "Window menu item" })`Minimize`) }
+            ? { role: "minimize", label: "Minimize" }
             : {
-                label: m(msg({ context: "Window menu item" })`Minimize`),
+                label: "Minimize",
                 click: (_item, window) => window?.minimize(),
               },
           // Electron's zoom role does nothing off macOS.
@@ -483,20 +455,20 @@ export const make = Effect.gen(function* () {
             ? [
                 {
                   role: "zoom" as const,
-                  label: m(msg({ context: "Window menu item, resizes the window" })`Zoom`),
+                  label: "Zoom",
                 },
                 { type: "separator" as const },
-                { role: "front" as const, label: m(msg("Bring All to Front")) },
+                { role: "front" as const, label: "Bring All to Front" },
               ]
             : []),
         ],
       },
       {
         role: "help",
-        label: m(msg({ context: "menu bar title" })`Help`),
+        label: "Help",
         submenu: [
           {
-            label: m(msg("Check for Updates...")),
+            label: "Check for Updates...",
             click: checkForUpdatesClick,
           },
         ],
@@ -506,32 +478,8 @@ export const make = Effect.gen(function* () {
     yield* electronMenu.setApplicationMenu(template);
   }).pipe(Effect.withSpan("desktop.menu.configure"));
 
-  // Load the saved language before the first build so the menu never starts in English.
-  const applySavedLanguage = Effect.gen(function* () {
-    if (Option.isNone(clientSettings)) return;
-    const saved = yield* clientSettings.value.get.pipe(Effect.orElseSucceed(() => Option.none()));
-    if (Option.isSome(saved)) {
-      yield* applyLanguage(saved.value.language).pipe(
-        Effect.provideService(ElectronApp.ElectronApp, electronApp),
-      );
-    }
-  });
-
   yield* frontend.onChange(() => runFork(configure));
-  let rebuildsOnLocaleChange = false;
-  return DesktopApplicationMenu.of({
-    applySavedLanguage,
-    configure: applySavedLanguage.pipe(
-      Effect.andThen(configure),
-      Effect.tap(() =>
-        Effect.sync(() => {
-          if (rebuildsOnLocaleChange) return;
-          rebuildsOnLocaleChange = true;
-          onLocaleChange(() => runFork(configure));
-        }),
-      ),
-    ),
-  });
+  return DesktopApplicationMenu.of({ configure });
 });
 
 export const layer = Layer.effect(DesktopApplicationMenu, make);

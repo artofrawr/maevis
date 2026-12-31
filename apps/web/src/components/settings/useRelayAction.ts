@@ -4,33 +4,29 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
-import { useMessages } from "gt-react";
 import { useState } from "react";
 
 import { stackedThreadToast, toastManager } from "../ui/toast";
 
-export function useReportError() {
-  const m = useMessages();
-  return (title: string, error: unknown) =>
-    toastManager.add(
-      stackedThreadToast({
-        type: "error",
-        title,
-        description: errorDisplayMessage(error, m) ?? String(error),
-      }),
-    );
+export function showErrorToast(title: string, error: unknown) {
+  toastManager.add(
+    stackedThreadToast({
+      type: "error",
+      title,
+      description: errorDisplayMessage(error) ?? String(error),
+    }),
+  );
 }
 
 /** Runs one change to a relay at a time and shows why it failed. */
 export function useRelayAction() {
-  const reportError = useReportError();
   const [busy, setBusy] = useState(false);
   const run = async (failureTitle: string, action: () => Promise<void>) => {
     setBusy(true);
     try {
       await action();
     } catch (error) {
-      reportError(failureTitle, error);
+      showErrorToast(failureTitle, error);
     }
     setBusy(false);
   };

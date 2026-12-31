@@ -5,7 +5,6 @@ import { threadKey } from "@maevis/client-runtime/state/entities";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { KeybindingCommand } from "@maevis/contracts/keybindings";
 import { type NavigateOptions, RouterContextProvider, useRouter } from "@tanstack/react-router";
-import { T } from "gt-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -187,16 +186,14 @@ export function PoppedOutThreadState({ threadRef }: { readonly threadRef: Scoped
   return (
     <Empty className="flex-1">
       <EmptyHeader>
-        <EmptyTitle>
-          <T>This thread is in its own window</T>
-        </EmptyTitle>
+        <EmptyTitle>This thread is in its own window</EmptyTitle>
       </EmptyHeader>
       <EmptyContent className="flex-row justify-center">
         <Button size="sm" onClick={() => closeThreadPopout(threadRef)}>
-          <T>Bring back here</T>
+          Bring back here
         </Button>
         <Button size="sm" variant="outline" onClick={() => revealThreadPopout(threadRef)}>
-          <T>Show window</T>
+          Show window
         </Button>
       </EmptyContent>
     </Empty>

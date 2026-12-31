@@ -331,7 +331,7 @@ describe("deriveMessagesTimelineRows", () => {
     },
   );
 
-  it("formats the compaction label in the app locale", () => {
+  it("formats the compaction label", () => {
     const fixture = makeStreamingTimelineFixture();
     const last = fixture.visibleTurnItems.at(-1)!;
     if (last.item.type !== "assistant_message") throw new Error("Expected assistant fixture");
@@ -347,11 +347,9 @@ describe("deriveMessagesTimelineRows", () => {
       },
     };
     const rows = deriveMessagesTimelineRows({
-      locale: "de",
       timelineEntries: deriveTimelineEntriesFromVisibleTurnItems({
         visibleTurnItems: [...fixture.visibleTurnItems.slice(0, -1), compact],
         optimisticMessages: [],
-        locale: "de",
       }),
       isWorking: false,
       activeTurnStartedAt: null,
@@ -359,8 +357,8 @@ describe("deriveMessagesTimelineRows", () => {
       supportsConversationRollback: false,
     });
     expect(rows.find((row) => row.kind === "context-compaction")).toMatchObject({
-      label: "Context compacted 45,6K → 12,5K tokens",
-      tokenCounts: { before: "45,6K", after: "12,5K" },
+      label: "Context compacted 45.6K → 12.5K tokens",
+      tokenCounts: { before: "45.6K", after: "12.5K" },
     });
   });
 

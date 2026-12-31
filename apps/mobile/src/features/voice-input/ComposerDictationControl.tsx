@@ -1,7 +1,6 @@
 import type { VoiceInputErrorCode, VoiceInputState } from "@maevis/client-runtime/voice-input";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigation } from "@react-navigation/native";
-import { useGT } from "gt-react-native";
 import { memo, use, useEffect, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -170,7 +169,6 @@ function VoiceActionButton(props: {
   readonly onCancel?: (() => void) | undefined;
 }) {
   const { scale } = useAndroidControlSizing();
-  const gt = useGT();
   const loading = props.loading === true;
   const touchIcon = useRef<AppSymbolName | null>(null);
   const secondary = props.variant === "secondary";
@@ -189,7 +187,7 @@ function VoiceActionButton(props: {
         !props.disabled && "active:opacity-70",
       )}
       accessibilityActions={
-        props.onCancel ? [{ name: "cancel", label: gt`Cancel dictation` }] : undefined
+        props.onCancel ? [{ name: "cancel", label: "Cancel dictation" }] : undefined
       }
       onAccessibilityAction={(event) => {
         if (event.nativeEvent.actionName === "cancel") props.onCancel?.();
@@ -239,7 +237,6 @@ export function ComposerDictationError(props: {
   readonly floating?: boolean;
   readonly onDismiss: () => void;
 }) {
-  const gt = useGT();
   const heardNothing = props.error !== null && props.code === "no-speech";
   const { session } = useAtomValue(voiceInputAtom);
   const note = heardNothing ? props.error : null;
@@ -269,7 +266,7 @@ export function ComposerDictationError(props: {
       </Text>
       {heardNothing ? null : (
         <Pressable
-          accessibilityLabel={gt`Dismiss voice input error`}
+          accessibilityLabel="Dismiss voice input error"
           accessibilityRole="button"
           className="size-7 items-center justify-center active:opacity-70"
           hitSlop={8}
@@ -302,7 +299,6 @@ export function ComposerDictationButton(props: {
   readonly onStop: () => void;
   readonly onCancel: () => void;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const phase = props.state.phase;
   if (!props.isAvailable) {
@@ -312,7 +308,7 @@ export function ComposerDictationButton(props: {
     return (
       <VoiceActionButton
         size={props.size}
-        accessibilityLabel={gt`Voice`}
+        accessibilityLabel="Voice"
         icon="gearshape"
         onPress={closeInspectorSheet ? () => closeInspectorSheet(openVoice) : openVoice}
       />
@@ -328,14 +324,14 @@ export function ComposerDictationButton(props: {
       size={props.size}
       accessibilityLabel={
         busy
-          ? (props.statusLabel ?? gt`Preparing voice input`)
+          ? (props.statusLabel ?? "Preparing voice input")
           : recording
-            ? gt`Stop voice input`
+            ? "Stop voice input"
             : openSettings
-              ? gt`Open microphone settings`
+              ? "Open microphone settings"
               : props.rawAudio
-                ? gt`Raw audio`
-                : gt`Start dictation`
+                ? "Raw audio"
+                : "Start dictation"
       }
       disabled={busy || (!recording && props.disabled)}
       icon={recording ? "stop.fill" : "mic"}

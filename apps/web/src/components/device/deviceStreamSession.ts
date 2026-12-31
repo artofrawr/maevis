@@ -9,7 +9,6 @@ import {
 import type { DeviceHubAccess } from "@maevis/client-runtime/state/deviceHubAccess";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { DevicePlatform } from "@maevis/contracts/device";
-import type { M } from "gt-react";
 import * as Atom from "effect/reactivity/Atom";
 
 import { refreshDeviceHubAccess } from "~/state/device";
@@ -41,7 +40,6 @@ export interface DeviceStreamSession {
 }
 
 export interface DeviceStreamKey {
-  readonly resolve: M;
   readonly environmentId: EnvironmentId;
   readonly hostId: string;
   readonly platform: DevicePlatform;
@@ -110,7 +108,6 @@ export const deviceStreamSessionAtom = Atom.family((key: DeviceStreamKey) =>
         onInputConnected: (connected, detail) =>
           update({ input: { connected, ...(detail ? { detail } : {}) } }),
       },
-      key.resolve,
     );
     session = {
       stream: client,

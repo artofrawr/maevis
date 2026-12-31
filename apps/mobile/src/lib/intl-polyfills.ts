@@ -1,6 +1,5 @@
-// GT validates every locale with Intl.Locale and English Intl.DisplayNames, and selects every plural
-// branch with Intl.PluralRules; Hermes has none of them, so plural messages would render as raw ICU.
-// gt-react-native's Babel plugin would inject these; plain imports keep the Metro and Babel config unchanged.
+// Hermes lacks Intl.PluralRules, which the markdown view needs, and Intl.DisplayNames, which names
+// speech languages. DisplayNames builds on getCanonicalLocales and Locale.
 import "@formatjs/intl-getcanonicallocales/polyfill";
 import "@formatjs/intl-locale/polyfill";
 // Skip shouldPolyfill(): when native Intl.DisplayNames/PluralRules are missing, FormatJS runs
@@ -9,20 +8,10 @@ import "@formatjs/intl-displaynames/polyfill-force";
 import "@formatjs/intl-displaynames/locale-data/en";
 import "@formatjs/intl-pluralrules/polyfill-force";
 import "@formatjs/intl-pluralrules/locale-data/en";
-import "@formatjs/intl-pluralrules/locale-data/de";
-import "@formatjs/intl-pluralrules/locale-data/es";
-import "@formatjs/intl-pluralrules/locale-data/fr";
-import "@formatjs/intl-pluralrules/locale-data/ja";
-import "@formatjs/intl-pluralrules/locale-data/ko";
-import "@formatjs/intl-pluralrules/locale-data/pl";
-import "@formatjs/intl-pluralrules/locale-data/pt";
-import "@formatjs/intl-pluralrules/locale-data/ru";
-import "@formatjs/intl-pluralrules/locale-data/sv";
-import "@formatjs/intl-pluralrules/locale-data/zh";
 import { Platform } from "react-native";
 
 // The plural polyfill runs decimal arithmetic on every select: the markdown view asks for 101
-// counts per message it mounts (~100 ms opening a long thread) and plural messages ask per render.
+// counts per message it mounts (~100 ms opening a long thread).
 // A category depends only on the rules' resolved options and the number.
 const selectPlural = Intl.PluralRules.prototype.select;
 const rulesKeys = new WeakMap<Intl.PluralRules, string>();

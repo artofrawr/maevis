@@ -12,7 +12,6 @@ import {
 import { fileContentRevision } from "@maevis/shared/fileContentRevision";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { getMessages, msg } from "gt-react";
 import { useEffect } from "react";
 
 import { toastManager } from "~/components/ui/toast";
@@ -267,29 +266,18 @@ const fileSaveSessions = createFileSaveSessions({
   confirm: ({ environmentId, cwd, relativePath }, contents) =>
     confirmProjectFileQueryData(environmentId, cwd, relativePath, contents),
   reportFailure: ({ relativePath }, result, onDismissed) => {
-    let closed = false;
-    let dismiss: (() => void) | undefined;
-    void getMessages().then((m) => {
-      if (closed) return;
-      const reason = isChangedOnDisk(result)
-        ? m(
-            msg`${{ path: relativePath }} changed on disk while you were editing. Open it again to choose which version to keep.`,
-          )
-        : result._tag === "Failure" && !isAtomCommandInterrupted(result)
-          ? thrownErrorMessage(squashAtomCommandFailure(result), m)
-          : null;
-      const toastId = toastManager.add({
-        type: "error",
-        title: m(msg("Could not save file")),
-        description: reason ?? m(msg("Please try again.")),
-        onRemove: onDismissed,
-      });
-      dismiss = () => toastManager.close(toastId);
+    const reason = isChangedOnDisk(result)
+      ? `${relativePath} changed on disk while you were editing. Open it again to choose which version to keep.`
+      : result._tag === "Failure" && !isAtomCommandInterrupted(result)
+        ? thrownErrorMessage(squashAtomCommandFailure(result))
+        : null;
+    const toastId = toastManager.add({
+      type: "error",
+      title: "Could not save file",
+      description: reason ?? "Please try again.",
+      onRemove: onDismissed,
     });
-    return () => {
-      closed = true;
-      dismiss?.();
-    };
+    return () => toastManager.close(toastId);
   },
   readUnsaved: ({ environmentId, cwd, relativePath }) =>
     getUnsavedProjectFile(environmentId, cwd, relativePath)?.data.contents ?? null,

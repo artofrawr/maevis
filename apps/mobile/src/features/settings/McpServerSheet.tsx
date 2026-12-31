@@ -33,7 +33,6 @@ import {
   type ToolFormChoice,
 } from "@maevis/client-runtime/tools-matrix";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Keyboard, View } from "react-native";
 
@@ -66,8 +65,6 @@ export function McpServerSheet(props: {
   readonly onAdded: (name: string, environmentIds: ReadonlyArray<EnvironmentId>) => void;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { mode, environmentIds } = props.form;
   const environments = useAllToolsEnvironments();
   const [choice, setChoice] = useState<ToolFormChoice>(() => environmentFormChoice(environmentIds));
@@ -77,7 +74,7 @@ export function McpServerSheet(props: {
   const { listed, chosen, waiting, canSetStartup, fixed } = targets;
   const fixedNote = environmentFormFixedNote(targets);
   const [attempted, setAttempted] = useState(false);
-  const environmentProblem = environmentFormProblem(targets, attempted && !saving, m);
+  const environmentProblem = environmentFormProblem(targets, attempted && !saving);
   const taken = takenServerNames(mode, toolNames(chosen));
   // Another client or an agent can remove the server while this is open, and saving would add it
   // back. Once gone it stays gone, so a replacement with the same name is never overwritten.
@@ -148,7 +145,7 @@ export function McpServerSheet(props: {
   const http = draft.kind === "http";
   const problemIn = (section: FormSection) =>
     problem !== undefined && draftProblemSection(problem) === section
-      ? m(draftProblemCopy(problem))
+      ? draftProblemCopy(problem)
       : undefined;
   const leaveVariable = (id: number) => {
     setVariableId((current) => (current === id ? null : current));
@@ -161,16 +158,16 @@ export function McpServerSheet(props: {
     <Sheet
       title={
         mode.kind === "add"
-          ? gt`Add an MCP server`
+          ? "Add an MCP server"
           : mode.kind === "edit"
-            ? gt`Edit ${{ server: mode.name }}`
-            : gt`Add ${{ server: mode.name }} to maevis`
+            ? `Edit ${mode.name}`
+            : `Add ${mode.name} to maevis`
       }
       fullHeight
       open={finished === null}
       dismissDisabled={saving && finished === null}
       confirm={{
-        label: mode.kind === "edit" ? gt`Save` : gt`Add server`,
+        label: mode.kind === "edit" ? "Save" : "Add server",
         disabled: removed || (chosen.length === 0 && waiting.length > 0),
         loading: saving,
         onPress: () => void submit(),
@@ -181,7 +178,7 @@ export function McpServerSheet(props: {
           : [
               {
                 key: "variable",
-                title: http ? gt`Header` : gt`Environment variable`,
+                title: http ? "Header" : "Environment variable",
                 onBack: () => leaveVariable(variable.id),
                 children: (
                   <VariablePage
@@ -189,11 +186,11 @@ export function McpServerSheet(props: {
                     http={http}
                     fixed={fixed}
                     fixedNote={
-                      fixed ? (fixedNote === null ? environmentProblem : m(fixedNote)) : undefined
+                      fixed ? (fixedNote === null ? environmentProblem : fixedNote) : undefined
                     }
                     problem={
                       problem?.field === "variable" && problem.id === variable.id
-                        ? m(draftProblemCopy(problem))
+                        ? draftProblemCopy(problem)
                         : undefined
                     }
                     onChange={(patch) => updateVariable(variable.id, patch)}
@@ -210,15 +207,15 @@ export function McpServerSheet(props: {
     >
       <SheetFormScrollView ref={scroll}>
         {mode.kind === "add" ? (
-          <ListSection title={gt`How maevis reaches it`} separated>
+          <ListSection title="How maevis reaches it" separated>
             <ListChoiceRow
-              label={gt`Command`}
+              label="Command"
               selected={!http}
               disabled={fixed}
               onPress={() => update({ kind: "stdio" })}
             />
             <ListChoiceRow
-              label={gt`URL`}
+              label="URL"
               selected={http}
               disabled={fixed}
               onPress={() => update({ kind: "http" })}
@@ -234,33 +231,29 @@ export function McpServerSheet(props: {
             separated
             problem={
               removed
-                ? gt`This MCP server no longer exists.`
+                ? "This MCP server no longer exists."
                 : (problemIn("server") ?? (listed.length > 1 ? undefined : environmentProblem))
             }
             footer={[
               mode.kind === "import"
-                ? gt`Every agent gets it from maevis. The agent's own config stays as it is.`
+                ? "Every agent gets it from maevis. The agent's own config stays as it is."
                 : listed.length > 1
-                  ? gt`Every agent on the environments you choose gets it.`
-                  : m(
-                      mode.kind === "edit" && mode.projectId
-                        ? PROJECT_AGENTS_NOTE
-                        : EVERY_AGENT_NOTE,
-                    ),
+                  ? "Every agent on the environments you choose gets it."
+                  : mode.kind === "edit" && mode.projectId
+                    ? PROJECT_AGENTS_NOTE
+                    : EVERY_AGENT_NOTE,
               ...(mode.kind === "copy" && transportHasStoredSecrets(mode.transport)
                 ? [
-                    gt`Secrets stay on the environment that has them, so enter them again for this one.`,
+                    "Secrets stay on the environment that has them, so enter them again for this one.",
                   ]
                 : []),
               ...(mode.kind === "import" && mode.server.dropped.length > 0
-                ? [
-                    gt`maevis doesn't keep these settings: ${{ settings: mode.server.dropped.join(", ") }}.`,
-                  ]
+                ? [`maevis doesn't keep these settings: ${mode.server.dropped.join(", ")}.`]
                 : []),
             ].join("\n")}
           >
             <ListInputRow
-              label={gt`Name`}
+              label="Name"
               value={draft.name}
               keyboard="verbatim"
               placeholder="my-server"
@@ -270,7 +263,7 @@ export function McpServerSheet(props: {
             {http ? (
               <ListInputRow
                 key="url"
-                label={gt`URL`}
+                label="URL"
                 value={draft.url}
                 keyboard="url"
                 disabled={fixed}
@@ -280,7 +273,7 @@ export function McpServerSheet(props: {
             ) : (
               <ListInputRow
                 key="command"
-                label={gt`Command`}
+                label="Command"
                 value={draft.command}
                 keyboard="verbatim"
                 disabled={fixed}
@@ -297,10 +290,10 @@ export function McpServerSheet(props: {
             }}
           >
             <ListSection
-              title={gt`Environments`}
+              title="Environments"
               separated
               problem={environmentProblem}
-              {...(fixedNote === null ? {} : { footer: m(fixedNote) })}
+              {...(fixedNote === null ? {} : { footer: fixedNote })}
             >
               {listed.map(({ environment, picked, saved, blocked }) => (
                 <ListChoiceRow
@@ -316,13 +309,11 @@ export function McpServerSheet(props: {
                   }
                   {...(saved
                     ? {
-                        description: gt({
-                          context: "an environment a form was saved on",
-                        })`Saved`,
+                        description: "Saved",
                       }
                     : blocked === null
                       ? {}
-                      : { description: m(blocked), dimmed: true })}
+                      : { description: blocked, dimmed: true })}
                   selected={saved || picked}
                   disabled={saving || saved}
                   onPress={() =>
@@ -346,16 +337,16 @@ export function McpServerSheet(props: {
           }}
         >
           <ListSection
-            title={http ? gt`Headers` : gt`Environment variables`}
+            title={http ? "Headers" : "Environment variables"}
             separated
             problem={problemIn("variables")}
-            footer={m(VARIABLE_REFERENCE_HINT)}
+            footer={VARIABLE_REFERENCE_HINT}
           >
             {draft.variables.map((entry) => (
               <ListRow
                 key={entry.id}
-                label={entry.name.trim() || gt`Unnamed`}
-                detail={entry.sensitive ? gt`Secret` : entry.value}
+                label={entry.name.trim() || "Unnamed"}
+                detail={entry.sensitive ? "Secret" : entry.value}
                 tone={
                   problem?.field === "variable" && problem.id === entry.id ? "danger" : "default"
                 }
@@ -365,7 +356,7 @@ export function McpServerSheet(props: {
             ))}
             <ListActionRow
               icon="plus"
-              label={http ? gt`Add header` : gt`Add variable`}
+              label={http ? "Add header" : "Add variable"}
               disabled={fixed}
               onPress={() => {
                 const added = newVariableDraft();
@@ -376,9 +367,9 @@ export function McpServerSheet(props: {
           </ListSection>
         </View>
         {http ? null : (
-          <ListSection footer={m(STARTUP_HINT)}>
+          <ListSection footer={STARTUP_HINT}>
             <ListToggleRow
-              label={m(STARTUP_LABEL)}
+              label={STARTUP_LABEL}
               value={draft.eager}
               disabled={fixed || !canSetStartup}
               onValueChange={(eager) => update({ eager })}
@@ -392,26 +383,26 @@ export function McpServerSheet(props: {
             }}
           >
             <ListSection
-              title={gt`Client registration`}
+              title="Client registration"
               separated
               problem={problemIn("client")}
               footer={
                 draft.oauth.manual
                   ? [
-                      gt`Use a client you registered with the server, for servers such as Google's that don't let maevis register one.`,
-                      gt`Set the issuer only if it isn't the server itself, and the token endpoint only if it isn't on the issuer's address.`,
+                      "Use a client you registered with the server, for servers such as Google's that don't let maevis register one.",
+                      "Set the issuer only if it isn't the server itself, and the token endpoint only if it isn't on the issuer's address.",
                     ].join("\n")
-                  : gt`maevis registers a client itself when the server signs in with OAuth and allows it.`
+                  : "maevis registers a client itself when the server signs in with OAuth and allows it."
               }
             >
               <ListChoiceRow
-                label={gt`Automatic`}
+                label="Automatic"
                 selected={!draft.oauth.manual}
                 disabled={fixed}
                 onPress={() => updateOauth({ manual: false })}
               />
               <ListChoiceRow
-                label={gt`Manual`}
+                label="Manual"
                 selected={draft.oauth.manual}
                 disabled={fixed}
                 onPress={() => updateOauth({ manual: true })}
@@ -420,7 +411,7 @@ export function McpServerSheet(props: {
                 ? [
                     <ListInputRow
                       key="client-id"
-                      label={gt`Client ID`}
+                      label="Client ID"
                       value={draft.oauth.clientId}
                       keyboard="verbatim"
                       disabled={fixed}
@@ -428,10 +419,10 @@ export function McpServerSheet(props: {
                     />,
                     <ListInputRow
                       key="client-secret"
-                      label={gt`Client secret`}
+                      label="Client secret"
                       secret
                       stored={draft.oauth.secretSaved}
-                      placeholder={draft.oauth.secretRequired ? "" : gt`Only if the client has one`}
+                      placeholder={draft.oauth.secretRequired ? "" : "Only if the client has one"}
                       value={draft.oauth.clientSecret}
                       saving={saving}
                       disabled={fixed}
@@ -439,7 +430,7 @@ export function McpServerSheet(props: {
                     />,
                     <ListInputRow
                       key="issuer"
-                      label={gt`Issuer`}
+                      label="Issuer"
                       value={draft.oauth.issuer}
                       keyboard="url"
                       disabled={fixed}
@@ -448,7 +439,7 @@ export function McpServerSheet(props: {
                     />,
                     <ListInputRow
                       key="token-endpoint"
-                      label={gt`Token endpoint`}
+                      label="Token endpoint"
                       value={draft.oauth.tokenEndpoint}
                       keyboard="url"
                       disabled={fixed}
@@ -475,33 +466,24 @@ function VariablePage(props: {
   readonly onChange: (patch: Partial<McpVariableDraft>) => void;
   readonly onRemove: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { variable, http, fixed, fixedNote } = props;
   const saved = keepsSavedValue(variable);
   return (
     <SheetFormScrollView>
-      <ListSection
-        separated
-        problem={props.problem}
-        footer={fixedNote ?? m(VARIABLE_REFERENCE_HINT)}
-      >
+      <ListSection separated problem={props.problem} footer={fixedNote ?? VARIABLE_REFERENCE_HINT}>
         <ListInputRow
-          label={gt`Name`}
-          accessibilityLabel={http ? gt`Header name` : gt`Variable name`}
+          label="Name"
+          accessibilityLabel={http ? "Header name" : "Variable name"}
           value={variable.name}
           keyboard="verbatim"
           disabled={fixed}
-          // oxlint-disable-next-line maevis/no-untranslated-copy -- example names, which stay English
           placeholder={http ? "Authorization" : "API_KEY"}
           onChangeText={(name) => props.onChange({ name })}
         />
         <ListInputRow
-          label={gt`Value`}
+          label="Value"
           accessibilityLabel={
-            http
-              ? gt`Value of header ${{ name: variable.name }}`
-              : gt`Value of ${{ name: variable.name }}`
+            http ? `Value of header ${variable.name}` : `Value of ${variable.name}`
           }
           value={variable.value}
           keyboard="verbatim"
@@ -511,7 +493,7 @@ function VariablePage(props: {
           onChangeText={(value) => props.onChange({ value })}
         />
         <ListToggleRow
-          label={gt`Secret`}
+          label="Secret"
           value={variable.sensitive}
           // A saved secret becomes plain text only once its value is typed again.
           disabled={saved || fixed}
@@ -523,7 +505,7 @@ function VariablePage(props: {
           icon="trash"
           tone="danger"
           disabled={fixed}
-          label={http ? gt`Remove header` : gt`Remove variable`}
+          label={http ? "Remove header" : "Remove variable"}
           onPress={props.onRemove}
         />
       </ListSection>

@@ -14,7 +14,6 @@ import {
   type UnifiedSettings,
 } from "@maevis/contracts/settings";
 import * as Equal from "effect/Equal";
-import { useGT } from "gt-react";
 
 import { getClientSettings, mergeEnvironmentSettings } from "../../hooks/useSettings";
 import {
@@ -155,7 +154,6 @@ export function useScopedModelDisabledReason(
   settings: UnifiedSettings,
   entries: readonly ProviderInstanceEntry[],
 ) {
-  const gt = useGT();
   const { targets } = useSettingsScope();
   const providersByEnvironment = useEnvironmentProvidersIgnoringCheckedAt();
   return (instanceId: ProviderInstanceId, model: string): string | null => {
@@ -172,7 +170,7 @@ export function useScopedModelDisabledReason(
           settings,
         ),
       )
-      ? gt`This model is unavailable on ${{ environment: first.label }}. Select that environment to choose its model separately.`
+      ? `This model is unavailable on ${first.label}. Select that environment to choose its model separately.`
       : null;
   };
 }

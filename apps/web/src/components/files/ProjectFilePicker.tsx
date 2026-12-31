@@ -1,9 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { projectPanelPath } from "@maevis/client-runtime/project-entry-path";
-import { msg, T, useGT, useMessages } from "gt-react";
 import { useState, type ReactNode } from "react";
-
-import type { MessageResolver } from "~/i18n/messages";
 
 import { useActiveProjectTarget, type ActiveProjectTarget } from "~/hooks/useActiveProjectTarget";
 import { useDelayedStatus } from "~/hooks/useDelayedStatus";
@@ -50,39 +47,29 @@ function HighlightedFuzzyText(props: {
   return <span className="text-muted-foreground">{parts}</span>;
 }
 
-function getPendingMessage(query: string, resolve: MessageResolver): string {
-  return query.trim().length > 0
-    ? resolve(msg("Searching workspace files…"))
-    : resolve(msg("Indexing workspace files…"));
+function getPendingMessage(query: string): string {
+  return query.trim().length > 0 ? "Searching workspace files…" : "Indexing workspace files…";
 }
 
-function getEmptyStateMessage(
-  query: string,
-  error: string | null,
-  isPending: boolean,
-  resolve: MessageResolver,
-): string {
+function getEmptyStateMessage(query: string, error: string | null, isPending: boolean): string {
   if (error) return error;
-  if (isPending) return getPendingMessage(query, resolve);
-  return query.trim().length > 0
-    ? resolve(msg("No matching files."))
-    : resolve(msg("No files found."));
+  if (isPending) return getPendingMessage(query);
+  return query.trim().length > 0 ? "No matching files." : "No files found.";
 }
 
 function EmptyProjectFilePicker() {
-  const gt = useGT();
   return (
     <CommandPaletteContent
-      aria-label={gt`File picker`}
-      escapeLabel={gt({ context: "button, leaves the file picker" })`Back`}
-      footerActionLabel={gt`Open file`}
-      inputProps={{ disabled: true, placeholder: gt`Search files…` }}
+      aria-label="File picker"
+      escapeLabel="Back"
+      footerActionLabel="Open file"
+      inputProps={{ disabled: true, placeholder: "Search files…" }}
       mode="none"
       testId="project-file-picker"
       value=""
     >
       <div className="py-10 text-center text-sm text-muted-foreground">
-        <T>Open a project to search its files.</T>
+        Open a project to search its files.
       </div>
     </CommandPaletteContent>
   );
@@ -90,8 +77,6 @@ function EmptyProjectFilePicker() {
 
 function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveProjectTarget }) {
   const { target } = props;
-  const gt = useGT();
-  const messages = useMessages();
   const [query, setQuery] = useState("");
   const [highlightedItemValue, setHighlightedItemValue] = useState<string | null>(null);
   const result = useProjectFilePickerQuery(
@@ -100,7 +85,6 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
     query,
     PROJECT_FILE_PICKER_RESULT_LIMIT,
     undefined,
-    messages,
   );
   const { resolvedTheme } = useTheme();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
@@ -144,23 +128,23 @@ function OpenProjectFilePicker(props: ProjectFilePickerProps & { target: ActiveP
       ? highlightedItemValue
       : (items[0]?.value ?? null);
 
-  const emptyStateMessage = getEmptyStateMessage(query, result.error, result.isPending, messages);
+  const emptyStateMessage = getEmptyStateMessage(query, result.error, result.isPending);
 
   return (
     <CommandPaletteContent
-      aria-label={gt`File picker`}
+      aria-label="File picker"
       autoHighlight="always"
-      escapeLabel={gt({ context: "button, leaves the file picker" })`Back`}
-      footerActionLabel={isSearchingKeptRows ? undefined : gt`Open file`}
+      escapeLabel="Back"
+      footerActionLabel={isSearchingKeptRows ? undefined : "Open file"}
       footerTrailing={
         isSearchingKeptRows ? (
           <span className="flex items-center gap-1.5 text-xs">
             <Spinner size="xs" tone="muted" />
-            {getPendingMessage(query, messages)}
+            {getPendingMessage(query)}
           </span>
         ) : null
       }
-      inputProps={{ dir: "ltr", placeholder: gt`Search files…` }}
+      inputProps={{ dir: "ltr", placeholder: "Search files…" }}
       mode="none"
       items={items.map((item) => item.value)}
       onItemHighlighted={(value) => {

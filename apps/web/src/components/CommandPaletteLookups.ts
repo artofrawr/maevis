@@ -4,7 +4,6 @@ import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import type { ClientSettings } from "@maevis/contracts/settings";
 import * as Atom from "effect/reactivity/Atom";
-import { useGT, useMessages } from "gt-react";
 
 import { isDesktopLocalConnectionTarget } from "../connection/desktopLocal";
 import { useClientSettings } from "../hooks/useSettings";
@@ -73,7 +72,6 @@ const environmentLocationSourcesAtom = Atom.make((get) =>
 // source. Taking the source as an argument instead leaves the helper hook-free, and the
 // compiler then treats it as a plain function and caches nothing.
 export function useEnvironmentLookups() {
-  const gt = useGT();
   const sources = useAtomValue(environmentLocationSourcesAtom);
   const environmentLabelById = new Map(
     sources.map((source) => [source.environmentId, source.label] as const),
@@ -86,9 +84,9 @@ export function useEnvironmentLookups() {
           {
             kind: source.isLocal ? "local" : "remote",
             label: source.isPrimary
-              ? gt({ context: "machine location" })`Local`
+              ? "Local"
               : source.isLocal
-                ? gt`${{ label: source.label }} (Local)`
+                ? `${source.label} (Local)`
                 : source.label,
             machine: source.machine,
           },
@@ -116,7 +114,6 @@ export const selectCommandPaletteClientSettings = (settings: ClientSettings) => 
 });
 
 export function useSortedProjectGroups(environmentLabelById: ReadonlyMap<EnvironmentId, string>) {
-  const resolve = useMessages();
   const projects = useProjects();
   const projectOrder = useUiStateStore((store) => store.projectOrder);
   const clientSettings = useClientSettings(selectCommandPaletteClientSettings);
@@ -135,14 +132,11 @@ export function useSortedProjectGroups(environmentLabelById: ReadonlyMap<Environ
       legacyProjectCwdPreferenceKey(project.workspaceRoot),
     ],
   });
-  const unsortedProjectGroups = buildSidebarProjectSnapshots(
-    {
-      projects: clientSettings.sidebarProjectSortOrder === "manual" ? orderedProjects : projects,
-      settings: projectGroupingSettings,
-      primaryEnvironmentId,
-      resolveEnvironmentLabel: (environmentId) => environmentLabelById.get(environmentId) ?? null,
-    },
-    resolve,
-  );
+  const unsortedProjectGroups = buildSidebarProjectSnapshots({
+    projects: clientSettings.sidebarProjectSortOrder === "manual" ? orderedProjects : projects,
+    settings: projectGroupingSettings,
+    primaryEnvironmentId,
+    resolveEnvironmentLabel: (environmentId) => environmentLabelById.get(environmentId) ?? null,
+  });
   return sortLogicalProjectsByRanks(unsortedProjectGroups, ranks);
 }

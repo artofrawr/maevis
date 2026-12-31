@@ -5,7 +5,6 @@ import type {
 } from "@maevis/contracts/sourceControl";
 import { appSignInTargetForRemote } from "@maevis/client-runtime/source-control-clients";
 import type { AtomCommandResult } from "@maevis/client-runtime/state/runtime";
-import { getMessages, msg } from "gt-react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -22,21 +21,18 @@ export async function suggestAppAccessForRemote(
   environmentId: EnvironmentId,
   remoteUrl: string,
 ): Promise<void> {
-  const m = await getMessages();
   const target = appSignInTargetForRemote(remoteUrl);
   if (target === null) return;
   const result = await check({ environmentId, input: target.input });
   if (result._tag !== "Success" || result.value.status !== "not-covered") return;
   const owner = target.input.repository.split("/")[0] ?? target.input.repository;
   Dialog.alert(
-    m(msg`Give ${{ app: target.appSignIn.appName }} access to ${{ owner }}`),
-    m(
-      msg`It isn't installed there, so GitHub requests for ${{ repository: target.input.repository }} use your own login and its lower rate limit.`,
-    ),
+    `Give ${target.appSignIn.appName} access to ${owner}`,
+    `It isn't installed there, so GitHub requests for ${target.input.repository} use your own login and its lower rate limit.`,
     [
-      { text: m(msg("Not now")), style: "cancel" },
+      { text: "Not now", style: "cancel" },
       {
-        text: m(msg({ context: "verb, installs the GitHub app" })`Install`),
+        text: "Install",
         onPress: () => void tryOpenExternalUrl(target.appSignIn.installUrl, "provider-auth"),
       },
     ],

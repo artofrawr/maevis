@@ -4,7 +4,6 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
-import { useGT, useMessages } from "gt-react";
 import { useId, useState } from "react";
 
 import { connectPairing } from "~/connection/onboarding";
@@ -15,8 +14,6 @@ import { Input } from "../ui/input";
 
 /** Connects this app to its first computer with the link `maevis pair` shows there. */
 export function PairingLinkForm() {
-  const gt = useGT();
-  const m = useMessages();
   const pair = useAtomCommand(connectPairing, { reportFailure: false });
   const sync = useAtomCommand(relaySetup.sync, { reportFailure: false });
   const [link, setLink] = useState("");
@@ -27,7 +24,7 @@ export function PairingLinkForm() {
   const connect = async () => {
     const pairingUrl = link.trim();
     if (readRelaySetupInput(pairingUrl).kind === "join-link") {
-      setProblem(gt`This link is for a computer. Run it there with ${{ command: "maevis up" }}.`);
+      setProblem("This link is for a computer. Run it there with maevis up.");
       return;
     }
     setBusy(true);
@@ -37,8 +34,7 @@ export function PairingLinkForm() {
     if (result._tag === "Success") await sync({});
     else if (!isAtomCommandInterrupted(result)) {
       setProblem(
-        errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-          gt`Make a new link and try again.`,
+        errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Make a new link and try again.",
       );
     }
     setBusy(false);
@@ -56,10 +52,10 @@ export function PairingLinkForm() {
         <Input
           data-broadcast-field
           dir="ltr"
-          aria-label={gt`Link`}
+          aria-label="Link"
           aria-describedby={problem === null ? undefined : problemId}
           aria-invalid={problem !== null}
-          placeholder={gt`Paste the link`}
+          placeholder="Paste the link"
           autoComplete="off"
           spellCheck={false}
           value={link}
@@ -70,7 +66,7 @@ export function PairingLinkForm() {
           }}
         />
         <Button type="submit" disabled={busy || link.trim() === ""}>
-          {busy ? gt`Connecting…` : gt({ context: "verb, connect to a computer" })`Connect`}
+          {busy ? "Connecting…" : "Connect"}
         </Button>
       </div>
       {problem === null ? null : (

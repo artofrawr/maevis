@@ -1,8 +1,5 @@
 import { wholeUploadPercent } from "@maevis/client-runtime/upload-progress";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { mSource, msg, type Msg } from "gt-react";
-
-import type { MessageResolver } from "../i18n/messages";
 
 export type ReadyAttachmentUpload = {
   readonly status: "ready";
@@ -22,28 +19,16 @@ export type AttachmentUploadState =
       readonly status: "failed";
       readonly environmentId: EnvironmentId;
       readonly reason: string;
-      /** `reason` as a `msg()`, so the composer shows it in the current language. */
-      readonly reasonMessage?: string | Msg;
       /** Retry/release deletes this id; never use a persisted draft attachment id. */
       readonly attachmentId?: string;
       readonly previous?: ReadyAttachmentUpload;
     };
 
-export function attachmentUploadFailureText(
-  upload: Extract<AttachmentUploadState, { status: "failed" }>,
-  resolve: MessageResolver,
-): string {
-  return upload.reasonMessage === undefined ? upload.reason : resolve(upload.reasonMessage);
-}
-
-export function attachmentUploadBlockReason(
-  input: {
-    readonly imageIds: ReadonlyArray<string>;
-    readonly uploadsByImageId: Readonly<Record<string, AttachmentUploadState>>;
-    readonly environmentId: EnvironmentId;
-  },
-  resolve: MessageResolver = mSource,
-): string | null {
+export function attachmentUploadBlockReason(input: {
+  readonly imageIds: ReadonlyArray<string>;
+  readonly uploadsByImageId: Readonly<Record<string, AttachmentUploadState>>;
+  readonly environmentId: EnvironmentId;
+}): string | null {
   let pending = 0;
 
   for (const imageId of input.imageIds) {
@@ -56,9 +41,7 @@ export function attachmentUploadBlockReason(
   }
 
   if (pending > 0) {
-    return pending === 1
-      ? resolve(msg("Attachment still uploading"))
-      : resolve(msg("Attachments still uploading"));
+    return pending === 1 ? "Attachment still uploading" : "Attachments still uploading";
   }
   return null;
 }

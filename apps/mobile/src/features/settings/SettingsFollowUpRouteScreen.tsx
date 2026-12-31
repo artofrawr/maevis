@@ -1,4 +1,3 @@
-import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react-native";
 import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -20,24 +19,22 @@ import { SettingsScreen } from "./components/SettingsScreen";
 
 const FOLLOW_UP_OPTIONS: ReadonlyArray<{
   readonly behavior: FollowUpBehavior;
-  readonly label: string | Msg;
+  readonly label: string;
   readonly description: string;
 }> = [
   {
     behavior: "queue",
-    label: msg({ context: "verb, follow-up behavior" })`Queue`,
-    description: msg("Your message waits and runs after the current turn finishes."),
+    label: "Queue",
+    description: "Your message waits and runs after the current turn finishes.",
   },
   {
     behavior: "steer",
-    label: msg({ context: "verb, follow-up behavior" })`Steer`,
-    description: msg("Your message reaches the agent right away, changing what it is working on."),
+    label: "Steer",
+    description: "Your message reaches the agent right away, changing what it is working on.",
   },
 ];
 
 export function SettingsFollowUpRouteScreen() {
-  const gt = useGT();
-  const m = useMessages();
   const insets = useSafeAreaInsets();
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
   const savePreferences = useAtomCommand(saveMobilePreferences);
@@ -64,12 +61,12 @@ export function SettingsFollowUpRouteScreen() {
       contentContainerStyle={{ paddingBottom: Math.max(insets.bottom, 18) + 18 }}
     >
       <View className="gap-3">
-        <SettingsSection title={gt`While the agent is running`}>
+        <SettingsSection title="While the agent is running">
           {FOLLOW_UP_OPTIONS.map((option, index) => (
             <SettingsChoiceRow
               key={option.behavior}
-              label={m(option.label)}
-              description={m(option.description)}
+              label={option.label}
+              description={option.description}
               selected={selectedBehavior === option.behavior}
               separated={index > 0}
               disabled={!preferencesReady}
@@ -80,17 +77,14 @@ export function SettingsFollowUpRouteScreen() {
           ))}
         </SettingsSection>
         <Text className="px-2 text-sm text-foreground-muted">
-          <T>
-            Long-press the send button to use the other option for a single message. With a hardware
-            keyboard, hold <Var>{Platform.OS === "android" ? "Ctrl" : "Command"}</Var> while
-            sending.
-          </T>
+          Long-press the send button to use the other option for a single message. With a hardware
+          keyboard, hold {Platform.OS === "android" ? "Ctrl" : "Command"} while sending.
         </Text>
       </View>
-      <SettingsSection title={gt`Opening threads`}>
+      <SettingsSection title="Opening threads">
         <SettingsSwitchRow
-          label={gt`Open threads at your last message`}
-          subtitle={gt`Show your last message at the top with the reply below it, instead of jumping to the end.`}
+          label="Open threads at your last message"
+          subtitle="Show your last message at the top with the reply below it, instead of jumping to the end."
           value={openThreadsAtLastUserMessage}
           disabled={!preferencesReady}
           onValueChange={(value) => {
@@ -98,10 +92,10 @@ export function SettingsFollowUpRouteScreen() {
           }}
         />
       </SettingsSection>
-      <SettingsSection title={gt`Attachments`}>
+      <SettingsSection title="Attachments">
         <SettingsSwitchRow
-          label={gt`Resize image attachments`}
-          subtitle={gt`Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads.`}
+          label="Resize image attachments"
+          subtitle="Scale attached images to at most 2000px on the longest edge. Turn off to keep original dimensions up to 10 MB; some providers reject oversized images in long threads."
           value={resizeImageAttachments}
           disabled={!preferencesReady}
           onValueChange={(value) => {
@@ -109,10 +103,10 @@ export function SettingsFollowUpRouteScreen() {
           }}
         />
       </SettingsSection>
-      <SettingsSection title={gt({ context: "settings section for haptic feedback" })`Feedback`}>
+      <SettingsSection title="Feedback">
         <SettingsSwitchRow
-          label={gt`Streaming haptics`}
-          subtitle={gt`Vibrate while replies stream in.`}
+          label="Streaming haptics"
+          subtitle="Vibrate while replies stream in."
           value={streamingHapticsEnabled}
           disabled={!preferencesReady}
           onValueChange={(value) => {
@@ -123,5 +117,5 @@ export function SettingsFollowUpRouteScreen() {
     </ScrollView>
   );
 
-  return <SettingsScreen title={gt`Chat`}>{content}</SettingsScreen>;
+  return <SettingsScreen title="Chat">{content}</SettingsScreen>;
 }

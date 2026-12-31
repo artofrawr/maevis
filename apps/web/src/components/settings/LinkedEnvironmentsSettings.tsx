@@ -24,7 +24,6 @@ import * as DateTime from "effect/DateTime";
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { PlusIcon } from "lucide-react";
-import { getMessages, T, useGT, useMessages, plural, part } from "gt-react";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { textDirection } from "../../textDirection";
 
@@ -64,7 +63,7 @@ import { SettingsRow, SettingsSection } from "./settingsLayout";
 import { useLiveRefresh } from "../../hooks/useLiveRefresh";
 
 import { useNowMinute } from "../../hooks/useNowMinute";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 
 // Console log labels for the atom commands.
 const UNLINK_COMMAND_LABEL = "unlink environment";
@@ -101,12 +100,7 @@ export function LinkedEnvironmentsSettings({
   readonly environmentLabel: string | null;
   readonly isSearchTarget: boolean;
 }) {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const links = useEnvironmentQuery(
-    peerLinkEnvironment.list({ environmentId, input: {} }),
-    useMessages(),
-  );
+  const links = useEnvironmentQuery(peerLinkEnvironment.list({ environmentId, input: {} }));
   // Links made outside this client bump nothing the shared list reads, so showing the panel
   // asks again. Listing probes every linked environment, too costly for a timer nobody asked for.
   // A list still loading counts as read now, so the next return to the window asks again.
@@ -150,13 +144,13 @@ export function LinkedEnvironmentsSettings({
       }
     >
       {links.error ? (
-        <SettingsRow title={gt`Could not load linked environments`} description={links.error} />
+        <SettingsRow title="Could not load linked environments" description={links.error} />
       ) : !links.data ? (
-        <SettingsRow title={gt`Loading linked environments…`} role="status" />
+        <SettingsRow title="Loading linked environments…" role="status" />
       ) : links.data.links.length === 0 ? (
         <SettingsRow
-          title={gt`No linked environments`}
-          description={gt`Link another of your computers, so agents here can launch and drive threads there.`}
+          title="No linked environments"
+          description="Link another of your computers, so agents here can launch and drive threads there."
         />
       ) : (
         links.data.links.map((link) => (
@@ -178,13 +172,11 @@ function LinkedEnvironmentRow({
   readonly environmentId: EnvironmentId;
   readonly link: PeerLinkSummary;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const nowMinute = useNowMinute();
   const health = peerLinkHealth(link, DateTime.makeUnsafe(nowMinute));
   const canUnlink = useAtomValue(peerLinkEnvironment.unlink.permissionAtom(environmentId));
   const { busy, forget } = useForgetPeerLink(environmentId, link);
-  const status = peerLinkStatusText(health, gt);
+  const status = peerLinkStatusText(health);
   return (
     <div className={ITEM_ROW_CLASSNAME}>
       <div className={ITEM_ROW_INNER_CLASSNAME}>
@@ -208,7 +200,7 @@ function LinkedEnvironmentRow({
             </h3>
           </div>
           <p className="text-xs text-muted-foreground">
-            {m(accessConfig[link.access].label)} · {status}
+            {accessConfig[link.access].label} · {status}
           </p>
         </div>
         {canUnlink ? (
@@ -219,7 +211,7 @@ function LinkedEnvironmentRow({
               disabled={busy}
               onClick={() => void forget()}
             >
-              {busy ? gt`Forgetting…` : gt`Forget`}
+              {busy ? "Forgetting…" : "Forget"}
             </Button>
           </div>
         ) : null}
@@ -229,7 +221,6 @@ function LinkedEnvironmentRow({
 }
 
 function LinkEnvironmentAction({ environmentId }: { readonly environmentId: EnvironmentId }) {
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
     <LinkEnvironmentDialog
@@ -241,7 +232,7 @@ function LinkEnvironmentAction({ environmentId }: { readonly environmentId: Envi
           render={
             <Button size="xs" variant="default">
               <PlusIcon className="size-3" />
-              {gt({ context: "verb, links an environment" })`Link`}
+              Link
             </Button>
           }
         />
@@ -273,8 +264,6 @@ export function LinkEnvironmentDialog({
   readonly trigger?: ReactNode;
   readonly prefill?: LinkEnvironmentPrefill;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const setOpen = onOpenChange;
   // Named in the title: from the map, nothing else on screen says which machine is linking.
   const source = useEnvironment(environmentId);
@@ -306,7 +295,7 @@ export function LinkEnvironmentDialog({
   const [alsoLinkBack, setAlsoLinkBack] = useState(false);
   const machine = machines.find((candidate) => candidate.environmentId === choice) ?? null;
   const targetId = machine?.environmentId ?? null;
-  const blocked = machine === null ? null : linkBlockedReason(machine, m);
+  const blocked = machine === null ? null : linkBlockedReason(machine);
   const prepared = usePreparedConnection(targetId);
   const mayMint = useEnvironmentScope(targetId, AuthAccessWriteScope);
   const mintDenied = useEnvironmentScopeDenied(targetId, AuthAccessWriteScope);
@@ -348,7 +337,7 @@ export function LinkEnvironmentDialog({
     const minted = await mintPairingCodeOn(target, access);
     if (Result.isSuccess(minted)) return minted.success;
     setMintFailed((failed) => new Set(failed).add(target));
-    failureToast(gt`Could not link the environment`, linkRequestFailureMessage(minted.failure, m));
+    failureToast("Could not link the environment", linkRequestFailureMessage(minted.failure));
     return null;
   };
   const submit = async () => {
@@ -397,21 +386,21 @@ export function LinkEnvironmentDialog({
         type: "success",
         title:
           back?.kind === "linked"
-            ? gt`Linked ${{ source: names.source }} and ${{ target: names.target }} both ways`
-            : gt`Linked ${{ label: result.value.label }}`,
+            ? `Linked ${names.source} and ${names.target} both ways`
+            : `Linked ${result.value.label}`,
       });
       if (back?.kind === "failed") {
         failureToast(
-          gt`Could not link ${{ target: names.target }} back to ${{ source: names.source }}`,
-          back.detail ?? linkBatchFailureLabel(back.failure, await getMessages()),
+          `Could not link ${names.target} back to ${names.source}`,
+          back.detail ?? linkBatchFailureLabel(back.failure),
         );
       }
       handleOpenChange(false);
     } else if (!isAtomCommandInterrupted(result)) {
       linkFailureToast(
-        gt`Could not link the environment`,
+        "Could not link the environment",
         squashAtomCommandFailure(result),
-        atomCommandFailureMessage(result, await getMessages()),
+        atomCommandFailureMessage(result),
       );
     }
   };
@@ -427,19 +416,15 @@ export function LinkEnvironmentDialog({
       <DialogPopup className="max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {source === null ? (
-              <T>Link an environment</T>
-            ) : machine === null ? (
-              gt`Link ${{ label: source.label }} to another machine`
-            ) : (
-              gt`Link ${{ source: source.label }} to ${{ target: machine.label }}`
-            )}
+            {source === null
+              ? "Link an environment"
+              : machine === null
+                ? `Link ${source.label} to another machine`
+                : `Link ${source.label} to ${machine.label}`}
           </DialogTitle>
           <DialogDescription>
-            <T>
-              Agents here can then launch, message and wait on threads there. It appears under
-              Clients in that environment's Sharing & access, where it can be revoked.
-            </T>
+            Agents here can then launch, message and wait on threads there. It appears under Clients
+            in that environment's Sharing & access, where it can be revoked.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -454,7 +439,7 @@ export function LinkEnvironmentDialog({
           >
             {machines.length === 0 ? (
               <p className="text-xs text-muted-foreground">
-                <T>Add another computer to your relay first. Then you can link to it here.</T>
+                Add another computer to your relay first. Then you can link to it here.
               </p>
             ) : (
               <LinkMachineSelect
@@ -474,7 +459,7 @@ export function LinkEnvironmentDialog({
               <>
                 {machine.linked ? (
                   <p className="text-xs text-muted-foreground">
-                    <T>Already linked. Linking again renews it with the access you pick.</T>
+                    Already linked. Linking again renews it with the access you pick.
                   </p>
                 ) : null}
                 {canMint ? null : waiting !== null ? (
@@ -503,20 +488,19 @@ export function LinkEnvironmentDialog({
                     />
                     <span className="min-w-0 space-y-0.5">
                       <span className="block font-medium text-foreground">
-                        {gt`Also link ${{ target: machine.label }} back to ${{ source: source.label }}`}
+                        {`Also link ${machine.label} back to ${source.label}`}
                       </span>
                       <span className="block text-xs text-muted-foreground">
-                        {gt`Agents on ${{ target: machine.label }} can then work on ${{ source: source.label }} too.`}
+                        {`Agents on ${machine.label} can then work on ${source.label} too.`}
                       </span>
                     </span>
                   </label>
                 ) : backOffer.kind === "blocked" ? (
                   <p className="text-xs text-muted-foreground">
-                    {linkBackBlockLabel(
-                      backOffer.reason,
-                      { source: source.label, target: machine.label },
-                      m,
-                    )}
+                    {linkBackBlockLabel(backOffer.reason, {
+                      source: source.label,
+                      target: machine.label,
+                    })}
                   </p>
                 ) : null}
               </>
@@ -525,10 +509,10 @@ export function LinkEnvironmentDialog({
         </DialogPanel>
         <DialogFooter variant="bare">
           <DialogClose disabled={busy} render={<Button variant="outline" type="button" />}>
-            <T>Cancel</T>
+            Cancel
           </DialogClose>
           <Button form={formId} type="submit" disabled={busy || !ready}>
-            {busy ? gt`Linking…` : gt({ context: "verb, links an environment" })`Link`}
+            {busy ? "Linking…" : "Link"}
           </Button>
         </DialogFooter>
       </DialogPopup>
@@ -537,32 +521,25 @@ export function LinkEnvironmentDialog({
 }
 
 /** What a link's health means for the user, in a sentence. */
-export function peerLinkStatusText(health: PeerLinkHealth, gt: ReturnType<typeof useGT>): string {
+export function peerLinkStatusText(health: PeerLinkHealth): string {
   return health.kind === "expired"
-    ? gt`Expired. Link it again with a new pairing code.`
+    ? "Expired. Link it again with a new pairing code."
     : health.kind === "unreachable"
-      ? (health.detail ?? gt`Not answering right now.`)
+      ? (health.detail ?? "Not answering right now.")
       : health.kind === "failing"
         ? health.detail
         : health.expiresInDays !== null
-          ? gt`${plural(
-              { days: health.expiresInDays },
-              {
-                one: part`Expires in ${{ days: health.expiresInDays }} day. Link it again to renew.`,
-                other: part`Expires in ${{ days: health.expiresInDays }} days. Link it again to renew.`,
-              },
-            )}`
-          : gt`Reachable`;
+          ? `Expires in ${health.expiresInDays} ${health.expiresInDays === 1 ? "day" : "days"}. Link it again to renew.`
+          : "Reachable";
 }
 
 /** Forgets `link` from `environmentId` after the user confirms. */
 export function useForgetPeerLink(environmentId: EnvironmentId, link: PeerLinkSummary) {
-  const gt = useGT();
   const unlink = useAtomCommand(peerLinkEnvironment.unlink, { label: UNLINK_COMMAND_LABEL });
   const [busy, setBusy] = useState(false);
   const forget = async () => {
     const confirmed = await (requestConfirmDialog(
-      gt`Forget ${{ label: link.label }}? Agents here stop working there, and their session on ${{ label: link.label }} ends too if it answers.`,
+      `Forget ${link.label}? Agents here stop working there, and their session on ${link.label} ends too if it answers.`,
       { variant: "destructive" },
     ) ?? Promise.resolve(false));
     if (!confirmed) return;
@@ -573,15 +550,12 @@ export function useForgetPeerLink(environmentId: EnvironmentId, link: PeerLinkSu
       if (result.value.removed && result.value.endedThere !== true) {
         toastManager.add({
           type: "warning",
-          title: gt`${{ label: link.label }} did not answer`,
-          description: gt`Revoke "maevis · …" in ${{ label: link.label }}'s Sharing & access to end the session there too.`,
+          title: `${link.label} did not answer`,
+          description: `Revoke "maevis · …" in ${link.label}'s Sharing & access to end the session there too.`,
         });
       }
     } else if (!isAtomCommandInterrupted(result)) {
-      failureToast(
-        gt`Could not forget the link`,
-        atomCommandFailureMessage(result, await getMessages()),
-      );
+      failureToast("Could not forget the link", atomCommandFailureMessage(result));
     }
   };
   return { busy, forget };

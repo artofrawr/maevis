@@ -9,8 +9,6 @@ import { normalizeNativeMarkdownUrl } from "../lib/markdownLinks";
 import { useCallback } from "react";
 import * as Option from "effect/Option";
 
-import { useMessages } from "gt-react-native";
-
 import { localAssetUrl } from "../relay/files";
 import { assetEnvironment } from "../state/assets";
 import { environmentSession, usePreparedConnection } from "../state/session";
@@ -22,21 +20,17 @@ export function useMarkdownImageSource(props: {
   readonly workspaceRoot: string | null;
   readonly captured?: boolean;
 }): MarkdownImageSourceResolver {
-  const m = useMessages();
   const { environmentId, threadId, workspaceRoot, captured } = props;
   const connection = usePreparedConnection(environmentId);
   const environment = useEnvironmentConnection(environmentId);
   const connectionPhase = environment.connection?.phase;
   const session = useEnvironmentQuery(environmentSession.sessionStateAtom(environmentId));
-  const fileAccess = resolveFilesystemReadAccess(
-    {
-      isCatalogReady: environment.isReady,
-      connection: environment.connection,
-      session: session.data,
-      sessionError: session.error,
-    },
-    m,
-  );
+  const fileAccess = resolveFilesystemReadAccess({
+    isCatalogReady: environment.isReady,
+    connection: environment.connection,
+    session: session.data,
+    sessionError: session.error,
+  });
   const httpBaseUrl = Option.isSome(connection) ? connection.value.httpBaseUrl : null;
   const createUrl = useAtomQueryRunner(assetEnvironment.createUrl, { reportFailure: false });
   return useCallback(

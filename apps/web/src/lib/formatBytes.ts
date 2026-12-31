@@ -1,13 +1,12 @@
-import { getFormattingLocale } from "../i18n/runtime";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 
 const formats = new Map<string, Intl.NumberFormat>();
 
 export function formatFixed(value: number, digits: number): string {
-  const locale = getFormattingLocale();
-  const key = `${locale}:${digits}`;
+  const key = `${FORMATTING_LOCALE}:${digits}`;
   let format = formats.get(key);
   if (!format) {
-    format = new Intl.NumberFormat(locale, {
+    format = new Intl.NumberFormat(FORMATTING_LOCALE, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
       useGrouping: false,

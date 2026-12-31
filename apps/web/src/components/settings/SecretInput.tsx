@@ -1,5 +1,3 @@
-import { useGT } from "gt-react";
-
 import { cn } from "~/lib/utils";
 
 import { DraftInput, type DraftInputProps } from "../ui/draft-input";
@@ -18,7 +16,6 @@ export function SecretInput({
   onCommit,
   ...props
 }: SecretInputProps) {
-  const gt = useGT();
   // Masked with CSS instead of type="password", so browsers and password managers
   // do not offer to save an API key as a site password. The placeholder stays readable.
   const shared = {
@@ -35,7 +32,7 @@ export function SecretInput({
       "[&:has(input:not(:placeholder-shown))]:[-webkit-text-security:disc] [&:has(input:not(:placeholder-shown))]:[text-security:disc]",
       props.className,
     ),
-    placeholder: configured ? gt`Saved, type to replace` : (placeholder ?? gt`Not set`),
+    placeholder: configured ? "Saved, type to replace" : (placeholder ?? "Not set"),
   };
   if (onCommit) {
     return (

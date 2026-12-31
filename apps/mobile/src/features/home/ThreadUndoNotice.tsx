@@ -2,7 +2,6 @@ import { useAndroidFloatingTabs } from "../settings/appearance/AppearancePrefere
 import { type ReactNode, use, useRef, useState } from "react";
 import { useKeyboardState } from "react-native-keyboard-controller";
 import { Platform, View } from "react-native";
-import { part, plural, useGT } from "gt-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Toast } from "../../components/ui/Toast";
 import {
@@ -38,7 +37,6 @@ export function ThreadUndoNotice(props: {
   /** Shown in place of the load pill and undo toast while selecting threads. */
   readonly selectionBar?: ReactNode;
 }) {
-  const gt = useGT();
   const floatingTabsEnabled = useAndroidFloatingTabs();
   const notice = useThreadUndoNotice();
   const insets = useSafeAreaInsets();
@@ -112,33 +110,15 @@ export function ThreadUndoNotice(props: {
       ? ""
       : noticeCount > 1
         ? notice.action === "Settled"
-          ? gt`${plural(
-              { count: noticeCount },
-              {
-                one: part`Settled ${{ count: noticeCount }} thread`,
-                other: part`Settled ${{ count: noticeCount }} threads`,
-              },
-            )}`
+          ? `Settled ${noticeCount} ${noticeCount === 1 ? "thread" : "threads"}`
           : notice.action === "Snoozed"
-            ? gt`${plural(
-                { count: noticeCount },
-                {
-                  one: part`Snoozed ${{ count: noticeCount }} thread`,
-                  other: part`Snoozed ${{ count: noticeCount }} threads`,
-                },
-              )}`
-            : gt`${plural(
-                { count: noticeCount },
-                {
-                  one: part`Unpinned ${{ count: noticeCount }} thread`,
-                  other: part`Unpinned ${{ count: noticeCount }} threads`,
-                },
-              )}`
+            ? `Snoozed ${noticeCount} ${noticeCount === 1 ? "thread" : "threads"}`
+            : `Unpinned ${noticeCount} ${noticeCount === 1 ? "thread" : "threads"}`
         : notice.action === "Settled"
-          ? gt`Settled thread`
+          ? "Settled thread"
           : notice.action === "Snoozed"
-            ? gt`Snoozed thread`
-            : gt`Unpinned thread`;
+            ? "Snoozed thread"
+            : "Unpinned thread";
   return (
     <View
       key={hasSelectionBar ? "selection-bar" : instance.key}
@@ -169,7 +149,7 @@ export function ThreadUndoNotice(props: {
         <Toast
           message={undoMessage}
           action={{
-            label: gt`Undo`,
+            label: "Undo",
             onPress: () => {
               void notice.undo();
             },

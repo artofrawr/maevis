@@ -22,7 +22,6 @@ import {
 } from "@maevis/shared/mcpApp";
 import { parseThreadLinkHref, threadLinkCandidates } from "@maevis/shared/threadLinks";
 import { useNavigate } from "@tanstack/react-router";
-import { useMessages, msg, T, useGT, Var } from "gt-react";
 import { Minimize2Icon } from "lucide-react";
 import { useEffect, useRef, useState, type FocusEvent, type ToggleEvent } from "react";
 import { flushSync } from "react-dom";
@@ -100,9 +99,7 @@ export function McpAppFrame(props: {
   readonly awaitingUser?: boolean;
   readonly onFullscreenChange?: (fullscreen: boolean) => void;
 }) {
-  const m = useMessages();
   const { app } = props;
-  const gt = useGT();
   const theme = useHtmlRenderTheme();
   const nativeTitlebarHeight = useNativeTitlebarHeight();
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -309,7 +306,7 @@ export function McpAppFrame(props: {
           throw new McpAppHostRefusal({ message: "This app cannot call that tool." });
         if (!info.value.readOnly) {
           const approved = await ask(
-            `${m(msg`Allow ${{ server: app.server }} to run ${{ tool: info.value.title ?? name }}?`)}\n${JSON.stringify(args, null, 2)}`,
+            `Allow ${app.server} to run ${info.value.title ?? name}?\n${JSON.stringify(args, null, 2)}`,
           );
           if (approved !== true) throw new McpAppHostRefusal({ message: "Declined by the user." });
         }
@@ -354,9 +351,7 @@ export function McpAppFrame(props: {
         const send = readLive().props.onSendMessage;
         if (send === undefined)
           throw new McpAppHostRefusal({ message: "Messages are not available here." });
-        const approved = await ask(
-          `${m(msg`Send this message from ${{ server: app.server }}?`)}\n${text}`,
-        );
+        const approved = await ask(`Send this message from ${app.server}?\n${text}`);
         if (approved !== true) throw new McpAppHostRefusal({ message: "Declined by the user." });
         requireCurrentDocument();
         await send(text);
@@ -392,7 +387,7 @@ export function McpAppFrame(props: {
       },
       downloadFile: async (files) => {
         const names = files.map((file) => file.name).join(", ");
-        const approved = await ask(m(msg`Save ${{ names }} from ${{ server: app.server }}?`));
+        const approved = await ask(`Save ${names} from ${app.server}?`);
         if (approved !== true) throw new McpAppHostRefusal({ message: "Declined by the user." });
         for (const file of files) {
           requireCurrentDocument();
@@ -462,11 +457,7 @@ export function McpAppFrame(props: {
   if (closed) {
     return (
       <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2 text-muted-foreground text-xs">
-        <span>
-          <T>
-            The <Var>{app.server}</Var> app was closed
-          </T>
-        </span>
+        <span>The {app.server} app was closed</span>
         <Button
           size="xs"
           variant="ghost"
@@ -476,7 +467,7 @@ export function McpAppFrame(props: {
             setClosed(false);
           }}
         >
-          <T>Show app</T>
+          Show app
         </Button>
       </div>
     );
@@ -489,10 +480,8 @@ export function McpAppFrame(props: {
   ) {
     return (
       <p className="rounded-lg border border-border px-3 py-2 text-muted-foreground text-xs">
-        <T>
-          The <Var>{app.server}</Var> app needs a newer <Var>{APP_BASE_NAME}</Var> server on this
-          environment. Update the server to use it.
-        </T>
+        The {app.server} app needs a newer {APP_BASE_NAME} server on this environment. Update the
+        server to use it.
       </p>
     );
   }
@@ -532,7 +521,7 @@ export function McpAppFrame(props: {
           >
             <span className="truncate">{app.server}</span>
             <Button
-              aria-label={gt`Exit full screen`}
+              aria-label="Exit full screen"
               size="icon-sm"
               variant="ghost"
               onClick={() => setDisplayMode("inline")}
@@ -543,16 +532,14 @@ export function McpAppFrame(props: {
         ) : null}
         {navigatedAway ? (
           <p className="flex size-full items-center justify-center text-muted-foreground text-xs">
-            <T>
-              The <Var>{app.server}</Var> app left its page and was stopped
-            </T>
+            The {app.server} app left its page and was stopped
           </p>
         ) : appDocument !== null ? (
           <iframe
             ref={attachFrame}
             src={appDocument.src}
             referrerPolicy="no-referrer"
-            title={gt`${{ server: app.server }} app`}
+            title={`${app.server} app`}
             // Omitting allow-same-origin isolates the app from the session.
             sandbox="allow-scripts allow-forms"
             allow={mcpAppAllowAttribute(app.permissions)}
@@ -561,9 +548,7 @@ export function McpAppFrame(props: {
           />
         ) : asset._tag === "Failure" ? (
           <p className="flex size-full items-center justify-center text-muted-foreground text-xs">
-            <T>
-              Unable to load the <Var>{app.server}</Var> app
-            </T>
+            Unable to load the {app.server} app
           </p>
         ) : null}
       </div>

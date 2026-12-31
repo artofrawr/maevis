@@ -1,6 +1,5 @@
 import "./browserPolyfills";
 import "./relay/client";
-import "./i18n/initializeI18n";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
@@ -11,7 +10,6 @@ import { trackKeyboardLayout } from "@maevis/shared/keyboardLayout";
 import { isElectron } from "./env";
 import { startAppServices } from "./appInit";
 import { AppRoot } from "./AppRoot";
-import { whenLocaleReady } from "./i18n/runtime";
 import { chunkLoadState } from "./lib/chunkReloadGuard";
 
 const stopTrackingKeyboardLayout = trackKeyboardLayout();
@@ -29,9 +27,7 @@ if (isElectron) {
   }
 }
 
-// Chained so settings have usually hydrated; English resolves without a chunk load.
 export const startup = initialRouteLoad
-  .then(whenLocaleReady)
   .then(() => {
     // Route chunk failures resolve router.load() and surface later through the error boundary.
     if (chunkLoadState.reloadScheduled) return;

@@ -7,7 +7,6 @@ import {
   wasBootstrapThreadNotCreated,
 } from "@maevis/client-runtime/errors";
 import * as Atom from "effect/reactivity/Atom";
-import { type M, getMessages, msg, plural, part } from "gt-react";
 import {
   squashAtomCommandFailure,
   type AtomCommandResult,
@@ -97,7 +96,6 @@ export async function startFanoutThread(input: {
   readonly start: (threadId: ThreadId) => Promise<AtomCommandResult<unknown, unknown>>;
   readonly openThread: (threadId: ThreadId) => void;
 }): Promise<boolean> {
-  const m = await getMessages();
   const { retryKey, uncertainSubmissions } = input;
   const uncertainThreadId = uncertainSubmissions.get(retryKey);
   const targetThreadId = uncertainThreadId ?? newThreadId();
@@ -105,11 +103,7 @@ export async function startFanoutThread(input: {
   try {
     if (uncertainThreadId) {
       throw new Error(
-        m(
-          msg(
-            "The previous request may have started. Open its thread to check before sending again.",
-          ),
-        ),
+        "The previous request may have started. Open its thread to check before sending again.",
       );
     }
     requestMayHaveStarted = true;
@@ -130,22 +124,18 @@ export async function startFanoutThread(input: {
     const failureToastId = toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: m(msg`Could not start ${{ model: input.model }}`),
-        description: error instanceof Error ? error.message : m(msg("Failed to send message.")),
+        title: `Could not start ${input.model}`,
+        description: error instanceof Error ? error.message : "Failed to send message.",
         ...(retainedThreadId
           ? {
               timeout: 0,
               data: {
                 secondaryActionProps: {
-                  children: m(msg("Allow retry")),
+                  children: "Allow retry",
                   onClick: () => {
                     void readLocalApi()
                       ?.dialogs.confirm(
-                        m(
-                          msg(
-                            "The previous request may already be running. Check its thread first. Allow another send that could create a duplicate thread?",
-                          ),
-                        ),
+                        "The previous request may already be running. Check its thread first. Allow another send that could create a duplicate thread?",
                       )
                       .then(
                         (confirmed) => {
@@ -163,7 +153,7 @@ export async function startFanoutThread(input: {
                 },
               },
               actionProps: {
-                children: m(msg("Open thread")),
+                children: "Open thread",
                 onClick: () => input.openThread(retainedThreadId),
               },
             }
@@ -207,14 +197,13 @@ export async function rewindToMessage(input: {
   | { readonly error: string; readonly prompt?: never }
   | { readonly error: null; readonly prompt: string }
 > {
-  const m = await getMessages();
   const { message, environmentId, draftTarget } = input;
   try {
     if (input.composerHasPendingAttachments) {
-      throw new Error(m(msg("Wait for attachments to finish preparing before rewinding.")));
+      throw new Error("Wait for attachments to finish preparing before rewinding.");
     }
     const connection = readPreparedConnection(environmentId);
-    if (!connection) throw new Error(m(msg("The environment is not connected.")));
+    if (!connection) throw new Error("The environment is not connected.");
     const files = await prepareRevertedMessageAttachments({
       message,
       environmentId,
@@ -227,9 +216,7 @@ export async function rewindToMessage(input: {
       (draft?.images.length ?? 0) + (draft?.files.length ?? 0) + files.length >
       PROVIDER_SEND_TURN_MAX_ATTACHMENTS
     ) {
-      throw new Error(
-        m(msg("Make room for this message's attachments in the composer before rewinding.")),
-      );
+      throw new Error("Make room for this message's attachments in the composer before rewinding.");
     }
     const commandId = CommandId.make(randomUUID());
     const unrestored = await waitForRevertedMessage(
@@ -255,16 +242,8 @@ export async function rewindToMessage(input: {
     if (unrestored.length > 0) {
       toastManager.add({
         type: "warning",
-        title: m(msg("Some repositories were not rewound")),
-        description: m(
-          msg`${plural(
-            { count: unrestored.length },
-            {
-              one: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so it keeps the changes. Check the uncommitted changes there.`,
-              other: part`${{ repositories: unrestored.join(", ") }} had no snapshot from before these turns, so they keep the changes. Check the uncommitted changes there.`,
-            },
-          )}`,
-        ),
+        title: "Some repositories were not rewound",
+        description: `${unrestored.join(", ")} had no snapshot from before these turns, so ${unrestored.length === 1 ? "it keeps" : "they keep"} the changes. Check the uncommitted changes there.`,
       });
     }
     const records = message.context?.records ?? [];
@@ -412,7 +391,7 @@ export async function rewindToMessage(input: {
     return { error: null, prompt: nextPrompt };
   } catch (error) {
     return {
-      error: error instanceof Error ? error.message : m(msg("Failed to revert thread state.")),
+      error: error instanceof Error ? error.message : "Failed to revert thread state.",
     };
   }
 }
@@ -480,21 +459,18 @@ export interface MultipleModelTarget {
  * The thread each selected model starts for a multiple-model send, in
  * selection order, or why that model cannot take the message.
  */
-export function resolveMultipleModelTargets(
-  input: {
-    readonly selections: ReadonlyArray<ModelSelection>;
-    readonly providerInstanceEntries: ReadonlyArray<ProviderInstanceEntry>;
-    readonly messageText: string;
-  },
-  m: M,
-): Array<MultipleModelTarget | { readonly error: string }> {
+export function resolveMultipleModelTargets(input: {
+  readonly selections: ReadonlyArray<ModelSelection>;
+  readonly providerInstanceEntries: ReadonlyArray<ProviderInstanceEntry>;
+  readonly messageText: string;
+}): Array<MultipleModelTarget | { readonly error: string }> {
   const { messageText } = input;
   return input.selections.map((selection) => {
     const provider = input.providerInstanceEntries.find(
       (entry) => entry.instanceId === selection.instanceId,
     );
     if (!provider?.enabled || !provider.isAvailable || provider.status !== "ready") {
-      return { error: m(msg`Provider for ${{ model: selection.model }} is unavailable.`) };
+      return { error: `Provider for ${selection.model} is unavailable.` };
     }
     const providerState = getComposerProviderState({
       provider: provider.driverKind,
@@ -533,7 +509,6 @@ export function prepareTurnAttachments(input: {
   const { environmentId, usesAttachmentUploads, draftTarget } = input;
   return Promise.all(
     input.attachments.map(async (attachment) => {
-      const m = await getMessages();
       if (usesAttachmentUploads) {
         await refreshExpiredAttachmentUploads({
           environmentId,
@@ -542,12 +517,12 @@ export function prepareTurnAttachments(input: {
         });
         const uploaded = getUploadedAttachments({ environmentId, images: [attachment] })?.[0];
         if (!uploaded) {
-          throw new Error(m(msg`Attachment '${{ name: attachment.name }}' failed to upload.`));
+          throw new Error(`Attachment '${attachment.name}' failed to upload.`);
         }
         return uploaded;
       }
       if (attachment.type !== "image") {
-        throw new Error(m(msg("This server does not support file attachments.")));
+        throw new Error("This server does not support file attachments.");
       }
       return {
         type: "image" as const,

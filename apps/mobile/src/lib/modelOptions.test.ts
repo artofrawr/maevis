@@ -464,7 +464,7 @@ describe("synchronized mobile model visibility", () => {
         )?.isUnavailable,
       ).toBe(true);
       expect(isModelSelectionUnavailable(config, disallowed, null)).toBe(true);
-      expect(describeUnavailableModelSelection(config, disallowed, null)).toEqual({
+      expect(describeUnavailableModelSelection(config, disallowed)).toEqual({
         title: "Provider not allowed",
         detail: "Example Corp's policy does not allow the Claude provider. Choose another model.",
       });

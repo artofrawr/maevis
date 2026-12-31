@@ -1,8 +1,8 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import {
   ASSISTANT_CITATION_MAX_COMMENT_LENGTH,
   type AssistantCitation,
 } from "@maevis/contracts/assistantCitations";
-import { T, useGT, Var } from "gt-react";
 import {
   use,
   useEffect,
@@ -14,7 +14,6 @@ import {
 } from "react";
 import { flushSync } from "react-dom";
 
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { isMacPlatform } from "~/lib/utils";
 import type { VoiceInputPersistentDraft } from "~/speech/useEnvironmentSpeechInput";
 import {
@@ -67,8 +66,6 @@ export function AssistantCitationCommentEditor({
   onVoiceSetupOpenChange?: (open: boolean) => void;
   editorRef?: Ref<AssistantCitationCommentEditorHandle>;
 }) {
-  const gt = useGT();
-  const locale = useFormattingLocale();
   const [comment, setComment] = useState(citation.comment ?? "");
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const keepEditingRef = useRef<HTMLButtonElement>(null);
@@ -179,10 +176,10 @@ export function AssistantCitationCommentEditor({
         <textarea
           ref={textareaRef}
           readOnly={speech.freezesEditor}
-          aria-label={gt`Comment on selected text`}
-          aria-description={gt`Enter to save the citation comment; Command/Ctrl+Enter to save and send; Shift+Enter for a new line.`}
+          aria-label="Comment on selected text"
+          aria-description="Enter to save the citation comment; Command/Ctrl+Enter to save and send; Shift+Enter for a new line."
           aria-invalid={commentTooLong || undefined}
-          placeholder={gt`Add an optional comment...`}
+          placeholder="Add an optional comment..."
           rows={2}
           dir={textDirection(comment)}
           className="field-sizing-content block max-h-40 min-h-16 w-full resize-none bg-transparent px-1 py-1.5 text-base outline-none placeholder:text-muted-foreground sm:text-sm"
@@ -217,16 +214,14 @@ export function AssistantCitationCommentEditor({
       </TextFieldDictationCover>
       {commentTooLong ? (
         <p role="status" className="pt-1 text-xs text-destructive">
-          <T>
-            Comments can contain up to{" "}
-            <Var>{ASSISTANT_CITATION_MAX_COMMENT_LENGTH.toLocaleString(locale)}</Var> characters.
-          </T>
+          Comments can contain up to{" "}
+          {ASSISTANT_CITATION_MAX_COMMENT_LENGTH.toLocaleString(FORMATTING_LOCALE)} characters.
         </p>
       ) : null}
       <div className="mt-2 flex flex-wrap items-center justify-end gap-2">
         {confirmingDiscard ? (
           <p role="status" className="me-auto text-xs text-muted-foreground">
-            <T>Discard your comment?</T>
+            Discard your comment?
           </p>
         ) : null}
         {speech.draftHadText &&
@@ -242,10 +237,10 @@ export function AssistantCitationCommentEditor({
         {confirmingDiscard ? (
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="destructive-outline" size="xs" onClick={discard}>
-              <T>Discard</T>
+              Discard
             </Button>
             <Button ref={keepEditingRef} size="xs" onClick={keepEditing}>
-              <T>Keep editing</T>
+              Keep editing
             </Button>
           </div>
         ) : (
@@ -258,11 +253,11 @@ export function AssistantCitationCommentEditor({
               onPointerDown={(event) => event.preventDefault()}
               onClick={cancel}
             >
-              <T>Cancel</T>
+              Cancel
             </Button>
             <SharedTooltipTrigger
               disabled={commentTooLong}
-              label={gt`Save to composer (${{ shortcut: saveShortcut }})`}
+              label={`Save to composer (${saveShortcut})`}
               // Above, it would cover the comment: Save can open under the pointer that clicked Cite.
               side="bottom"
               render={
@@ -276,10 +271,10 @@ export function AssistantCitationCommentEditor({
               }
             >
               {commentTooLong ? (
-                gt`Shorten comment`
+                "Shorten comment"
               ) : (
                 <>
-                  {gt({ context: "verb, saves the comment" })`Save`}
+                  Save
                   {canSend ? (
                     <span
                       aria-hidden="true"
@@ -293,7 +288,7 @@ export function AssistantCitationCommentEditor({
             </SharedTooltipTrigger>
             {canSend ? (
               <SharedTooltipTrigger
-                label={gt`Save and send (${{ shortcut: sendShortcut }})`}
+                label={`Save and send (${sendShortcut})`}
                 side="bottom"
                 render={
                   <Button
@@ -305,7 +300,7 @@ export function AssistantCitationCommentEditor({
                   />
                 }
               >
-                {gt({ context: "verb, saves the citation comment and sends the message" })`Send`}
+                Send
                 <span aria-hidden="true" className="hidden text-muted-foreground sm:inline">
                   {sendShortcut}
                 </span>

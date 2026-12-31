@@ -12,7 +12,6 @@ import {
   type EnvironmentIssueEntry,
   type HeldIssuePage,
 } from "@maevis/client-runtime/issue-list";
-import { issueTrackerDetailText } from "@maevis/client-runtime/state/issue-trackers";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type {
@@ -24,7 +23,6 @@ import type {
 } from "@maevis/contracts/issue";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, useGT, useMessages, type Msg } from "gt-react-native";
 import { use, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Keyboard, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -38,7 +36,6 @@ import { EmptyState } from "../../components/ui/EmptyState";
 import { usePaneRole } from "../../components/ui/Pane";
 import { RefreshControl } from "../../components/ui/RefreshControl";
 import { useContentTopInset } from "../../components/ui/useBarInset";
-import { type MessageResolver } from "../../i18n/messages";
 import { NativeScrollView } from "../../native/NativeScrollViewMarker";
 import { useNativeColumnLayoutMetrics } from "../../native/native-layout-metrics";
 import { NativePrimaryColumnContext } from "../../native/v5-workspace-context";
@@ -67,20 +64,20 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 
 const DEFAULT_ISSUE_LIST_INPUT = { state: "open", involvement: "all", limit: 50 } as const;
 const STATES = {
-  open: msg({ context: "issue state" })`Open`,
-  closed: msg({ context: "issue state" })`Closed`,
-  all: msg("All states"),
-} as const satisfies Record<IssueListState, string | Msg>;
+  open: "Open",
+  closed: "Closed",
+  all: "All states",
+} as const satisfies Record<IssueListState, string>;
 const INVOLVEMENT = {
-  all: msg({ context: "issue filter" })`Everyone`,
-  assigned: msg("Assigned to you"),
-  authored: msg("Opened by you"),
-  mentioned: msg("Mentioning you"),
-} as const satisfies Record<IssueInvolvement, string | Msg>;
+  all: "Everyone",
+  assigned: "Assigned to you",
+  authored: "Opened by you",
+  mentioned: "Mentioning you",
+} as const satisfies Record<IssueInvolvement, string>;
 const SORTS = {
-  updated: msg("Recently updated"),
-  created: msg({ context: "sort order" })`Newest`,
-} as const satisfies Record<IssueListSort, string | Msg>;
+  updated: "Recently updated",
+  created: "Newest",
+} as const satisfies Record<IssueListSort, string>;
 // A 12dp inset keeps 16dp chips concentric with Android's 28dp ScreenContent corner.
 const FILTER_ROW_STYLE =
   Platform.OS === "android"
@@ -88,15 +85,14 @@ const FILTER_ROW_STYLE =
     : { paddingHorizontal: 16, paddingTop: 2, paddingBottom: 10, gap: 8 };
 
 function choices<Value extends string>(
-  options: Readonly<Record<Value, string | Msg>>,
+  options: Readonly<Record<Value, string>>,
   selected: Value,
-  resolve: MessageResolver,
   /** Prefixes the ids, for a menu that holds more than one set of choices. */
   field?: string,
 ) {
-  return (Object.entries(options) as Array<[Value, string | Msg]>).map(([id, title]) => ({
+  return (Object.entries(options) as Array<[Value, string]>).map(([id, title]) => ({
     id: field ? `${field}:${id}` : id,
-    title: resolve(title),
+    title: title,
     state: id === selected ? ("on" as const) : ("off" as const),
   }));
 }
@@ -118,8 +114,6 @@ export function IssuesScreen(
     readonly renderFrame?: (filters: PullRequestFilterMenu | null, list: ReactNode) => ReactNode;
   } = {},
 ) {
-  const gt = useGT();
-  const messages = useMessages();
   const primaryColumn = use(NativePrimaryColumnContext);
   const workspace = useWorkspaceTabControls()!;
   const tab = useWorkspaceTabsSelector((state) => state.tabs.issues)!;
@@ -200,7 +194,7 @@ export function IssuesScreen(
     if (!AsyncResult.isFailure(result)) return result.value;
     const failure = squashAtomCommandFailure(result);
     return {
-      failure: failure instanceof Error ? failure.message : messages(msg("The next page failed.")),
+      failure: failure instanceof Error ? failure.message : "The next page failed.",
     };
   };
   const [rereadPages] = useState(createIssuePageRereader);
@@ -270,9 +264,7 @@ export function IssuesScreen(
     ...groups.flatMap((group) => [
       ...(group.tracker.configured
         ? []
-        : [
-            `${group.tracker.host}: ${group.tracker.detail === null ? gt`This tracker cannot be read.` : issueTrackerDetailText(group.tracker.detail, messages)}`,
-          ]),
+        : [`${group.tracker.host}: ${group.tracker.detail ?? "This tracker cannot be read."}`]),
       ...group.errors.map((error) => `${error.projectTitle}: ${error.message}`),
     ]),
   ];
@@ -309,7 +301,7 @@ export function IssuesScreen(
   const projectMenuActions = (prefix?: string) => [
     {
       id: prefix ? `${prefix}:all` : "all",
-      title: gt`All projects`,
+      title: "All projects",
       state: project === null ? ("on" as const) : ("off" as const),
     },
     ...orderedProjects.map((candidate) => {
@@ -341,38 +333,36 @@ export function IssuesScreen(
           actions: [
             {
               id: "state",
-              title: gt({ context: "issue state filter" })`State`,
-              subactions: choices(STATES, state, messages, "state"),
+              title: "State",
+              subactions: choices(STATES, state, "state"),
             },
             {
               id: "involvement",
-              title: gt`Involvement`,
-              subactions: choices(INVOLVEMENT, involvement, messages, "involvement"),
+              title: "Involvement",
+              subactions: choices(INVOLVEMENT, involvement, "involvement"),
             },
             {
               id: "project",
-              title: selectedProject?.title ?? gt({ context: "filter menu" })`Project`,
+              title: selectedProject?.title ?? "Project",
               subactions: projectMenuActions("project"),
             },
             {
               id: "labels",
-              title: labels.length === 0 ? gt`Labels…` : gt`Labels (${{ count: labels.length }})…`,
+              title: labels.length === 0 ? "Labels…" : `Labels (${labels.length})…`,
             },
             {
               id: "assignee",
               title:
-                assignee === null
-                  ? gt`Assignee…`
-                  : gt`Assignee: ${{ name: assignee.name ?? assignee.login }}…`,
+                assignee === null ? "Assignee…" : `Assignee: ${assignee.name ?? assignee.login}…`,
             },
             {
               id: "sort",
-              title: gt({ context: "noun, sort order menu" })`Sort`,
-              subactions: choices(SORTS, sort, messages, "sort"),
+              title: "Sort",
+              subactions: choices(SORTS, sort, "sort"),
             },
             {
               id: "reset",
-              title: gt`Reset filters`,
+              title: "Reset filters",
               attributes: { disabled: !customized },
             },
           ],
@@ -463,7 +453,7 @@ export function IssuesScreen(
                 read={(preferences) => preferences.issueSavedViews}
                 write={(issueSavedViews) => ({ issueSavedViews })}
                 list="issue"
-                suggestedName={involvement === "assigned" ? gt`Issues Assigned to Me` : ""}
+                suggestedName={involvement === "assigned" ? "Issues Assigned to Me" : ""}
                 matches={issueViewMatches}
                 scope={{
                   query: tab.searchMode === "resting" ? "" : tab.query,
@@ -496,29 +486,29 @@ export function IssuesScreen(
                 }}
               />
               <ListFilterMenu
-                label={messages(STATES[state])}
+                label={STATES[state]}
                 active={state !== "open"}
-                accessibilityLabel={gt`Filter by state`}
-                actions={choices(STATES, state, messages)}
+                accessibilityLabel="Filter by state"
+                actions={choices(STATES, state)}
                 onSelect={(id) => {
                   setState(id as IssueListState);
                   scrollToTop();
                 }}
               />
               <ListFilterMenu
-                label={messages(INVOLVEMENT[involvement])}
+                label={INVOLVEMENT[involvement]}
                 active={involvement !== "all"}
-                accessibilityLabel={gt`Filter by involvement`}
-                actions={choices(INVOLVEMENT, involvement, messages)}
+                accessibilityLabel="Filter by involvement"
+                actions={choices(INVOLVEMENT, involvement)}
                 onSelect={(id) => {
                   setInvolvement(id as IssueInvolvement);
                   scrollToTop();
                 }}
               />
               <ListFilterMenu
-                label={selectedProject?.title ?? gt({ context: "filter menu" })`Project`}
+                label={selectedProject?.title ?? "Project"}
                 active={project !== null}
-                accessibilityLabel={gt`Filter by project`}
+                accessibilityLabel="Filter by project"
                 actions={projectMenuActions()}
                 onSelect={(id) => {
                   selectProjectChoice(id);
@@ -528,27 +518,27 @@ export function IssuesScreen(
               <Chip
                 label={
                   labels.length === 0
-                    ? gt`Labels`
+                    ? "Labels"
                     : labels.length === 1
                       ? labels[0]!
-                      : gt`Labels ${{ count: labels.length }}`
+                      : `Labels ${labels.length}`
                 }
                 selected={labels.length > 0}
                 trailingIcon="chevron.down"
                 glass
                 colorScheme={themeAppearance}
-                accessibilityLabel={gt`Filter by label`}
+                accessibilityLabel="Filter by label"
                 onPress={() =>
                   navigation.navigate("IssueFilterSearch", { kind: "labels", scopes: filterScopes })
                 }
               />
               <Chip
-                label={assignee === null ? gt`Assignee` : (assignee.name ?? assignee.login)}
+                label={assignee === null ? "Assignee" : (assignee.name ?? assignee.login)}
                 selected={assignee !== null}
                 trailingIcon="chevron.down"
                 glass
                 colorScheme={themeAppearance}
-                accessibilityLabel={gt`Filter by assignee`}
+                accessibilityLabel="Filter by assignee"
                 onPress={() =>
                   navigation.navigate("IssueFilterSearch", {
                     kind: "assignee",
@@ -557,10 +547,10 @@ export function IssuesScreen(
                 }
               />
               <ListFilterMenu
-                label={messages(SORTS[sort])}
+                label={SORTS[sort]}
                 active={sort !== "updated"}
-                accessibilityLabel={gt`Sort issues`}
-                actions={choices(SORTS, sort, messages)}
+                accessibilityLabel="Sort issues"
+                actions={choices(SORTS, sort)}
                 onSelect={(id) => {
                   setSort(id as IssueListSort);
                   scrollToTop();
@@ -579,7 +569,7 @@ export function IssuesScreen(
             <View className="items-center py-5">
               <AppActivityIndicator
                 colorClassName="accent-icon"
-                accessibilityLabel={gt`Loading more issues`}
+                accessibilityLabel="Loading more issues"
               />
             </View>
           ) : needsRetry ? (
@@ -588,8 +578,8 @@ export function IssuesScreen(
                 <Text className="text-xs text-foreground-muted">{moreFailure}</Text>
               ) : null}
               <Button
-                label={gt`Try again`}
-                accessibilityLabel={gt`Retry loading more issues`}
+                label="Try again"
+                accessibilityLabel="Retry loading more issues"
                 onPress={() => void loadMore(true)}
               />
             </View>
@@ -597,8 +587,8 @@ export function IssuesScreen(
             // A filtered page can be too short to scroll, which leaves nothing to reach the end of.
             <View className="items-center py-4">
               <Button
-                label={gt`Load more`}
-                accessibilityLabel={gt`Load more issues`}
+                label="Load more"
+                accessibilityLabel="Load more issues"
                 onPress={() => void loadMore()}
               />
             </View>
@@ -614,34 +604,34 @@ export function IssuesScreen(
               <EmptyState
                 title={
                   list.error
-                    ? gt`Couldn't load issues`
+                    ? "Couldn't load issues"
                     : scopedConnected.length > 0
                       ? query
-                        ? gt`No results`
-                        : gt`No matching issues`
+                        ? "No results"
+                        : "No matching issues"
                       : scopedCapable.length > 0
-                        ? gt`Environment offline`
+                        ? "Environment offline"
                         : project !== null && connected.length > 0
-                          ? gt`No matching issues`
+                          ? "No matching issues"
                           : capable.length > 0
-                            ? gt`Environment offline`
+                            ? "Environment offline"
                             : environments.length > 0
-                              ? gt`Issues unavailable`
-                              : gt`Connect a computer`
+                              ? "Issues unavailable"
+                              : "Connect a computer"
                 }
                 detail={
                   list.error ??
                   (scopedConnected.length > 0
-                    ? gt`Issues from your environments' projects appear here.`
+                    ? "Issues from your environments' projects appear here."
                     : scopedCapable.length > 0
-                      ? gt`Reconnect to load issues.`
+                      ? "Reconnect to load issues."
                       : project !== null && connected.length > 0
-                        ? gt`Issues from your environments' projects appear here.`
+                        ? "Issues from your environments' projects appear here."
                         : capable.length > 0
-                          ? gt`Reconnect to load issues.`
+                          ? "Reconnect to load issues."
                           : environments.length > 0
-                            ? gt`Update the environment's maevis server to browse issues.`
-                            : gt`Connect a computer in Settings to see its issues.`)
+                            ? "Update the environment's maevis server to browse issues."
+                            : "Connect a computer in Settings to see its issues.")
                 }
                 variant="plain"
               />

@@ -2,7 +2,6 @@ import type { ChatFileAttachment } from "@maevis/contracts/chatAttachment";
 import * as Schema from "effect/Schema";
 import type { Directory, File as ExpoFile } from "expo-file-system";
 import type { SharingOptions } from "expo-sharing";
-import { type M, getMessages, msg } from "gt-react-native";
 
 import { beginForegroundHandoff } from "./foreground-handoff";
 import { downloadFile } from "../relay/files";
@@ -89,9 +88,7 @@ async function availableSharing(signal: AbortSignal) {
   const canShare = await Sharing.isAvailableAsync();
   if (signal.aborted) return null;
   if (!canShare) {
-    throw new Error(
-      (await getMessages())(msg("Saving and sharing files is unavailable on this device.")),
-    );
+    throw new Error("Saving and sharing files is unavailable on this device.");
   }
   return Sharing;
 }
@@ -164,10 +161,7 @@ async function createCachedAttachmentFile(attachment: AttachmentFileMetadata) {
           shared = true;
         } catch (cause) {
           if (!signal.aborted) {
-            throw new Error(
-              (await getMessages())(msg("Could not open the share sheet. Try again.")),
-              { cause },
-            );
+            throw new Error("Could not open the share sheet. Try again.", { cause });
           }
         } finally {
           endHandoff();
@@ -187,11 +181,11 @@ async function createCachedAttachmentFile(attachment: AttachmentFileMetadata) {
   };
 }
 
-export function nativeViewerErrorMessage(cause: unknown, m: M): string {
+export function nativeViewerErrorMessage(cause: unknown): string {
   const text = cause instanceof Error ? cause.message : String(cause);
   return /ActivityNotFound|cannot be previewed/i.test(text)
-    ? m(msg("No app on this device can show this format. Save or share it to open it elsewhere."))
-    : m(msg("The file could not be opened. Check the connection and try again."));
+    ? "No app on this device can show this format. Save or share it to open it elsewhere."
+    : "The file could not be opened. Check the connection and try again.";
 }
 
 /**
@@ -320,14 +314,9 @@ export async function downloadAttachmentForPreview(input: {
     // Android may leave a partial file after a failed or interrupted request.
     cached.preview.dispose();
     if (input.signal.aborted) return null;
-    throw new Error(
-      (await getMessages())(
-        msg("Could not download the attachment. Check the connection and try again."),
-      ),
-      {
-        cause,
-      },
-    );
+    throw new Error("Could not download the attachment. Check the connection and try again.", {
+      cause,
+    });
   }
 }
 
@@ -362,7 +351,7 @@ export async function shareLocalAttachment(input: {
       await new File(input.uri).copy(cached.file);
     } catch (cause) {
       if (input.signal.aborted) return;
-      throw new Error((await getMessages())(msg("Could not prepare the attachment for sharing.")), {
+      throw new Error("Could not prepare the attachment for sharing.", {
         cause,
       });
     }

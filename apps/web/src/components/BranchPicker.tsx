@@ -2,7 +2,6 @@ import { useLegendListRef } from "~/hooks/useLegendListRef";
 import type { VcsRef } from "@maevis/contracts/git";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { T, useGT } from "gt-react";
 
 import { MiddleTruncate } from "./ui/middle-truncate";
 import { cn } from "../lib/utils";
@@ -61,7 +60,6 @@ export function BranchPicker({
   getItemType?: ((value: string) => string) | undefined;
   children: ReactNode;
 }) {
-  const gt = useGT();
   const highlightedValueRef = useRef<string | null>(null);
   const startFromOriginSwitchId = useId();
   const handleOpenChange = (nextOpen: boolean) => {
@@ -111,7 +109,7 @@ export function BranchPicker({
         <ComboboxSearchInput
           dir="ltr"
           pending={isLoadingRefs || isFetchingNextPage}
-          placeholder={gt`Search refs...`}
+          placeholder="Search refs..."
           value={query}
           onChange={(event) => {
             onQueryChange(event.target.value);
@@ -132,9 +130,7 @@ export function BranchPicker({
           }}
         />
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-          <ComboboxEmpty>
-            {isLoadingRefs ? gt`Loading refs...` : <T>No refs found.</T>}
-          </ComboboxEmpty>
+          <ComboboxEmpty>{isLoadingRefs ? "Loading refs..." : "No refs found."}</ComboboxEmpty>
           <div className="relative flex min-h-0 w-full max-h-56 flex-1 flex-col overflow-hidden">
             <ComboboxListVirtualized className="flex size-full min-h-0 min-w-0 flex-col">
               <LegendList<string>
@@ -171,26 +167,22 @@ export function BranchPicker({
                 >
                   <span className="flex min-w-0 items-center gap-1.5 font-medium text-muted-foreground">
                     <RefreshIcon aria-hidden="true" className="size-3 shrink-0" />
-                    <span className="truncate">
-                      <T>Start from remote</T>
-                    </span>
+                    <span className="truncate">Start from remote</span>
                   </span>
                   <Switch
                     id={startFromOriginSwitchId}
                     checked={originControl.checked}
                     size="sm"
-                    aria-label={gt`Start worktree from remote`}
+                    aria-label="Start worktree from remote"
                     onCheckedChange={(checked) => originControl.onCheckedChange(Boolean(checked))}
                   />
                 </label>
               }
               label={
                 <>
-                  <T>
-                    Uses the latest commit of the base branch’s tracked remote branch, even if its
-                    name differs. Otherwise uses the same-named branch on origin. Uses your local
-                    branch if that remote branch is missing.
-                  </T>
+                  Uses the latest commit of the base branch’s tracked remote branch, even if its
+                  name differs. Otherwise uses the same-named branch on origin. Uses your local
+                  branch if that remote branch is missing.
                 </>
               }
               className="max-w-72 whitespace-normal"
@@ -198,7 +190,7 @@ export function BranchPicker({
           ) : null}
           {notice ? <ComboboxStatus>{notice}</ComboboxStatus> : null}
           {isFetchingNextPage ? (
-            <ComboboxStatus>{gt`Loading more refs...`}</ComboboxStatus>
+            <ComboboxStatus>Loading more refs...</ComboboxStatus>
           ) : statusText ? (
             <ComboboxStatus>{statusText}</ComboboxStatus>
           ) : null}
@@ -225,18 +217,17 @@ export function BranchPickerRefItem({
   onClick: ComponentProps<typeof ComboboxItem>["onClick"];
   onContextMenu?: ComponentProps<typeof ComboboxItem>["onContextMenu"];
 }) {
-  const gt = useGT();
   const itemValue = refName.name;
   const hasSecondaryWorktree =
     refName.worktreePath && activeProjectCwd && refName.worktreePath !== activeProjectCwd;
   const badge = refName.current
-    ? gt({ context: "git ref badge, the checked-out branch" })`current`
+    ? "current"
     : hasSecondaryWorktree
-      ? gt({ context: "git ref badge, checked out in another worktree" })`worktree`
+      ? "worktree"
       : refName.isRemote
-        ? gt({ context: "git ref badge, a remote branch" })`remote`
+        ? "remote"
         : refName.isDefault
-          ? gt({ context: "git ref badge, the default branch" })`default`
+          ? "default"
           : null;
   return (
     <ComboboxItem

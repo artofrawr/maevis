@@ -1,4 +1,3 @@
-import { T, useGT } from "gt-react-native";
 import type { EnvironmentId, ThreadId, TurnItemId } from "@maevis/contracts/baseSchemas";
 import { TERMINAL_PALETTES, terminalOutputSpans } from "@maevis/shared/terminalOutput";
 import type React from "react";
@@ -33,7 +32,6 @@ export function ThreadCommandOutput(props: {
   readonly resizeLabel?: string;
   readonly themeAppearance: "light" | "dark";
 }) {
-  const gt = useGT();
   const { data, error } = useEnvironmentQuery(
     orchestrationEnvironment.v2.commandOutput({
       environmentId: props.environmentId,
@@ -50,12 +48,12 @@ export function ThreadCommandOutput(props: {
   );
   if (text.length === 0 && data?.savedOutputPath === undefined) {
     const message = error
-      ? gt`Couldn't load output: ${{ error }}`
+      ? `Couldn't load output: ${error}`
       : data === null
-        ? gt`Loading output…`
+        ? "Loading output…"
         : data.running
           ? null
-          : gt`No output.`;
+          : "No output.";
     return message === null ? null : (
       <Text className="pt-1.5 font-mono text-2xs leading-normal text-foreground-muted">
         {message}
@@ -84,9 +82,7 @@ export function ThreadCommandOutput(props: {
       }}
     >
       {data?.output.truncated ? (
-        <Text className="pb-0.5 text-3xs text-foreground-muted">
-          <T>Earlier output not shown</T>
-        </Text>
+        <Text className="pb-0.5 text-3xs text-foreground-muted">Earlier output not shown</Text>
       ) : null}
       <Text
         selectable
@@ -124,19 +120,18 @@ export function ThreadCommandOutput(props: {
 }
 
 export function CommandOutputNotice({ path }: { path: string | null }) {
-  const gt = useGT();
   const [until, setUntil] = useState<number | null>(null);
   const expired = useDeadlinePassed(until);
   return (
     <View className="flex-row flex-wrap items-center">
-      <Text className="text-xs text-foreground-muted">{gt`Output truncated`}</Text>
+      <Text className="text-xs text-foreground-muted">Output truncated</Text>
       {path ? (
         <Button
           tone="text"
-          label={until !== null && !expired ? gt`Copied` : gt`Copy log path`}
+          label={until !== null && !expired ? "Copied" : "Copy log path"}
           onPress={async () => {
             if (await tryCopyTextWithHaptic(path)) setUntil(Date.now() + 1500);
-            else Dialog.alert(gt`Could not copy`, gt`Try again.`);
+            else Dialog.alert("Could not copy", "Try again.");
           }}
         />
       ) : null}
@@ -145,7 +140,6 @@ export function CommandOutputNotice({ path }: { path: string | null }) {
 }
 
 function ResizableOutput({ label, children }: { label: string; children: React.ReactNode }) {
-  const gt = useGT();
   const max = Math.max(64, Math.floor(useWindowDimensions().height * 0.5));
   const height = useSharedValue(64);
   const start = useSharedValue(0);
@@ -167,7 +161,7 @@ function ResizableOutput({ label, children }: { label: string; children: React.R
         <View
           accessible
           accessibilityRole="adjustable"
-          accessibilityLabel={[gt`Resize command output`, label].join(", ")}
+          accessibilityLabel={["Resize command output", label].join(", ")}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(event) => {
             const delta = event.nativeEvent.actionName === "increment" ? 32 : -32;

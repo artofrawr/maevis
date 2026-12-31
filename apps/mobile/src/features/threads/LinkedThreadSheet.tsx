@@ -18,7 +18,6 @@ import {
 } from "@maevis/client-runtime/state/threads";
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import { markdownWithCodexArtifactTemplateNames } from "@maevis/shared/codexArtifactTemplatesMarkdown";
-import { T, useGT, useLocale, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
 import type * as React from "react";
 import { AppState, Pressable, ScrollView, View } from "react-native";
@@ -52,7 +51,6 @@ function ActivityRow(props: {
   readonly target: LinkedThreadTarget;
 }) {
   const { activity, target } = props;
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   const row = activity.projectedItem;
   // The stream leaves long output out; an open row reads its item in full through the link.
@@ -103,12 +101,12 @@ function ActivityRow(props: {
     : !activity.fetchesDetail
       ? turnItemOutputText(row.item)
       : fetchedItem
-        ? (turnItemOutputText(fetchedItem) ?? (call === null && body ? null : gt`No output.`))
+        ? (turnItemOutputText(fetchedItem) ?? (call === null && body ? null : "No output."))
         : fetched.error
-          ? gt`Couldn't load output: ${{ error: fetched.error }}`
+          ? `Couldn't load output: ${fetched.error}`
           : fetched.data
-            ? gt`Output is no longer available.`
-            : gt`Loading output…`;
+            ? "Output is no longer available."
+            : "Loading output…";
   return (
     <View>
       <Pressable
@@ -144,7 +142,7 @@ function ActivityRow(props: {
       ) : null}
       {open && fetched.error ? (
         <View className="mt-1.5 self-start">
-          <Button size="compact" tone="secondary" label={gt`Try again`} onPress={fetched.refresh} />
+          <Button size="compact" tone="secondary" label="Try again" onPress={fetched.refresh} />
         </View>
       ) : null}
     </View>
@@ -161,7 +159,6 @@ function LinkedThreadEntry(props: {
 }) {
   const { entry } = props;
   const styles = useMarkdownPreviewStyles();
-  const m = useMessages();
   if (entry.type === "activity-group") {
     return (
       <View className="gap-1.5">
@@ -175,7 +172,7 @@ function LinkedThreadEntry(props: {
   if (entry.type === "sent-message") {
     return (
       <SelectableMarkdownText
-        markdown={markdownWithCodexArtifactTemplateNames(entry.text, m)}
+        markdown={markdownWithCodexArtifactTemplateNames(entry.text)}
         textStyle={styles.nativeTextStyle}
       />
     );
@@ -189,7 +186,7 @@ function LinkedThreadEntry(props: {
     </View>
   ) : (
     <SelectableMarkdownText
-      markdown={markdownWithCodexArtifactTemplateNames(entry.message.text, m)}
+      markdown={markdownWithCodexArtifactTemplateNames(entry.message.text)}
       textStyle={styles.nativeTextStyle}
     />
   );
@@ -200,7 +197,6 @@ function FailureCard(props: {
   readonly stale: boolean;
   readonly onRetry: () => void;
 }) {
-  const gt = useGT();
   return (
     <View
       accessibilityLiveRegion="polite"
@@ -211,11 +207,11 @@ function FailureCard(props: {
       </Text>
       <Text className="text-sm text-danger-foreground">
         {props.failure.detail}
-        {props.stale ? ` ${gt`Showing what was read before.`}` : ""}
+        {props.stale ? " Showing what was read before." : ""}
       </Text>
       {props.failure.retryable ? (
         <View className="mt-2 self-start">
-          <Button size="compact" tone="secondary" label={gt`Try again`} onPress={props.onRetry} />
+          <Button size="compact" tone="secondary" label="Try again" onPress={props.onRetry} />
         </View>
       ) : null}
     </View>
@@ -236,19 +232,16 @@ function LinkedThreadComposer(props: {
   readonly notice?: React.ReactNode;
 }) {
   const { label, via } = props;
-  const gt = useGT();
   return (
     <>
       {props.notice}
       <ReadOnlyComposerBar>
         <View accessible className="min-w-0 flex-1 gap-0.5">
           <Text numberOfLines={1} className="font-maevis-bold text-sm text-foreground">
-            <T>Read-only</T>
+            Read-only
           </Text>
           <Text numberOfLines={1} className="font-sans text-xs text-foreground-secondary">
-            {props.working
-              ? gt`On ${{ label }} via ${{ via }} · Working`
-              : gt`On ${{ label }} via ${{ via }}`}
+            {props.working ? `On ${label} via ${via} · Working` : `On ${label} via ${via}`}
           </Text>
         </View>
         {props.action}
@@ -275,9 +268,6 @@ export function LinkedThreadView(props: {
   readonly presentation?: ThreadInspectorPresentation;
 }) {
   const { target } = props;
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useLocale();
   const navigation = useNavigation();
   const presentation = props.presentation ?? { onClose: () => navigation.goBack() };
   const inInspector = "onMaximize" in presentation;
@@ -285,14 +275,14 @@ export function LinkedThreadView(props: {
   const { environments, presentationById } = useEnvironments();
   const via =
     environments.find((environment) => environment.environmentId === target.viaEnvironmentId)
-      ?.label ?? gt`this environment`;
+      ?.label ?? "this environment";
   // The stream runs only while this screen is the one being looked at.
   const focused = useIsFocused();
   const appActive = useSyncExternalStore(subscribeAppState, appIsActive);
   const { view, error, retry } = useLinkedThreadView(target, focused && appActive);
   const projection = view?.thread.projection ?? null;
   const label = target.label;
-  const failure = error === null ? null : linkedThreadFailure(error, { via, label }, m);
+  const failure = error === null ? null : linkedThreadFailure(error, { via, label });
   const [feedCache] = useState(() => createThreadFeedCache());
   const feed =
     projection === null
@@ -301,8 +291,6 @@ export function LinkedThreadView(props: {
           attempts: projection.attempts,
           nodes: projection.nodes,
           cache: feedCache,
-          resolve: m,
-          locale,
         });
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   // Follows new items only while the reader is already at the end.
@@ -420,10 +408,10 @@ export function LinkedThreadView(props: {
   );
   const working = projection !== null && isLinkedThreadWorking(projection);
   const own = presentationById.get(target.environmentId);
-  const connection = linkedThreadConnection(
-    { label, own: own && { connected: own.connection.phase === "connected" } },
-    m,
-  );
+  const connection = linkedThreadConnection({
+    label,
+    own: own && { connected: own.connection.phase === "connected" },
+  });
   const openThread = useOpenLinkedThread();
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- cancels a scheduled history step when the view goes away
   useEffect(
@@ -444,7 +432,7 @@ export function LinkedThreadView(props: {
     <View collapsable={false} className={inInspector ? "flex-1 bg-screen" : "flex-1 bg-sheet"}>
       <ThreadInspectorHeader
         {...presentation}
-        title={projection?.thread.title || target.title || gt`Thread on ${{ label }}`}
+        title={projection?.thread.title || target.title || `Thread on ${label}`}
       />
       <ScreenContent>
         <ScrollView
@@ -548,9 +536,7 @@ export function LinkedThreadView(props: {
             failure === null ? (
               <View className="flex-row items-center gap-2 pt-6">
                 <AppActivityIndicator size="small" />
-                <Text className="text-sm text-foreground-muted">
-                  {gt`Reading from ${{ label }}…`}
-                </Text>
+                <Text className="text-sm text-foreground-muted">{`Reading from ${label}…`}</Text>
               </View>
             ) : (
               <FailureCard failure={failure} stale={false} onRetry={retry} />
@@ -562,7 +548,7 @@ export function LinkedThreadView(props: {
                   <Button
                     size="compact"
                     tone="text"
-                    label={gt`Load earlier`}
+                    label="Load earlier"
                     loading={view.history.loading}
                     disabled={view.history.loading}
                     onPress={() => {
@@ -576,15 +562,13 @@ export function LinkedThreadView(props: {
                       accessibilityRole="alert"
                       className="w-full text-center text-xs text-danger-foreground"
                     >
-                      {gt`Could not load earlier turns. Try again.`}
+                      Could not load earlier turns. Try again.
                     </Text>
                   ) : null}
                 </View>
               ) : null}
               {feed.length === 0 ? (
-                <Text className="text-sm text-foreground-muted">
-                  <T>Nothing in this thread yet.</T>
-                </Text>
+                <Text className="text-sm text-foreground-muted">Nothing in this thread yet.</Text>
               ) : null}
               {feed.map((entry) => (
                 <LinkedThreadEntry key={entry.id} entry={entry} target={target} />
@@ -603,7 +587,7 @@ export function LinkedThreadView(props: {
             working={working}
             action={
               connection.kind === "connected" ? (
-                <Button tone="secondary" label={gt`Open thread`} onPress={openHere} />
+                <Button tone="secondary" label="Open thread" onPress={openHere} />
               ) : null
             }
             notice={

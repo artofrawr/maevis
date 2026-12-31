@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import { RegistryContext } from "@effect/atom-react";
@@ -16,7 +15,6 @@ import { stackedThreadToast, toastManager } from "../ui/toast";
 
 /** Sets an existing thread's composer pick on the thread, so any next turn runs on it. */
 export function useApplyThreadModelPick() {
-  const m = useMessages();
   const registry = useContext(RegistryContext);
   const setModelSelection = useOrchestrationCommand(threadEnvironment.setModelSelection, {
     label: "change model",
@@ -43,10 +41,8 @@ export function useApplyThreadModelPick() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Could not apply model selection")),
-          description: m(
-            msg`This model pick was not saved. ${{ detail: thrownErrorMessage(error, m) ?? m(msg("Try again.")) }}`,
-          ),
+          title: "Could not apply model selection",
+          description: `This model pick was not saved. ${thrownErrorMessage(error) ?? "Try again."}`,
         }),
       );
     }

@@ -1,5 +1,4 @@
-import { mSource, msg, part, plural } from "gt-i18n";
-import type { M } from "gt-i18n";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { IssueRef } from "@maevis/contracts/issue";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
 import {
@@ -19,7 +18,7 @@ import {
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { markdownLinkDestinationScanner } from "@maevis/shared/markdownLinks";
-import { formatDuration } from "@maevis/shared/orchestrationTimingCopy";
+import { formatDuration } from "@maevis/shared/orchestrationTiming";
 import { graphemeCutIndex } from "@maevis/shared/String";
 import { isWebUrl, parseUrl } from "@maevis/shared/url";
 
@@ -413,27 +412,24 @@ export function workflowChip(name: string): { readonly letters: string; readonly
 export type WorkflowRunTone = "input" | "failed" | "working" | "quiet" | "done";
 
 /** A run's state as the one word the thread list would use for it. */
-export function workflowRunState(
-  node: WorkflowRunNode,
-  resolve: M = mSource,
-): {
+export function workflowRunState(node: WorkflowRunNode): {
   readonly word: string;
   readonly tone: WorkflowRunTone;
 } {
   const { run } = node;
   const input = {
-    word: resolve(msg({ context: "workflow run status: it waits on a person" })`Needs you`),
+    word: "Needs you",
     tone: "input",
   } as const;
   const working = {
-    word: resolve(msg({ context: "workflow run status" })`Working`),
+    word: "Working",
     tone: "working",
   } as const;
   if (node.questions.length > 0) return input;
   switch (run.status) {
     case "paused":
       return {
-        word: resolve(msg({ context: "workflow run status" })`Paused`),
+        word: "Paused",
         tone: "failed",
       };
     case "running":
@@ -445,27 +441,27 @@ export function workflowRunState(
       if (detail.startsWith("agent ")) return working;
       if (detail.startsWith("sleep ")) {
         return {
-          word: resolve(msg({ context: "workflow run status" })`Sleeping`),
+          word: "Sleeping",
           tone: "quiet",
         };
       }
       if (detail.startsWith("queue ")) {
         return {
-          word: resolve(msg({ context: "workflow run status: it waits for a free place" })`Queued`),
+          word: "Queued",
           tone: "quiet",
         };
       }
-      return { word: resolve(msg({ context: "workflow run status" })`Waiting`), tone: "quiet" };
+      return { word: "Waiting", tone: "quiet" };
     }
     case "completed":
-      return { word: resolve(msg({ context: "workflow run status" })`Done`), tone: "done" };
+      return { word: "Done", tone: "done" };
     case "stopped":
-      return { word: resolve(msg({ context: "workflow run status" })`Stopped`), tone: "quiet" };
+      return { word: "Stopped", tone: "quiet" };
     case "skipped":
-      return { word: resolve(msg({ context: "workflow run status" })`Skipped`), tone: "quiet" };
+      return { word: "Skipped", tone: "quiet" };
     case "cancelled":
       return {
-        word: resolve(msg({ context: "workflow run status" })`Cancelled`),
+        word: "Cancelled",
         tone: "quiet",
       };
   }
@@ -474,16 +470,14 @@ export function workflowRunState(
 const firstLine = (text: string) => text.trim().split("\n", 1)[0]!.trim();
 
 /** What a run is at right now, as the line under its title. */
-export function workflowRunNow(node: WorkflowRunNode, resolve: M = mSource): string {
+export function workflowRunNow(node: WorkflowRunNode): string {
   const { run } = node;
   const detail = run.detail?.trim() ?? "";
   const asked = node.questions[0];
   if (asked !== undefined) {
     const more = node.questions.length - 1;
     const question = readWorkflowQuestion(asked).title;
-    return more > 0
-      ? resolve(msg`Asks: ${{ question }} and ${{ more }} more`)
-      : resolve(msg`Asks: ${{ question }}`);
+    return more > 0 ? `Asks: ${question} and ${more} more` : `Asks: ${question}`;
   }
   const below = flattenWorkflowRunNodes(node.children);
   const holding = below.find(
@@ -491,50 +485,40 @@ export function workflowRunNow(node: WorkflowRunNode, resolve: M = mSource): str
   );
   switch (run.status) {
     case "paused":
-      return detail === "" ? resolve(msg("A step failed")) : firstLine(detail);
+      return detail === "" ? "A step failed" : firstLine(detail);
     case "running":
     case "waiting":
       if (holding !== undefined) {
-        return `${holding.run.title}: ${workflowRunNow(holding, resolve)}`;
+        return `${holding.run.title}: ${workflowRunNow(holding)}`;
       }
-      if (run.status === "running") return resolve(msg("Running its own steps"));
+      if (run.status === "running") return "Running its own steps";
       if (detail.startsWith("agent ")) {
-        return resolve(msg`${{ step: detail.slice(6) }} is working`);
+        return `${detail.slice(6)} is working`;
       }
       if (detail.startsWith("sleep ")) {
-        return resolve(msg`Sleeping at ${{ step: detail.slice(6) }}`);
+        return `Sleeping at ${detail.slice(6)}`;
       }
       if (detail.startsWith("queue ")) {
-        return resolve(msg`Queued for ${{ pool: detail.slice(6) }}`);
+        return `Queued for ${detail.slice(6)}`;
       }
       if (below.some((child) => child.run.endedAt === null)) {
         const open = below.filter((child) => child.run.endedAt === null);
         return open.length === 1
-          ? resolve(msg`Runs ${{ run: open[0]!.run.title }}`)
-          : resolve(
-              msg`${plural(
-                { count: open.length },
-                {
-                  one: part`${{ count: open.length }} run under way`,
-                  other: part`${{ count: open.length }} runs under way`,
-                },
-              )}`,
-            );
+          ? `Runs ${open[0]!.run.title}`
+          : `${open.length} ${open.length === 1 ? "run" : "runs"} under way`;
       }
-      return detail === ""
-        ? resolve(msg({ context: "what a workflow run is doing now" })`Waiting`)
-        : resolve(msg`Waiting for ${{ step: detail }}`);
+      return detail === "" ? "Waiting" : `Waiting for ${detail}`;
     case "completed": {
       const line = workflowResultLines(run.result)[0];
       if (line === undefined) {
-        return resolve(msg({ context: "what a workflow run is doing now" })`Finished`);
+        return "Finished";
       }
       return firstLine(line.label === null ? line.value : `${line.label}: ${line.value}`);
     }
     case "stopped":
     case "skipped":
     case "cancelled":
-      return detail === "" ? resolve(msg("Ended early")) : firstLine(detail);
+      return detail === "" ? "Ended early" : firstLine(detail);
   }
 }
 
@@ -982,33 +966,21 @@ export function workflowStepReferences(
   return references.filter((reference) => reference.steps.includes(step));
 }
 
-const tenthFormats = new Map<string | undefined, Intl.NumberFormat>();
+const tenthFormat = new Intl.NumberFormat(FORMATTING_LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
 
-/**
- * A step's time in one shape down a column: 0.3s, 9.7s, 12s, then minutes. `locale` is the app's
- * formatting locale; `undefined` follows the host's, like `Intl`.
- */
-export function workflowStepTime(
-  ms: number,
-  resolve: M = mSource,
-  locale: string | undefined,
-): string {
+/** A step's time in one shape down a column: 0.3s, 9.7s, 12s, then minutes. */
+export function workflowStepTime(ms: number): string {
   if (ms < 9_950 && ms % 1000 !== 0) {
-    let format = tenthFormats.get(locale);
-    if (!format) {
-      format = new Intl.NumberFormat(locale, {
-        minimumFractionDigits: 1,
-        maximumFractionDigits: 1,
-      });
-      tenthFormats.set(locale, format);
-    }
     // Round with toFixed first: Intl rounds 1.45 up to 1.5, where the column has always read 1.4.
-    const seconds = format.format(Number((Math.max(ms, 100) / 1000).toFixed(1)));
-    return resolve(msg`${{ seconds }}s`);
+    const seconds = tenthFormat.format(Number((Math.max(ms, 100) / 1000).toFixed(1)));
+    return `${seconds}s`;
   }
   const seconds = Math.round(ms / 1000);
-  if (seconds < 60) return resolve(msg`${{ seconds }}s`);
-  return formatDuration(ms, resolve);
+  if (seconds < 60) return `${seconds}s`;
+  return formatDuration(ms);
 }
 
 function stripMarkdownLinks(text: string): string {

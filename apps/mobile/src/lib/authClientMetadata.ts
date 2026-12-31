@@ -7,7 +7,6 @@ export function authClientMetadata(appVersion?: string): AuthClientPresentationM
   const deviceModel = Device.modelName?.trim();
 
   return {
-    // oxlint-disable-next-line maevis/no-untranslated-copy -- product name
     label: "maevis Mobile",
     deviceType:
       Device.deviceType === Device.DeviceType.TABLET

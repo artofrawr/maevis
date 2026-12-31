@@ -8,7 +8,6 @@ import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import { scopedProjectKey, scopeProjectRef } from "@maevis/client-runtime/environment";
 import { isScratchProject } from "@maevis/client-runtime/state/projects";
-import { T, useGT, Var } from "gt-react";
 import { FolderPlusIcon, ListTreeIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { useRef, useState } from "react";
@@ -80,7 +79,6 @@ export function DraftHeroHeadline({
   activeProjectRef,
   activeProjectTitle,
 }: DraftHeroHeadlineProps) {
-  const gt = useGT();
   const projects = useProjects();
   const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
   const { environments } = useEnvironments();
@@ -206,7 +204,7 @@ export function DraftHeroHeadline({
       onClick={openAddProject}
       className="pointer-events-auto inline min-w-0 max-w-full cursor-pointer border-muted-foreground/35 border-b border-dotted text-muted-foreground/60 transition-colors hover:border-muted-foreground/60 hover:text-muted-foreground/80 focus-visible:rounded-sm focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <DraftProjectName value={resolvedProjectTitle ?? gt`Add a project`} singleLine />
+      <DraftProjectName value={resolvedProjectTitle ?? "Add a project"} singleLine />
     </button>
   );
 
@@ -229,7 +227,7 @@ export function DraftHeroHeadline({
             />
           }
         >
-          <T>or start without a project</T>
+          or start without a project
         </TooltipTrigger>
         {noProjectShortcut ? <TooltipPopup side="bottom">{noProjectShortcut}</TooltipPopup> : null}
       </Tooltip>
@@ -251,19 +249,17 @@ export function DraftHeroHeadline({
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col items-center">
       {hasResolvedProject && !isScratchDraft ? (
-        <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? gt`Choose a project`}>
+        <DraftHeroProjectHeading projectName={resolvedProjectTitle ?? "Choose a project"}>
           {projectSelector}
         </DraftHeroProjectHeading>
       ) : (
         <h1 className="w-full text-center font-normal text-2xl text-foreground tracking-tight sm:text-3xl">
           {isScratchDraft ? (
-            <T>What should we work on?</T>
+            "What should we work on?"
           ) : canChooseProject ? (
-            <T>
-              <Var>{projectSelector}</Var> to start
-            </T>
+            <>{projectSelector} to start</>
           ) : (
-            <T>Add a project to start</T>
+            "Add a project to start"
           )}
         </h1>
       )}
@@ -275,7 +271,7 @@ export function DraftHeroHeadline({
       {groupName === null || !sendsToGroup ? null : (
         <p className="mt-2 flex max-w-full items-center justify-center gap-1.5 text-muted-foreground text-sm">
           <ListTreeIcon aria-hidden className="size-4 shrink-0" />
-          <span className="min-w-0 truncate">{gt`In group ${{ name: groupName }}`}</span>
+          <span className="min-w-0 truncate">{`In group ${groupName}`}</span>
         </p>
       )}
     </div>
@@ -309,10 +305,7 @@ function DraftHeroProjectPicker({
   readonly onSelectProject: (project: EnvironmentProject) => void;
   readonly onOpenAddProject: () => void;
 }) {
-  const gt = useGT();
-  const triggerLabel = isScratchDraft
-    ? gt`No project`
-    : (resolvedProjectTitle ?? gt`Choose a project`);
+  const triggerLabel = isScratchDraft ? "No project" : (resolvedProjectTitle ?? "Choose a project");
   const [pickerOpen, setPickerOpen] = useState(false);
   const [popupMounted, setPopupMounted] = useState(false);
   const hasPopupContent = pickerOpen || popupMounted;
@@ -361,7 +354,7 @@ function DraftHeroProjectPicker({
         });
   const labelForKey = (key: string) =>
     key === ADD_PROJECT_VALUE
-      ? gt`Add project`
+      ? "Add project"
       : (projectEntryByKey.get(key)?.group.displayName ?? key);
   const selectedKey =
     activeProjectKey.length > 0 && orderedKeys.includes(activeProjectKey) ? activeProjectKey : null;
@@ -446,8 +439,8 @@ function DraftHeroProjectPicker({
         render={<TooltipScrollDismissArea holdPositionOnExit />}
       >
         <ComboboxSearchInput
-          aria-label={gt`Search projects`}
-          placeholder={gt`Search projects...`}
+          aria-label="Search projects"
+          placeholder="Search projects..."
           value={pickerQuery}
           onChange={(event) => setPickerQuery(event.target.value)}
           onKeyDown={(event) => {
@@ -461,9 +454,7 @@ function DraftHeroProjectPicker({
             }
           }}
         />
-        <ComboboxEmpty>
-          <T>No matching projects.</T>
-        </ComboboxEmpty>
+        <ComboboxEmpty>No matching projects.</ComboboxEmpty>
         <VirtualizedComboboxList
           items={filteredKeys}
           controller={combobox}

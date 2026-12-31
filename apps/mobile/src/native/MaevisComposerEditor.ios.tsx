@@ -6,7 +6,6 @@ import { fileDisplayName } from "@maevis/shared/path";
 import { composerContextEditorTokens, composerSkillLabels } from "../lib/composerContext";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { requireNativeView } from "expo";
-import { useGT, useMessages } from "gt-react-native";
 import {
   useEffect,
   useImperativeHandle,
@@ -27,7 +26,7 @@ import {
   contextChipPresentation,
   contextRecordFileName,
 } from "../lib/composerChipPresentation";
-import { useFormattingLocale } from "../i18n/formattingLocale";
+
 import { contextChipIconUri, modelChipIcon, modelChipIconUri } from "../lib/contextChipIconSource";
 import { useUniwindTheme } from "../lib/useUniwindTheme";
 import { createNativeComposerTheme } from "../lib/nativeComposerTheme";
@@ -152,9 +151,6 @@ export function ComposerEditor({
   readResetGeneration = NO_RESET,
   ...props
 }: ComposerEditorProps) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const nativeRef = useRef<NativeComposerEditorRef>(null);
   const mostRecentEventCountRef = useRef(0);
   const [mostRecentEventCount, setMostRecentEventCount] = useState(0);
@@ -216,11 +212,11 @@ export function ComposerEditor({
               : model
                 ? model.label
                 : token.type === "context"
-                  ? contextChipLabel(token.label, record !== undefined, messages)
+                  ? contextChipLabel(token.label, record !== undefined)
                   : token.type === "citation" || token.type === "secret"
                     ? token.value
                     : fileDisplayName(token.value),
-          detail: token.type === "context" ? composerChipSizeSuffix(record, messages, locale) : "",
+          detail: token.type === "context" ? composerChipSizeSuffix(record) : "",
           iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
           tintsIcon: model ? modelChipIcon(model).tintsIcon : icon.kind === "chip",
         };
@@ -235,8 +231,6 @@ export function ComposerEditor({
     modelTokens,
     theme,
     chipTextColor,
-    messages,
-    locale,
   ]);
   // Every render resolves against the snapshot history, so a render whose
   // (value, selection) lags the acknowledged native state is stamped behind
@@ -390,8 +384,8 @@ export function ComposerEditor({
       editable={props.editable ?? true}
       readOnly={props.readOnly ?? false}
       enterBehavior={props.enterBehavior ?? DEFAULT_COMPOSER_ENTER_BEHAVIOR}
-      submitTitle={props.submitTitle ?? gt`Send Message`}
-      alternateSubmitTitle={props.alternateSubmitTitle ?? props.submitTitle ?? gt`Send Message`}
+      submitTitle={props.submitTitle ?? "Send Message"}
+      alternateSubmitTitle={props.alternateSubmitTitle ?? props.submitTitle ?? "Send Message"}
       scrollEnabled={props.scrollEnabled ?? true}
       autoFocus={props.autoFocus ?? false}
       autoCorrect={props.autoCorrect ?? true}

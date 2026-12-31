@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableDetail } from "../errors/translatable.ts";
 import { AuthAccessTokenType } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ExecutionEnvironmentDescriptor } from "@maevis/contracts/environment";
@@ -197,7 +195,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
   );
 
   const proofError = (detail: string) => () =>
-    new ConnectionBlockedError({ reason: "configuration", ...translatableDetail(detail) });
+    new ConnectionBlockedError({ reason: "configuration", detail: detail });
 
   // Requests for the same credential share a renewal without waiting on other hosts.
   const directDpopToken = Effect.fn("clientRuntime.connection.remote.directDpopToken")(function* (
@@ -225,9 +223,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
             url: environmentEndpointUrl(connection.httpBaseUrl, "/oauth/token"),
           })
           .pipe(
-            Effect.mapError(
-              proofError(msg("Could not create the environment authorization proof.")),
-            ),
+            Effect.mapError(proofError("Could not create the environment authorization proof.")),
           );
         const access = yield* exchangeRemoteDpopAccessToken({
           httpBaseUrl: connection.httpBaseUrl,
@@ -278,9 +274,7 @@ const makeWithOptions = Effect.fn("RemoteEnvironmentAuthorization.make")(functio
             signer
               .createProof(proof)
               .pipe(
-                Effect.mapError(
-                  proofError(msg("Could not create the websocket authorization proof.")),
-                ),
+                Effect.mapError(proofError("Could not create the websocket authorization proof.")),
               ),
         }).pipe(Effect.provideService(HttpClient.HttpClient, httpClient), Effect.result);
       let credential = yield* directDpopToken(connection);

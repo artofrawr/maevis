@@ -9,7 +9,6 @@ import {
 } from "@maevis/client-runtime/tools-matrix";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -33,8 +32,6 @@ import { UnreadToolsSection } from "./UnreadToolsSection";
  * holds what can be done with it.
  */
 export function SettingsToolsRouteScreen() {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const environmentMenu = useSettingsEnvironmentMenu();
@@ -52,7 +49,7 @@ export function SettingsToolsRouteScreen() {
     pushSettingsPage(navigation, "SettingsToolsServer", { serverKey, everywhere });
   const signIn = useAddedServerSignIn(environments, form !== null, open);
   return (
-    <SettingsScreen title={gt`Tools`} menus={[environmentMenu]}>
+    <SettingsScreen title="Tools" menus={[environmentMenu]}>
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -62,7 +59,7 @@ export function SettingsToolsRouteScreen() {
       >
         {online.length === 0 ? (
           <Text className="px-2 text-base text-foreground-muted">
-            {gt`Use the filter above to select a connected environment.`}
+            Use the filter above to select a connected environment.
           </Text>
         ) : (
           <>
@@ -73,7 +70,7 @@ export function SettingsToolsRouteScreen() {
               renderIcon={(row) => <McpServerIcon icon={row.icon} command={row.command} />}
               note={(row) => toolRowNote(row, online)}
               onOpen={(row) => open(row.key)}
-              {...(footer.length === 0 ? {} : { footer: footer.map((line) => m(line)).join("\n") })}
+              {...(footer.length === 0 ? {} : { footer: footer.join("\n") })}
             >
               {rows.length > 0 ? null : toolsLoading(online) ? (
                 <View
@@ -82,17 +79,17 @@ export function SettingsToolsRouteScreen() {
                 >
                   <AppActivityIndicator size="small" />
                   <Text textRole="body" className="flex-1 text-foreground-muted">
-                    {gt`Checking your MCP servers…`}
+                    Checking your MCP servers…
                   </Text>
                 </View>
               ) : (
                 <Text textRole="body" className="px-4 py-3 text-foreground-muted">
-                  {gt`No MCP servers`}
+                  No MCP servers
                 </Text>
               )}
               <ListActionRow
                 icon="plus"
-                label={gt`Add server`}
+                label="Add server"
                 disabled={addable.length === 0}
                 onPress={() =>
                   setForm({

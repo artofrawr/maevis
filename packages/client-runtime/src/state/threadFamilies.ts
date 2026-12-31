@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableMessage } from "../errors/translatable.ts";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import {
   ORCHESTRATION_V2_WS_METHODS,
@@ -105,7 +103,7 @@ export function createThreadFamilyAtoms<R, ER, E>(
       if (Option.isNone(session)) {
         return yield* new EnvironmentRpcUnavailableError({
           environmentId: supervisor.target.environmentId,
-          ...translatableMessage(msg("The environment has no session.")),
+          message: "The environment has no session.",
         });
       }
       // A config failure fails the read: an empty family would read as "the thread is gone".

@@ -38,7 +38,6 @@ import { applyServerSettingsPatch } from "@maevis/shared/serverSettings";
 import { providerAccountStatus } from "@maevis/client-runtime/provider-sign-in";
 import { useEnvironmentScope, readEnvironmentScope } from "../../state/session";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import { errorDisplayMessage, thrownErrorMessage } from "@maevis/client-runtime/errors";
 import {
   buildProviderInstanceOverridePatch,
   canManageProviderAccount,
@@ -75,7 +74,6 @@ import * as Result from "effect/Result";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { InfoIcon, PlusIcon } from "lucide-react";
 import { type ComponentProps, useContext, useRef, useState, type ReactNode } from "react";
-import { getMessages, plural, T, useGT, useMessages, Var } from "gt-react";
 
 import {
   useEnvironmentSettings,
@@ -127,7 +125,7 @@ import { ProviderSetupSection, useProviderProgramActions } from "./ProviderSetup
 import { ProviderAuthenticationSection } from "./ProviderAuthenticationSection";
 import { CodexSetupSection, CodexManagedRuntimeFields } from "./CodexSetupSection";
 import { providerClients } from "./providerDriverMeta";
-import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
+import { settingsSubsection, searchableSetting } from "./settingsSearch";
 import { CompactIdleThreadsRow } from "./SettingsPanels";
 import { durationToSeconds, PROVIDER_HEALTH_INTERVAL_STEP_SECONDS } from "./SettingsPanels.logic";
 import {
@@ -140,7 +138,7 @@ import {
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 async function confirmProviderInstanceRemoval(row: ProviderInstanceRowModel): Promise<boolean> {
-  const { question, consequence } = providerInstanceRemovalPrompt(row, await getMessages());
+  const { question, consequence } = providerInstanceRemovalPrompt(row);
   const confirmed = await settlePromise(() =>
     ensureLocalApi().dialogs.confirm(`${question}\n${consequence}`, { variant: "destructive" }),
   );
@@ -165,24 +163,19 @@ function ProviderLastChecked({
 }) {
   const lastCheckedAt = useAtomValue(providerLastCheckedAtAtom(environmentId));
   const lastCheckedRelative = useRelativeTimeState(lastCheckedAt);
-  const gt = useGT();
 
   if (!isRefreshing && lastCheckedRelative.status !== "relative") return null;
 
   return (
     <span aria-live="polite" className="hidden truncate text-xs text-muted-foreground sm:inline">
       {isRefreshing || lastCheckedRelative.status !== "relative" ? (
-        <T>Checking…</T>
+        "Checking…"
       ) : lastCheckedRelative.suffix ? (
-        <T context="the time is an elapsed time such as 5m">
-          Checked{" "}
-          <span className="tabular-nums">
-            <Var>{lastCheckedRelative.value}</Var>
-          </span>{" "}
-          ago
-        </T>
+        <>
+          Checked <span className="tabular-nums">{lastCheckedRelative.value}</span> ago
+        </>
       ) : (
-        gt`Checked ${{ time: lastCheckedRelative.value }}`
+        `Checked ${lastCheckedRelative.value}`
       )}
     </span>
   );
@@ -199,7 +192,6 @@ function ProviderSettingsPlaceholder({
   readonly description: string;
   readonly children?: ReactNode;
 }) {
-  const searchableSetting = useSearchableSetting();
   return (
     <SettingsSection {...searchableSetting("providers")} variant="plain">
       <SettingsGroup divided={false} className="flex min-h-80">
@@ -223,8 +215,7 @@ function EnvironmentUnavailablePlaceholder({
   readonly environment: EnvironmentPresentation;
   readonly access: Exclude<ProviderEnvironmentAccess, { kind: "editable" | "read-only" }>;
 }) {
-  const m = useMessages();
-  const { title, description, error } = providerEnvironmentUnavailableText(access, environment, m);
+  const { title, description, error } = providerEnvironmentUnavailableText(access, environment);
   // Wedged devices can remain here indefinitely; a spinner would continuously repaint.
   return (
     <ProviderSettingsPlaceholder
@@ -255,7 +246,6 @@ export function ProviderSettingsPanel({
   readonly instanceId: ProviderInstanceId | undefined;
   readonly projectIds: readonly ProjectId[];
 }) {
-  const gt = useGT();
   const navigate = useNavigate({ from: "/settings/providers" });
   const { environments, isReady } = useEnvironments();
   const environment = environments.find((entry) => entry.environmentId === environmentId);
@@ -281,11 +271,11 @@ export function ProviderSettingsPanel({
       ) : (
         <ProviderSettingsPlaceholder
           icon={<EnvironmentMachineIcon kind={resolveEnvironmentMachineKind(null)} />}
-          title={isReady ? gt`Device unavailable` : gt`Loading devices`}
+          title={isReady ? "Device unavailable" : "Loading devices"}
           description={
             isReady
-              ? gt`Reconnect this device to set up its provider, or select another device.`
-              : gt`Reading connected execution environments.`
+              ? "Reconnect this device to set up its provider, or select another device."
+              : "Reading connected execution environments."
           }
         />
       )}
@@ -348,10 +338,6 @@ export function EnvironmentProviderSettings({
   readonly projectIds?: readonly ProjectId[];
   readonly readOnly?: boolean;
 }) {
-  const resolveNow = useMessages();
-  const subsection = useSettingsSubsection();
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
   const registry = useContext(RegistryContext);
   const settings = useEnvironmentSettings(environmentId);
   const managedPolicy = useManagedPolicy(environmentId);
@@ -412,8 +398,8 @@ export function EnvironmentProviderSettings({
         if (result._tag === "Success" && !result.value.accepted) {
           toastManager.add({
             type: "warning",
-            title: gt`Authentication request expired`,
-            description: gt`Refresh the provider and start the authentication flow again.`,
+            title: "Authentication request expired",
+            description: "Refresh the provider and start the authentication flow again.",
           });
           return;
         }
@@ -421,11 +407,9 @@ export function EnvironmentProviderSettings({
           const error = squashAtomCommandFailure(result);
           toastManager.add({
             type: "error",
-            title: gt`Could not continue authentication`,
+            title: "Could not continue authentication",
             description:
-              error instanceof Error
-                ? (thrownErrorMessage(error, resolveNow) ?? error.message)
-                : gt`The authentication request expired.`,
+              error instanceof Error ? error.message : "The authentication request expired.",
           });
         }
       });
@@ -467,11 +451,8 @@ export function EnvironmentProviderSettings({
         const error = squashAtomCommandFailure(result);
         toastManager.add({
           type: "error",
-          title: gt`Could not refresh providers`,
-          description:
-            error instanceof Error
-              ? (errorDisplayMessage(error, resolveNow) ?? error.message)
-              : gt`The environment did not answer.`,
+          title: "Could not refresh providers",
+          description: error instanceof Error ? error.message : "The environment did not answer.",
         });
       }
     })();
@@ -500,11 +481,11 @@ export function EnvironmentProviderSettings({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Could not update ${{ provider: PROVIDER_DISPLAY_NAMES[candidate.driver] ?? candidate.driver }}`,
+            title: `Could not update ${PROVIDER_DISPLAY_NAMES[candidate.driver] ?? candidate.driver}`,
             description:
               error instanceof Error
-                ? (errorDisplayMessage(error, resolveNow) ?? error.message)
-                : gt`The provider update command could not be started.`,
+                ? error.message
+                : "The provider update command could not be started.",
           }),
         );
       }
@@ -543,12 +524,11 @@ export function EnvironmentProviderSettings({
       const save = settleProviderInstanceSave(
         await persistProviderInstance(providerInstanceMutation, patch),
         providerInstanceMutation,
-        resolveNow,
       );
       if (!save.saved && save.error !== null) {
         toastManager.add({
           type: "error",
-          title: gt`Could not save provider settings`,
+          title: "Could not save provider settings",
           description: save.error,
         });
       }
@@ -561,11 +541,11 @@ export function EnvironmentProviderSettings({
     const { instanceId } = row;
     const result = await persistProviderInstance({ operation: "remove", instanceId });
     if (result._tag === "Failure") {
-      const error = providerInstanceFailureText(result, resolveNow);
+      const error = providerInstanceFailureText(result);
       if (error === null) return;
       toastManager.add({
         type: "error",
-        title: row.isDefault ? gt`Could not reset provider` : gt`Could not remove provider`,
+        title: row.isDefault ? "Could not reset provider" : "Could not remove provider",
         description: error,
       });
       return;
@@ -573,9 +553,7 @@ export function EnvironmentProviderSettings({
     const name = providerInstanceName(row.explicitInstance ?? { driver: row.driver });
     toastManager.add({
       type: "success",
-      title: row.isDefault
-        ? gt`${{ provider: name }} reset to its defaults`
-        : gt`Removed ${{ provider: name }}`,
+      title: row.isDefault ? `${name} reset to its defaults` : `Removed ${name}`,
     });
     // The confirm and the save may outlast the page they were started from.
     if (!row.isDefault && readOpenInstance() === instanceId) onOpenInstance(null);
@@ -594,11 +572,8 @@ export function EnvironmentProviderSettings({
       const error = squashAtomCommandFailure(uninstallResult);
       toastManager.add({
         type: "warning",
-        title: gt`Provider removed, but its installed files remain`,
-        description:
-          error instanceof Error
-            ? (thrownErrorMessage(error, resolveNow) ?? error.message)
-            : gt`Managed binary cleanup failed.`,
+        title: "Provider removed, but its installed files remain",
+        description: error instanceof Error ? error.message : "Managed binary cleanup failed.",
       });
     }
   });
@@ -706,11 +681,9 @@ export function EnvironmentProviderSettings({
   const readOnlyNotice = readOnly ? (
     <Alert variant="info" role="note">
       <InfoIcon />
-      <AlertTitle>
-        <T>Limited permissions</T>
-      </AlertTitle>
+      <AlertTitle>Limited permissions</AlertTitle>
       <AlertDescription>
-        {gt`This session can view ${{ environment: environmentLabel }}'s providers but can't change their settings.`}
+        {`This session can view ${environmentLabel}'s providers but can't change their settings.`}
       </AlertDescription>
     </Alert>
   ) : null;
@@ -736,18 +709,18 @@ export function EnvironmentProviderSettings({
                   disabled={isRefreshingProviders || !canRefreshProviders}
                   aria-busy={isRefreshingProviders}
                   onClick={refreshProviders}
-                  aria-label={gt`Refresh provider status`}
+                  aria-label="Refresh provider status"
                 >
                   <RefreshIcon refreshing={isRefreshingProviders} />
                 </Button>
               }
-              label={gt`Refresh provider status`}
+              label="Refresh provider status"
             />
             <ProviderUpdatesAction />
             {canAddProvider ? (
               <Button size="xs" variant="outline" onClick={openAddDialog}>
                 <PlusIcon />
-                <T>Add provider</T>
+                Add provider
               </Button>
             ) : null}
           </div>
@@ -761,7 +734,7 @@ export function EnvironmentProviderSettings({
             <div className="min-h-0 border-b border-border/60 @min-[48rem]/providers:border-r @min-[48rem]/providers:border-b-0">
               <ScrollArea scrollFade chainVerticalScroll hideScrollbars radius="none">
                 <nav
-                  aria-label={gt`Providers`}
+                  aria-label="Providers"
                   className="flex w-max gap-0.5 p-1.5 @min-[48rem]/providers:w-full @min-[48rem]/providers:flex-col"
                 >
                   {rows.map(renderRow)}
@@ -781,11 +754,9 @@ export function EnvironmentProviderSettings({
               </ScrollArea>
             ) : (
               <p className="px-3 py-6 text-sm text-muted-foreground sm:px-4">
-                {rows.length > 0 ? (
-                  gt`This provider is no longer available on this device.`
-                ) : (
-                  <T>No providers yet. Add one to start working with an agent.</T>
-                )}
+                {rows.length > 0
+                  ? "This provider is no longer available on this device."
+                  : "No providers yet. Add one to start working with an agent."}
               </p>
             )}
           </div>
@@ -811,11 +782,11 @@ export function EnvironmentProviderSettings({
         />
       ) : null}
 
-      <SettingsSection {...subsection("providers-advanced")}>
+      <SettingsSection {...settingsSubsection("providers-advanced")}>
         <SettingsRow
           {...searchableSetting("provider-auto-update")}
           settingKeys={["autoUpdateProviders"]}
-          description={gt`Install newer provider CLIs when no agent is working. Needs provider update checks; pinned or manually installed CLIs are left alone.`}
+          description="Install newer provider CLIs when no agent is working. Needs provider update checks; pinned or manually installed CLIs are left alone."
           control={
             <Switch
               checked={settings.autoUpdateProviders}
@@ -823,7 +794,7 @@ export function EnvironmentProviderSettings({
               onCheckedChange={(checked) =>
                 updateSettings({ autoUpdateProviders: Boolean(checked) })
               }
-              aria-label={gt`Automatically update provider CLIs`}
+              aria-label="Automatically update provider CLIs"
             />
           }
         />
@@ -833,11 +804,13 @@ export function EnvironmentProviderSettings({
             <span className="inline-flex items-center gap-1.5">
               {searchableSetting("provider-health-check-interval").title}
               <PolicyTooltip>
-                {gt`This interval is configured here, then the shared Background activity policy decides whether provider probes may run when the timer fires. Custom intervals appear as Advanced in Maintenance settings.`}
+                This interval is configured here, then the shared Background activity policy decides
+                whether provider probes may run when the timer fires. Custom intervals appear as
+                Advanced in Maintenance settings.
               </PolicyTooltip>
             </span>
           }
-          description={gt`Refresh provider status, versions, and models in the background. Set to 0 to disable.`}
+          description="Refresh provider status, versions, and models in the background. Set to 0 to disable."
           resetAction={
             providerHealthRefreshIntervalSeconds !== defaultProviderHealthRefreshIntervalSeconds ? (
               <span
@@ -845,7 +818,7 @@ export function EnvironmentProviderSettings({
                 className={!canWriteSettings ? "opacity-50" : undefined}
               >
                 <SettingResetButton
-                  ariaLabel={gt`Reset provider health check interval to default`}
+                  ariaLabel="Reset provider health check interval to default"
                   onClick={() =>
                     updateSettings(
                       backgroundActivityOverrideSettings(
@@ -870,9 +843,9 @@ export function EnvironmentProviderSettings({
             >
               <IntervalSecondsField
                 labels={{
-                  decrease: gt`Decrease provider health check interval`,
-                  input: gt`Provider health check interval in seconds`,
-                  increase: gt`Increase provider health check interval`,
+                  decrease: "Decrease provider health check interval",
+                  input: "Provider health check interval in seconds",
+                  increase: "Increase provider health check interval",
                 }}
                 value={providerHealthRefreshIntervalSeconds}
                 min={0}
@@ -889,10 +862,7 @@ export function EnvironmentProviderSettings({
                 }
               />
               <span className="text-xs text-muted-foreground">
-                {gt`${plural(
-                  { count: providerHealthRefreshIntervalSeconds },
-                  { one: "second", other: "seconds" },
-                )}`}
+                {providerHealthRefreshIntervalSeconds === 1 ? "second" : "seconds"}
               </span>
             </div>
           }
@@ -988,8 +958,6 @@ function ProviderInstanceEntry({
   readonly favorites: UnifiedSettings["favorites"];
   readonly actions: ProviderInstanceRowActions;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const allProjects = useProjects();
   const secretSources = useSecretSources(environmentId);
   const acpProjects =
@@ -1013,7 +981,7 @@ function ProviderInstanceEntry({
         effectiveEnabled: projectOverrideEffectiveEnabled,
         disabled: projectOverrideDisabled,
         denial: projectOverrideDenied
-          ? gt`This environment does not support this setting. Update maevis on it.`
+          ? "This environment does not support this setting. Update maevis on it."
           : undefined,
         onChange: (next: boolean) => actions.writeProjectOverride(instanceId, next),
         onReset: () => actions.writeProjectOverride(instanceId, undefined),
@@ -1103,10 +1071,10 @@ function ProviderInstanceEntry({
       />
     ) : signInKey ? (
       <SettingsRow
-        title={gt`Account`}
+        title="Account"
         description={
           liveProvider && !liveProvider.enabled
-            ? providerAccountStatus(liveProvider, null, { discovering: false }, m)
+            ? providerAccountStatus(liveProvider, null, { discovering: false })
             : undefined
         }
         control={

@@ -2,7 +2,6 @@ import type { LegendListRef } from "@legendapp/list/react";
 import type { AssistantCitation } from "@maevis/contracts/assistantCitations";
 import type { MessageId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
-import { type M, useMessages, msg } from "gt-react";
 import { useEffect, useRef, type ReactNode, type RefObject } from "react";
 import {
   resolveAssistantCitationRange,
@@ -112,22 +111,19 @@ export interface AssistantCitationTarget extends AssistantCitationRequest {
   onComplete: () => void;
 }
 
-function observeAssistantCitationSource(
-  {
-    root,
-    itemKey,
-    request,
-    list,
-    textInFrame,
-  }: {
-    root: HTMLElement;
-    itemKey: string;
-    request: AssistantCitationTarget;
-    list: LegendListRef;
-    textInFrame: boolean;
-  },
-  m: M,
-) {
+function observeAssistantCitationSource({
+  root,
+  itemKey,
+  request,
+  list,
+  textInFrame,
+}: {
+  root: HTMLElement;
+  itemKey: string;
+  request: AssistantCitationTarget;
+  list: LegendListRef;
+  textInFrame: boolean;
+}) {
   const activation = request.activationRef.current;
   if (activation.dismissed) return;
   const scrollNode = list.getScrollableNode();
@@ -215,8 +211,8 @@ function observeAssistantCitationSource(
             request.onComplete();
             toastManager.add({
               type: "warning",
-              title: m(msg("Could not open the cited response")),
-              description: m(msg("Click the citation to try again.")),
+              title: "Could not open the cited response",
+              description: "Click the citation to try again.",
             });
           },
         );
@@ -236,8 +232,8 @@ function observeAssistantCitationSource(
       if (!range && !textInFrame) {
         toastManager.add({
           type: "warning",
-          title: m(msg("The quoted text has changed")),
-          description: m(msg("Showing the source response. The saved quote is unchanged.")),
+          title: "The quoted text has changed",
+          description: "Showing the source response. The saved quote is unchanged.",
         });
       }
     }
@@ -379,15 +375,14 @@ export function AssistantCitationSource({
   textInFrame?: boolean;
   children: ReactNode;
 }) {
-  const m = useMessages();
   const rootRef = useRef<HTMLDivElement>(null);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- observes this message's DOM for a citation reveal request and scrolls the LegendList to it
   useEffect(() => {
     const root = rootRef.current;
     const list = listRef.current;
     if (!root || !list || !request || request.citation.messageId !== messageId) return;
-    return observeAssistantCitationSource({ root, itemKey, request, list, textInFrame }, m);
-  }, [itemKey, listRef, messageId, request, textInFrame, m]);
+    return observeAssistantCitationSource({ root, itemKey, request, list, textInFrame });
+  }, [itemKey, listRef, messageId, request, textInFrame]);
 
   return (
     <div

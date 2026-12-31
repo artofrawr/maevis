@@ -26,7 +26,6 @@ import {
   ScrollTextIcon,
   Trash2Icon,
 } from "lucide-react";
-import { Select, msg, T, useGT, useMessages, select } from "gt-react";
 import { useId, useState } from "react";
 
 import { useOpenLink } from "~/browser/useOpenLink";
@@ -60,7 +59,6 @@ import type { PickableEnvironment } from "./pullRequestProjectAssignment.logic";
 import { PullRequestThreadLinks } from "./PullRequestThreadLinks";
 import { useInlineActionConfirm } from "./useInlineActionConfirm";
 
-import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 /** Everything else the reader can do with the pull request, behind the header's overflow button. */
@@ -164,9 +162,7 @@ export function PullRequestActionsMenu({
   openOnHostText: string;
   copyReference: (value: string, failureTitle: string) => void;
 }) {
-  const gt = useGT();
   const openLink = useOpenLink(threadRef);
-  const resolve = useMessages();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const inlineConfirm = useInlineActionConfirm(pullRequestKey);
   const actionPending = pendingAction !== null;
@@ -204,8 +200,8 @@ export function PullRequestActionsMenu({
       setMaintainerEditsChoice(previousChoice);
       toastManager.add({
         type: "error",
-        title: resolve(msg("Could not save maintainer access")),
-        description: readableFailure(squashAtomCommandFailure(result), resolve(msg("Try again."))),
+        title: "Could not save maintainer access",
+        description: readableFailure(squashAtomCommandFailure(result), "Try again."),
       });
       return;
     }
@@ -220,22 +216,8 @@ export function PullRequestActionsMenu({
               <Button
                 aria-label={
                   refreshing
-                    ? gt`Refreshing ${select(
-                        { term: changeRequestTermKind(terminology) },
-                        {
-                          mr: "merge request",
-                          cr: "change request",
-                          other: "pull request",
-                        },
-                      )}`
-                    : gt`More ${select(
-                        { term: changeRequestTermKind(terminology) },
-                        {
-                          mr: "merge request",
-                          cr: "change request",
-                          other: "pull request",
-                        },
-                      )} actions`
+                    ? `Refreshing ${terminology.singular}`
+                    : `More ${terminology.singular} actions`
                 }
                 size="icon-xs"
                 variant="ghost-muted"
@@ -250,23 +232,7 @@ export function PullRequestActionsMenu({
           </MenuTrigger>
         }
         label={
-          refreshing
-            ? gt`Refreshing ${select(
-                { term: changeRequestTermKind(terminology) },
-                {
-                  mr: "merge request",
-                  cr: "change request",
-                  other: "pull request",
-                },
-              )}`
-            : gt`More ${select(
-                { term: changeRequestTermKind(terminology) },
-                {
-                  mr: "merge request",
-                  cr: "change request",
-                  other: "pull request",
-                },
-              )} actions`
+          refreshing ? `Refreshing ${terminology.singular}` : `More ${terminology.singular} actions`
         }
       />
       <MenuPopup align="end" side="bottom">
@@ -280,30 +246,16 @@ export function PullRequestActionsMenu({
         />
         <MenuItem disabled={refreshing} onClick={() => void refreshFromHost()}>
           <RefreshIcon size="sm" refreshing={refreshing} />
-          <T context="verb, menu item">Refresh</T>
+          Refresh
         </MenuItem>
         <MenuItem disabled={handoff !== null} onClick={askAboutPullRequest}>
           <MessageCircleQuestionIcon className="mt-1 size-3.5 shrink-0 self-start" />
           <span className="flex min-w-0 flex-col">
-            <span>{handoff === "ask" ? gt`Opening...` : gt`Ask a question`}</span>
+            <span>{handoff === "ask" ? "Opening..." : "Ask a question"}</span>
             <span className="text-xs text-muted-foreground">
               {attachesToComposer
-                ? gt`Adds the ${select(
-                    { term: changeRequestTermKind(terminology) },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )} to this thread's composer.`
-                : gt`Opens a thread that knows which ${select(
-                    { term: changeRequestTermKind(terminology) },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )} you mean.`}
+                ? `Adds the ${terminology.singular} to this thread's composer.`
+                : `Opens a thread that knows which ${terminology.singular} you mean.`}
             </span>
           </span>
         </MenuItem>
@@ -311,34 +263,21 @@ export function PullRequestActionsMenu({
           <BookOpenIcon className="mt-1 size-3.5 shrink-0 self-start" />
           <span className="flex min-w-0 flex-col">
             <span>
-              {handoff === "explain"
-                ? gt`Opening...`
-                : gt`Explain this ${select(
-                    { term: changeRequestTermKind(terminology) },
-                    {
-                      mr: "MR",
-                      cr: "change request",
-                      other: "PR",
-                    },
-                  )}`}
+              {handoff === "explain" ? "Opening..." : `Explain this ${terminology.shortLabel}`}
             </span>
             <span className="text-xs text-muted-foreground">
-              <T>A walk through the diff and what to read closely.</T>
+              A walk through the diff and what to read closely.
             </span>
           </span>
         </MenuItem>
         <MenuItem disabled={handoff !== null || !canFixFindings} onClick={startFixFindings}>
           <HammerIcon className="size-3.5" />
-          {handoff === "findings" ? gt`Preparing...` : handoffLabels.fixFindings}
+          {handoff === "findings" ? "Preparing..." : handoffLabels.fixFindings}
         </MenuItem>
         {canWriteGuide ? (
           <MenuItem disabled={guideRunning} onClick={writeGuide}>
             <ScrollTextIcon className="size-3.5" />
-            {guideRunning
-              ? gt`Writing guide...`
-              : !guideWritten
-                ? gt`Write guide`
-                : gt`Rewrite guide`}
+            {guideRunning ? "Writing guide..." : !guideWritten ? "Write guide" : "Rewrite guide"}
           </MenuItem>
         ) : null}
         {pickableEnvironments.length > 0 ? (
@@ -357,23 +296,19 @@ export function PullRequestActionsMenu({
               checked={maintainerCanModify === true}
               disabled={!canSaveMaintainerEdits}
               closeOnClick={false}
-              aria-label={gt`Allow edits from maintainers`}
+              aria-label="Allow edits from maintainers"
               aria-describedby={maintainerEditsHintId}
               onCheckedChange={(value) => void saveMaintainerEdits(value)}
             >
               <span className="flex max-w-xs flex-col gap-0.5">
-                <span>
-                  <T>Allow edits from maintainers</T>
-                </span>
+                <span>Allow edits from maintainers</span>
                 <span id={maintainerEditsHintId} className="text-xs text-muted-foreground">
-                  <T>
-                    Maintainers can push to this branch. If your fork has workflows, this can also
-                    give access to its secrets.
-                  </T>
+                  Maintainers can push to this branch. If your fork has workflows, this can also
+                  give access to its secrets.
                 </span>
                 {maintainerEditsSaving ? (
                   <span role="status" className="text-xs text-muted-foreground">
-                    <T>Saving…</T>
+                    Saving…
                   </span>
                 ) : null}
               </span>
@@ -393,32 +328,32 @@ export function PullRequestActionsMenu({
                 ) : (
                   <PullRequestGlyph.draft className="size-3.5" />
                 )}
-                {detail.isDraft ? gt`Ready for review` : gt`Convert to draft`}
+                {detail.isDraft ? "Ready for review" : "Convert to draft"}
               </MenuItem>
             ) : null}
             {showsMergeNow ? (
               <MenuItem
                 closeOnClick={inlineConfirm.isArmed("merge")}
-                aria-label={inlineConfirm.isArmed("merge") ? gt`Confirm merge?` : gt`Merge now`}
+                aria-label={inlineConfirm.isArmed("merge") ? "Confirm merge?" : "Merge now"}
                 disabled={actionPending}
                 {...inlineConfirm.props("merge", () => void perform("merge", selectedMergeMethod))}
               >
                 <PullRequestGlyph.merged className="size-3.5" />
-                {inlineConfirm.isArmed("merge") ? gt`Confirm merge?` : gt`Merge now`}
+                {inlineConfirm.isArmed("merge") ? "Confirm merge?" : "Merge now"}
               </MenuItem>
             ) : null}
             {autoMergeArmed && can("disable-auto-merge") ? (
               <MenuItem disabled={actionPending} onClick={() => void perform("disable-auto-merge")}>
                 <PullRequestGlyph.merged className="size-3.5" />
-                {detail.mergeQueue ? <T>Remove from queue</T> : <T>Disable auto-merge</T>}
+                {detail.mergeQueue ? "Remove from queue" : "Disable auto-merge"}
               </MenuItem>
             ) : showsAutoMerge ? (
               <MenuItem
                 closeOnClick={inlineConfirm.isArmed("enable-auto-merge")}
                 aria-label={
                   inlineConfirm.isArmed("enable-auto-merge")
-                    ? gt`Confirm auto-merge?`
-                    : gt`Enable auto-merge`
+                    ? "Confirm auto-merge?"
+                    : "Enable auto-merge"
                 }
                 disabled={actionPending}
                 {...inlineConfirm.props(
@@ -428,8 +363,8 @@ export function PullRequestActionsMenu({
               >
                 <PullRequestGlyph.merged className="size-3.5" />
                 {inlineConfirm.isArmed("enable-auto-merge")
-                  ? gt`Confirm auto-merge?`
-                  : gt`Enable auto-merge`}
+                  ? "Confirm auto-merge?"
+                  : "Enable auto-merge"}
               </MenuItem>
             ) : null}
             {showsMergeMethods ? (
@@ -448,7 +383,7 @@ export function PullRequestActionsMenu({
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <PullRequestGlyph.merged className="size-3.5" />
-                        <span>{resolve(PULL_REQUEST_MERGE_METHOD_LABELS[method])}</span>
+                        <span>{PULL_REQUEST_MERGE_METHOD_LABELS[method]}</span>
                       </span>
                     </MenuRadioItem>
                   ))}
@@ -469,53 +404,21 @@ export function PullRequestActionsMenu({
           {openOnHostText}
         </MenuItem>
         <MenuItem
-          onClick={() =>
-            copyReference(
-              detail.url,
-              resolve(
-                msg`Failed to copy ${select(
-                  { term: changeRequestTermKind(terminology) },
-                  {
-                    mr: "MR",
-                    cr: "change request",
-                    other: "PR",
-                  },
-                )} link`,
-              ),
-            )
-          }
+          onClick={() => copyReference(detail.url, `Failed to copy ${terminology.shortLabel} link`)}
         >
           <LinkIcon className="size-3.5" />
-          <T>Copy link</T>
+          Copy link
           <MenuShortcut>
             {shortcutLabelForCommand(keybindings, "thread.copyReference")}
           </MenuShortcut>
         </MenuItem>
         <MenuItem
           onClick={() =>
-            copyReference(
-              `#${reference.number}`,
-              resolve(
-                msg`Failed to copy ${select(
-                  { term: changeRequestTermKind(terminology) },
-                  {
-                    mr: "MR",
-                    cr: "change request",
-                    other: "PR",
-                  },
-                )} number`,
-              ),
-            )
+            copyReference(`#${reference.number}`, `Failed to copy ${terminology.shortLabel} number`)
           }
         >
           <CopyIcon className="size-3.5" />
-          <T>
-            Copy{" "}
-            <Select value={changeRequestTermKind(terminology)} mr="MR" cr="change request">
-              PR
-            </Select>{" "}
-            number
-          </T>
+          Copy {terminology.shortLabel} number
           <MenuShortcut>
             {shortcutLabelForCommand(keybindings, "pullRequest.copyNumber")}
           </MenuShortcut>
@@ -526,32 +429,14 @@ export function PullRequestActionsMenu({
             <MenuItem
               closeOnClick={inlineConfirm.isArmed("close")}
               aria-label={
-                inlineConfirm.isArmed("close")
-                  ? gt`Confirm close?`
-                  : gt`Close ${select(
-                      { term: changeRequestTermKind(terminology) },
-                      {
-                        mr: "merge request",
-                        cr: "change request",
-                        other: "pull request",
-                      },
-                    )}`
+                inlineConfirm.isArmed("close") ? "Confirm close?" : `Close ${terminology.singular}`
               }
               variant="destructive"
               disabled={actionPending}
               {...inlineConfirm.props("close", () => void perform("close"))}
             >
               <PullRequestGlyph.closed className="size-3.5" />
-              {inlineConfirm.isArmed("close")
-                ? gt`Confirm close?`
-                : gt`Close ${select(
-                    { term: changeRequestTermKind(terminology) },
-                    {
-                      mr: "merge request",
-                      cr: "change request",
-                      other: "pull request",
-                    },
-                  )}`}
+              {inlineConfirm.isArmed("close") ? "Confirm close?" : `Close ${terminology.singular}`}
             </MenuItem>
           </>
         ) : can("reopen") ? (
@@ -559,16 +444,7 @@ export function PullRequestActionsMenu({
             <MenuSeparator />
             <MenuItem disabled={actionPending} onClick={() => void perform("reopen")}>
               <PullRequestGlyph.reopen className="size-3.5" />
-              <T>
-                Reopen{" "}
-                <Select
-                  value={changeRequestTermKind(terminology)}
-                  mr="merge request"
-                  cr="change request"
-                >
-                  pull request
-                </Select>
-              </T>
+              Reopen {terminology.singular}
             </MenuItem>
           </>
         ) : can("revert") ? (
@@ -576,15 +452,13 @@ export function PullRequestActionsMenu({
             <MenuSeparator />
             <MenuItem
               closeOnClick={inlineConfirm.isArmed("revert")}
-              aria-label={
-                inlineConfirm.isArmed("revert") ? gt`Confirm revert?` : gt`Revert changes`
-              }
+              aria-label={inlineConfirm.isArmed("revert") ? "Confirm revert?" : "Revert changes"}
               variant={inlineConfirm.isArmed("revert") ? "destructive" : "default"}
               disabled={actionPending}
               {...inlineConfirm.props("revert", () => void perform("revert"))}
             >
               <RotateCcwIcon className="size-3.5" />
-              {inlineConfirm.isArmed("revert") ? gt`Confirm revert?` : gt`Revert changes`}
+              {inlineConfirm.isArmed("revert") ? "Confirm revert?" : "Revert changes"}
             </MenuItem>
           </>
         ) : null}
@@ -599,10 +473,10 @@ export function PullRequestActionsMenu({
               <Trash2Icon className="mt-1 size-3.5 shrink-0 self-start" />
               <span className="flex min-w-0 flex-col">
                 <span>
-                  {pendingAction === "delete-branch" ? gt`Deleting branch...` : gt`Delete branch`}
+                  {pendingAction === "delete-branch" ? "Deleting branch..." : "Delete branch"}
                 </span>
                 <span dir="ltr" className="truncate text-xs text-muted-foreground">
-                  {environmentConnected ? detail.headBranch : gt`Reconnect to delete this branch`}
+                  {environmentConnected ? detail.headBranch : "Reconnect to delete this branch"}
                 </span>
               </span>
             </MenuItem>

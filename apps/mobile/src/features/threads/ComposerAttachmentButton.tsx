@@ -1,5 +1,4 @@
 import type { MenuAction } from "@react-native-menu/menu";
-import { msg, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Pressable } from "react-native";
 
@@ -10,11 +9,11 @@ import type { ComposerMediaSource } from "../../lib/composerImages";
 import { useComposerCamera } from "./ComposerCamera";
 
 const MEDIA_MENU_ACTIONS: MenuAction[] = [
-  { id: "camera", title: msg("Take Photo"), image: "camera" },
-  { id: "photos", title: msg("Photo Library"), image: "photo" },
+  { id: "camera", title: "Take Photo", image: "camera" },
+  { id: "photos", title: "Photo Library", image: "photo" },
 ];
-const FILES_MENU_ACTION: MenuAction = { id: "files", title: msg("Choose Files"), image: "folder" };
-const SECRET_MENU_ACTION: MenuAction = { id: "secret", title: msg("Add Secret"), image: "lock" };
+const FILES_MENU_ACTION: MenuAction = { id: "files", title: "Choose Files", image: "folder" };
+const SECRET_MENU_ACTION: MenuAction = { id: "secret", title: "Add Secret", image: "lock" };
 
 export function ComposerAttachmentButton(props: {
   readonly disabled?: boolean;
@@ -26,11 +25,9 @@ export function ComposerAttachmentButton(props: {
   /** Present when the environment can keep a key out of chat. */
   readonly onAddSecret?: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { scale } = useAndroidControlSizing();
   const { camera, captureMedia } = useComposerCamera();
-  const label = props.children ? gt`Add image` : gt`Add attachment`;
+  const label = props.children ? "Add image" : "Add attachment";
   const button = props.children ?? (
     <Pressable
       accessibilityLabel={label}
@@ -67,11 +64,8 @@ export function ComposerAttachmentButton(props: {
           accessibilityRole="button"
           actions={actions.map((action) => ({
             ...action,
-            title: m(
-              action.id === "camera" && props.supportsFiles
-                ? msg("Take Photo or Video")
-                : action.title,
-            ),
+            title:
+              action.id === "camera" && props.supportsFiles ? "Take Photo or Video" : action.title,
           }))}
           onPressAction={({ nativeEvent }) => {
             if (nativeEvent.event === "camera") {

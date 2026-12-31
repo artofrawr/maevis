@@ -4,7 +4,6 @@ import { installThreadOutboxDelivery } from "./state/threadOutboxDelivery";
 import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { requireNativeModule } from "expo";
-import { useLocale } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { AppState, Platform, StatusBar } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -37,7 +36,6 @@ import {
 } from "./features/sharing/IncomingShareProvider";
 import {
   installAppShortcuts,
-  republishAppShortcuts,
   recordAppShortcutNavigationState,
 } from "./features/shortcuts/appShortcutsRuntime";
 import {
@@ -47,7 +45,6 @@ import {
 } from "./features/settings/appearance/AppearancePreferencesProvider";
 import { installAgentThreadRowLayout } from "./features/threads/agentThreadRowLayout";
 import { RootStack, rootPathnameFromState } from "./Stack";
-import { I18nProvider } from "./i18n/I18nProvider";
 import { appAtomRegistry } from "./state/atom-registry";
 import {
   moveComposerDraftContent,
@@ -311,25 +308,11 @@ function SplashScreenCoordinator() {
   return null;
 }
 
-function QuickActionsLanguage() {
-  const locale = useLocale();
-  const publishedLocale = useRef<string | undefined>(undefined);
-  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- the launcher keeps quick action titles from the last publish, so a language switch republishes them
-  useEffect(() => {
-    if (Platform.OS !== "android" || publishedLocale.current === locale) return;
-    publishedLocale.current = locale;
-    republishAppShortcuts();
-  }, [locale]);
-  return null;
-}
-
 export default function App() {
   return (
     <RegistryContext.Provider value={appAtomRegistry}>
       <AppearancePreferencesProvider>
-        <I18nProvider>
-          <AppContent />
-        </I18nProvider>
+        <AppContent />
       </AppearancePreferencesProvider>
     </RegistryContext.Provider>
   );
@@ -358,7 +341,6 @@ function AppContent() {
   return (
     <>
       <SplashScreenCoordinator />
-      <QuickActionsLanguage />
       <SubscriptionUsageCoordinator />
       <RelayCoordinator />
       <GestureHandlerRootView

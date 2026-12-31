@@ -3,9 +3,6 @@ import type {
   PullRequestReviewPosition,
   PullRequestReviewThread,
 } from "@maevis/contracts/pullRequest";
-import { mSource, msg, plural, part } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 import type { NativeReviewDiffRow } from "../diffs/nativeReviewDiffSurface";
 import type { NativeReviewDiffData } from "../review/nativeReviewDiffAdapter";
 import type { PendingReviewComment } from "@maevis/client-runtime/pull-request-review-drafts";
@@ -25,25 +22,14 @@ export function reviewPosition(row: NativeReviewDiffRow): PullRequestReviewPosit
     };
   return null;
 }
-export function discussionCommentCountLabel(count: number, resolve: MessageResolver = mSource) {
-  return resolve(
-    msg`${plural(
-      { count },
-      {
-        one: part`${{ count }} comment`,
-        other: part`${{ count }} comments`,
-      },
-    )}`,
-  );
+export function discussionCommentCountLabel(count: number) {
+  return `${count} ${count === 1 ? "comment" : "comments"}`;
 }
-export function reviewPositionLabel(
-  position: PullRequestReviewPosition,
-  resolve: MessageResolver = mSource,
-) {
+export function reviewPositionLabel(position: PullRequestReviewPosition) {
   const oldSide =
     position.kind === "deleted" || (position.kind === "context" && position.side === "left");
   const line = reviewLine(position);
-  return oldSide ? resolve(msg`Old line ${{ line }}`) : resolve(msg`Line ${{ line }}`);
+  return oldSide ? `Old line ${line}` : `Line ${line}`;
 }
 function draftSide(position: PullRequestReviewPosition): PullRequestDiffSide {
   return position.kind === "deleted" || (position.kind === "context" && position.side === "left")
@@ -61,7 +47,6 @@ export function annotatePullRequestDiff(
   threads: readonly PullRequestReviewThread[],
   drafts: readonly PendingReviewComment[],
   headSha: string | undefined,
-  resolve: MessageResolver = mSource,
 ): NativeReviewDiffData {
   if (threads.length === 0 && drafts.length === 0) return data;
   const liveThreads = threads.filter((thread) => !thread.isOutdated);
@@ -126,17 +111,9 @@ export function annotatePullRequestDiff(
       anchor,
       thread.path,
       `discussion:${thread.id}`,
-      `${first?.author?.login ?? resolve(msg("Discussion"))}${
-        thread.isResolved ? ` · ${resolve(msg({ context: "review thread state" })`Resolved`)}` : ""
-      }\n${first?.body ?? ""}\n${resolve(
-        msg`${plural(
-          { count: thread.commentCount ?? thread.comments.length },
-          {
-            one: part`${{ count: thread.commentCount ?? thread.comments.length }} comment · Tap to open`,
-            other: part`${{ count: thread.commentCount ?? thread.comments.length }} comments · Tap to open`,
-          },
-        )}`,
-      )}`,
+      `${first?.author?.login ?? "Discussion"}${
+        thread.isResolved ? " · Resolved" : ""
+      }\n${first?.body ?? ""}\n${thread.commentCount ?? thread.comments.length} ${(thread.commentCount ?? thread.comments.length) === 1 ? "comment" : "comments"} · Tap to open`,
       thread.line === null ? "file" : String(thread.line),
     );
   }
@@ -146,7 +123,7 @@ export function annotatePullRequestDiff(
       lines.get(lineKey(draft.path, draftSide(draft.position), line)),
       draft.path,
       `draft:${draft.id}`,
-      `${resolve(msg("Pending review · Tap to edit"))}\n${draft.body}`,
+      `Pending review · Tap to edit\n${draft.body}`,
       String(line),
     );
   }

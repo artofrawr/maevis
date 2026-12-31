@@ -1,6 +1,5 @@
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import type { DeviceView, RelayView } from "@maevis/relay-link";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -12,14 +11,13 @@ import { relayClient } from "../../relay/client";
 
 /** Runs one change to the relay's list and shows why it failed. */
 export function useRelayAction() {
-  const m = useMessages();
   const [busy, setBusy] = useState(false);
   const run = async (failureTitle: string, action: () => Promise<void>) => {
     setBusy(true);
     try {
       await action();
     } catch (error) {
-      Dialog.alert(failureTitle, errorDisplayMessage(error, m) ?? String(error));
+      Dialog.alert(failureTitle, errorDisplayMessage(error) ?? String(error));
     }
     setBusy(false);
   };
@@ -46,7 +44,6 @@ export function WaitingDeviceRow(props: {
   readonly device: DeviceView;
 }) {
   const { relay, device } = props;
-  const gt = useGT();
   const { busy, run } = useRelayAction();
   return (
     <View className="gap-3 bg-grouped-card px-4 py-4">
@@ -56,27 +53,27 @@ export function WaitingDeviceRow(props: {
         </Text>
         <DeviceCode code={device.code} />
         <Text textRole="footnote" className="text-foreground-muted">
-          {gt`Approve only if that device shows this code.`}
+          Approve only if that device shows this code.
         </Text>
       </View>
       <View className="flex-row gap-2">
         <Button
           size="compact"
           tone="primary"
-          label={gt`Approve`}
-          accessibilityLabel={gt`Approve ${{ device: device.name }}`}
+          label="Approve"
+          accessibilityLabel={`Approve ${device.name}`}
           loading={busy}
           onPress={() =>
-            void run(gt`Could not approve the device`, () => relayClient.approve(relay.url, device))
+            void run("Could not approve the device", () => relayClient.approve(relay.url, device))
           }
         />
         <Button
           size="compact"
-          label={gt`Remove`}
-          accessibilityLabel={gt`Remove ${{ device: device.name }}`}
+          label="Remove"
+          accessibilityLabel={`Remove ${device.name}`}
           disabled={busy}
           onPress={() =>
-            void run(gt`Could not remove the device`, () =>
+            void run("Could not remove the device", () =>
               relayClient.removeDevice(relay.url, device),
             )
           }
@@ -91,30 +88,29 @@ export function ApprovedDeviceRow(props: {
   readonly device: DeviceView;
 }) {
   const { relay, device } = props;
-  const gt = useGT();
   const { busy, run } = useRelayAction();
   return (
     <ListRowLayout
       icon="iphone"
       label={device.name}
-      {...(device.current ? { detail: gt`This device` } : {})}
+      {...(device.current ? { detail: "This device" } : {})}
       accessory={
         // An unapproved device cannot change the list.
         device.current || !relay.approved ? undefined : (
           <Button
             size="compact"
             tone="text"
-            label={gt`Remove`}
-            accessibilityLabel={gt`Remove ${{ device: device.name }}`}
+            label="Remove"
+            accessibilityLabel={`Remove ${device.name}`}
             loading={busy}
             onPress={() =>
               void Dialog.confirm({
-                title: gt`Remove ${{ device: device.name }}?`,
-                message: gt`It loses access to all your computers.`,
-                confirmText: gt`Remove`,
+                title: `Remove ${device.name}?`,
+                message: "It loses access to all your computers.",
+                confirmText: "Remove",
                 destructive: true,
                 onConfirm: () =>
-                  void run(gt`Could not remove the device`, () =>
+                  void run("Could not remove the device", () =>
                     relayClient.removeDevice(relay.url, device),
                   ),
               })

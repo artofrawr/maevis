@@ -4,7 +4,6 @@ import type { McpStartupFailure } from "@maevis/contracts/server";
 import { useAtomValue } from "@effect/atom-react";
 import { writeAgentMcpServerOff } from "@maevis/client-runtime/state/server";
 import { isAgentMcpServerOff, isMaevisMcpServer } from "@maevis/shared/agentTools";
-import { getMessages, T, useGT } from "gt-react";
 import { type KeyboardEvent } from "react";
 
 import { formatEnvironmentQueryError } from "../../state/query";
@@ -36,7 +35,6 @@ export function McpSignInAction({
   /** When the environment raised the notice, in epoch milliseconds. */
   readonly noticeAt: number;
 }) {
-  const gt = useGT();
   const allowed = useAtomValue(threadEnvironment.mcpSignInStart.permissionAtom(environmentId));
   const signedIn = useAtomValue(
     threadEnvironment.mcpSignedInAtom(environmentId, { threadId, server, noticeAt }),
@@ -55,13 +53,9 @@ export function McpSignInAction({
   return (
     <>
       {signedIn ? (
-        <span className="shrink-0 text-sm text-success-foreground">
-          <T>Signed in</T>
-        </span>
+        <span className="shrink-0 text-sm text-success-foreground">Signed in</span>
       ) : turnedOff ? (
-        <span className="shrink-0 text-sm text-muted-foreground">
-          <T context="an MCP server agents no longer load">Turned off</T>
-        </span>
+        <span className="shrink-0 text-sm text-muted-foreground">Turned off</span>
       ) : (
         <>
           <McpSessionSignIn
@@ -71,7 +65,7 @@ export function McpSignInAction({
           />
           {canDismiss && settings != null && ownServer ? (
             <InlineButton
-              aria-label={gt`Turn off ${{ server }} for agents in maevis`}
+              aria-label={`Turn off ${server} for agents in maevis`}
               onClick={(event) => {
                 event.stopPropagation();
                 void writeAgentMcpServerOff(
@@ -87,11 +81,11 @@ export function McpSignInAction({
               }}
               onKeyDown={stopRowToggle}
             >
-              <T context="stops agents loading an MCP server">Turn off</T>
+              Turn off
             </InlineButton>
           ) : canDismiss && dismissedServers !== undefined && !dismissedServers.includes(server) ? (
             <InlineButton
-              aria-label={gt`Don't ask to sign in to ${{ server }} again`}
+              aria-label={`Don't ask to sign in to ${server} again`}
               onClick={(event) => {
                 event.stopPropagation();
                 void updateSettings({
@@ -101,7 +95,7 @@ export function McpSignInAction({
               }}
               onKeyDown={stopRowToggle}
             >
-              <T>Don't ask again</T>
+              Don't ask again
             </InlineButton>
           ) : null}
         </>
@@ -119,7 +113,6 @@ export function McpSessionSignIn({
   readonly target: McpStartupFailure["signIn"];
   readonly server: string;
 }) {
-  const gt = useGT();
   const start = useAtomCommand(threadEnvironment.mcpSignInStart, { reportFailure: false });
   const complete = useAtomCommand(threadEnvironment.mcpSignInComplete, { reportFailure: false });
   const input = target && { ...target, server };
@@ -132,7 +125,7 @@ export function McpSessionSignIn({
             return result._tag === "Failure"
               ? {
                   ok: false,
-                  message: formatEnvironmentQueryError(result.cause, await getMessages()),
+                  message: formatEnvironmentQueryError(result.cause),
                 }
               : { ok: true, value: result.value.authorizationUrl };
           },
@@ -141,7 +134,7 @@ export function McpSessionSignIn({
             return result._tag === "Failure"
               ? {
                   ok: false,
-                  message: formatEnvironmentQueryError(result.cause, await getMessages()),
+                  message: formatEnvironmentQueryError(result.cause),
                 }
               : { ok: true, value: result.value };
           },
@@ -152,14 +145,14 @@ export function McpSessionSignIn({
     <>
       {target ? (
         <InlineButton
-          aria-label={gt`Sign in to ${{ server }}`}
+          aria-label={`Sign in to ${server}`}
           onClick={(event) => {
             event.stopPropagation();
             void begin();
           }}
           onKeyDown={stopRowToggle}
         >
-          <T>Sign in</T>
+          Sign in
         </InlineButton>
       ) : null}
       {dialog}

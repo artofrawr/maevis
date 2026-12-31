@@ -1,4 +1,3 @@
-import { getMessages } from "gt-react";
 import { prepareReadAloudMath } from "./readAloudMath";
 import {
   appleSystemSpeechRate,
@@ -197,7 +196,6 @@ export const readAloudController = createReadAloudController(
         measured ? timedWords().followLevels(listener) : playbackLevels(audio, listener),
     };
   },
-  getMessages,
   prepareReadAloudMath,
   { primeAudio },
 );

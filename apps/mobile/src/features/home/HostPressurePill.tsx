@@ -23,7 +23,6 @@ import {
 } from "@maevis/contracts/resourceTelemetry";
 import { formatBytes } from "@maevis/shared/formatBytes";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { createContext, type ReactNode, use, useState } from "react";
 import { Pressable, ScrollView, View, useWindowDimensions } from "react-native";
 
@@ -66,7 +65,6 @@ export function HostPressurePill(props: {
   /** Shown while no machine is strained. */
   readonly fallback: ReactNode;
 }) {
-  const m = useMessages();
   const configs = useServerConfigs();
   const presentations = useAtomValue(environmentPresentations.presentationsAtom);
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -101,9 +99,8 @@ export function HostPressurePill(props: {
         });
   if (strained.length === 0) return props.fallback;
   const only = strained.length === 1 ? strained[0]! : null;
-  const title = m(
-    only === null ? hostPressureSummary(strained) : hostPressureTitle(only.kinds[0]!, only.label),
-  );
+  const title =
+    only === null ? hostPressureSummary(strained) : hostPressureTitle(only.kinds[0]!, only.label);
   const canHideUntilClear = canHideHostPressureUntilClear(strained);
   const hide = (choice: HostPressureHide) => {
     setExpanded(false);
@@ -154,7 +151,6 @@ function Details(props: {
   readonly onHide: (choice: HostPressureHide) => void;
   readonly onOpenThread: OpenThread;
 }) {
-  const gt = useGT();
   const { height } = useWindowDimensions();
   const only = props.strained.length === 1 ? props.strained[0]! : null;
   return (
@@ -172,14 +168,14 @@ function Details(props: {
         )}
       </ScrollView>
       <AppText textRole="footnote" className="text-foreground-muted">
-        {gt`Dismiss notice`}
+        Dismiss notice
       </AppText>
       <View className="-mt-1 flex-row flex-wrap gap-x-5 gap-y-2">
         {props.canHideUntilClear ? (
-          <HideOption label={gt`Until it clears`} onPress={() => props.onHide("untilClear")} />
+          <HideOption label="Until it clears" onPress={() => props.onHide("untilClear")} />
         ) : null}
-        <HideOption label={gt`1 hour`} onPress={() => props.onHide("hour")} />
-        <HideOption label={gt`Tomorrow`} onPress={() => props.onHide("tomorrow")} />
+        <HideOption label="1 hour" onPress={() => props.onHide("hour")} />
+        <HideOption label="Tomorrow" onPress={() => props.onHide("tomorrow")} />
       </View>
     </View>
   );
@@ -206,7 +202,6 @@ function SingleMachineDetails(props: {
   readonly machineName: string | null;
   readonly onOpenThread: OpenThread;
 }) {
-  const m = useMessages();
   const { pressure } = props.entry;
   return (
     <>
@@ -214,11 +209,11 @@ function SingleMachineDetails(props: {
         <View key={kind} className="gap-1">
           {props.entry.kinds.length > 1 ? (
             <AppText textRole="footnote" className="font-maevis-medium text-foreground">
-              {m(hostPressureTitle(kind, props.machineName))}
+              {hostPressureTitle(kind, props.machineName)}
             </AppText>
           ) : null}
           <AppText textRole="footnote" className="text-foreground-muted">
-            {m(hostPressureExplanation(kind, pressure, formatBytes))}
+            {hostPressureExplanation(kind, pressure, formatBytes)}
           </AppText>
         </View>
       ))}
@@ -232,7 +227,6 @@ function MachinesDetails(props: {
   readonly strained: ReadonlyArray<Strained>;
   readonly onOpenThread: OpenThread;
 }) {
-  const m = useMessages();
   const kinds = HOST_PRESSURE_KINDS.filter((kind) =>
     props.strained.some((entry) => entry.kinds.includes(kind)),
   );
@@ -242,11 +236,11 @@ function MachinesDetails(props: {
         <View key={kind} className="gap-1">
           {kinds.length > 1 ? (
             <AppText textRole="footnote" className="text-foreground">
-              {m(hostPressureTitle(kind, null))}
+              {hostPressureTitle(kind, null)}
             </AppText>
           ) : null}
           <AppText textRole="footnote" className="text-foreground-muted">
-            {m(hostPressureExplanation(kind, null, formatBytes))}
+            {hostPressureExplanation(kind, null, formatBytes)}
           </AppText>
         </View>
       ))}
@@ -258,13 +252,13 @@ function MachinesDetails(props: {
             </AppText>
             {kinds.length > 1 ? (
               <AppText textRole="caption" className="text-foreground-muted">
-                {entry.kinds.map((kind) => m(hostPressureTitle(kind, null))).join(" · ")}
+                {entry.kinds.map((kind) => hostPressureTitle(kind, null)).join(" · ")}
               </AppText>
             ) : null}
           </View>
           {entry.kinds.includes("memory") && entry.pressure.macOSMemory ? (
             <AppText textRole="footnote" className="text-foreground-muted">
-              {m(macOSMemoryMessage(entry.pressure.macOSMemory, formatBytes))}
+              {macOSMemoryMessage(entry.pressure.macOSMemory, formatBytes)}
             </AppText>
           ) : null}
           <AgentRows entry={entry} onOpenThread={props.onOpenThread} />
@@ -297,7 +291,6 @@ function HostPressureAgentRow(props: {
   readonly canMove: boolean;
   readonly onOpenThread: OpenThread;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const collapseWarning = use(CollapseWarning);
   const threadId = props.agent.threadId;
@@ -317,9 +310,8 @@ function HostPressureAgentRow(props: {
     thread !== null &&
     threadCanMoveNow(thread);
   const name =
-    thread?.title ??
-    (threadId === null ? gt`${{ agent: props.agent.agent }} (shared)` : props.agent.agent);
-  const usage = hostPressureAgentUsage(gt, props.agent, props.rankedBy);
+    thread?.title ?? (threadId === null ? `${props.agent.agent} (shared)` : props.agent.agent);
+  const usage = hostPressureAgentUsage(props.agent, props.rankedBy);
   const forceStop = async (target: NonNullable<typeof threadId>, runId: RunId | null) => {
     setStopping(true);
     const result = await forceStopThread({
@@ -328,7 +320,7 @@ function HostPressureAgentRow(props: {
     });
     setStopping(false);
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
-      Dialog.alert(gt`Could not force stop the agent`);
+      Dialog.alert("Could not force stop the agent");
     }
   };
   return (
@@ -353,7 +345,7 @@ function HostPressureAgentRow(props: {
       {threadId !== null && canMove ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt`Move ${{ name }} to another machine`}
+          accessibilityLabel={`Move ${name} to another machine`}
           onPress={() => {
             collapseWarning();
             navigation.navigate("ThreadHandoff", { environmentId: props.environmentId, threadId });
@@ -361,14 +353,14 @@ function HostPressureAgentRow(props: {
           className="min-h-[44px] min-w-[44px] items-center justify-center active:opacity-70"
         >
           <AppText textRole="footnote" className="font-maevis-medium text-foreground">
-            {gt`Move`}
+            Move
           </AppText>
         </Pressable>
       ) : null}
       {threadId !== null && props.canForceStop && permitted ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt`Force stop ${{ name }}`}
+          accessibilityLabel={`Force stop ${name}`}
           disabled={stopping}
           onPress={() => {
             // The server targets the active run, else the latest that started, and refuses a
@@ -378,9 +370,9 @@ function HostPressureAgentRow(props: {
             const runId =
               latestRun !== null && latestRun.status !== "queued" ? latestRun.runId : null;
             Dialog.confirm({
-              title: gt`Force stop the agent?`,
-              message: gt`Force stop kills ${{ name }}'s processes and ends its turn.`,
-              confirmText: gt`Force stop`,
+              title: "Force stop the agent?",
+              message: `Force stop kills ${name}'s processes and ends its turn.`,
+              confirmText: "Force stop",
               destructive: true,
               onConfirm: () => void forceStop(threadId, runId),
             });
@@ -388,7 +380,7 @@ function HostPressureAgentRow(props: {
           className={`min-h-[44px] justify-center active:opacity-70 ${stopping ? "opacity-50" : ""}`}
         >
           <AppText textRole="footnote" className="font-maevis-medium text-danger-foreground">
-            {stopping ? gt`Stopping...` : gt`Force stop`}
+            {stopping ? "Stopping..." : "Force stop"}
           </AppText>
         </Pressable>
       ) : null}

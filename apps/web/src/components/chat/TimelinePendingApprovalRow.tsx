@@ -4,7 +4,6 @@ import {
   PUSH_HOOKS_APPROVAL_LABEL,
   PUSH_HOOKS_APPROVAL_QUESTION,
 } from "@maevis/client-runtime/state/thread-requests";
-import { msg, T, useMessages, type Msg } from "gt-react";
 import { ShieldIcon } from "lucide-react";
 import { memo, use } from "react";
 import { type PendingApproval } from "../../session-logic";
@@ -17,14 +16,14 @@ import { TimelineRowCtx } from "./timelineRowContext";
 
 const APPROVAL_PRESENTATION = {
   command: {
-    label: msg("Command approval"),
-    detailLabel: msg({ context: "noun, shell command awaiting approval" })`Command`,
+    label: "Command approval",
+    detailLabel: "Command",
   },
-  "file-change": { label: msg("File change approval"), detailLabel: msg("File change") },
-  "file-read": { label: msg("File read approval"), detailLabel: msg("File to read") },
-  permission: { label: msg("App permission approval"), detailLabel: msg("Permission request") },
-  "mcp-elicitation": { label: msg("App access approval"), detailLabel: msg("App access request") },
-} satisfies Record<PendingApproval["requestKind"], { label: string; detailLabel: string | Msg }>;
+  "file-change": { label: "File change approval", detailLabel: "File change" },
+  "file-read": { label: "File read approval", detailLabel: "File to read" },
+  permission: { label: "App permission approval", detailLabel: "Permission request" },
+  "mcp-elicitation": { label: "App access approval", detailLabel: "App access request" },
+} satisfies Record<PendingApproval["requestKind"], { label: string; detailLabel: string }>;
 
 /** A pending approval as one card: what is asked, the request itself, then the answers. */
 export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalRow({
@@ -34,7 +33,6 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
 }) {
   const { respondingRequestIds, canOperateThread, onRespondToApproval, activeThreadEnvironmentId } =
     use(TimelineRowCtx);
-  const m = useMessages();
   const presentation = APPROVAL_PRESENTATION[approval.requestKind];
   // maevis's own question reads as the app asking: a plain sentence, then what it names.
   const { pushHooks } = approval;
@@ -43,7 +41,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
   return (
     <div
       role="group"
-      aria-label={m(label)}
+      aria-label={label}
       data-v2-item-type="approval_request"
       className="my-1.5 flex min-w-0 flex-col gap-2.5 rounded-xl border border-border/60 bg-card p-3 text-xs"
     >
@@ -52,7 +50,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
           <ShieldIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <span className="min-w-0 text-sm font-medium text-foreground wrap-anywhere">
-              {m(label)}
+              {label}
             </span>
             {approval.appName ? (
               <span className="min-w-0 truncate text-muted-foreground">{approval.appName}</span>
@@ -63,15 +61,15 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
           <span className="ms-auto">
             <Popover>
               <PopoverTrigger openOnHover render={<InlineButton tone="muted" />}>
-                {m(FULL_ACCESS_OVERRIDE_QUESTION)}
+                {FULL_ACCESS_OVERRIDE_QUESTION}
               </PopoverTrigger>
               <PopoverPopup
-                aria-label={m(FULL_ACCESS_OVERRIDE_QUESTION)}
+                aria-label={FULL_ACCESS_OVERRIDE_QUESTION}
                 tooltipStyle
                 side="top"
                 className="max-w-[min(22rem,calc(100vw-2rem))] whitespace-normal"
               >
-                {fullAccessOverrideExplanation(approval.fullAccessOverride, m)}
+                {fullAccessOverrideExplanation(approval.fullAccessOverride)}
               </PopoverPopup>
             </Popover>
           </span>
@@ -81,14 +79,14 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
         {pushHooks ? (
           <>
             <span className="block min-w-0 text-foreground select-text! wrap-anywhere">
-              {m(PUSH_HOOKS_APPROVAL_QUESTION)}
+              {PUSH_HOOKS_APPROVAL_QUESTION}
             </span>
             <PushHooksApprovalDetails pushHooks={pushHooks} />
           </>
         ) : (
           <ApprovalText
-            text={approval.detail || m(presentation.label)}
-            label={m(presentation.detailLabel)}
+            text={approval.detail || presentation.label}
+            label={presentation.detailLabel}
             {...(approval.requestKind === "command"
               ? {}
               : { className: "font-sans text-muted-foreground" })}
@@ -114,7 +112,7 @@ export const TimelinePendingApprovalRow = memo(function TimelinePendingApprovalR
         ) : null
       ) : (
         <p className="text-warning-foreground">
-          <T>Provider process is gone. Interrupt or restart the run to respond.</T>
+          Provider process is gone. Interrupt or restart the run to respond.
         </p>
       )}
     </div>

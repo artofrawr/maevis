@@ -10,14 +10,11 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useMessages, msg } from "gt-react";
 
 import { readEnvironmentScope, readEnvironmentScopeDenied } from "./session";
 import { useAtomCommand } from "./use-atom-command";
 
-const ORCHESTRATION_OPERATE_DENIED_MESSAGE = msg(
-  "This connection cannot change threads or projects.",
-);
+const ORCHESTRATION_OPERATE_DENIED_MESSAGE = "This connection cannot change threads or projects.";
 
 // Module scope: React Compiler cannot reorder an inline arrow used as a parameter default.
 function hasLiveOperateGrant(environmentId: EnvironmentId): boolean {
@@ -38,7 +35,6 @@ export function useOrchestrationCommand<W extends { readonly environmentId: Envi
   options?: string | AtomCommandOptions,
   permitted: (environmentId: EnvironmentId) => boolean = hasLiveOperateGrant,
 ): (value: W) => Promise<AtomCommandResult<A, E | EnvironmentAuthorizationError>> {
-  const m = useMessages();
   const run = useAtomCommand(command, options);
   return async (value: W): Promise<AtomCommandResult<A, E | EnvironmentAuthorizationError>> => {
     if (!permitted(value.environmentId)) {
@@ -46,7 +42,7 @@ export function useOrchestrationCommand<W extends { readonly environmentId: Envi
         Cause.fail(
           new EnvironmentAuthorizationError({
             requiredScope: AuthOrchestrationOperateScope,
-            message: m(ORCHESTRATION_OPERATE_DENIED_MESSAGE),
+            message: ORCHESTRATION_OPERATE_DENIED_MESSAGE,
           }),
         ),
       );

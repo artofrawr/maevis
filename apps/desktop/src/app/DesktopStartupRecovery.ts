@@ -7,13 +7,11 @@ import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as SubscriptionRef from "effect/SubscriptionRef";
 import type * as Electron from "electron";
-import { msg } from "gt-i18n";
 
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronTheme from "../electron/ElectronTheme.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-import { m } from "../i18n/messages.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import type { BackendStartupFailure } from "../backend/DesktopBackendManager.ts";
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
@@ -82,34 +80,28 @@ const actionLink = (action: StartupRecoveryAction, label: string, primary = fals
 function describeOffer(offer: StartupRecoveryOffer): { text: string; action: string } {
   switch (offer._tag) {
     case "Checking":
-      return { text: m(msg("Checking for a newer version…")), action: "" };
+      return { text: "Checking for a newer version…", action: "" };
     case "Update":
       return {
-        text: m(msg`Version ${{ version: offer.version }} is available. It can contain a fix.`),
-        action: actionLink("update", m(msg`Update to ${{ version: offer.version }}`), true),
+        text: `Version ${offer.version} is available. It can contain a fix.`,
+        action: actionLink("update", `Update to ${offer.version}`, true),
       };
     case "Downloading":
       return {
         text:
           offer.percent === null
-            ? m(msg`Downloading ${{ version: offer.version }}.`)
-            : m(
-                msg`Downloading ${{ version: offer.version }} (${{ percent: String(Math.floor(offer.percent / 10) * 10) }}%).`,
-              ),
+            ? `Downloading ${offer.version}.`
+            : `Downloading ${offer.version} (${Math.floor(offer.percent / 10) * 10}%).`,
         action: "",
       };
     case "Releases":
       return {
-        text: m(msg("Check the releases page for updates.")),
-        action: actionLink("releases", m(msg("Open releases")), true),
+        text: "Check the releases page for updates.",
+        action: actionLink("releases", "Open releases", true),
       };
     case "ManagedPolicy":
       return {
-        text: m(
-          msg(
-            "Your organization's managed policy stopped Maevis from starting. Send the details below to your IT administrator.",
-          ),
-        ),
+        text: "Your organization's managed policy stopped Maevis from starting. Send the details below to your IT administrator.",
         action: "",
       };
   }
@@ -125,19 +117,17 @@ function buildStartupRecoveryHtml(input: {
   const output = input.failure.output.trim();
   const footer =
     input.failure.kind === "incompatible-database"
-      ? m(msg`Version ${{ version: input.appVersion }}. Logs: ${{ logDir: input.logDir }}`)
-      : m(
-          msg`Version ${{ version: input.appVersion }}. Maevis tries again in the background. Logs: ${{ logDir: input.logDir }}`,
-        );
-  const title = escapeHtml(m(msg("Maevis could not start")));
+      ? `Version ${input.appVersion}. Logs: ${input.logDir}`
+      : `Version ${input.appVersion}. Maevis tries again in the background. Logs: ${input.logDir}`;
+  const title = escapeHtml("Maevis could not start");
   return renderHtml(recoveryTemplate, {
     title,
     reason: escapeHtml(input.failure.reason),
     description: escapeHtml(offer.text),
     action: offer.action,
-    copy: actionLink("copy", m(msg("Copy details"))),
-    quit: actionLink("quit", m(msg({ context: "button, quits the app" })`Quit`)),
-    output: escapeHtml(output.length > 0 ? output : m(msg("The server wrote no output."))),
+    copy: actionLink("copy", "Copy details"),
+    quit: actionLink("quit", "Quit"),
+    output: escapeHtml(output.length > 0 ? output : "The server wrote no output."),
     footer: escapeHtml(footer),
   });
 }
@@ -259,7 +249,7 @@ export const listen: Effect.Effect<
           minWidth: 420,
           minHeight: 320,
           show: false,
-          title: m(msg("Maevis could not start")),
+          title: "Maevis could not start",
           autoHideMenuBar: true,
           backgroundColor: shouldUseDarkColors ? "#000000" : "#ffffff",
           webPreferences: {

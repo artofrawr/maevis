@@ -1,4 +1,5 @@
 // oxlint-disable effecttsgo/global-date -- UI snooze presets use local calendar boundaries and Intl labels.
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import * as DateTime from "effect/DateTime";
 import {
   DEFAULT_SNOOZE_PRESETS,
@@ -7,8 +8,6 @@ import {
 } from "@maevis/contracts/settings";
 
 import type { EnvironmentThreadShell, PendingSubagentRequest, ThreadRunSummary } from "./models.ts";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 interface SettlementRunLike {
   readonly turnId?: unknown;
@@ -222,7 +221,6 @@ export interface SnoozePreset {
 export interface SnoozePresetOptions {
   readonly presets?: ReadonlyArray<SnoozePresetSetting>;
   readonly formatTime?: (date: Date) => string;
-  readonly locale?: string | undefined;
 }
 
 // toLocaleTimeString builds a new ICU formatter per call, which is slow on Hermes.
@@ -239,58 +237,34 @@ function snoozeDateAt(base: Date, daysAhead: number, hour: number, minute: numbe
 }
 
 /** "In 3 hours", "In 90 minutes", "In 2 days": the largest unit that divides evenly. */
-function snoozeDurationLabel(minutes: number, resolve: M): string {
+function snoozeDurationLabel(minutes: number): string {
   if (minutes % (24 * 60) === 0) {
-    return resolve(
-      msg`${plural(
-        { count: minutes / (24 * 60) },
-        {
-          one: part`In ${{ count: minutes / (24 * 60) }} day`,
-          other: part`In ${{ count: minutes / (24 * 60) }} days`,
-        },
-      )}`,
-    );
+    return `In ${minutes / (24 * 60)} ${minutes / (24 * 60) === 1 ? "day" : "days"}`;
   }
   if (minutes % 60 === 0) {
-    return resolve(
-      msg`${plural(
-        { count: minutes / 60 },
-        {
-          one: part`In ${{ count: minutes / 60 }} hour`,
-          other: part`In ${{ count: minutes / 60 }} hours`,
-        },
-      )}`,
-    );
+    return `In ${minutes / 60} ${minutes / 60 === 1 ? "hour" : "hours"}`;
   }
-  return resolve(
-    msg`${plural(
-      { count: minutes },
-      {
-        one: part`In ${{ count: minutes }} minute`,
-        other: part`In ${{ count: minutes }} minutes`,
-      },
-    )}`,
-  );
+  return `In ${minutes} ${minutes === 1 ? "minute" : "minutes"}`;
 }
 
 const WEEKDAY_LABELS = {
-  sunday: msg("Sunday"),
-  monday: msg("Monday"),
-  tuesday: msg("Tuesday"),
-  wednesday: msg("Wednesday"),
-  thursday: msg("Thursday"),
-  friday: msg("Friday"),
-  saturday: msg("Saturday"),
+  sunday: "Sunday",
+  monday: "Monday",
+  tuesday: "Tuesday",
+  wednesday: "Wednesday",
+  thursday: "Thursday",
+  friday: "Friday",
+  saturday: "Saturday",
 } satisfies Record<keyof typeof WEEKDAY_INDEX, string>;
 
 const NEXT_WEEKDAY_LABELS = {
-  sunday: msg("Next Sunday"),
-  monday: msg("Next Monday"),
-  tuesday: msg("Next Tuesday"),
-  wednesday: msg("Next Wednesday"),
-  thursday: msg("Next Thursday"),
-  friday: msg("Next Friday"),
-  saturday: msg("Next Saturday"),
+  sunday: "Next Sunday",
+  monday: "Next Monday",
+  tuesday: "Next Tuesday",
+  wednesday: "Next Wednesday",
+  thursday: "Next Thursday",
+  friday: "Next Friday",
+  saturday: "Next Saturday",
 } satisfies Record<keyof typeof WEEKDAY_INDEX, string>;
 
 function snoozePresetDaysAhead(
@@ -303,20 +277,16 @@ function snoozePresetDaysAhead(
 }
 
 /** Labels follow the actual day gap, so a Monday option on a Sunday reads "Tomorrow". */
-function snoozePresetLabel(setting: SnoozePresetSetting, daysAhead: number, resolve: M): string {
-  if (setting.kind === "after") return snoozeDurationLabel(setting.minutes, resolve);
+function snoozePresetLabel(setting: SnoozePresetSetting, daysAhead: number): string {
+  if (setting.kind === "after") return snoozeDurationLabel(setting.minutes);
   if (daysAhead === 0) {
     const hour = Number(setting.time.slice(0, 2));
-    return hour < 12
-      ? resolve(msg("This morning"))
-      : hour < 17
-        ? resolve(msg("This afternoon"))
-        : resolve(msg("This evening"));
+    return hour < 12 ? "This morning" : hour < 17 ? "This afternoon" : "This evening";
   }
-  if (daysAhead === 1) return resolve(msg("Tomorrow"));
-  if (setting.day === "monday") return resolve(msg("Next week"));
+  if (daysAhead === 1) return "Tomorrow";
+  if (setting.day === "monday") return "Next week";
   if (setting.day === "today" || setting.day === "tomorrow") return "";
-  return resolve(daysAhead === 7 ? NEXT_WEEKDAY_LABELS[setting.day] : WEEKDAY_LABELS[setting.day]);
+  return daysAhead === 7 ? NEXT_WEEKDAY_LABELS[setting.day] : WEEKDAY_LABELS[setting.day];
 }
 
 export function snoozePresetId(setting: SnoozePresetSetting): string {
@@ -340,8 +310,6 @@ export function resolveSnoozePreset(
   setting: SnoozePresetSetting,
   now: Date,
   formatTime: (date: Date) => string = snoozeTimeOfDayLabel,
-  resolve: M = mSource,
-  locale?: string,
 ): SnoozePreset | null {
   let wake: Date;
   let daysAhead = 0;
@@ -359,7 +327,7 @@ export function resolveSnoozePreset(
     // A today option whose time has passed is left out until tomorrow.
     if (wake.getTime() <= now.getTime()) return null;
   }
-  const label = snoozePresetLabel(setting, daysAhead, resolve);
+  const label = snoozePresetLabel(setting, daysAhead);
   // Durations and "Next week" don't name the wake day, so a wake on another day shows it.
   const labelNamesDay = setting.kind === "at" && !(daysAhead > 1 && setting.day === "monday");
   const time = formatTime(wake);
@@ -379,7 +347,7 @@ export function resolveSnoozePreset(
     whenLabel:
       labelNamesDay || wake.toDateString() === now.toDateString()
         ? time
-        : `${wake.toLocaleDateString(locale, day)} ${time}`,
+        : `${wake.toLocaleDateString(FORMATTING_LOCALE, day)} ${time}`,
     snoozedUntil: wake.toISOString(),
   };
 }
@@ -388,7 +356,6 @@ export function resolveSnoozePreset(
 export function resolveSnoozePresets(
   now: Date,
   options: SnoozePresetOptions = {},
-  resolve: M = mSource,
 ): ReadonlyArray<SnoozePreset> {
   // By minute, so a duration (which keeps the clock's seconds) and a set time in the same
   // minute tie, and the stable sort keeps whichever comes first in settings.
@@ -396,10 +363,7 @@ export function resolveSnoozePresets(
   const seen = new Set<number>();
   return (
     (options.presets ?? DEFAULT_SNOOZE_PRESETS)
-      .flatMap(
-        (setting) =>
-          resolveSnoozePreset(setting, now, options.formatTime, resolve, options.locale) ?? [],
-      )
+      .flatMap((setting) => resolveSnoozePreset(setting, now, options.formatTime) ?? [])
       // flatMap returned a new array; Hermes has no `toSorted`.
       .sort((a, b) => wakeMinute(a) - wakeMinute(b))
       .filter((preset) => {
@@ -409,7 +373,7 @@ export function resolveSnoozePresets(
       })
       .concat({
         id: "indefinite",
-        label: resolve(msg({ context: "snooze until woken by hand" })`Indefinitely`),
+        label: "Indefinitely",
         whenLabel: "",
         snoozedUntil: INDEFINITE_SNOOZE_UNTIL,
       })
@@ -426,8 +390,6 @@ export function pickSnoozePreset(input: {
   readonly now: Date;
   readonly presets?: ReadonlyArray<SnoozePresetSetting>;
   readonly formatTime?: (date: Date) => string;
-  readonly locale?: string | undefined;
-  readonly resolve?: M;
 }): SnoozePreset | undefined {
   const original = input.shown.find((preset) => preset.id === input.id);
   const ahead =
@@ -435,31 +397,23 @@ export function pickSnoozePreset(input: {
   const setting = (input.presets ?? DEFAULT_SNOOZE_PRESETS).find(
     (candidate) => candidate.kind === "after" && snoozePresetId(candidate) === input.id,
   );
-  return (
-    (setting &&
-      resolveSnoozePreset(setting, input.now, input.formatTime, input.resolve, input.locale)) ??
-    ahead
-  );
+  return (setting && resolveSnoozePreset(setting, input.now, input.formatTime)) ?? ahead;
 }
 
-export function snoozeWakeLabel(
-  snoozedUntil: string,
-  options: { readonly now: string },
-  resolve: M = mSource,
-): string {
+export function snoozeWakeLabel(snoozedUntil: string, options: { readonly now: string }): string {
   if (isIndefiniteSnooze(snoozedUntil)) return "∞";
   const wakeMs = Date.parse(snoozedUntil);
   const nowMs = Date.parse(options.now);
-  const now = () => resolve(msg({ context: "a snoozed thread wakes now" })`now`);
+  const now = () => "now";
   if (Number.isNaN(wakeMs) || Number.isNaN(nowMs)) return now();
   if (wakeMs <= nowMs) return now();
   // Count clock minutes: callers pass a minute-floored or live `now`, and durations keep seconds.
   const minutes = Math.max(1, Math.floor(wakeMs / 60_000) - Math.floor(nowMs / 60_000));
-  if (minutes < 60) return resolve(msg`${{ minutes: String(minutes) }}m`);
+  if (minutes < 60) return `${minutes}m`;
   if (minutes < 24 * 60) {
-    return resolve(msg`${{ hours: String(Math.ceil(minutes / 60)) }}h`);
+    return `${Math.ceil(minutes / 60)}h`;
   }
-  return resolve(msg`${{ days: String(Math.ceil(minutes / (24 * 60))) }}d`);
+  return `${Math.ceil(minutes / (24 * 60))}d`;
 }
 
 export type CustomSnoozeInput =

@@ -6,7 +6,6 @@ import {
   usageAccessReadsLabel,
 } from "@maevis/client-runtime/state/usage-access";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -30,7 +29,6 @@ import { toastManager } from "../ui/toast";
 
 /** Each environment keeps its own answer per agent; one choice here saves to every listed environment. */
 function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered: () => void) {
-  const gt = useGT();
   const mutateProviderInstance = useAtomCommand(serverEnvironment.mutateProviderInstance, {
     reportFailure: false,
   });
@@ -57,7 +55,7 @@ function useUsageAccessChoices(prompts: readonly UsageAccessPrompt[], onAnswered
     if (failure !== null) {
       toastManager.add({
         type: "error",
-        title: gt`Could not save usage access`,
+        title: "Could not save usage access",
         ...(failure.cause instanceof Error ? { description: failure.cause.message } : {}),
       });
       return;
@@ -104,7 +102,6 @@ function UsageAccessRows({
   readonly disabled: boolean;
   readonly onToggle: (prompt: UsageAccessPrompt, checked: boolean) => void;
 }) {
-  const m = useMessages();
   const agents = usePromptLabels(prompts);
   const environments = [...new Set(prompts.map((prompt) => prompt.environmentId))];
   return (
@@ -129,7 +126,7 @@ function UsageAccessRows({
                   <div className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <span className="text-sm font-medium">{label}</span>
                     <span className="text-xs text-muted-foreground">
-                      {usageAccessReadsLabel(prompt.driver, m)}
+                      {usageAccessReadsLabel(prompt.driver)}
                     </span>
                   </div>
                   <Switch
@@ -149,11 +146,11 @@ function UsageAccessRows({
 }
 
 function UsageAccessTitle() {
-  return <T>Show agent usage?</T>;
+  return "Show agent usage?";
 }
 
 function UsageAccessIntro() {
-  return <T>maevis reads these from each agent, system-wide. Pick which agents to allow.</T>;
+  return "maevis reads these from each agent, system-wide. Pick which agents to allow.";
 }
 
 function UsageAccessActions({ choices }: { readonly choices: UsageAccessChoices }) {
@@ -164,13 +161,13 @@ function UsageAccessActions({ choices }: { readonly choices: UsageAccessChoices 
         disabled={choices.saving}
         onClick={() => void choices.answer(false)}
       >
-        <T>Don't allow</T>
+        Don't allow
       </Button>
       <Button
         disabled={choices.saving || choices.noneSelected}
         onClick={() => void choices.answer(true)}
       >
-        <T>Allow</T>
+        Allow
       </Button>
     </>
   );

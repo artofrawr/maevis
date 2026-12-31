@@ -12,10 +12,8 @@ import {
   directFileAttachmentUploadBytes,
   uploadTooLargeMessage,
 } from "@maevis/client-runtime/state/attachments";
-import { mSource, msg } from "gt-react";
 
 import type { ComposerFileAttachment, ComposerImageAttachment } from "../../composerDraftStore";
-import type { MessageResolver } from "../../i18n/messages";
 import { isHeicImageFile } from "../../lib/imageCompression";
 import { isVideoAttachment, videoMimeType } from "../../types";
 import { GENERIC_MIME_TYPES, imageMimeType, isSvgAttachment } from "@maevis/shared/image";
@@ -263,30 +261,22 @@ export function fileAttachmentCapabilityBlockReason(
     readonly environmentId: EnvironmentId;
     readonly indirectRoute: boolean;
   },
-  resolve: MessageResolver = mSource,
 ): string | null {
   if (input.files.length === 0) {
     return null;
   }
   if (!input.attachmentUploadsCapabilityKnown) {
-    return resolve(msg("Waiting for the server before file attachments can send"));
+    return "Waiting for the server before file attachments can send";
   }
   const maxFileAttachmentBytes = fileAttachmentStagingLimit(input);
   if (maxFileAttachmentBytes === null) {
-    return resolve(
-      msg("This server does not accept file attachments right now. Remove the files to send."),
-    );
+    return "This server does not accept file attachments right now. Remove the files to send.";
   }
   const oversizedFile = input.files.find(
     (file) => !fileFitsUploadLimit(file, maxFileAttachmentBytes, input.environmentId),
   );
   if (oversizedFile) {
-    return uploadTooLargeMessage(
-      oversizedFile,
-      maxFileAttachmentBytes,
-      input.indirectRoute,
-      resolve,
-    );
+    return uploadTooLargeMessage(oversizedFile, maxFileAttachmentBytes, input.indirectRoute);
   }
   return null;
 }

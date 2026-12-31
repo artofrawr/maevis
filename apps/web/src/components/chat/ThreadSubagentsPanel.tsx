@@ -37,7 +37,6 @@ import { deriveSubagentElapsedMs } from "@maevis/shared/orchestrationTiming";
 import { LegendList } from "@legendapp/list/react";
 import { useNavigate } from "@tanstack/react-router";
 import * as DateTime from "effect/DateTime";
-import { part, plural, T, useGT, useMessages, Var } from "gt-react";
 import {
   ArrowUpRightIcon,
   BotIcon,
@@ -205,7 +204,6 @@ function SubagentRowTrailing(props: {
   readonly attention?: string | null;
   readonly timing: ReturnType<typeof toSubagentElapsedInput>;
 }) {
-  const m = useMessages();
   const failed = props.status === "failed";
   const hasElapsed = deriveSubagentElapsedMs(props.timing, 0) !== null;
   const showLabel =
@@ -223,7 +221,7 @@ function SubagentRowTrailing(props: {
     >
       {showLabel ? (
         <span className={props.attention ? "font-medium" : undefined}>
-          {props.attention ?? threadRelationshipStatusLabel(props.status, m)}
+          {props.attention ?? threadRelationshipStatusLabel(props.status)}
         </span>
       ) : null}
       {hasElapsed ? (
@@ -361,7 +359,6 @@ function RemoteSubagentRow(props: {
   };
 }) {
   const ctx = use(PanelCtx)!;
-  const gt = useGT();
   const trigger = useSideThreadTrigger();
   const { row, subagent } = props;
   const { remoteChild } = subagent;
@@ -380,7 +377,7 @@ function RemoteSubagentRow(props: {
     nonEmptyTitle(childShell?.title) ??
       nonEmptyTitle(titles.data?.[childRef.threadId]) ??
       nonEmptyTitle(subagent.title) ??
-      gt`Subagent`,
+      "Subagent",
   );
   const opener = useLinkedThreadOpener(ctx.threadRef, remoteChild, title);
   const provider = ctx.providersByEnvironment
@@ -404,11 +401,7 @@ function RemoteSubagentRow(props: {
         }
         title={title}
         titleBadge={
-          <span className="shrink-0 text-2xs text-muted-foreground">
-            <T>
-              on <Var>{remoteChild.label}</Var>
-            </T>
-          </span>
+          <span className="shrink-0 text-2xs text-muted-foreground">on {remoteChild.label}</span>
         }
         trailing={
           <SubagentRowTrailing
@@ -438,8 +431,8 @@ function RemoteSubagentRow(props: {
             <span className="block font-medium">{title}</span>
             <span className="block text-muted-foreground">
               {opener?.mode === "linked"
-                ? gt`Read the thread on ${{ label: remoteChild.label }}`
-                : gt`Open on ${{ label: remoteChild.label }}`}
+                ? `Read the thread on ${remoteChild.label}`
+                : `Open on ${remoteChild.label}`}
             </span>
           </TooltipPopup>
         }
@@ -453,8 +446,6 @@ function SubagentRowItem(props: {
   readonly depthOverride?: number;
 }) {
   const ctx = use(PanelCtx)!;
-  const gt = useGT();
-  const m = useMessages();
   const trigger = useSideThreadTrigger();
   const { row } = props;
   const { subagent, rawSubagent, childShell, childThreadId, workflowGroup, status, active } = row;
@@ -474,7 +465,7 @@ function SubagentRowItem(props: {
       nonEmptyTitle(childShell?.title) ??
       nonEmptyTitle(subagent?.title) ??
       (subagent && subagent.prompt.trim().length > 0 ? promptTitle(subagent.prompt) : null) ??
-      gt`Subagent`,
+      "Subagent",
   );
   const metadataSelection =
     subagent?.modelSelection ?? (subagent?.model?.trim() ? undefined : childShell?.modelSelection);
@@ -487,18 +478,15 @@ function SubagentRowItem(props: {
   const driver = provider?.driver ?? subagent?.driver;
   const childProject =
     childShell?.projectId !== undefined ? ctx.projectsById.get(childShell.projectId) : undefined;
-  const metadata = resolveSubagentMetadata(
-    {
-      model: subagent?.model ?? null,
-      modelSelection: metadataSelection,
-      provider,
-      parentThread: ctx.currentThread,
-      childThread: childShell,
-      parentProject: ctx.currentProject,
-      childProject,
-    },
-    m,
-  );
+  const metadata = resolveSubagentMetadata({
+    model: subagent?.model ?? null,
+    modelSelection: metadataSelection,
+    provider,
+    parentThread: ctx.currentThread,
+    childThread: childShell,
+    parentProject: ctx.currentProject,
+    childProject,
+  });
   const modelLabel = metadata.modelSlug !== null ? metadata.modelLabel : null;
   const branchLabel =
     childShell?.branch && childShell.branch !== ctx.currentThread?.branch
@@ -508,9 +496,9 @@ function SubagentRowItem(props: {
   const attentionKind = childShell === null ? null : subagentRequest(childShell);
   const attention =
     attentionKind === "approval"
-      ? gt`Needs approval`
+      ? "Needs approval"
       : attentionKind === "user_input"
-        ? gt`Needs input`
+        ? "Needs input"
         : null;
   const preview = formatCompactPreview(
     (subagent ? subagentDetailPreview(subagent) : null) ??
@@ -575,7 +563,7 @@ function SubagentRowItem(props: {
                   <span className={memberFailed ? "text-destructive" : "text-muted-foreground"}>
                     {member.cached ? (
                       <span className="sr-only">
-                        {threadRelationshipStatusLabel(member.status, m)}
+                        {threadRelationshipStatusLabel(member.status)}
                       </span>
                     ) : null}
                     {member.cached || member.startedAt ? (
@@ -585,7 +573,7 @@ function SubagentRowItem(props: {
                         compact
                       />
                     ) : (
-                      threadRelationshipStatusLabel(member.status, m)
+                      threadRelationshipStatusLabel(member.status)
                     )}
                   </span>
                 }
@@ -745,7 +733,7 @@ function SubagentRowItem(props: {
             <TooltipPopup side="left">
               <span className="block font-medium">{title}</span>
               <span className="block text-muted-foreground">
-                {attention ?? threadRelationshipStatusLabel(shownStatus, m)}
+                {attention ?? threadRelationshipStatusLabel(shownStatus)}
               </span>
             </TooltipPopup>
           )
@@ -756,9 +744,7 @@ function SubagentRowItem(props: {
               variant="ghost"
               size="icon-micro"
               aria-expanded={workflowExpanded}
-              aria-label={
-                workflowExpanded ? gt`Collapse ${{ label: title }}` : gt`Expand ${{ label: title }}`
-              }
+              aria-label={workflowExpanded ? `Collapse ${title}` : `Expand ${title}`}
               onClick={(event) => {
                 event.stopPropagation();
                 ctx.setWorkflowExpanded(row.key, !workflowExpanded);
@@ -778,15 +764,11 @@ function SubagentRowItem(props: {
                 <RowActionButton
                   label={
                     stopTarget.kind === "workflow"
-                      ? gt`Stop entire workflow`
-                      : gt`Stop subagent ${{ threadTitle: title }}`
+                      ? "Stop entire workflow"
+                      : `Stop subagent ${title}`
                   }
                   tooltip={
-                    stopTarget.kind === "workflow" ? (
-                      <T>Stop entire workflow</T>
-                    ) : (
-                      <T>Stop subagent</T>
-                    )
+                    stopTarget.kind === "workflow" ? "Stop entire workflow" : "Stop subagent"
                   }
                   disabled={ctx.stoppingId !== null}
                   onClick={() => ctx.stopTarget(stopKey, stopTarget)}
@@ -800,7 +782,7 @@ function SubagentRowItem(props: {
               ) : null}
               {childThreadId !== null ? (
                 <RowActionButton
-                  label={gt`Open in main view`}
+                  label="Open in main view"
                   onClick={() => ctx.openInMain(childThreadId)}
                 >
                   <ArrowUpRightIcon aria-hidden className="size-3.5" />
@@ -868,8 +850,6 @@ export function ThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
 }
 
 function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
-  const gt = useGT();
-  const m = useMessages();
   const navigate = useNavigate();
   const { environmentId, threadId } = threadRef;
 
@@ -911,7 +891,6 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
     reopenedRemoteTaskIds: reopenedRemoteTasks,
     isThreadHidden: (targetId) => hiddenKeys.has(threadKey({ environmentId, threadId: targetId })),
     childShellsComplete: familyReadState === "settled",
-    resolve: m,
   });
 
   // A workflow starts expanded when it is active as its row first appears, and stays as it is
@@ -952,8 +931,7 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title:
-          target.kind === "workflow" ? gt`Could not stop workflow` : gt`Could not stop subagent`,
+        title: target.kind === "workflow" ? "Could not stop workflow" : "Could not stop subagent",
       });
     }
   };
@@ -970,19 +948,13 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
         {loadingEmpty ? (
           <>
             <Spinner size="sm" />
-            <p className="text-xs text-muted-foreground">
-              <T>Loading…</T>
-            </p>
+            <p className="text-xs text-muted-foreground">Loading…</p>
           </>
         ) : (
           <>
             <BotIcon aria-hidden className="size-6 text-muted-foreground/60" />
             <p className="text-sm font-medium">
-              {familyReadState === "failed" ? (
-                <T>Could not load subagents</T>
-              ) : (
-                <T>No subagents yet</T>
-              )}
+              {familyReadState === "failed" ? "Could not load subagents" : "No subagents yet"}
             </p>
             {familyReadState === "failed" ? (
               <Button
@@ -990,7 +962,7 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
                 variant="outline"
                 onClick={() => threadFamilies.refresh(appAtomRegistry, environmentId, threadId)}
               >
-                <T>Retry</T>
+                Retry
               </Button>
             ) : null}
           </>
@@ -1057,7 +1029,7 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
                 are mounted. */}
               <LegendList<ThreadSubagentOverviewRow>
                 role="list"
-                aria-label={gt`Subagents`}
+                aria-label="Subagents"
                 scrollElement={scrollElement}
                 data={overview.rows}
                 keyExtractor={(row) => row.key}
@@ -1067,15 +1039,13 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
               />
               {familyReadState === "failed" ? (
                 <div className="mt-2 flex items-center justify-between gap-2 border-t border-border/60 px-2 pt-2 text-xs text-muted-foreground">
-                  <span className="min-w-0 truncate">
-                    <T>Could not load subagents</T>
-                  </span>
+                  <span className="min-w-0 truncate">Could not load subagents</span>
                   <Button
                     size="xs"
                     variant="outline"
                     onClick={() => threadFamilies.refresh(appAtomRegistry, environmentId, threadId)}
                   >
-                    <T>Retry</T>
+                    Retry
                   </Button>
                 </div>
               ) : null}
@@ -1084,15 +1054,9 @@ function EnabledThreadSubagentsPanel({ threadRef }: { readonly threadRef: Scoped
 
           <footer className="flex items-center justify-between border-t border-border/60 px-2.5 py-1.5 text-2xs text-muted-foreground">
             <span className="min-w-0 truncate tabular-nums">
-              {summarizeSubagentStatuses(overview.statuses, m)}
+              {summarizeSubagentStatuses(overview.statuses)}
               {" · "}
-              {gt`${plural(
-                { count: overview.totalCount },
-                {
-                  one: part`${{ count: overview.totalCount }} subagent`,
-                  other: part`${{ count: overview.totalCount }} subagents`,
-                },
-              )}`}
+              {`${overview.totalCount} ${overview.totalCount === 1 ? "subagent" : "subagents"}`}
             </span>
           </footer>
         </div>

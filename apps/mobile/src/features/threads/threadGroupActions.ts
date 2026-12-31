@@ -14,7 +14,6 @@ import {
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { ThreadGroup } from "@maevis/contracts/orchestrationV2";
 import * as Cause from "effect/Cause";
-import { getMessages, type M, msg, part, plural } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 import { uuidv4 } from "../../lib/uuid";
@@ -40,14 +39,14 @@ function liveThread(thread: Thread): Thread {
   );
 }
 
-function canChange(threads: ReadonlyArray<Thread>, m: M): boolean {
+function canChange(threads: ReadonlyArray<Thread>): boolean {
   if (
     threads.every((thread) =>
       readEnvironmentScope(thread.environmentId, AuthOrchestrationOperateScope),
     )
   )
     return true;
-  Dialog.alert(m(msg("Could not update group")), m(msg("This connection cannot change threads.")));
+  Dialog.alert("Could not update group", "This connection cannot change threads.");
   return false;
 }
 
@@ -71,53 +70,44 @@ async function setThreadGroups(changes: ReadonlyArray<GroupChange>) {
   );
   const failures = results.flatMap((result) => (result._tag === "Failure" ? [result] : []));
   if (failures.length === 0) return;
-  const m = await getMessages();
   const count = failures.length;
   const error = Cause.squash(failures[0]!.cause);
   Dialog.alert(
     count === results.length
-      ? m(msg("Could not update group"))
-      : m(
-          msg`${plural(
-            { count },
-            {
-              one: part`${{ count }} thread could not be updated`,
-              other: part`${{ count }} threads could not be updated`,
-            },
-          )}`,
-        ),
-    (error instanceof Error ? errorDisplayMessage(error, m) : null) ??
-      m(msg("Check the connection and try again.")),
+      ? "Could not update group"
+      : `${count} ${count === 1 ? "thread" : "threads"} could not be updated`,
+    (error instanceof Error ? errorDisplayMessage(error) : null) ??
+      "Check the connection and try again.",
   );
 }
 
-export function joinThreadGroup(input: Thread, groupId: string, m: M) {
+export function joinThreadGroup(input: Thread, groupId: string) {
   const group = appAtomRegistry
     .get(environmentThreadShells.listedThreadGroupsAtom)
     .find((candidate) => candidate.id === groupId);
   if (!group) return;
   const thread = liveThread(input);
-  if (thread.group?.id === group.id || !canChange([thread], m)) return;
+  if (thread.group?.id === group.id || !canChange([thread])) return;
   void setThreadGroups([{ thread, group }]);
 }
 
-export function removeThreadFromGroup(input: Thread, m: M) {
+export function removeThreadFromGroup(input: Thread) {
   const thread = liveThread(input);
-  if (!thread.group || !canChange([thread], m)) return;
+  if (!thread.group || !canChange([thread])) return;
   void setThreadGroups([{ thread, group: null }]);
 }
 
 /** Asks for a name. Typing the name of a listed group joins it. */
-export function addThreadToNewGroup(input: Thread, m: M) {
+export function addThreadToNewGroup(input: Thread) {
   // Read before prompting so a move synced while the prompt is open is refused, not overwritten.
   const thread = liveThread(input);
-  if (!canChange([thread], m)) return;
+  if (!canChange([thread])) return;
   Dialog.prompt({
-    title: m(msg("New group")),
-    message: m(msg("Threads in a group list together, also across projects and machines.")),
-    placeholder: m(msg("Group name")),
+    title: "New group",
+    message: "Threads in a group list together, also across projects and machines.",
+    placeholder: "Group name",
     initialValue: "",
-    confirmText: m(msg({ context: "verb, creates a thread group" })`Create`),
+    confirmText: "Create",
     onConfirm: (value) => {
       const name = threadGroupName(value);
       if (name === null) return;
@@ -138,19 +128,19 @@ export function threadGroupDraft(group: ThreadGroup) {
   return groupDraft(group, liveThreads());
 }
 
-export function editThreadGroup(draft: ReturnType<typeof threadGroupDraft>, m: M) {
+export function editThreadGroup(draft: ReturnType<typeof threadGroupDraft>) {
   const changes = threadGroupEdits(draft, liveThreads());
   const targets = changes.map(({ thread }) => thread);
-  if (targets.length === 0 || !canChange(targets, m)) return;
+  if (targets.length === 0 || !canChange(targets)) return;
   void setThreadGroups(changes);
 }
 
-export function ungroupThreadGroup(group: ThreadGroup, m: M) {
-  if (!canChange(threadGroupEditTargets(liveThreads(), group.id), m)) return;
+export function ungroupThreadGroup(group: ThreadGroup) {
+  if (!canChange(threadGroupEditTargets(liveThreads(), group.id))) return;
   Dialog.confirm({
-    title: m(msg`Ungroup ${{ name: group.name }}?`),
-    message: m(msg("Threads stay in their current lists.")),
-    confirmText: m(msg("Ungroup threads")),
+    title: `Ungroup ${group.name}?`,
+    message: "Threads stay in their current lists.",
+    confirmText: "Ungroup threads",
     onConfirm: () => {
       const targets = threadGroupEditTargets(liveThreads(), group.id);
       void setThreadGroups(targets.map((thread) => ({ thread, group: null })));
@@ -175,7 +165,6 @@ export function runThreadGroupHeadingAction(
     | "snoozeThreads"
     | "unsnoozeThreads"
   >,
-  m: M,
 ) {
   const plan = resolveThreadGroupHeadingAction({
     heading,
@@ -198,6 +187,6 @@ export function runThreadGroupHeadingAction(
       if (typeof choice !== "string") void actions.snoozeThreads(plan.threads, choice.snoozedUntil);
       return;
     case "cannot-snooze":
-      Dialog.alert(m(msg("Could not snooze group")), m(plan.reason));
+      Dialog.alert("Could not snooze group", plan.reason);
   }
 }

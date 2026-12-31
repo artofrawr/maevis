@@ -15,7 +15,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import { AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -46,8 +45,6 @@ export function PairingLinkDetails(props: {
   readonly onRevoked: () => void;
   readonly onCreateLink: (environmentId: EnvironmentId) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { environment, link } = props;
   const { environmentId } = environment;
   const nowMs = useVisibleSecondClock(true);
@@ -74,9 +71,9 @@ export function PairingLinkDetails(props: {
     if (result._tag === "Success") return props.onRevoked();
     if (isAtomCommandInterrupted(result)) return;
     Dialog.alert(
-      gt`Could not revoke the pairing code`,
-      accessFailureMessage(squashAtomCommandFailure(result), environment.label, m) ??
-        gt`The action could not be completed. Try again.`,
+      "Could not revoke the pairing code",
+      accessFailureMessage(squashAtomCommandFailure(result), environment.label) ??
+        "The action could not be completed. Try again.",
     );
   };
 
@@ -96,15 +93,15 @@ export function PairingLinkDetails(props: {
         separated
         footer={[
           credential === null
-            ? gt`The code is only shown on the device that made it.`
-            : gt`Works once. Paste it into an agent on this computer, or where another computer asks for it.`,
+            ? "The code is only shown on the device that made it."
+            : "Works once. Paste it into an agent on this computer, or where another computer asks for it.",
           ...(connected && canRead && error === null
             ? []
-            : [gt`It may have been used already. This connection can't tell.`]),
+            : ["It may have been used already. This connection can't tell."]),
         ].join(" ")}
       >
         <SettingsSelectRow
-          label={gt`Environment`}
+          label="Environment"
           value={environment.label}
           valueIcon={
             <EnvironmentMachineSymbol
@@ -117,15 +114,15 @@ export function PairingLinkDetails(props: {
           onSelect={() => {}}
         />
         <SettingsSelectRow
-          label={gt`Label`}
-          value={link.label ?? gt`None`}
+          label="Label"
+          value={link.label ?? "None"}
           actions={[]}
           onSelect={() => {}}
         />
         <MatrixListRow
-          title={gt`Permissions`}
-          value={m(grantedPermissionsLabel(link.scopes))}
-          accessibilityLabel={[gt`Permissions`, m(grantedPermissionsLabel(link.scopes))].join(", ")}
+          title="Permissions"
+          value={grantedPermissionsLabel(link.scopes)}
+          accessibilityLabel={["Permissions", grantedPermissionsLabel(link.scopes)].join(", ")}
           trailing={
             <View className="min-h-11 justify-center pr-3">
               <SymbolView
@@ -138,7 +135,7 @@ export function PairingLinkDetails(props: {
           }
           onPress={() => setShowsPermissions(!showsPermissions)}
         />
-        <SettingsSelectRow label={gt`Expires`} value={m(left)} actions={[]} onSelect={() => {}} />
+        <SettingsSelectRow label="Expires" value={left} actions={[]} onSelect={() => {}} />
       </SettingsSection>
       {showsPermissions ? (
         <PermissionTable environments={[{ ...environment, online: true, scopes: link.scopes }]} />
@@ -147,14 +144,14 @@ export function PairingLinkDetails(props: {
         {credential === null ? null : (
           <ListActionRow
             icon="doc.on.doc"
-            label={gt`Copy code`}
+            label="Copy code"
             onPress={() => copyTextWithHaptic(credential, { target: "pairing code" })}
           />
         )}
         {credential === null && environment.online && environment.canCreateLink ? (
           <ListActionRow
             icon="plus"
-            label={gt`New pairing code`}
+            label="New pairing code"
             onPress={() => props.onCreateLink(environmentId)}
           />
         ) : null}
@@ -162,13 +159,13 @@ export function PairingLinkDetails(props: {
           <ListActionRow
             icon="xmark.circle"
             tone="danger"
-            label={revoking ? gt`Revoking…` : gt`Revoke code`}
+            label={revoking ? "Revoking…" : "Revoke code"}
             loading={revoking}
             onPress={() =>
               void Dialog.confirm({
-                title: gt`Revoke this pairing code?`,
-                message: gt`Nobody can use this code anymore.`,
-                confirmText: gt`Revoke`,
+                title: "Revoke this pairing code?",
+                message: "Nobody can use this code anymore.",
+                confirmText: "Revoke",
                 destructive: true,
                 onConfirm: () => void revoke(),
               })

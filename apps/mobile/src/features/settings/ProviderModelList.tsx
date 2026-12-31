@@ -13,7 +13,6 @@ import {
   type listProviderModels,
 } from "@maevis/client-runtime/provider-models";
 import * as Haptics from "expo-haptics";
-import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Animated,
@@ -110,15 +109,14 @@ export function ProviderModelList(props: {
   readonly onHide: (row: ListedModel) => void;
   readonly onStar: (row: ListedModel) => void;
 }) {
-  const gt = useGT();
   const { listing, canHide, canStar, customModels } = props;
   const { shown, filtering, favoriteCount, builtIn, allBuiltInHidden } = listing;
   const search = listing.filterable
     ? {
         value: props.query,
         onChangeText: props.onQuery,
-        placeholder: gt`Filter models`,
-        clearAccessibilityLabel: gt`Clear search`,
+        placeholder: "Filter models",
+        clearAccessibilityLabel: "Clear search",
       }
     : undefined;
   const paddingBottom = useSearchListBottomInset(search);
@@ -138,9 +136,9 @@ export function ProviderModelList(props: {
   useEffect(() => scroller.stop, [scroller]);
 
   const titles = {
-    favorite: gt`Favorites`,
-    visible: favoriteCount > 0 ? gt({ context: "group of all visible models" })`All` : null,
-    hidden: gt`Hidden from picker`,
+    favorite: "Favorites",
+    visible: favoriteCount > 0 ? "All" : null,
+    hidden: "Hidden from picker",
   };
   const items = placeInGroups(shown).flatMap((place): ListItem[] => {
     const { model, group } = place.row;
@@ -225,7 +223,7 @@ export function ProviderModelList(props: {
     />
   );
   return (
-    <SettingsScreen title={gt`Models`} search={search ?? null}>
+    <SettingsScreen title="Models" search={search ?? null}>
       <View ref={container} collapsable={false} className="flex-1">
         <LegendList
           ref={(next) => scroller.attach(next)}
@@ -255,7 +253,7 @@ export function ProviderModelList(props: {
                   {customModels === null ? null : (
                     <ListActionRow
                       icon="plus"
-                      label={gt`Add custom model`}
+                      label="Add custom model"
                       disabled={!customModels}
                       onPress={props.onAdd}
                     />
@@ -263,7 +261,7 @@ export function ProviderModelList(props: {
                   {builtIn.length === 0 ? null : (
                     <ListActionRow
                       icon={allBuiltInHidden ? "eye" : "eye.slash"}
-                      label={allBuiltInHidden ? gt`Show all` : gt`Hide all`}
+                      label={allBuiltInHidden ? "Show all" : "Hide all"}
                       disabled={!canHide}
                       onPress={() => props.onHideAll(!allBuiltInHidden)}
                     />
@@ -274,7 +272,7 @@ export function ProviderModelList(props: {
           }
           ListEmptyComponent={
             <Text className="px-7 pt-4 text-base text-foreground-muted">
-              {filtering ? gt`No models match.` : gt`No models reported for this provider yet.`}
+              {filtering ? "No models match." : "No models reported for this provider yet."}
             </Text>
           }
           renderItem={({ item }) => {
@@ -387,8 +385,6 @@ function ModelRow(props: {
   readonly onStar: (row: ListedModel) => void;
   readonly onMove: (slug: string, to: number) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { place, canStar, canMove, lifted } = props;
   const { row, index, count } = place;
   const { model, hidden, group } = row;
@@ -398,8 +394,8 @@ function ModelRow(props: {
   const bottomRadius = lifted ? 12 : last ? LIST_SECTION_RADIUS : 0;
   const details = [
     ...(model.name.toLowerCase() === model.slug.toLowerCase() ? [] : [model.slug]),
-    ...describeModelCapabilities(model, props.flagMissingReasoning, m),
-    ...(model.isCustom ? [gt({ context: "badge, user-added model" })`custom`] : []),
+    ...describeModelCapabilities(model, props.flagMissingReasoning),
+    ...(model.isCustom ? ["custom"] : []),
   ].join(" · ");
   const moves = canMove ? rowMoves(place) : [];
   // A press that lasted this long was meant as a drag, also when the row never moved.
@@ -418,9 +414,7 @@ function ModelRow(props: {
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
-          favorite
-            ? gt`Remove ${{ name: model.name }} from favorites`
-            : gt`Add ${{ name: model.name }} to favorites`
+          favorite ? `Remove ${model.name} from favorites` : `Add ${model.name} to favorites`
         }
         accessibilityState={{ selected: favorite, disabled: !canStar }}
         disabled={!canStar}
@@ -440,17 +434,14 @@ function ModelRow(props: {
       </Pressable>
       <Pressable
         accessibilityRole={model.isCustom ? "button" : "checkbox"}
-        accessibilityLabel={[
-          model.isCustom ? gt`Edit ${{ name: model.name }}` : model.name,
-          details,
-        ]
+        accessibilityLabel={[model.isCustom ? `Edit ${model.name}` : model.name, details]
           .filter(Boolean)
           .join(", ")}
         {...(model.isCustom
-          ? { accessibilityHint: gt`Custom models are always shown in the picker` }
+          ? { accessibilityHint: "Custom models are always shown in the picker" }
           : {})}
         accessibilityState={{ disabled, ...(model.isCustom ? {} : { checked: !hidden }) }}
-        accessibilityActions={moves.map(({ id, title }) => ({ name: id, label: m(title) }))}
+        accessibilityActions={moves.map(({ id, title }) => ({ name: id, label: title }))}
         onAccessibilityAction={({ nativeEvent }) => {
           const target = moves.find(({ id }) => id === nativeEvent.actionName);
           if (target) props.onMove(model.slug, target.to);

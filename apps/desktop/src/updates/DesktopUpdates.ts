@@ -32,7 +32,6 @@ import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-import { msg } from "gt-i18n";
 
 import * as DesktopAlwaysOn from "../backend/DesktopAlwaysOn.ts";
 import * as DesktopBackendManager from "../backend/DesktopBackendManager.ts";
@@ -45,7 +44,6 @@ import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronPowerMonitor from "../electron/ElectronPowerMonitor.ts";
 import * as ElectronUpdater from "../electron/ElectronUpdater.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-import { m, onLocaleChange } from "../i18n/messages.ts";
 import * as IpcChannels from "../ipc/channels.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopUpdatePolicy from "./DesktopUpdatePolicy.ts";
@@ -440,11 +438,7 @@ function getAutoUpdateDisabledReason(args: {
   }
   if (args.manualInstall) return null;
   if (args.platform === "linux" && !args.canInstallLinuxPackage) {
-    return m(
-      msg(
-        "If you extracted an AppImage, point your shortcut to the original AppImage or install the .deb on Ubuntu or Debian. If you used a package manager, update through it.",
-      ),
-    );
+    return "If you extracted an AppImage, point your shortcut to the original AppImage or install the .deb on Ubuntu or Debian. If you used a package manager, update through it.";
   }
   return null;
 }
@@ -452,7 +446,6 @@ function getAutoUpdateDisabledReason(args: {
 const trackLabel = (channel: DesktopUpdateChannel) =>
   channel === "nightly" ? "Nightly" : "Stable";
 
-// Clients localize `trackMismatch`; this English text serves older renderers and remote reports.
 const trackMismatchMessage = (build: DesktopUpdateChannel, saved: DesktopUpdateChannel) =>
   `This ${trackLabel(build)} build can't update from the ${trackLabel(saved)} track on its own. Switch the update track back to ${trackLabel(build)}, or use Review beside Update track to retry the switch to ${trackLabel(saved)}.`;
 
@@ -626,7 +619,6 @@ export const make = Effect.gen(function* () {
         state,
         trackMismatchMessage(buildChannel, state.channel),
         checkedAt,
-        { buildChannel },
       );
     });
 
@@ -1525,7 +1517,7 @@ export const make = Effect.gen(function* () {
 
     if (Option.isNone(activeAction)) {
       const checkedAt = yield* currentIsoTimestamp;
-      yield* updateState(({ trackMismatch: _trackMismatch, ...current }) => ({
+      yield* updateState((current) => ({
         ...current,
         status: "error",
         message: error.message,
@@ -1723,19 +1715,7 @@ export const make = Effect.gen(function* () {
           Option.orElse(disabledReason, () => channelBlockedReason(settings.updateChannel)),
         ),
       );
-      if (Option.isSome(disabledReason)) {
-        // The menu loads the saved language after the updater publishes its initial state.
-        const refreshMessage = Effect.gen(function* () {
-          const message = Option.getOrNull(yield* resolveDisabledReason);
-          const state = yield* Ref.get(updateStateRef);
-          if (state.status === "disabled" && state.message !== message) {
-            yield* setState({ ...state, message });
-          }
-        });
-        const unsubscribe = onLocaleChange(() => runEffect(refreshMessage));
-        yield* Effect.addFinalizer(() => Effect.sync(unsubscribe));
-        return;
-      }
+      if (Option.isSome(disabledReason)) return;
       yield* Ref.set(updaterConfiguredRef, true);
 
       yield* electronUpdater.setAutoDownload(false);

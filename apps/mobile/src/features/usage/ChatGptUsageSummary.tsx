@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { CHATGPT_USAGE_URL } from "@maevis/shared/usageLimits";
-import { collectExternalUsageLinks } from "@maevis/shared/usageLimitsCopy";
-import { T, useMessages, Var } from "gt-react-native";
+import { collectExternalUsageLinks } from "@maevis/shared/usageLimits";
 import { use } from "react";
 import { Pressable, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
@@ -20,38 +19,29 @@ export function ChatGptUsageSummary({
     environmentPresentations.presentationsWithProvidersAtom,
     use(NativeWorkspaceTabActivityContext)?.active ?? true,
   );
-  const m = useMessages();
   const selected =
     selectedEnvironmentIds === null
       ? presentations
       : new Map([...presentations].filter(([id]) => selectedEnvironmentIds.has(id)));
-  const usage = collectExternalUsageLinks(selected, m).find(
-    (link) => link.url === CHATGPT_USAGE_URL,
-  );
+  const usage = collectExternalUsageLinks(selected).find((link) => link.url === CHATGPT_USAGE_URL);
   if (!usage) return null;
   return (
     <View className="gap-1">
       <View className="flex-row items-center justify-between gap-3">
         <View className="flex-row items-center gap-2">
           <ProviderIcon provider="codex" size={16} />
-          <Text className="text-sm text-foreground">
-            <T>ChatGPT shared usage</T>
-          </Text>
+          <Text className="text-sm text-foreground">ChatGPT shared usage</Text>
         </View>
         <Pressable
           accessibilityRole="link"
           className="min-h-11 justify-center"
           onPress={() => void tryOpenExternalUrl(usage.url)}
         >
-          <Text className="text-sm font-maevis-medium text-primary-text">
-            <T>Manage usage</T>
-          </Text>
+          <Text className="text-sm font-maevis-medium text-primary-text">Manage usage</Text>
         </Pressable>
       </View>
       <Text className="text-xs text-foreground-muted">
-        <T>
-          <Var>{usage.accounts.join(", ")}</Var>. Open ChatGPT with the account you connected.
-        </T>
+        {usage.accounts.join(", ")}. Open ChatGPT with the account you connected.
       </Text>
     </View>
   );

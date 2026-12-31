@@ -3,7 +3,6 @@ import {
   codexFeedbackNotice,
   type CodexFeedbackSubmission,
 } from "@maevis/client-runtime/state/threads";
-import { useGT, useMessages } from "gt-react-native";
 import { Pressable, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -17,9 +16,7 @@ export function ComposerFeedback({
   readonly submission: CodexFeedbackSubmission;
   readonly onDismiss: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const notice = codexFeedbackNotice(submission, m);
+  const notice = codexFeedbackNotice(submission);
   if (!notice) return null;
   return (
     <View className="px-4 pb-3">
@@ -30,7 +27,7 @@ export function ComposerFeedback({
           </Text>
           {submission.status !== "uploading" ? (
             <Pressable
-              accessibilityLabel={gt`Dismiss feedback notice`}
+              accessibilityLabel="Dismiss feedback notice"
               accessibilityRole="button"
               hitSlop={12}
               onPress={onDismiss}
@@ -52,7 +49,7 @@ export function ComposerFeedback({
         ) : null}
         {submission.status === "sent" ? (
           <Button
-            label={gt`Copy ID`}
+            label="Copy ID"
             tone="text"
             onPress={() =>
               copyTextWithHaptic(submission.feedbackId, { target: "Codex feedback thread ID" })

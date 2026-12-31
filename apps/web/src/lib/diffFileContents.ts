@@ -1,4 +1,3 @@
-import { getMessages, msg } from "gt-react";
 import type { FileDiffContentsLoader, FileDiffMetadata } from "@pierre/diffs";
 import {
   squashAtomCommandFailure,
@@ -140,9 +139,7 @@ function createDiffFileContentsLoader(
     }
     if (!reproducesPatch(fileDiff, contents.oldContents, contents.newContents)) {
       throw new Error(
-        (await getMessages())(
-          msg("This file changed since the diff was loaded. Refresh the diff to expand it."),
-        ),
+        "This file changed since the diff was loaded. Refresh the diff to expand it.",
       );
     }
     return {

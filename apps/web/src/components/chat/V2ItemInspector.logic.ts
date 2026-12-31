@@ -76,7 +76,7 @@ export function fileChangeInspectorPaths(
   };
 }
 
-/** The row label names the file by its path or a tail, optionally wrapped in localized text. */
+/** The row label names the file by its path or a tail, optionally wrapped in other text. */
 export function labelNamesFile(label: string, filePath: string): boolean {
   const text = ` ${label.trim().replaceAll("\\", "/")} `;
   const path = filePath.replaceAll("\\", "/");

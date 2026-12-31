@@ -1,7 +1,5 @@
 import type { LineAnnotation, SelectedLineRange } from "@pierre/diffs";
 import type { EditorChange } from "@pierre/diffs/edit";
-import { mSource, msg } from "gt-react";
-import type { MessageResolver } from "~/i18n/messages";
 import { fileReviewCommentMatches, type ReviewCommentContext } from "~/reviewCommentContext";
 
 export interface FileCommentAnnotationEntry {
@@ -35,14 +33,8 @@ export function normalizeFileCommentRange(range: SelectedLineRange): {
   };
 }
 
-export function formatFileCommentRange(
-  startLine: number,
-  endLine: number,
-  resolve: MessageResolver = mSource,
-): string {
-  return startLine === endLine
-    ? `L${startLine}`
-    : resolve(msg`L${{ start: String(startLine) }} to L${{ end: String(endLine) }}`);
+export function formatFileCommentRange(startLine: number, endLine: number): string {
+  return startLine === endLine ? `L${startLine}` : `L${startLine} to L${endLine}`;
 }
 
 type TextChange = Pick<EditorChange, "range" | "text" | "start" | "end">;

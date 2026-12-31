@@ -1,4 +1,3 @@
-import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef } from "react";
 import type { SearchBarCommands } from "react-native-screens";
 
@@ -21,8 +20,6 @@ function SidebarColumnHeader(
     readonly sidebar: NonNullable<WorkspaceListHeaderProps["sidebar"]>;
   },
 ) {
-  const gt = useGT();
-  const m = useMessages();
   const { search, sidebar } = props;
   const searchBarRef = useRef<SearchBarCommands>(null);
   const lastNativeQueryRef = useRef(search.value);
@@ -46,13 +43,12 @@ function SidebarColumnHeader(
   });
   const items = createWorkspaceListHeaderItems({
     filter: {
-      accessibilityLabel: gt`Filter threads`,
+      accessibilityLabel: "Filter threads",
       icon: workspaceListFilterIcon(props.filter.customized),
-      title: gt`Thread list options`,
+      title: "Thread list options",
       items: props.filter.items,
     },
     onOpenSettings: props.onOpenSettings,
-    resolve: m,
   });
 
   return (
@@ -64,7 +60,6 @@ function SidebarColumnHeader(
           trailingItemCount: items.length,
           onOpenEnvironments: props.onOpenEnvironments,
           fallbackTitleStyle: { fontSize: 18, fontWeight: "800" },
-          resolve: m,
         }),
         headerSearchBarOptions: {
           ref: searchBarRef,

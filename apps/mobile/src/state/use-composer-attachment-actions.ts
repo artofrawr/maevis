@@ -1,6 +1,5 @@
 import * as Dialog from "../components/ui/Dialog";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
-import { useMessages, msg } from "gt-react-native";
 import { useRef } from "react";
 
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@maevis/contracts/chatAttachment";
@@ -43,7 +42,6 @@ export function useComposerAttachmentActions(props: {
   /** A queued message being edited keeps its attachments outside the draft. */
   readonly queuedEditThreadKey?: string | null;
 }) {
-  const m = useMessages();
   const reservedNames = useRef(new Map<string, Set<string>>());
   const capabilities = props.serverConfig?.environment.capabilities;
   const readEdit = () =>
@@ -102,11 +100,7 @@ export function useComposerAttachmentActions(props: {
     const problems = [
       ...(error ? [error] : []),
       ...(rejected
-        ? [
-            m(
-              msg`You can attach up to ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} attachments per message.`,
-            ),
-          ]
+        ? [`You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} attachments per message.`]
         : []),
     ];
     if (problems.length) Dialog.alert(title, problems.join("\n\n"));
@@ -124,7 +118,7 @@ export function useComposerAttachmentActions(props: {
         resizeImages: await loadResizeImageAttachments(),
       });
       report(
-        m(msg("Could not attach photo or video")),
+        "Could not attach photo or video",
         result.error,
         await append(key, operation, result.attachments, insertion),
       );
@@ -135,10 +129,7 @@ export function useComposerAttachmentActions(props: {
     if (!key || props.locked) return;
     const maxBytes = capabilities?.fileAttachments?.maxUploadBytes;
     if (maxBytes === undefined) {
-      Dialog.alert(
-        m(msg("Could not attach file")),
-        m(msg("This server does not support file attachments.")),
-      );
+      Dialog.alert("Could not attach file", "This server does not support file attachments.");
       return;
     }
     const insertion = captureComposerDraftInsertion(key);
@@ -150,7 +141,7 @@ export function useComposerAttachmentActions(props: {
         resizeImages: await loadResizeImageAttachments(),
       });
       report(
-        m(msg("Could not attach file")),
+        "Could not attach file",
         result.error,
         await append(key, operation, result.files, insertion),
       );
@@ -161,9 +152,7 @@ export function useComposerAttachmentActions(props: {
     if (!key || props.locked || !uris.length) return false;
     const insertion = captureComposerDraftInsertion(key);
     const fileUris = uris.filter(isPastedFileUri);
-    const failureTitle = fileUris.length
-      ? m(msg("Could not attach file"))
-      : m(msg("Could not paste images"));
+    const failureTitle = fileUris.length ? "Could not attach file" : "Could not paste images";
     const maxFileBytes = capabilities?.fileAttachments?.maxUploadBytes;
     return withDraftOperation(key, async (operation) => {
       const { signal } = operation;
@@ -186,7 +175,7 @@ export function useComposerAttachmentActions(props: {
         if (rejected > 0) return false;
         return attachments.length > 0;
       } catch (error) {
-        Dialog.alert(failureTitle, errorDisplayMessage(error, m) ?? m(msg("Try again.")));
+        Dialog.alert(failureTitle, errorDisplayMessage(error) ?? "Try again.");
         return false;
       }
     });
@@ -213,7 +202,7 @@ export function useComposerAttachmentActions(props: {
         // Videos, PDFs and other files take the file picker's path.
         if (maxBytes === undefined) {
           file.dispose();
-          throw new Error(m(msg("This server does not support file attachments.")));
+          throw new Error("This server does not support file attachments.");
         }
         const attachment = await createComposerFileAttachment({
           uri: file.uri,
@@ -224,7 +213,7 @@ export function useComposerAttachmentActions(props: {
         }).finally(file.dispose);
         const rejected = await append(key, operation, [attachment], insertion);
         if (rejected) await removePersistedComposerAttachmentFile(attachment.fileUri);
-        if (!signal.aborted) report(m(msg("Could not attach file")), null, rejected);
+        if (!signal.aborted) report("Could not attach file", null, rejected);
         return;
       }
       const result = await convertPastedImagesToAttachments({
@@ -233,8 +222,7 @@ export function useComposerAttachmentActions(props: {
         resizeImages: await loadResizeImageAttachments(),
       }).finally(file.dispose);
       const rejected = await append(key, operation, result.attachments, insertion);
-      if (!signal.aborted)
-        report(m(msg("Could not attach photo or video")), result.error, rejected);
+      if (!signal.aborted) report("Could not attach photo or video", result.error, rejected);
     });
   };
   const onNativePasteText = async (paste: ComposerTextPaste) => {
@@ -265,14 +253,11 @@ export function useComposerAttachmentActions(props: {
           ...paste.selection,
         });
         if (rejected) await removePersistedComposerAttachmentFile(attachment.fileUri);
-        report(m(msg("Could not attach pasted text")), null, rejected);
+        report("Could not attach pasted text", null, rejected);
         if (signal.aborted) return false;
         return rejected === 0;
       } catch (error) {
-        Dialog.alert(
-          m(msg("Could not attach pasted text")),
-          errorDisplayMessage(error, m) ?? m(msg("Try again.")),
-        );
+        Dialog.alert("Could not attach pasted text", errorDisplayMessage(error) ?? "Try again.");
         return false;
       }
     }).finally(() => names.delete(name));

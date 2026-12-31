@@ -2,7 +2,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import { useAtomValue } from "@effect/atom-react";
-import { useMessages, msg } from "gt-react";
 import { useState } from "react";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
@@ -22,7 +21,6 @@ export function useReviewGuideWriter({
   reference: PullRequestRef;
   title: string | null;
 }) {
-  const m = useMessages();
   const query = useEnvironmentQuery(
     pullRequestEnvironment.reviewGuide({ environmentId, input: reference }),
   );
@@ -55,10 +53,10 @@ export function useReviewGuideWriter({
       useGuideRunStore.getState().settle(guideRunKey(environmentId, reference));
       toastManager.add({
         type: "error",
-        title: m(msg("Could not start a review guide")),
+        title: "Could not start a review guide",
         description: readableFailure(
           squashAtomCommandFailure(result),
-          m(msg("Check the review guide model in Settings → Source control & issues.")),
+          "Check the review guide model in Settings → Source control & issues.",
         ),
       });
     }

@@ -10,7 +10,6 @@ import type {
 import { deriveLocalBranchNameFromRemoteRef } from "@maevis/shared/git";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { getMessages, msg } from "gt-react-native";
 
 const VCS_REF_QUERY_MAX_LENGTH = 256;
 
@@ -27,12 +26,9 @@ export async function checkoutNewTaskBranch<E>(input: {
     readonly input: VcsSwitchRefInput;
   }) => Promise<AtomCommandResult<VcsSwitchRefResult, E>>;
 }): Promise<AtomCommandResult<VcsRef, E | Error>> {
-  const m = await getMessages();
   if (!input.project) {
     return AsyncResult.failure(
-      Cause.fail(
-        new Error(m(msg("The selected project is unavailable. Reconnect and try again."))),
-      ),
+      Cause.fail(new Error("The selected project is unavailable. Reconnect and try again.")),
     );
   }
   if (input.workspaceMode === "worktree") return AsyncResult.success(input.branch);
@@ -64,11 +60,7 @@ export async function checkoutNewTaskBranch<E>(input: {
         return AsyncResult.failure(
           Cause.fail(
             new Error(
-              m(
-                msg(
-                  "The server did not report whether this project is at the repository root, so this worktree cannot be reused safely. Update the server or choose another branch.",
-                ),
-              ),
+              "The server did not report whether this project is at the repository root, so this worktree cannot be reused safely. Update the server or choose another branch.",
             ),
           ),
         );
@@ -77,11 +69,7 @@ export async function checkoutNewTaskBranch<E>(input: {
         return AsyncResult.failure(
           Cause.fail(
             new Error(
-              m(
-                msg(
-                  "This project is a repository subdirectory. Choose another branch or add the repository root as a project to reuse this worktree.",
-                ),
-              ),
+              "This project is a repository subdirectory. Choose another branch or add the repository root as a project to reuse this worktree.",
             ),
           ),
         );

@@ -4,7 +4,6 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestDetailView, PullRequestRef } from "@maevis/contracts/pullRequest";
 import { SendIcon } from "lucide-react";
-import { getMessages, msg, T, useGT, select } from "gt-react";
 import { useEffect, useState, type RefObject } from "react";
 
 import {
@@ -24,8 +23,6 @@ import {
 } from "./PullRequestMarkdownTextarea";
 import { pullRequestReviewKey, usePullRequestReviewStore } from "./pullRequestReviewStore";
 import { useInlineActionConfirm } from "./useInlineActionConfirm";
-
-import { changeRequestTermKind } from "./changeRequestTerm";
 
 export function PullRequestCommentForm({
   environmentId,
@@ -52,7 +49,6 @@ export function PullRequestCommentForm({
   onCommented: () => void;
   onClose: () => void;
 }) {
-  const gt = useGT();
   const reviewKey = pullRequestReviewKey(reference);
   // Kept outside the form, which unmounts when the user leaves the pull request.
   const body = usePullRequestReviewStore((store) => store.commentBodies[reviewKey] ?? "");
@@ -109,7 +105,7 @@ export function PullRequestCommentForm({
       setSubmitting(null);
       toastManager.add({
         type: "error",
-        title: (await getMessages())(msg("Could not post the comment")),
+        title: "Could not post the comment",
       });
       return;
     }
@@ -134,17 +130,8 @@ export function PullRequestCommentForm({
           readOnly={speech.freezesEditor}
           value={body}
           rows={3}
-          placeholder={gt`Leave a comment`}
-          aria-label={gt`Comment on this ${select(
-            {
-              term: changeRequestTermKind(sourceControlClients.get(detail.provider).changeRequest),
-            },
-            {
-              mr: "merge request",
-              cr: "change request",
-              other: "pull request",
-            },
-          )}`}
+          placeholder="Leave a comment"
+          aria-label={`Comment on this ${sourceControlClients.get(detail.provider).changeRequest.singular}`}
           onValueChange={setBody}
           onKeyDown={(event) => {
             if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -181,20 +168,20 @@ export function PullRequestCommentForm({
               // The longest label holds the width, so the confirming click lands on the button.
               <span className="inline-grid">
                 <span aria-hidden className="invisible col-start-1 row-start-1">
-                  <T>Close with comment</T>
+                  Close with comment
                 </span>
                 <span className="col-start-1 row-start-1">
                   {submitting === "close"
-                    ? gt`Closing...`
+                    ? "Closing..."
                     : inlineConfirm.isArmed("close")
-                      ? gt`Confirm close?`
-                      : gt`Close with comment`}
+                      ? "Confirm close?"
+                      : "Close with comment"}
                 </span>
               </span>
             ) : submitting === "reopen" ? (
-              gt`Reopening...`
+              "Reopening..."
             ) : (
-              gt`Reopen with comment`
+              "Reopen with comment"
             )}
           </Button>
         )}
@@ -205,9 +192,7 @@ export function PullRequestCommentForm({
           onClick={() => submitAfterDictation("comment")}
         >
           <SendIcon className="size-3.5" />
-          {submitting === "comment"
-            ? gt`Posting...`
-            : gt({ context: "verb, submit button" })`Comment`}
+          {submitting === "comment" ? "Posting..." : "Comment"}
         </Button>
       </div>
     </div>

@@ -1,8 +1,5 @@
 // oxlint-disable effecttsgo/global-timers -- Poll TCC only while the native permission helper is open.
 import * as Electron from "electron";
-import { getLocale, msg } from "gt-i18n";
-
-import { m } from "../i18n/messages.ts";
 import { MAC_PERMISSION_HELPER_CHANNEL } from "../ipc/channels.ts";
 
 import {
@@ -28,14 +25,13 @@ function macAppBundlePath(executable: string): string | undefined {
 }
 
 function helperHtml(permission: MacPermission, icon: string) {
-  const title = escapeHtml(m(MAC_PERMISSION_SETUP_TITLES[permission]));
+  const title = escapeHtml(MAC_PERMISSION_SETUP_TITLES[permission]);
   return renderHtml(helperTemplate, {
-    locale: escapeHtml(getLocale()),
     title,
     icon: escapeHtml(icon),
-    close: escapeHtml(m(msg("Close permission helper"))),
-    heading: escapeHtml(m(msg("↑ Drag Maevis into the list above"))),
-    drag: escapeHtml(m(msg("Drag Maevis to System Settings, or click to reveal in Finder"))),
+    close: escapeHtml("Close permission helper"),
+    heading: escapeHtml("↑ Drag Maevis into the list above"),
+    drag: escapeHtml("Drag Maevis to System Settings, or click to reveal in Finder"),
   });
 }
 
@@ -84,7 +80,7 @@ export class MacPermissionHelper {
       fullscreenable: false,
       alwaysOnTop: true,
       skipTaskbar: true,
-      title: m(MAC_PERMISSION_SETUP_TITLES[permission]),
+      title: MAC_PERMISSION_SETUP_TITLES[permission],
       webPreferences: { preload, sandbox: true, contextIsolation: true, nodeIntegration: false },
     });
     this.window = window;

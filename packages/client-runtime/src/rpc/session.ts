@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableDetail } from "../errors/translatable.ts";
 import type { UsageLimitSourceSnapshot } from "@maevis/contracts/providerUsageLimits";
 import { WsSubscribeServerConfigRpc, WS_METHODS } from "@maevis/contracts/rpc";
 import {
@@ -539,15 +537,12 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
         // opened, the path worked, and a host that goes quiet is more
         // often overloaded or asleep than blocked.
         ...(!Deferred.isDoneUnsafe(connected)
-          ? translatableDetail(
-              msg`${{ host: connection.label }} could not establish a WebSocket connection.`,
-            )
+          ? { detail: `${connection.label} could not establish a WebSocket connection.` }
           : pingTimedOutAfter
-            ? translatableDetail(
-                msg`${{ host: connection.label }} stopped responding for ${{ seconds: String(Duration.toSeconds(pingTimedOutAfter)) }}s.`,
-                UNRESPONSIVE_HOST_HINT,
-              )
-            : translatableDetail(msg`${{ host: connection.label }} disconnected.`)),
+            ? {
+                detail: `${connection.label} stopped responding for ${Duration.toSeconds(pingTimedOutAfter)}s. ${UNRESPONSIVE_HOST_HINT}`,
+              }
+            : { detail: `${connection.label} disconnected.` }),
         hop: "server",
       });
     const mapRpcError = (error: Parameters<typeof mapSessionRpcError>[0]) =>
@@ -959,17 +954,12 @@ export const make = Effect.fn("RpcSessionFactory.make")(function* (
                   Deferred.isDoneUnsafe(initialConfigDeferred)
                     ? new ConnectionTransientErrorClass({
                         reason: "remote-unavailable",
-                        ...translatableDetail(
-                          msg`${{ host: connection.label }} sent a server configuration update this client could not read.`,
-                        ),
+                        detail: `${connection.label} sent a server configuration update this client could not read.`,
                         hop: "server",
                       })
                     : new ConnectionBlockedError({
                         reason: "unsupported",
-                        ...translatableDetail(
-                          msg`${{ host: connection.label }} sent an incompatible server configuration.`,
-                          msg("Update the client and server to compatible versions."),
-                        ),
+                        detail: `${connection.label} sent an incompatible server configuration. Update the client and server to compatible versions.`,
                         hop: "server",
                       }),
                 ),

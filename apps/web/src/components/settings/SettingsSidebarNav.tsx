@@ -29,7 +29,6 @@ import {
 import { resolveEventKeys } from "@maevis/shared/keybindings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
-import { T, useGT, useMessages, part, plural } from "gt-react";
 
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
@@ -118,9 +117,7 @@ function SettingsSectionIcon({ to }: { to: SettingsPath }) {
 }
 
 export function SettingsSidebarNav({ pathname }: { pathname: string }) {
-  const gt = useGT();
-  const m = useMessages();
-  const navArea = workspaceAreaProps("settings-nav", 0, gt`Settings sections`);
+  const navArea = workspaceAreaProps("settings-nav", 0, "Settings sections");
   const navigate = useNavigate();
   const preloadSection = useSettingsSectionPrefetch();
   const currentHash = useLocation({ select: (location) => location.hash });
@@ -136,7 +133,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
   const mcpIssues = useAtomValue(mcpFailuresByEnvironmentAtom);
   const searchableItems = useAvailableSettingsSearchItems();
   const navGroups = settingsNavGroups(useHasSecretProvidersEnvironment());
-  const results = searchSettings(query, searchableItems, m);
+  const results = searchSettings(query, searchableItems);
   const isSearching = query.trim().length > 0;
   const hasResults = results.length > 0;
   const maxResultIndex = Math.max(results.length - 1, 0);
@@ -328,8 +325,8 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 }}
                 onKeyDown={handleSearchKeyDown}
                 onFocus={() => setCompactSearchOpen(true)}
-                placeholder={gt`Search`}
-                aria-label={gt`Search settings`}
+                placeholder="Search"
+                aria-label="Search settings"
                 role="combobox"
                 aria-autocomplete="list"
                 aria-expanded={isSearching && hasResults}
@@ -347,7 +344,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                   size="icon-micro"
                   variant="ghost-muted"
                   className="shrink-0"
-                  aria-label={gt`Clear settings search`}
+                  aria-label="Clear settings search"
                   onClick={() => {
                     clearSearch();
                     searchInputRef.current?.focus();
@@ -364,14 +361,14 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                 role="status"
                 className="px-2 py-6 text-center text-xs text-sidebar-muted-foreground"
               >
-                <T>No settings found</T>
+                No settings found
               </p>
             ) : null}
             {isSearching ? (
               <SidebarMenu
                 id={hasResults ? "settings-search-results" : undefined}
                 role={hasResults ? "listbox" : undefined}
-                aria-label={hasResults ? gt`Settings search results` : undefined}
+                aria-label={hasResults ? "Settings search results" : undefined}
               >
                 {results.map((item, index) => (
                   <SidebarMenuItem
@@ -402,12 +399,12 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                         icon={<SettingsSectionIcon to={item.to} />}
                         title={
                           <span className="truncate text-sm font-medium text-sidebar-foreground">
-                            {m(item.title)}
+                            {item.title}
                           </span>
                         }
                         description={
                           <span className="truncate text-2xs text-sidebar-muted-foreground/75">
-                            {m(SETTINGS_SECTION_LABELS[item.to])}
+                            {SETTINGS_SECTION_LABELS[item.to]}
                           </span>
                         }
                       />
@@ -422,7 +419,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                     <SidebarMenuItem>
                       <SidebarMenuButton
                         ref={compactSearchButtonRef}
-                        aria-label={gt`Search settings`}
+                        aria-label="Search settings"
                         onClick={() => setCompactSearchOpen(true)}
                       >
                         <SearchIcon />
@@ -437,13 +434,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                         JSON.stringify([definedBy, projectId, name]),
                       ),
                     ).size;
-                    const message = gt`${plural(
-                      { count },
-                      {
-                        one: part`${{ count }} MCP server needs attention`,
-                        other: part`${{ count }} MCP servers need attention`,
-                      },
-                    )}`;
+                    const message = `${count} MCP ${count === 1 ? "server needs" : "servers need"} attention`;
                     return (
                       <SidebarMenu key={environmentId}>
                         <SidebarMenuItem>
@@ -494,7 +485,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                           group.headingHidden ? "sr-only" : !compactSearchOpen && "max-md:sr-only",
                         )}
                       >
-                        {m(group.heading)}
+                        {group.heading}
                       </h3>
                       {/* The heading stays outside the group it names so NVDA does not read the name twice. */}
                       <div role="group" aria-labelledby={`settings-nav-group-${index}`}>
@@ -519,7 +510,7 @@ export function SettingsSidebarNav({ pathname }: { pathname: string }) {
                                       !compactSearchOpen && "max-md:sr-only",
                                     )}
                                   >
-                                    {m(SETTINGS_NAV_LABELS[to])}
+                                    {SETTINGS_NAV_LABELS[to]}
                                   </span>
                                 </SidebarMenuButton>
                               </SidebarMenuItem>

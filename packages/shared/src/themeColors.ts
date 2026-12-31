@@ -1,6 +1,4 @@
 import * as Function from "effect/Function";
-import { mSource, msg } from "gt-i18n";
-import type { M, Msg } from "gt-i18n";
 import "culori/css";
 import { converter, parse } from "culori/fn";
 
@@ -119,22 +117,13 @@ function themeRgbToThemeColor(color: ThemeRgbColor): string {
   return formatOklchThemeColor(themeRgbToOklch(color));
 }
 
-/**
- * An error in `resolve`'s language that also carries its marked text, so a client can show it
- * again in whatever language is active when it renders.
- */
-export function localizedError(resolve: M, text: string | Msg, options?: ErrorOptions): Error {
-  return Object.assign(new Error(resolve(text), options), { i18nMessage: [text] });
-}
-
-function decodeThemeColors(colors: ThemeColors, resolve: M = mSource): ThemeColors {
+function decodeThemeColors(colors: ThemeColors): ThemeColors {
   return Object.fromEntries(
     THEME_COLOR_ROLES.map((role) => {
       const color = toCanonicalThemeColor(colors[role]);
       if (!color) {
-        throw localizedError(
-          resolve,
-          msg`The color for "${{ role }}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
+        throw new Error(
+          `The color for "${role}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
         );
       }
       return [role, color];
@@ -142,19 +131,16 @@ function decodeThemeColors(colors: ThemeColors, resolve: M = mSource): ThemeColo
   ) as Record<ThemeColorRole, string>;
 }
 
-export function canonicalizeThemeDefinition(
-  theme: ThemeDefinition,
-  resolve: M = mSource,
-): ThemeDefinition {
+export function canonicalizeThemeDefinition(theme: ThemeDefinition): ThemeDefinition {
   return {
     ...theme,
-    colors: decodeThemeColors(theme.colors, resolve),
+    colors: decodeThemeColors(theme.colors),
     ...(theme.variants
       ? {
           variants: Object.fromEntries(
             Object.entries(theme.variants).map(([appearance, colors]) => [
               appearance,
-              decodeThemeColors(colors, resolve),
+              decodeThemeColors(colors),
             ]),
           ) as ThemeVariants,
         }

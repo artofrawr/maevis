@@ -1,5 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
-import { type M, useGT, useMessages } from "gt-react-native";
 import type { SourceControlSignInPrompt } from "@maevis/contracts/sourceControl";
 import {
   readHostCredentialSettings,
@@ -18,9 +16,9 @@ import { useAtomCommand } from "../../../state/use-atom-command";
 import type { SettingsTarget } from "../settings-environment-filter";
 import { SettingsRow } from "./SettingsRow";
 
-const failureMessage = (cause: Cause.Cause<unknown>, m: M) => {
+const failureMessage = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
-  return error instanceof Error ? (errorDisplayMessage(error, m) ?? error.message) : String(error);
+  return error instanceof Error ? error.message : String(error);
 };
 
 const openUrl = (url: string) => void tryOpenExternalUrl(url, "provider-auth");
@@ -33,8 +31,6 @@ export function AppSignInRow(props: {
   readonly appSignIn: SourceControlAppSignIn;
   readonly disabled: boolean;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const { environment, definition, appSignIn } = props;
   const environmentId = environment.environmentId;
   const host = appSignIn.hosts[0] ?? "";
@@ -58,10 +54,10 @@ export function AppSignInRow(props: {
     void Clipboard.setStringAsync(prompt.userCode).catch(() => undefined);
     Dialog.alert(
       prompt.userCode,
-      gt`Enter this code on ${{ host: "GitHub" }}, then approve ${{ app: appSignIn.appName }}. It is copied. The server finishes signing in even if you leave the app.`,
+      `Enter this code on GitHub, then approve ${appSignIn.appName}. It is copied. The server finishes signing in even if you leave the app.`,
       [
         {
-          text: gt`Cancel`,
+          text: "Cancel",
           style: "cancel",
           onPress: () => {
             attempt.current = null;
@@ -70,7 +66,7 @@ export function AppSignInRow(props: {
           },
         },
         {
-          text: gt`Open ${{ host: "GitHub" }}`,
+          text: "Open GitHub",
           onPress: () => openUrl(prompt.verificationUri),
         },
       ],
@@ -84,7 +80,7 @@ export function AppSignInRow(props: {
     const started = await start({ environmentId, input });
     if (started._tag !== "Success") {
       setPending(null);
-      Dialog.alert(gt`Could not start the sign-in`, failureMessage(started.cause, m));
+      Dialog.alert("Could not start the sign-in", failureMessage(started.cause));
       return;
     }
     const prompt = started.value;
@@ -96,7 +92,7 @@ export function AppSignInRow(props: {
     attempt.current = null;
     setPending(null);
     if (finished._tag !== "Success") {
-      Dialog.alert(gt`Sign-in did not finish`, failureMessage(finished.cause, m));
+      Dialog.alert("Sign-in did not finish", failureMessage(finished.cause));
     }
   };
 
@@ -115,11 +111,11 @@ export function AppSignInRow(props: {
     if (signedIn) {
       Dialog.alert(
         appSignIn.appName,
-        gt`Signed in. ${{ host: "GitHub" }} requests use the app's higher rate limit, in repositories where the app is installed.`,
+        "Signed in. GitHub requests use the app's higher rate limit, in repositories where the app is installed.",
         [
-          { text: gt`Install on an organization`, onPress: () => openUrl(appSignIn.installUrl) },
-          { text: gt`Sign out`, style: "destructive", onPress: signOut },
-          { text: gt`Cancel`, style: "cancel" },
+          { text: "Install on an organization", onPress: () => openUrl(appSignIn.installUrl) },
+          { text: "Sign out", style: "destructive", onPress: signOut },
+          { text: "Cancel", style: "cancel" },
         ],
       );
     } else if (pending !== null && pending !== "starting") {
@@ -135,12 +131,12 @@ export function AppSignInRow(props: {
       label={props.label}
       value={
         signedIn
-          ? gt`Signed in`
+          ? "Signed in"
           : pending === "starting"
-            ? gt`Starting…`
+            ? "Starting…"
             : pending !== null
-              ? gt`Enter ${{ code: pending.userCode }}`
-              : gt`Sign in`
+              ? `Enter ${pending.userCode}`
+              : "Sign in"
       }
       disabled={props.disabled}
       onPress={onPress}

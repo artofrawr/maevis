@@ -3,7 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { CircleCheckIcon, DownloadIcon, TriangleAlertIcon, XIcon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useState, type CSSProperties } from "react";
 
 import {
@@ -47,8 +46,6 @@ function latestProviderCheckedAt(
 }
 
 export function SidebarProviderUpdatePill() {
-  const gt = useGT();
-  const messages = useMessages();
   const navigate = useNavigate();
   const [dismissedKeys, setDismissedKeys] = useState<ReadonlySet<string>>(() => new Set());
   const [renderedView, setRenderedView] = useState<ProviderUpdateSidebarPillView | null>(null);
@@ -63,16 +60,12 @@ export function SidebarProviderUpdatePill() {
       : primaryServerProvidersIgnoringCheckedAtAtom,
   );
   const effectiveVisibleAfterIso = visibleAfterIso ?? latestProviderCheckedAt(providers);
-  const view = getProviderUpdateSidebarPillView(
-    providers,
-    {
-      ...(effectiveVisibleAfterIso !== undefined
-        ? { visibleAfterIso: effectiveVisibleAfterIso }
-        : {}),
-      dismissedKeys,
-    },
-    messages,
-  );
+  const view = getProviderUpdateSidebarPillView(providers, {
+    ...(effectiveVisibleAfterIso !== undefined
+      ? { visibleAfterIso: effectiveVisibleAfterIso }
+      : {}),
+    dismissedKeys,
+  });
 
   if (visibleAfterIso === undefined && effectiveVisibleAfterIso !== undefined) {
     setVisibleAfterIso(effectiveVisibleAfterIso);
@@ -208,18 +201,14 @@ export function SidebarProviderUpdatePill() {
           render={
             <button
               type="button"
-              aria-label={gt`Dismiss provider update notice`}
+              aria-label="Dismiss provider update notice"
               className="relative z-[1] mr-1 flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-md opacity-70 outline-none hover:opacity-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
               onClick={() => startExit(displayedView.key, null, displayedView.dismissKeys)}
             >
               <XIcon className="size-3.5 shrink-0" />
             </button>
           }
-          label={
-            <>
-              <T>Dismiss until provider status changes</T>
-            </>
-          }
+          label={<>Dismiss until provider status changes</>}
         />
       )}
     </div>

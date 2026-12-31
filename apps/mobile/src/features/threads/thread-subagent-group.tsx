@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import * as DateTime from "effect/DateTime";
-import { part, plural, useGT, useMessages } from "gt-react-native";
 import { Pressable } from "react-native";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { scopeThreadRef } from "@maevis/client-runtime/environment";
@@ -41,7 +40,7 @@ function AgentElapsed({
       ? DateTime.toEpochMillis(agent.startedAt)
       : null,
   );
-  const elapsed = subagentCardElapsed([agent], nowMs, useMessages(), useFormattingLocale());
+  const elapsed = subagentCardElapsed([agent], nowMs);
   return elapsed ? (
     <Text className="text-xs tabular-nums text-foreground-muted">{elapsed}</Text>
   ) : null;
@@ -52,8 +51,6 @@ export function ThreadSubagentGroup(props: {
   readonly onToggle: (groupId: string, anchorKey: string) => void;
   readonly environmentId: EnvironmentId;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   const openInspector = useOpenThreadInspector();
   const openLinkedRead = useOpenLinkedThreadRead();
@@ -82,7 +79,7 @@ export function ThreadSubagentGroup(props: {
   return (
     <WorkLogBlock continues={props.entry.continuesWorkLog}>
       {agents.map((agent) => {
-        const presentation = resolveSubagentRowPresentation(agent, false, messages);
+        const presentation = resolveSubagentRowPresentation(agent, false);
         // A task in a linked environment opens there, if this app is connected to it.
         const target = subagentThreadTarget(
           agent,
@@ -97,10 +94,10 @@ export function ThreadSubagentGroup(props: {
             accessibilityRole={target === null ? undefined : "link"}
             accessibilityHint={
               target === null
-                ? gt`Provider-managed agent`
+                ? "Provider-managed agent"
                 : target.linked === undefined
-                  ? gt`Opens this agent's thread`
-                  : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
+                  ? "Opens this agent's thread"
+                  : `Opens a read-only view of this agent's thread on ${target.linked.label}`
             }
             disabled={target === null}
             onPress={() => {
@@ -157,9 +154,7 @@ export function ThreadSubagentGroup(props: {
           className="min-h-[44px] justify-center pl-8 active:opacity-70"
         >
           <Text className="text-sm text-foreground-muted">
-            {toggle.expanded
-              ? gt`Show less`
-              : gt`${plural({ count: toggle.count }, { one: part`Show ${{ count: toggle.count }} more`, other: part`Show ${{ count: toggle.count }} more` })}`}
+            {toggle.expanded ? "Show less" : `Show ${toggle.count} more`}
           </Text>
         </Pressable>
       ) : null}

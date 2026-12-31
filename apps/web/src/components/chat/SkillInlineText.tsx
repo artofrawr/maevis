@@ -6,7 +6,6 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { formatProviderSkillDisplayName } from "@maevis/shared/inlineSkills";
-import { T, useGT } from "gt-react";
 import { Children, cloneElement, isValidElement, type ReactNode } from "react";
 import { matchInlineSkills } from "@maevis/shared/inlineSkills";
 
@@ -131,24 +130,23 @@ export function SkillChipPopover(props: {
   copyMarkdown?: string | undefined;
   onViewInstructions: (() => void) | undefined;
 }) {
-  const gt = useGT();
   return (
     <ContextChipPopover
       kind="skill"
       icon={<SkillChipIcon />}
       label={props.label}
-      accessibleLabel={gt`Skill ${{ label: props.label }}`}
+      accessibleLabel={`Skill ${props.label}`}
       copyMarkdown={props.copyMarkdown}
     >
       <div className="space-y-3 p-2 text-sm">
         <p className="font-medium">{props.label}</p>
-        <p>{props.description || gt`No description is available for this skill.`}</p>
+        <p>{props.description || "No description is available for this skill."}</p>
         {props.onViewInstructions ? (
           <PopoverClose
             render={<Button variant="outline" size="sm" />}
             onClick={props.onViewInstructions}
           >
-            <T>View instructions</T>
+            View instructions
           </PopoverClose>
         ) : null}
       </div>

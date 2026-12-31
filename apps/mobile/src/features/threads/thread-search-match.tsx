@@ -2,8 +2,6 @@ import { findSearchTokenRanges, splitSearchText } from "@maevis/shared/paletteSe
 import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@maevis/shared/textDirection";
 import type { EnvironmentThreadSearchMatch } from "@maevis/client-runtime/state/thread-search";
 
-import { useGT } from "gt-react-native";
-
 import { AppText as Text } from "../../components/ui/AppText";
 import { cn } from "../../lib/cn";
 
@@ -14,7 +12,6 @@ export function ThreadSearchMatchExcerpt(props: {
   readonly compact?: boolean;
   readonly sidebar?: boolean;
 }) {
-  const gt = useGT();
   const isUser = props.match.source === "user";
   const parts = splitSearchText(
     props.match.snippet,
@@ -44,9 +41,7 @@ export function ThreadSearchMatchExcerpt(props: {
               : "text-adaptive-emerald-600-400",
         )}
       >
-        {isUser
-          ? gt({ context: "label before a search snippet the user wrote" })`You:`
-          : gt({ context: "label before a search snippet the agent wrote" })`Agent:`}{" "}
+        {isUser ? "You:" : "Agent:"}{" "}
       </Text>
       {textDirectionIsolate(props.match.snippet)}
       {parts.map((part) => (

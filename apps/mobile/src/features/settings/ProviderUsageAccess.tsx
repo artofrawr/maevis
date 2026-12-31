@@ -3,7 +3,6 @@ import {
   type ProviderInstanceConfig,
   withProviderUsageAccess,
 } from "@maevis/contracts/providerInstance";
-import { useGT, useMessages } from "gt-react-native";
 
 import { SettingsSection } from "./components/SettingsSection";
 import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
@@ -14,15 +13,13 @@ export function ProviderUsageAccess(props: {
   readonly disabled: boolean;
   readonly onApply: (next: ProviderInstanceConfig) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { instance } = props;
-  const reads = usageAccessReadsSentence(instance.driver, m);
+  const reads = usageAccessReadsSentence(instance.driver);
   if (reads === null) return null;
   return (
     <SettingsSection footer={reads}>
       <SettingsSwitchRow
-        label={gt`Show in Usage`}
+        label="Show in Usage"
         value={instance.usageAccess === "allowed"}
         disabled={props.disabled}
         onValueChange={(allowed) =>

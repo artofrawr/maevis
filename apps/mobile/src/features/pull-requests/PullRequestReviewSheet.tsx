@@ -1,12 +1,9 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { useAtomRefresh } from "@effect/atom-react";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { PullRequestReviewVerdict } from "@maevis/contracts/pullRequest";
-import { msg, T, useGT, useMessages, plural, part, select } from "gt-react-native";
 import { useRef, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import { Pressable, View } from "react-native";
@@ -26,9 +23,7 @@ import { PullRequestCompletionSuggestions } from "./PullRequestCompletionSuggest
 import { usePullRequestCompletions } from "./usePullRequestCompletions";
 
 function useActionSubmission(params: PullRequestParams) {
-  const resolveMessage = useMessages();
   const navigation = useNavigation();
-  const gt = useGT();
   const refreshDetail = useAtomRefresh(composerPullRequests.detail(pullRequestTarget(params)));
   const refreshActivity = useAtomRefresh(composerPullRequests.activity(pullRequestTarget(params)));
   const pending = useRef(false);
@@ -51,8 +46,8 @@ function useActionSubmission(params: PullRequestParams) {
       const cause = squashAtomCommandFailure(result);
       setError(
         cause instanceof Error
-          ? (errorDisplayMessage(cause, resolveMessage) ?? cause.message)
-          : gt`The provider could not complete this action. Try again.`,
+          ? cause.message
+          : "The provider could not complete this action. Try again.",
       );
     }
   };
@@ -60,11 +55,11 @@ function useActionSubmission(params: PullRequestParams) {
 }
 
 const VERDICTS = [
-  { value: "comment", title: msg({ context: "review verdict" })`Comment` },
-  { value: "approve", title: msg({ context: "review verdict" })`Approve` },
+  { value: "comment", title: "Comment" },
+  { value: "approve", title: "Approve" },
   {
     value: "request-changes",
-    title: msg("Request changes"),
+    title: "Request changes",
   },
 ] as const;
 
@@ -78,8 +73,6 @@ export function PullRequestReviewSheet({
   }
 >) {
   const params = route.params;
-  const gt = useGT();
-  const m = useMessages();
   const target = pullRequestTarget(params);
   const result = useEnvironmentQuery(composerPullRequests.detail(target));
   const { refresh: refreshDetail } = result;
@@ -129,7 +122,7 @@ export function PullRequestReviewSheet({
   const perform = () =>
     submission.submit(async () => {
       if (!canSubmit)
-        throw new Error(gt`Add your feedback and check your permissions before submitting.`);
+        throw new Error("Add your feedback and check your permissions before submitting.");
       const submitted = store.draft;
       const response =
         reviewing && verdict
@@ -156,10 +149,10 @@ export function PullRequestReviewSheet({
     });
   return (
     <SheetContent
-      title={reviewing ? gt`Submit review` : gt`Add comment`}
+      title={reviewing ? "Submit review" : "Add comment"}
       subtitle={`#${params.number} · ${
         reviewing && reviewedHeadSha
-          ? gt`reviewing ${{ sha: reviewedHeadSha.slice(0, 7) }}`
+          ? `reviewing ${reviewedHeadSha.slice(0, 7)}`
           : params.repository
       }`}
       busy={submission.busy}
@@ -167,14 +160,14 @@ export function PullRequestReviewSheet({
         <Button
           label={
             submission.busy
-              ? gt`Submitting…`
+              ? "Submitting…"
               : reviewing
                 ? verdict?.value === "approve"
-                  ? gt({ context: "review verdict" })`Approve`
+                  ? "Approve"
                   : verdict?.value === "request-changes"
-                    ? gt`Request changes`
-                    : gt`Submit review`
-                : gt`Post comment`
+                    ? "Request changes"
+                    : "Submit review"
+                : "Post comment"
           }
           fullWidth
           tone="contrast"
@@ -186,7 +179,7 @@ export function PullRequestReviewSheet({
     >
       {reviewing && offered.length > 1 ? (
         <SegmentedControl
-          options={offered.map((option) => ({ value: option.value, label: m(option.title) }))}
+          options={offered.map((option) => ({ value: option.value, label: option.title }))}
           selected={verdict?.value ?? "comment"}
           onSelect={(value) => {
             if (!submission.busy) setRequestedVerdict(value);
@@ -195,7 +188,7 @@ export function PullRequestReviewSheet({
         />
       ) : null}
       <Text className="px-4 text-xs text-foreground-muted">
-        {reviewing ? gt`Summary` : gt({ context: "noun, field label" })`Comment`}
+        {reviewing ? "Summary" : "Comment"}
       </Text>
       <PullRequestCompletionSuggestions completions={completions} />
       <TextInput
@@ -203,15 +196,13 @@ export function PullRequestReviewSheet({
         selection={completions.selection}
         onSelectionChange={completions.onSelectionChange}
         onBlur={completions.onBlur}
-        accessibilityLabel={
-          reviewing ? gt`Review summary` : gt({ context: "noun, field label" })`Comment`
-        }
+        accessibilityLabel={reviewing ? "Review summary" : "Comment"}
         placeholder={
           reviewing
             ? summaryRequired
-              ? gt`Summary required to request changes…`
-              : gt`Summarize your review…`
-            : gt`Write a comment…`
+              ? "Summary required to request changes…"
+              : "Summarize your review…"
+            : "Write a comment…"
         }
         placeholderTextColorClassName="accent-foreground-muted"
         editable={store.ready && !submission.busy}
@@ -224,13 +215,7 @@ export function PullRequestReviewSheet({
       {reviewing && store.draft.comments.length ? (
         <View className="gap-2">
           <Text className="text-sm font-maevis-medium">
-            {gt`${plural(
-              { count: store.draft.comments.length },
-              {
-                one: part`${{ count: store.draft.comments.length }} pending line comment`,
-                other: part`${{ count: store.draft.comments.length }} pending line comments`,
-              },
-            )}`}
+            {`${store.draft.comments.length} pending line ${store.draft.comments.length === 1 ? "comment" : "comments"}`}
           </Text>
           {store.draft.comments.map((draft) => (
             <Pressable
@@ -259,15 +244,15 @@ export function PullRequestReviewSheet({
               className="gap-1 rounded-[20px] bg-grouped-card p-4"
             >
               <Text className="font-mono text-xs text-foreground-muted">
-                {draft.path} · {reviewPositionLabel(draft.position, m)}
+                {draft.path} · {reviewPositionLabel(draft.position)}
               </Text>
               <Text numberOfLines={3} className="text-sm">
                 {draft.body}
               </Text>
               <Text className="text-2xs text-foreground-muted">
                 {draft.headSha !== result.data?.headSha
-                  ? gt`Branch changed · Tap to choose a new line`
-                  : gt`Tap to edit`}
+                  ? "Branch changed · Tap to choose a new line"
+                  : "Tap to edit"}
               </Text>
             </Pressable>
           ))}
@@ -275,25 +260,12 @@ export function PullRequestReviewSheet({
       ) : null}
       {reviewing && stale ? (
         <Text className="text-sm text-danger-foreground">
-          <T>
-            The branch changed since you wrote a comment. Choose its current line before submitting.
-          </T>
+          The branch changed since you wrote a comment. Choose its current line before submitting.
         </Text>
       ) : null}
       {reviewing && !canSubmitComments ? (
         <Text className="text-sm text-danger-foreground">
-          {gt`You can no longer submit line comments on this ${select(
-            {
-              term: changeRequestTermKind(
-                sourceControlClients.get(result.data?.provider).changeRequest,
-              ),
-            },
-            {
-              mr: "merge request",
-              cr: "change request",
-              other: "pull request",
-            },
-          )}. Your drafts are kept here.`}
+          {`You can no longer submit line comments on this ${sourceControlClients.get(result.data?.provider).changeRequest.singular}. Your drafts are kept here.`}
         </Text>
       ) : null}
       {submission.error || result.error || store.error ? (

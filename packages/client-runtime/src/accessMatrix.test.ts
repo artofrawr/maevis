@@ -10,7 +10,6 @@ import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -72,7 +71,7 @@ const environment = (
   ...overrides,
 });
 const rowsOf = (environments: AccessEnvironment[], deviceKey: string | null = OWN) =>
-  buildAccessClientRows(environments, deviceKey, NOW, mSource);
+  buildAccessClientRows(environments, deviceKey, NOW);
 const summary = (environments: AccessEnvironment[], deviceKey?: string | null) =>
   rowsOf(environments, deviceKey).map(({ kind, places }) => [
     kind,
@@ -143,7 +142,7 @@ describe("access clients", () => {
       ["cups", "laptop", [1, 1]],
       ["maevis · cups", null, [1]],
     ]);
-    expect(otherClientsRevocationCopy(environments, mSource).message).toContain(
+    expect(otherClientsRevocationCopy(environments).message).toContain(
       "Links from other machines stop working: cups.",
     );
   });
@@ -218,7 +217,7 @@ describe("access clients", () => {
               ),
             ),
     });
-    expect(deviceRevocationFailure(outcome, "iPad", mSource)?.message).toBe(
+    expect(deviceRevocationFailure(outcome, "iPad")?.message).toBe(
       "vps didn't answer.\nRevoked on: mac",
     );
 

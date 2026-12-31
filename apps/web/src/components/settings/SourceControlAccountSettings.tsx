@@ -4,7 +4,6 @@ import type { SourceControlProviderAuth } from "@maevis/contracts/sourceControl"
 import { scopeProjectRef } from "@maevis/client-runtime/environment";
 import { BookMarkedIcon, EyeIcon, EyeOffIcon, PlusIcon, UsersIcon, XIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { T, useGT, Var } from "gt-react";
 
 import { useEnvironmentSettings } from "../../hooks/useSettings";
 import { environmentProjects } from "../../state/projects";
@@ -47,7 +46,6 @@ function RedactedLogin(props: {
   readonly label?: string;
   readonly onToggle?: () => void;
 }) {
-  const gt = useGT();
   const content = props.revealed ? (
     <span className="min-w-0 truncate font-mono text-2xs">{props.account}</span>
   ) : (
@@ -55,7 +53,7 @@ function RedactedLogin(props: {
       <span className="select-none blur-xs" aria-hidden>
         {redactedPlaceholder(props.account)}
       </span>
-      <span className="sr-only">{props.label ?? gt`Hidden account`}</span>
+      <span className="sr-only">{props.label ?? "Hidden account"}</span>
     </span>
   );
   return props.onToggle ? (
@@ -64,8 +62,8 @@ function RedactedLogin(props: {
       className="min-w-0 cursor-pointer rounded-sm text-left outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
       aria-label={
         props.revealed
-          ? gt`Toggle source control account visibility: ${{ account: props.account }}`
-          : gt`Toggle source control account visibility`
+          ? `Toggle source control account visibility: ${props.account}`
+          : "Toggle source control account visibility"
       }
       aria-pressed={props.revealed}
       onClick={props.onToggle}
@@ -87,7 +85,6 @@ function HostAccountSelect(props: {
   readonly ariaLabel: string;
   readonly onChange: (account: string | null) => void;
 }) {
-  const gt = useGT();
   return (
     <div className="w-56 max-w-full">
       <Select
@@ -118,7 +115,7 @@ function HostAccountSelect(props: {
               <RedactedLogin
                 revealed={props.revealed}
                 account={account}
-                label={gt`Account ${{ number: index + 1 }}`}
+                label={`Account ${index + 1}`}
               />
             </SelectItem>
           ))}
@@ -135,11 +132,11 @@ function DefaultAccountLabel(props: {
   return (
     <span className="min-w-0 truncate">
       {props.account ? (
-        <T>
+        <>
           Default (<RedactedLogin revealed={props.revealed} account={props.account} />)
-        </T>
+        </>
       ) : (
-        <T>Default</T>
+        "Default"
       )}
     </span>
   );
@@ -155,7 +152,6 @@ function AccountOverrideRow(props: {
   readonly ariaLabel: string;
   readonly onChange: (account: string | null) => void;
 }) {
-  const gt = useGT();
   const stale = !props.accounts.includes(props.account);
   const Icon = props.kind === "owner" ? UsersIcon : BookMarkedIcon;
   return (
@@ -165,15 +161,10 @@ function AccountOverrideRow(props: {
         <p className="truncate text-xs text-foreground">{props.name}</p>
         {stale ? (
           <p className="text-2xs text-warning">
-            <T>
-              This login is no longer signed in, so <Var>{props.name}</Var> uses the default
-              account.
-            </T>
+            This login is no longer signed in, so {props.name} uses the default account.
           </p>
         ) : props.kind === "owner" ? (
-          <p className="text-2xs text-muted-foreground">
-            <T>All of this owner&apos;s repositories</T>
-          </p>
+          <p className="text-2xs text-muted-foreground">All of this owner&apos;s repositories</p>
         ) : null}
       </div>
       <HostAccountSelect
@@ -188,7 +179,7 @@ function AccountOverrideRow(props: {
         size="icon-xs"
         variant="ghost-muted"
         disabled={props.disabled}
-        aria-label={gt`Remove override for ${{ name: props.name }}`}
+        aria-label={`Remove override for ${props.name}`}
         onClick={() => props.onChange(null)}
       >
         <XIcon />
@@ -212,14 +203,12 @@ function AddAccountOverrideMenu(props: {
         }
       >
         <PlusIcon />
-        <T>Add override</T>
+        Add override
       </MenuTrigger>
       <MenuPopup align="end" className="max-h-80">
         {props.owners.length > 0 ? (
           <MenuGroup>
-            <MenuGroupLabel>
-              <T>Repository owners</T>
-            </MenuGroupLabel>
+            <MenuGroupLabel>Repository owners</MenuGroupLabel>
             {props.owners.map((owner) => (
               <MenuItem key={owner} onClick={() => props.onAdd("owner", owner)}>
                 <UsersIcon aria-hidden />
@@ -230,9 +219,7 @@ function AddAccountOverrideMenu(props: {
         ) : null}
         {props.repositories.length > 0 ? (
           <MenuGroup>
-            <MenuGroupLabel>
-              <T>Repositories</T>
-            </MenuGroupLabel>
+            <MenuGroupLabel>Repositories</MenuGroupLabel>
             {props.repositories.map((repository) => (
               <MenuItem key={repository} onClick={() => props.onAdd("repository", repository)}>
                 <BookMarkedIcon aria-hidden />
@@ -259,7 +246,6 @@ export function SourceControlAccountSettings({
   readonly auth: SourceControlProviderAuth;
   readonly onSaved: () => void;
 }) {
-  const gt = useGT();
   const { hosts } = useEnvironmentSettings(environmentId, (settings) =>
     readHostCredentialSettings(settings, definition.kind),
   );
@@ -298,13 +284,9 @@ export function SourceControlAccountSettings({
   if (groups.length === 0) {
     return (
       <p className="text-xs text-muted-foreground">
-        <T>
-          Sign in with{" "}
-          <code className="rounded bg-muted px-1 py-px text-2xs">
-            <Var>{credentials.loginCommand}</Var>
-          </code>{" "}
-          on the server host, then rescan to choose accounts here.
-        </T>
+        Sign in with{" "}
+        <code className="rounded bg-muted px-1 py-px text-2xs">{credentials.loginCommand}</code> on
+        the server host, then rescan to choose accounts here.
       </p>
     );
   }
@@ -313,19 +295,14 @@ export function SourceControlAccountSettings({
     <div className="grid gap-4">
       <div className="flex items-center justify-between gap-3">
         <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
-          <T>
-            Choose which{" "}
-            <code className="rounded bg-muted px-1 py-px text-2xs">
-              <Var>{cliName}</Var>
-            </code>{" "}
-            login each <Var>{label}</Var> host uses, or turn a host off.
-          </T>
+          Choose which <code className="rounded bg-muted px-1 py-px text-2xs">{cliName}</code> login
+          each {label} host uses, or turn a host off.
         </p>
         <Button
           size="icon-xs"
           variant="ghost-muted"
           onClick={() => setRevealed((current) => !current)}
-          aria-label={revealed ? gt`Hide ${{ label }} accounts` : gt`Reveal ${{ label }} accounts`}
+          aria-label={revealed ? `Hide ${label} accounts` : `Reveal ${label} accounts`}
           aria-pressed={revealed}
         >
           {revealed ? <EyeOffIcon /> : <EyeIcon />}
@@ -352,9 +329,7 @@ export function SourceControlAccountSettings({
                 <span className="text-xs font-medium text-foreground">{group.host}</span>
                 {group.selectable.length === 1 && group.selectable[0] !== undefined ? (
                   <p className="flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-                    <span>
-                      <T>Signed in as</T>
-                    </span>
+                    <span>Signed in as</span>
                     <RedactedLogin
                       revealed={revealed}
                       account={group.selectable[0]}
@@ -366,14 +341,14 @@ export function SourceControlAccountSettings({
               <Switch
                 checked={enabled}
                 disabled={saving}
-                aria-label={gt`Use ${{ label }} on ${{ host: group.host }}`}
+                aria-label={`Use ${label} on ${group.host}`}
                 onCheckedChange={(checked) => void save(group.host, { enabled: checked })}
               />
             </div>
             {group.selectable.length > 1 ? (
               <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-muted-foreground">
-                  {credentials.accountRules ? <T>Default account</T> : <T>Account</T>}
+                  {credentials.accountRules ? "Default account" : "Account"}
                 </span>
                 <div className="w-64 max-w-full">
                   <Select
@@ -386,27 +361,22 @@ export function SourceControlAccountSettings({
                       });
                     }}
                   >
-                    <SelectTrigger
-                      size="sm"
-                      aria-label={gt`${{ label }} account for ${{ host: group.host }}`}
-                    >
+                    <SelectTrigger size="sm" aria-label={`${label} account for ${group.host}`}>
                       <SelectValue>
                         {(value: string) =>
                           value === ACTIVE_ACCOUNT ? (
                             <span className="min-w-0 truncate">
                               {group.activeAccount ? (
-                                <T>
-                                  Active <Var>{cliName}</Var> account (
+                                <>
+                                  Active {cliName} account (
                                   <RedactedLogin
                                     revealed={revealed}
                                     account={group.activeAccount}
                                   />
                                   )
-                                </T>
+                                </>
                               ) : (
-                                <T>
-                                  Active <Var>{cliName}</Var> account
-                                </T>
+                                <>Active {cliName} account</>
                               )}
                             </span>
                           ) : (
@@ -419,14 +389,12 @@ export function SourceControlAccountSettings({
                       <SelectItem value={ACTIVE_ACCOUNT}>
                         <span className="min-w-0 truncate">
                           {group.activeAccount ? (
-                            <T>
-                              Active <Var>{cliName}</Var> account (
+                            <>
+                              Active {cliName} account (
                               <RedactedLogin revealed={revealed} account={group.activeAccount} />)
-                            </T>
+                            </>
                           ) : (
-                            <T>
-                              Active <Var>{cliName}</Var> account
-                            </T>
+                            <>Active {cliName} account</>
                           )}
                         </span>
                       </SelectItem>
@@ -435,7 +403,7 @@ export function SourceControlAccountSettings({
                           <RedactedLogin
                             revealed={revealed}
                             account={account}
-                            label={gt`Account ${{ number: index + 1 }}`}
+                            label={`Account ${index + 1}`}
                           />
                         </SelectItem>
                       ))}
@@ -447,10 +415,7 @@ export function SourceControlAccountSettings({
             {stalePin ? (
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs text-warning">
-                  <T>
-                    The chosen login is no longer signed in, so the active <Var>{cliName}</Var>{" "}
-                    login is used.
-                  </T>
+                  The chosen login is no longer signed in, so the active {cliName} login is used.
                 </p>
                 <Button
                   size="xs"
@@ -458,7 +423,7 @@ export function SourceControlAccountSettings({
                   disabled={saving}
                   onClick={() => void save(group.host, { account: null })}
                 >
-                  <T>Use active login</T>
+                  Use active login
                 </Button>
               </div>
             ) : null}
@@ -468,36 +433,30 @@ export function SourceControlAccountSettings({
                 className="flex min-w-0 flex-wrap items-center gap-1 text-xs text-muted-foreground/70"
               >
                 {entry.error ? (
-                  <T>
+                  <>
                     <RedactedLogin
                       revealed={revealed}
                       account={entry.account}
                       onToggle={() => setRevealed((current) => !current)}
                     />{" "}
-                    <span>
-                      can&apos;t be used: <Var>{entry.error}</Var>
-                    </span>
-                  </T>
+                    <span>can&apos;t be used: {entry.error}</span>
+                  </>
                 ) : (
-                  <T>
+                  <>
                     <RedactedLogin
                       revealed={revealed}
                       account={entry.account}
                       onToggle={() => setRevealed((current) => !current)}
                     />{" "}
-                    <span>
-                      can&apos;t be used: <Var>{cliName}</Var> reports this login as invalid.
-                    </span>
-                  </T>
+                    <span>can&apos;t be used: {cliName} reports this login as invalid.</span>
+                  </>
                 )}
               </p>
             ))}
             {showOverrides ? (
               <div className="grid gap-2">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs text-muted-foreground">
-                    <T>Overrides</T>
-                  </span>
+                  <span className="text-xs text-muted-foreground">Overrides</span>
                   <AddAccountOverrideMenu
                     owners={candidates.owners}
                     repositories={candidates.repositories}
@@ -527,11 +486,7 @@ export function SourceControlAccountSettings({
                         accounts={group.selectable}
                         revealed={revealed}
                         disabled={disabled}
-                        ariaLabel={
-                          override.kind === "owner"
-                            ? gt`${{ label }} account for ${{ owner: override.name }} on ${{ host: group.host }}`
-                            : gt`${{ label }} account for ${{ repository: override.name }} on ${{ host: group.host }}`
-                        }
+                        ariaLabel={`${label} account for ${override.name} on ${group.host}`}
                         onChange={(account) =>
                           void save(
                             group.host,
@@ -551,20 +506,16 @@ export function SourceControlAccountSettings({
                   </div>
                 ) : (
                   <p className="text-xs text-muted-foreground">
-                    <T>
-                      Every repository uses the default account. Add an override to use another
-                      login for one owner or repository.
-                    </T>
+                    Every repository uses the default account. Add an override to use another login
+                    for one owner or repository.
                   </p>
                 )}
               </div>
             ) : null}
             {group.environmentVariable ? (
               <p className="text-xs text-warning">
-                <T>
-                  <Var>{group.environmentVariable}</Var> is set on the server, so it overrides the
-                  account chosen here until it is unset.
-                </T>
+                {group.environmentVariable} is set on the server, so it overrides the account chosen
+                here until it is unset.
               </p>
             ) : null}
           </div>
@@ -584,7 +535,6 @@ export function ProjectSourceControlAccountRow({
   readonly projectId: ProjectId;
   readonly environmentLabel: string | null;
 }) {
-  const gt = useGT();
   const project = useAtomValue(
     environmentProjects.projectAtom(scopeProjectRef(environmentId, projectId)),
   );
@@ -650,7 +600,7 @@ export function ProjectSourceControlAccountRow({
         size="icon-xs"
         variant="ghost-muted"
         onClick={() => setRevealed((current) => !current)}
-        aria-label={revealed ? gt`Hide ${{ label }} accounts` : gt`Reveal ${{ label }} accounts`}
+        aria-label={revealed ? `Hide ${label} accounts` : `Reveal ${label} accounts`}
         aria-pressed={revealed}
       >
         {revealed ? <EyeOffIcon /> : <EyeIcon />}
@@ -662,7 +612,7 @@ export function ProjectSourceControlAccountRow({
           disabled={saving || !writable}
           onClick={() => void save(null)}
         >
-          <T>Clear override</T>
+          Clear override
         </Button>
       ) : null}
       <HostAccountSelect
@@ -676,7 +626,7 @@ export function ProjectSourceControlAccountRow({
         }
         revealed={revealed}
         disabled={saving || !writable || choice?.enabled === false}
-        ariaLabel={gt`${{ label }} account for ${{ repository }}`}
+        ariaLabel={`${label} account for ${repository}`}
         onChange={(account) => void save(account)}
       />
     </div>
@@ -684,17 +634,13 @@ export function ProjectSourceControlAccountRow({
   return (
     <SettingsRow
       id={`project-source-control-account-${environmentId}-${projectId}`}
-      title={
-        environmentLabel
-          ? gt`${{ label }} account · ${{ environment: environmentLabel }}`
-          : gt`${{ label }} account`
-      }
+      title={environmentLabel ? `${label} account · ${environmentLabel}` : `${label} account`}
       description={
         group.environmentVariable
-          ? gt`${{ variable: group.environmentVariable }} is set on the server, so it overrides this choice until it is unset.`
+          ? `${group.environmentVariable} is set on the server, so it overrides this choice until it is unset.`
           : stale
-            ? gt`The chosen login is no longer signed in, so the default account is used.`
-            : gt`The login pull requests in ${{ repository }} are read and written as. Default follows the ${{ owner }} owner in Source control settings.`
+            ? "The chosen login is no longer signed in, so the default account is used."
+            : `The login pull requests in ${repository} are read and written as. Default follows the ${owner} owner in Source control settings.`
       }
       control={
         writable ? (
@@ -703,8 +649,8 @@ export function ProjectSourceControlAccountRow({
           <SettingsInertControl
             reason={
               environmentLabel
-                ? gt`This connection lacks permission to change settings on ${{ environments: environmentLabel }}.`
-                : gt`This connection lacks permission to change settings on the selected environment.`
+                ? `This connection lacks permission to change settings on ${environmentLabel}.`
+                : "This connection lacks permission to change settings on the selected environment."
             }
           >
             {picker}

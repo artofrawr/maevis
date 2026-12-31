@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EditorId } from "@maevis/contracts/editor";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
-import { useMessages, msg } from "gt-react";
 import { useEffect } from "react";
 
 import { usePreferredEditor } from "../../editorPreferences";
@@ -54,7 +53,6 @@ export function useOpenFavoriteEditorShortcut({
   availableEditors: ReadonlyArray<EditorId>;
   openInCwd: string | null;
 }) {
-  const m = useMessages();
   const openInEditorMutation = useAtomCommand(shellEnvironment.openInEditor, "open in editor");
   const [preferredEditor] = usePreferredEditor(availableEditors);
   // Each chat opens its own checkout, so it hears the chord in the window that shows it only.
@@ -73,7 +71,7 @@ export function useOpenFavoriteEditorShortcut({
       if (!openInCwd || !preferredEditor) return;
 
       event.preventDefault();
-      const label = editorLabelForPlatform(preferredEditor, navigator.platform, m);
+      const label = editorLabelForPlatform(preferredEditor, navigator.platform);
       void openInEditorMutation({
         environmentId,
         input: {
@@ -82,19 +80,10 @@ export function useOpenFavoriteEditorShortcut({
           position: {},
         },
       }).then((result) => {
-        if (result._tag === "Success") announce(m(msg`Opened in ${{ editor: label }}`));
+        if (result._tag === "Success") announce(`Opened in ${label}`);
       });
     };
     view.addEventListener("keydown", handler);
     return () => view.removeEventListener("keydown", handler);
-  }, [
-    m,
-    view,
-    enabled,
-    environmentId,
-    keybindings,
-    openInCwd,
-    openInEditorMutation,
-    preferredEditor,
-  ]);
+  }, [view, enabled, environmentId, keybindings, openInCwd, openInEditorMutation, preferredEditor]);
 }

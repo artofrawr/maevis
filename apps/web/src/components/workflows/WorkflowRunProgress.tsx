@@ -3,7 +3,6 @@ import {
   type WorkflowRunNode,
   type WorkflowRunTone,
 } from "@maevis/client-runtime/workflows";
-import { useGT, useMessages } from "gt-react";
 
 import { cn } from "../../lib/utils";
 
@@ -34,8 +33,7 @@ export function WorkflowRunTrack({
   readonly node: WorkflowRunNode;
   readonly className?: string;
 }) {
-  const m = useMessages();
-  const { tone } = workflowRunState(node, m);
+  const { tone } = workflowRunState(node);
   const ended = node.run.endedAt !== null;
   const filled = Math.min(node.run.progress?.done ?? 0, ended ? SLOTS : SLOTS - 1);
   return (
@@ -65,7 +63,7 @@ export function WorkflowRunTrack({
  * What a run is doing, in a few words, and since when: the step it is on while it works, else its
  * state. The time is when that began, so a row says each age once.
  */
-export function useWorkflowRunPhase(
+export function workflowRunPhase(
   node: WorkflowRunNode,
   nowMs: number,
 ): {
@@ -73,10 +71,8 @@ export function useWorkflowRunPhase(
   readonly tone: WorkflowRunTone;
   readonly since: string;
 } {
-  const gt = useGT();
-  const m = useMessages();
   const { run } = node;
-  const state = workflowRunState(node, m);
+  const state = workflowRunState(node);
   const ended = run.endedAt !== null;
   const step = run.progress?.step ?? null;
   // Only while it works: a queued or sleeping run says so, not the step it last ran.
@@ -89,7 +85,7 @@ export function useWorkflowRunPhase(
   const stalled = !ended && state.tone === "working" && nowMs - changedMs > QUIET_MS;
   const text = onStep ? step.name.replaceAll(/[-_]/g, " ") : state.word;
   return {
-    text: stalled ? `${text} · ${gt`may be stalled`}` : text,
+    text: stalled ? `${text} · may be stalled` : text,
     tone: stalled ? "input" : state.tone,
     since: ended ? (run.endedAt ?? run.updatedAt) : onStep ? step.startedAt : run.updatedAt,
   };

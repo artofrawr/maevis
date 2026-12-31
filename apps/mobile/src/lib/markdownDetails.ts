@@ -1,8 +1,6 @@
 import type { RootContent } from "mdast";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import { mSource, msg } from "gt-react-native";
-import type { MessageResolver } from "../i18n/messages";
 
 import { decodeHtmlEntities, markdownHtmlTags, splitLeadingBom } from "./markdownDocument";
 
@@ -31,10 +29,7 @@ const SUMMARY_INNER_TAG = /<(?:[^>"']|"[^"]*"|'[^']*')*>/g;
  * Tags inside code, or a fold opened inline in a paragraph, stay Markdown. A fold whose
  * closing tag has not streamed yet runs to the end.
  */
-export function splitMarkdownDetails(
-  markdown: string,
-  resolve: MessageResolver = mSource,
-): ReadonlyArray<MarkdownDetailsSegment> {
+export function splitMarkdownDetails(markdown: string): ReadonlyArray<MarkdownDetailsSegment> {
   if (!/<details\b/i.test(markdown)) return [{ kind: "markdown", markdown, sourceOffset: 0 }];
 
   const [bom] = splitLeadingBom(markdown);
@@ -99,8 +94,7 @@ export function splitMarkdownDetails(
       : "";
     segments.push({
       kind: "details",
-      summary:
-        label || resolve(msg({ context: "fallback summary of a collapsed section" })`Details`),
+      summary: label || "Details",
       body,
       open: fold.open,
       sourceOffset: fold.start,

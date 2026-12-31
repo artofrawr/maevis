@@ -4,7 +4,6 @@ import { speakTex } from "@maevis/shared/read-aloud";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import * as Semaphore from "effect/Semaphore";
 
 type Formula = (typeof SpeechMathRequest.Type)["formulas"][number];
 
@@ -21,7 +20,6 @@ export class MathSpeech extends Context.Service<
     /** Words for each formula in order; null for one KaTeX cannot parse, read as its TeX. */
     readonly speak: (
       formulas: ReadonlyArray<Formula>,
-      language: string,
     ) => Effect.Effect<ReadonlyArray<string | null>>;
   }
 >()("maevis/speech/MathSpeech") {}
@@ -32,50 +30,35 @@ const loadEngine = () =>
   (engine ??= (async () => {
     const packagePath = NodeModule.findPackageJSON("speech-rule-engine", import.meta.url);
     if (!packagePath) throw new Error("Speech Rule Engine is unavailable.");
-    return NodeModule.createRequire(packagePath)("./lib/sre.js") as SpeechRuleEngine;
+    const sre = NodeModule.createRequire(packagePath)("./lib/sre.js") as SpeechRuleEngine;
+    await sre.setupEngine({ locale: "en", domain: "clearspeak", modality: "speech" });
+    await sre.engineReady();
+    return sre;
   })());
 
-const make = Effect.gen(function* () {
-  // One engine serves every request and its language is switched per request, so they take turns.
-  const turn = yield* Semaphore.make(1);
-  let locale = "";
-
-  const speak = Effect.fn("MathSpeech.speak")(function* (
-    formulas: ReadonlyArray<Formula>,
-    language: string,
-  ) {
+const make = Effect.sync(() => {
+  const speak = Effect.fn("MathSpeech.speak")(function* (formulas: ReadonlyArray<Formula>) {
     if (formulas.length === 0) return [];
-    return yield* turn
-      .withPermits(1)(
-        Effect.promise(async () => {
-          const [sre, katex] = await Promise.all([loadEngine(), import("katex")]);
-          // Languages without rules are read in English, as the engine falls back to it.
-          const wanted = language.split("-")[0]!.toLowerCase();
-          if (wanted !== locale) {
-            await sre.setupEngine({ locale: wanted, domain: "clearspeak", modality: "speech" });
-            await sre.engineReady();
-            locale = wanted;
-          }
-          // A derivation often repeats the same expression; KaTeX and the engine run once for each.
-          const spoken = new Map<string, string | null>();
-          return formulas.map(({ tex, display }) => {
-            const key = `${display ? "block" : "inline"}:${tex}`;
-            let words = spoken.get(key);
-            if (words === undefined) {
-              words = speakTex(katex.default, sre.toSpeech, tex, display) ?? null;
-              spoken.set(key, words);
-            }
-            return words;
-          });
-        }),
-      )
-      .pipe(
-        Effect.catchCause((cause) =>
-          Effect.logWarning("Formula speech failed; formulas are read as TeX.", cause).pipe(
-            Effect.as(formulas.map(() => null)),
-          ),
+    return yield* Effect.promise(async () => {
+      const [sre, katex] = await Promise.all([loadEngine(), import("katex")]);
+      // A derivation often repeats the same expression; KaTeX and the engine run once for each.
+      const spoken = new Map<string, string | null>();
+      return formulas.map(({ tex, display }) => {
+        const key = `${display ? "block" : "inline"}:${tex}`;
+        let words = spoken.get(key);
+        if (words === undefined) {
+          words = speakTex(katex.default, sre.toSpeech, tex, display) ?? null;
+          spoken.set(key, words);
+        }
+        return words;
+      });
+    }).pipe(
+      Effect.catchCause((cause) =>
+        Effect.logWarning("Formula speech failed; formulas are read as TeX.", cause).pipe(
+          Effect.as(formulas.map(() => null)),
         ),
-      );
+      ),
+    );
   });
 
   return MathSpeech.of({ speak });

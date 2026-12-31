@@ -9,7 +9,6 @@ import { speakSpeechMath } from "@maevis/client-runtime/voice-input";
 import { machineIdFromUrl } from "@maevis/relay-link";
 import { markdownMathRanges } from "@maevis/shared/markdownMath";
 import type { SpeakMath } from "@maevis/shared/read-aloud";
-import { getLocale, getMessages } from "gt-react-native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { createAudioPlayer } from "expo-audio";
 import { File, Paths } from "expo-file-system";
@@ -139,7 +138,7 @@ function prepareReadAloudMath(markdown: string): Promise<SpeakMath> | undefined 
   const prepared = environmentId ? connection(environmentId) : null;
   const formulas = markdownMathRanges(markdown);
   if (!prepared || formulas.length === 0) return undefined;
-  return runSpeech(speakSpeechMath(prepared, formulas, getLocale())).then(
+  return runSpeech(speakSpeechMath(prepared, formulas)).then(
     ({ words }) => {
       const spoken = new Map(formulas.map((formula, index) => [formula.tex, words[index]]));
       return (tex: string) => spoken.get(tex) ?? undefined;
@@ -277,7 +276,6 @@ export const readAloudController = createReadAloudController(
       levels: (listener) => timedWords().followLevels(listener),
     };
   },
-  getMessages,
   prepareReadAloudMath,
   {
     bufferedChunkSize: async (settings, signal) =>

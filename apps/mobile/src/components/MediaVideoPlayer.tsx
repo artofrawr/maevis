@@ -2,7 +2,6 @@ import { loneVideoFrame } from "@maevis/client-runtime/lone-video-frame";
 import { useEvent } from "expo";
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useIsFocused } from "@react-navigation/native";
-import { T, useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Platform, Pressable, StyleSheet, View } from "react-native";
 
@@ -32,7 +31,6 @@ function LoadedMediaVideo(props: {
   readonly visible: boolean;
   readonly onPlaybackStart?: () => void;
 }) {
-  const gt = useGT();
   const [attempt, setAttempt] = useState(0);
   // Expo's Android player also reports completed playback as idle.
   const [loadState, setLoadState] = useState<"pending" | "complete" | "error">("pending");
@@ -121,23 +119,19 @@ function LoadedMediaVideo(props: {
       />
       {loadState === "error" || (loadState === "complete" && status === "error") ? (
         <View className="absolute inset-0 items-center justify-center gap-2 bg-black px-4">
-          <AppText className="text-center text-sm text-white/80">
-            <T>Video unavailable</T>
-          </AppText>
+          <AppText className="text-center text-sm text-white/80">Video unavailable</AppText>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt`Retry video`}
+            accessibilityLabel="Retry video"
             onPress={() => setAttempt((value) => value + 1)}
             className="min-h-11 justify-center px-4"
           >
-            <AppText className="text-sm text-white">
-              <T>Retry</T>
-            </AppText>
+            <AppText className="text-sm text-white">Retry</AppText>
           </Pressable>
         </View>
       ) : loadState === "pending" || status === "loading" ? (
         <View pointerEvents="none" className="absolute inset-0 items-center justify-center">
-          <AppActivityIndicator color="#ffffff" accessibilityLabel={gt`Loading video`} />
+          <AppActivityIndicator color="#ffffff" accessibilityLabel="Loading video" />
         </View>
       ) : null}
     </View>
@@ -172,7 +166,6 @@ function VideoActionBar(props: {
   readonly align?: "start" | "end";
   readonly maxWidth?: number;
 }) {
-  const gt = useGT();
   const { media } = props;
   const saveToLibrary = media.actions.find(({ id }) => id === "save-to-library");
   const shareAction = media.actions.find(({ id }) => id === "save");
@@ -181,10 +174,7 @@ function VideoActionBar(props: {
     media.actions.some(({ id }) => id !== "save-to-library" && id !== "save");
   if (!saveToLibrary && !shareAction && !hasMoreActions) return null;
 
-  const savedAccessibilityLabel =
-    Platform.OS === "ios"
-      ? gt`Saved to Photos`
-      : gt({ context: "confirmation after saving media" })`Saved`;
+  const savedAccessibilityLabel = Platform.OS === "ios" ? "Saved to Photos" : "Saved";
 
   return (
     <View
@@ -227,11 +217,7 @@ function VideoActionBar(props: {
                   : "font-maevis-medium text-xs text-secondary-foreground"
               }
             >
-              {media.saving
-                ? gt`Saving…`
-                : media.saved
-                  ? gt({ context: "confirmation after saving media" })`Saved`
-                  : gt({ context: "verb, saves video to device library" })`Save`}
+              {media.saving ? "Saving…" : media.saved ? "Saved" : "Save"}
             </AppText>
           </View>
         </Pressable>
@@ -302,7 +288,7 @@ function VideoActionBar(props: {
           <View
             accessible
             accessibilityRole="button"
-            accessibilityLabel={gt`Media actions`}
+            accessibilityLabel="Media actions"
             className="size-[44px] items-center justify-center active:opacity-60 android:size-[48px]"
           >
             <SymbolView name="ellipsis" size={16} tintColorClassName="accent-foreground-muted" />
@@ -314,15 +300,14 @@ function VideoActionBar(props: {
 }
 
 function MediaVideoPlayerContent(props: MediaVideoPlayerProps) {
-  const gt = useGT();
   const mediaActions = useMediaActions(props.actionsSource);
   const isFocused = useIsFocused();
   const [playbackUri, setPlaybackUri] = useState<string | null>(props.expanded ? props.uri : null);
   // Keep an opened player mounted while signing or reconnecting temporarily has no usable URL.
   if (playbackUri === null && props.expanded && props.uri !== null) setPlaybackUri(props.uri);
   const unavailableText = props.unavailableDetail
-    ? gt`Video unavailable. ${{ detail: props.unavailableDetail }}`
-    : gt`Video unavailable`;
+    ? `Video unavailable. ${props.unavailableDetail}`
+    : "Video unavailable";
   const lone = props.loneMaxWidth !== undefined;
   const [videoSize, setVideoSize] = useState<{ width: number; height: number } | null>(() => {
     const thumbnail = lone ? cachedVideoThumbnail(props.thumbnailKey) : null;
@@ -386,12 +371,10 @@ function MediaVideoPlayerContent(props: MediaVideoPlayerProps) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={
-              props.unavailable
-                ? `${props.name}. ${unavailableText}`
-                : gt`Play ${{ name: props.name }}`
+              props.unavailable ? `${props.name}. ${unavailableText}` : `Play ${props.name}`
             }
             accessibilityHint={
-              mediaActions.actions.length > 0 ? gt`Touch and hold for media actions` : undefined
+              mediaActions.actions.length > 0 ? "Touch and hold for media actions" : undefined
             }
             accessibilityState={{ disabled: props.uri === null || props.unavailable === true }}
             // Stays pressable so the long-press menu still opens on a failed or unsigned tile.
@@ -415,7 +398,7 @@ function MediaVideoPlayerContent(props: MediaVideoPlayerProps) {
             {props.unavailable ? (
               <AppText className="text-center text-sm text-white/80">{unavailableText}</AppText>
             ) : props.uri === null ? (
-              <AppActivityIndicator color="#ffffff" accessibilityLabel={gt`Loading video`} />
+              <AppActivityIndicator color="#ffffff" accessibilityLabel="Loading video" />
             ) : (
               <View className="size-12 items-center justify-center rounded-full bg-black/60">
                 <SymbolView name="play" size={28} tintColor="#ffffff" type="monochrome" />

@@ -8,7 +8,6 @@ import type { ClientSettings } from "@maevis/contracts/settings";
 import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
 import { scratchProjectDefaultLabel } from "@maevis/client-runtime/state/scratch-project-title";
-import { getMessages, msg, onLocaleChange } from "gt-react";
 
 import { applyAppearanceContrast } from "./appearanceContrast";
 import { applyAppearanceFontVariables, TYPOGRAPHY_ADVANCED_STORAGE_KEY } from "./appearanceFonts";
@@ -41,7 +40,6 @@ import { startThemeBackground } from "./themeBackground";
 import { readLocalStorageValue, subscribeLocalStorageKey } from "./hooks/useLocalStorage";
 import { startHostEnvironmentLookup } from "./state/primaryEnvironment";
 import {
-  ensureClientSettingsHydrated,
   getClientSettings,
   isClientSettingsHydrated,
   subscribeClientSettingsHydration,
@@ -65,7 +63,6 @@ import { environmentProjects } from "./state/projects";
 import { primaryServerConfigAtom } from "./state/server";
 import { environmentShell } from "./state/shell";
 import { startWorkspaceFocus } from "./lib/workspaceFocus";
-import { startI18n, whenLocaleReady } from "./i18n/runtime";
 import { guardDomAgainstPageTranslation } from "./lib/pageTranslationGuard";
 import { registerOpenFavoriteEditorCommand } from "./components/chat/OpenInPickerShortcut";
 import {
@@ -155,13 +152,11 @@ function readOpenThreadRef(router: AppRouter): ScopedThreadRef | null {
  */
 function startDocumentTitle(router: AppRouter): void {
   let openThreadRef = readOpenThreadRef(router);
-  const write = async () => {
+  const write = () => {
     if (!isClientSettingsHydrated() || getClientSettings().broadcastMode) {
       if (document.title !== APP_DISPLAY_NAME) document.title = APP_DISPLAY_NAME;
       return;
     }
-    const m = await getMessages();
-    if (getClientSettings().broadcastMode) return;
     const thread =
       openThreadRef === null
         ? null
@@ -182,11 +177,11 @@ function startDocumentTitle(router: AppRouter): void {
         primaryServerVersion:
           appAtomRegistry.get(primaryServerConfigAtom)?.environment.serverVersion ?? null,
       }),
-      projectTitle: project ? (scratchProjectDefaultLabel(project, m) ?? project.title) : null,
+      projectTitle: project ? (scratchProjectDefaultLabel(project) ?? project.title) : null,
       threadTitle: thread?.title ?? null,
       ...(getClientSettings().screenReaderWindowTitle && {
         screenReader: {
-          threadStatus: thread === null ? null : resolveWindowTitleThreadStatus(thread, m),
+          threadStatus: thread === null ? null : resolveWindowTitleThreadStatus(thread),
         },
       }),
       desktop: isElectron,
@@ -221,7 +216,6 @@ function startDocumentTitle(router: AppRouter): void {
   appAtomRegistry.subscribe(environmentProjects.projectsAtom, write);
   subscribeClientSettings(write);
   subscribeClientSettingsHydration(write);
-  onLocaleChange(write);
   router.subscribe("onResolved", updateOpenThread);
   useComposerDraftStore.subscribe(updateOpenThread);
 }
@@ -292,19 +286,11 @@ export function startAppServices(): AppRouter {
   guardDomAgainstPageTranslation();
 
   startClientAppearance();
-  startI18n();
   if (isElectron && !isLocalEnvironmentDisabled()) {
-    const writeConnectionLabel = async () => {
-      await whenLocaleReady();
-      const panel = document.getElementById("boot-shell-progress");
-      if (!panel) return;
-      const m = await getMessages();
-      panel.dataset.connecting = m(msg("Connecting to environment"));
-    };
-    void writeConnectionLabel();
-    void ensureClientSettingsHydrated().then(writeConnectionLabel, () => undefined);
+    const panel = document.getElementById("boot-shell-progress");
+    if (panel) panel.dataset.connecting = "Connecting to environment";
   }
-  void whenLocaleReady().then(() => startDocumentTitle(router));
+  startDocumentTitle(router);
   startKeybindingsUpdateToasts();
   startThreadNotifications(appAtomRegistry, router);
   startHostEnvironmentLookup();

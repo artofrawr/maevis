@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import * as Dialog from "../../components/ui/Dialog";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import {
@@ -10,7 +9,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestAction } from "@maevis/contracts/pullRequest";
 import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages, select as gtSelect } from "gt-react-native";
 import { use, useRef, useState } from "react";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import type { MenuProps } from "../../components/ui/Menu.types";
@@ -19,7 +17,6 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import { canPerformPullRequestAction } from "@maevis/client-runtime/pull-request-actions";
 import { openOnProviderLabel, pullRequestActionLabel } from "./pullRequestActions";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { scopedPullRequestListKey, type EnvironmentPullRequestListEntry } from "./pullRequestList";
 import { copyPullRequestLink, sharePullRequestLink } from "./pullRequestLink";
 import { pullRequestTarget } from "./usePullRequestDiff";
@@ -43,8 +40,6 @@ export function usePullRequestListActions(
   ) => void,
 ) {
   const registry = use(RegistryContext);
-  const gt = useGT();
-  const m = useMessages();
   const selectDetail = useSelectWorkspaceDetail();
   const openDetail = useOpenWorkspaceDetail();
   const writableEnvironments = useAtomValue(
@@ -86,16 +81,7 @@ export function usePullRequestListActions(
           !pr.capabilities.reviewers.request ||
           !pr.viewerPermissions.requestReviewers
         )
-          throw new Error(
-            gt`Review requests aren't available for this ${gtSelect(
-              { term: changeRequestTermKind(terminology) },
-              {
-                mr: "merge request",
-                cr: "change request",
-                other: "pull request",
-              },
-            )}.`,
-          );
+          throw new Error(`Review requests aren't available for this ${terminology.singular}.`);
         openDetail(
           { name: "PullRequest", params: params(entry) },
           { name: "PullRequestReviewers", params: params(entry) },
@@ -106,16 +92,7 @@ export function usePullRequestListActions(
         !registry.get(composerPullRequests.runAction.permissionAtom(environmentId)) ||
         !canPerformPullRequestAction(pr, action)
       )
-        throw new Error(
-          gt`This action isn't available for this ${gtSelect(
-            { term: changeRequestTermKind(terminology) },
-            {
-              mr: "merge request",
-              cr: "change request",
-              other: "pull request",
-            },
-          )}.`,
-        );
+        throw new Error(`This action isn't available for this ${terminology.singular}.`);
       const result = await run({ ...target, input: { ...target.input, action } });
       if (result._tag === "Failure") throw squashAtomCommandFailure(result);
       if (result.value !== undefined) return;
@@ -133,15 +110,8 @@ export function usePullRequestListActions(
     if (AsyncResult.isFailure(result)) {
       const cause = squashAtomCommandFailure(result);
       Dialog.alert(
-        gt`Couldn't update this ${gtSelect(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )}`,
-        cause instanceof Error ? (errorDisplayMessage(cause, m) ?? cause.message) : gt`Try again.`,
+        `Couldn't update this ${terminology.singular}`,
+        cause instanceof Error ? cause.message : "Try again.",
       );
     }
   };
@@ -173,10 +143,9 @@ export function usePullRequestListActions(
     const label = pullRequestActionLabel(
       supported,
       sourceControlClients.get(entry.provider).changeRequest,
-      m,
     );
-    Dialog.alert(gt`${{ action: label }}?`, `#${entry.number} · ${entry.title}`, [
-      { text: gt`Cancel`, style: "cancel" },
+    Dialog.alert(`${label}?`, `#${entry.number} · ${entry.title}`, [
+      { text: "Cancel", style: "cancel" },
       {
         text: label,
         style: supported === "close" ? "destructive" : "default",
@@ -189,31 +158,24 @@ export function usePullRequestListActions(
     return [
       {
         id: "open",
-        title: gt`Open ${gtSelect(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )}`,
+        title: `Open ${terminology.singular}`,
         image: "arrow.up.right",
       },
       ...(writableEnvironments.has(entry.environmentId) && entry.state === "open"
         ? [
             {
               id: "request-review",
-              title: gt`Request review`,
+              title: "Request review",
               image: "person.badge.plus",
             },
             {
               id: entry.isDraft ? "ready" : "draft",
-              title: entry.isDraft ? gt`Mark ready for review` : gt`Convert to draft`,
+              title: entry.isDraft ? "Mark ready for review" : "Convert to draft",
               image: "pencil",
             },
             {
               id: "close",
-              title: pullRequestActionLabel("close", terminology, m),
+              title: pullRequestActionLabel("close", terminology),
               image: "xmark",
               attributes: { destructive: true },
             },
@@ -222,20 +184,20 @@ export function usePullRequestListActions(
           ? [
               {
                 id: "reopen",
-                title: pullRequestActionLabel("reopen", terminology, m),
+                title: pullRequestActionLabel("reopen", terminology),
                 image: "arrow.clockwise",
               },
             ]
           : []),
       {
         id: "share",
-        title: gt`Share…`,
+        title: "Share…",
         image: "square.and.arrow.up",
       },
-      { id: "copy", title: gt`Copy link`, image: "link" },
+      { id: "copy", title: "Copy link", image: "link" },
       {
         id: "provider",
-        title: openOnProviderLabel(entry.provider, m),
+        title: openOnProviderLabel(entry.provider),
         image: "safari",
       },
     ];

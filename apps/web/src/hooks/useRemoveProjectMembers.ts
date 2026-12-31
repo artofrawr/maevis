@@ -2,7 +2,6 @@ import { scopeProjectRef, scopeThreadRef } from "@maevis/client-runtime/environm
 import { planProjectRemoval } from "@maevis/client-runtime/state/projects";
 import { mapAtomCommandResult, settlePromise } from "@maevis/client-runtime/state/runtime";
 import { shellSnapshotSequence } from "@maevis/client-runtime/state/shell";
-import { useGT, useMessages } from "gt-react";
 
 import { DraftId, useComposerDraftStore } from "../composerDraftStore";
 import { releaseProjectDraftUploads } from "../lib/composerDraftUploads";
@@ -25,8 +24,6 @@ import {
  * Resolves true once nothing of the project is left.
  */
 export function useRemoveProjectMembers() {
-  const gt = useGT();
-  const resolveMessage = useMessages();
   const deleteProject = useOrchestrationCommand(projectEnvironment.delete, {
     reportFailure: false,
   });
@@ -36,42 +33,38 @@ export function useRemoveProjectMembers() {
     group: Pick<SidebarProjectSnapshot, "displayName" | "memberProjects">,
     allMembers: ReadonlyArray<SidebarProjectGroupMember>,
   ): Promise<boolean> => {
-    if (checkProjectAccess(members, gt`Failed to remove project`, resolveMessage)) return false;
+    if (checkProjectAccess(members, "Failed to remove project")) return false;
     const api = readLocalApi();
     if (!api) return false;
 
     const hasOtherMembers = group.memberProjects.length < allMembers.length;
     const threads = readThreadShells();
     const { projectThreads, isWholeGroup, confirmationMessage, confirmedThreads, draftMoves } =
-      planProjectRemoval(
-        {
-          members,
-          groupMemberCount: group.memberProjects.length,
-          hasOtherMembers,
-          checkouts: allMembers,
-          displayName: group.displayName,
-          threads,
-          unloadedThreadCount: readUnloadedThreadCount(members, threads),
-          snapshotSequence: (environmentId) =>
-            shellSnapshotSequence(
-              appAtomRegistry.get(environmentShell.stateValueAtom(environmentId)),
-            ),
-        },
-        resolveMessage,
-      );
+      planProjectRemoval({
+        members,
+        groupMemberCount: group.memberProjects.length,
+        hasOtherMembers,
+        checkouts: allMembers,
+        displayName: group.displayName,
+        threads,
+        unloadedThreadCount: readUnloadedThreadCount(members, threads),
+        snapshotSequence: (environmentId) =>
+          shellSnapshotSequence(
+            appAtomRegistry.get(environmentShell.stateValueAtom(environmentId)),
+          ),
+      });
     const confirmed = await settlePromise(() =>
       api.dialogs.confirm(confirmationMessage, { variant: "destructive" }),
     );
     if (confirmed._tag === "Failure" || !confirmed.value) return false;
-    if (checkProjectAccess(members, gt`Failed to remove project`, resolveMessage)) return false;
-    if (checkProjectConnection(members, gt`Failed to remove project`, resolveMessage)) return false;
+    if (checkProjectAccess(members, "Failed to remove project")) return false;
+    if (checkProjectConnection(members, "Failed to remove project")) return false;
 
     const draftStore = useComposerDraftStore.getState();
     const removed: Array<SidebarProjectGroupMember> = [];
     const deleteMembers = async () => {
       for (const member of members) {
-        if (checkProjectAccess([member], gt`Failed to remove project`, resolveMessage))
-          return false;
+        if (checkProjectAccess([member], "Failed to remove project")) return false;
         const result = mapAtomCommandResult(
           await deleteProject({
             environmentId: member.environmentId,
@@ -84,11 +77,7 @@ export function useRemoveProjectMembers() {
           () => undefined,
         );
         if (result._tag === "Failure") {
-          reportProjectFailure(
-            gt`Failed to remove "${{ title: member.title }}"`,
-            result,
-            resolveMessage,
-          );
+          reportProjectFailure(`Failed to remove "${member.title}"`, result);
           return false;
         }
         removed.push(member);

@@ -12,7 +12,6 @@ import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { EnvironmentThreadOutline } from "@maevis/client-runtime/state/models";
 import * as Atom from "effect/reactivity/Atom";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 
@@ -30,7 +29,6 @@ const FOLDED_SCRIPT_LINES = 10;
 const NO_THREAD_ATOM = Atom.make<EnvironmentThreadOutline | null>(null);
 
 export function useWorkflowOpening(ref: ScopedThreadRef | null) {
-  const messages = useMessages();
   const threadAtom =
     ref === null ? NO_THREAD_ATOM : environmentThreadDetails.threadOutlineAtom(ref);
   // Selected as a primitive so an ordinary thread's updates never change the result.
@@ -53,14 +51,11 @@ export function useWorkflowOpening(ref: ScopedThreadRef | null) {
   );
   return projection === null
     ? null
-    : resolveWorkflowOpening(
-        {
-          thread: projection.thread,
-          messages: projection.messages,
-          parentSubagents,
-        },
-        messages,
-      );
+    : resolveWorkflowOpening({
+        thread: projection.thread,
+        messages: projection.messages,
+        parentSubagents,
+      });
 }
 
 function memberRowSubagent(
@@ -91,11 +86,9 @@ export function ThreadWorkflowOpening(props: {
   readonly threadId: ThreadId;
   readonly opening: WorkflowOpeningValue;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const openLinkedThread = useOpenLinkedThread();
   const { opening } = props;
-  const headline = workflowOpeningHeadline(opening, messages);
+  const headline = workflowOpeningHeadline(opening);
   const canListMembers = opening.driver !== null && opening.providerInstanceId !== null;
   const phases = (opening.group?.phases ?? []).filter((phase) => phase.members.length > 0);
   const unphased = opening.group?.unphasedMembers ?? [];
@@ -105,7 +98,7 @@ export function ThreadWorkflowOpening(props: {
       <Pressable
         key={member.id}
         accessibilityRole={threadId === null ? undefined : "link"}
-        accessibilityHint={threadId === null ? undefined : gt`Opens this agent's thread`}
+        accessibilityHint={threadId === null ? undefined : "Opens this agent's thread"}
         disabled={threadId === null}
         onPress={() => {
           if (threadId !== null)
@@ -119,7 +112,7 @@ export function ThreadWorkflowOpening(props: {
           elapsed={
             member.cached ? (
               <Text className="shrink-0 text-xs text-foreground-muted">
-                {workflowMemberCachedLabel(messages)}
+                {workflowMemberCachedLabel()}
               </Text>
             ) : null
           }
@@ -133,7 +126,7 @@ export function ThreadWorkflowOpening(props: {
         <View className="flex-row items-start gap-2">
           <View className="min-w-0 flex-1 gap-0.5">
             <Text className="font-maevis-medium text-2xs text-foreground-muted">
-              <T>Workflow started</T>
+              Workflow started
             </Text>
             <Text numberOfLines={1} className="font-maevis-medium text-sm text-foreground">
               {headline.title}
@@ -166,7 +159,6 @@ export function ThreadWorkflowOpening(props: {
 }
 
 function WorkflowScript(props: { readonly script: string }) {
-  const gt = useGT();
   const [expanded, setExpanded] = useState(false);
   const { themeAppearance } = useAppearancePreferences();
   const script = props.script.trimEnd();
@@ -209,9 +201,7 @@ function WorkflowScript(props: { readonly script: string }) {
           className="self-start py-1 active:opacity-70"
         >
           <Text className="font-maevis-medium text-xs text-foreground-muted">
-            {expanded
-              ? gt({ context: "collapses the workflow script" })`Show less`
-              : gt`Show full script`}
+            {expanded ? "Show less" : "Show full script"}
           </Text>
         </Pressable>
       ) : null}

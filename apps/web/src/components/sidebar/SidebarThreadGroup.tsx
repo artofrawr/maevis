@@ -30,7 +30,6 @@ import { requestCustomSnooze } from "../customSnoozeDialogStore";
 import type { ScopedProjectRef } from "@maevis/contracts/environment";
 import type { ThreadGroup } from "@maevis/contracts/orchestrationV2";
 import type { ProjectIconColor } from "@maevis/contracts/project";
-import { T, useGT, useMessages } from "gt-react";
 import {
   AlarmClockOffIcon,
   ClockIcon,
@@ -265,11 +264,9 @@ export function SidebarThreadGroup(props: {
   onNewThread: (projectRef: ScopedProjectRef) => void;
   tint: ProjectIconColor | undefined;
 }) {
-  const gt = useGT();
   const { group, active, collapsed, members, id, section } = props.outline;
   const settled = section === "settled";
   const snoozed = section === "snoozed";
-  const m = useMessages();
   const [presets, setPresets] = useState<readonly SnoozePreset[]>([]);
   const [destinations, setDestinations] = useState<readonly ThreadGroupDestination[]>([]);
   const { environmentId } = members[0]!;
@@ -309,7 +306,7 @@ export function SidebarThreadGroup(props: {
     const now = new Date();
     setSnoozeGateNowMs(now.getTime());
     setDestinations(props.newThreadDestinations());
-    if (!snoozed) setPresets(resolveSnoozePresets(now, props.timestampFormat, environmentId, m));
+    if (!snoozed) setPresets(resolveSnoozePresets(now, props.timestampFormat, environmentId));
   };
   const sharedWake = props.outline.sharedWakeAt;
   const localLastVisitedAtById = useUiStateStore((state) =>
@@ -319,7 +316,7 @@ export function SidebarThreadGroup(props: {
     ? resolveHeadingStatus(members, localLastVisitedAtById)
     : null;
   const status = headingStatus
-    ? resolveThreadStatusPresentation(gt, { ...headingStatus, woke: false })
+    ? resolveThreadStatusPresentation({ ...headingStatus, woke: false })
     : null;
   const pullRequestCount = threadGroupPullRequestCount(members);
   const pullRequestLabel = `${pullRequestCount}${props.outline.partial ? "+" : ""}`;
@@ -431,7 +428,7 @@ export function SidebarThreadGroup(props: {
           <span className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-secondary-label tabular-nums">
             <PullRequestGlyph.pullRequest aria-hidden className="size-3" />
             <span aria-hidden>{pullRequestLabel}</span>
-            <span className="sr-only">{gt`Pull requests: ${{ count: pullRequestLabel }}`}</span>
+            <span className="sr-only">{`Pull requests: ${pullRequestLabel}`}</span>
           </span>
         ) : null}
         <span
@@ -479,7 +476,7 @@ export function SidebarThreadGroup(props: {
                 data-sidebar-action-for={id}
                 size="icon-xs"
                 variant="ghost-muted"
-                aria-label={gt`Group actions for ${{ name: group.name }}`}
+                aria-label={`Group actions for ${group.name}`}
               />
             }
           >
@@ -502,7 +499,7 @@ export function SidebarThreadGroup(props: {
             <MenuSub>
               <MenuSubTrigger>
                 <SquarePenIcon />
-                <T>New thread in group</T>
+                New thread in group
               </MenuSubTrigger>
               <MenuSubPopup>
                 {destinations.map(({ projectRef, projectLabel, environmentLabel }) => (
@@ -525,24 +522,24 @@ export function SidebarThreadGroup(props: {
               }}
             >
               <SquarePenIcon />
-              <T>New thread in group</T>
+              New thread in group
             </MenuItem>
           )}
           <MenuSeparator />
           {threadGroupPinnable(section) ? (
             <MenuItem disabled={!props.canPin} onClick={() => props.onPin(id)}>
               {section === "pinned" ? <PinOffIcon /> : <PinIcon />}
-              {section === "pinned" ? <T>Unpin group</T> : <T>Pin group</T>}
+              {section === "pinned" ? "Unpin group" : "Pin group"}
             </MenuItem>
           ) : null}
           <MenuItem disabled={!props.canSettle} onClick={props.onSettle}>
             {settled ? <Undo2Icon /> : <CircleCheckIcon />}
-            {settled ? <T>Reopen group</T> : <T>Settle group</T>}
+            {settled ? "Reopen group" : "Settle group"}
           </MenuItem>
           {snoozed ? (
             <MenuItem disabled={!props.canSettle} onClick={props.onWake}>
               <AlarmClockOffIcon />
-              <T>Wake group</T>
+              Wake group
             </MenuItem>
           ) : (
             <MenuSub>
@@ -552,7 +549,7 @@ export function SidebarThreadGroup(props: {
                 }
               >
                 <ClockIcon />
-                <T>Snooze group</T>
+                Snooze group
               </MenuSubTrigger>
               <MenuSubPopup>
                 {presets.map((preset) => (
@@ -564,7 +561,6 @@ export function SidebarThreadGroup(props: {
                         preset.id,
                         props.timestampFormat,
                         environmentId,
-                        m,
                       );
                       if (choice) props.onSnooze(choice);
                     }}
@@ -580,7 +576,7 @@ export function SidebarThreadGroup(props: {
                     if (choice) props.onSnooze(choice);
                   }}
                 >
-                  <T>Custom…</T>
+                  Custom…
                 </MenuItem>
               </MenuSubPopup>
             </MenuSub>
@@ -588,11 +584,11 @@ export function SidebarThreadGroup(props: {
           <MenuSeparator />
           <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("rename")}>
             <PencilIcon />
-            <T>Edit group</T>
+            Edit group
           </MenuItem>
           <MenuItem disabled={!props.canEdit} onClick={() => props.onEdit("dissolve")}>
             <UngroupIcon />
-            <T>Ungroup threads</T>
+            Ungroup threads
           </MenuItem>
         </MenuPopup>
       </Menu>

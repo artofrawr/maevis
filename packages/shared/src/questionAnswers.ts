@@ -99,11 +99,10 @@ export function questionAnswerEntries(
     return {
       id,
       question: answer.questionTextById?.[id] || question?.question,
-      text: getQuestionAnswerText(value, question),
-      // Shown as translated copy, not as the answer's own text.
-      noneSelected: Boolean(
-        question?.multiSelect && !question.required && Array.isArray(value) && value.length === 0,
-      ),
+      text:
+        question?.multiSelect && !question.required && Array.isArray(value) && value.length === 0
+          ? "None selected"
+          : getQuestionAnswerText(value, question),
       attachments: answer.attachmentsByQuestionId[id] ?? [],
     };
   });

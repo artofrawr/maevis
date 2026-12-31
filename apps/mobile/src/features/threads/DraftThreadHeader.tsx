@@ -2,8 +2,6 @@ import { uuidv4 } from "../../lib/uuid";
 import * as Dialog from "../../components/ui/Dialog";
 import { useNavigation } from "@react-navigation/native";
 import { atomCommandFailureMessage } from "@maevis/client-runtime/state/runtime";
-import { vcsActionLabelText } from "@maevis/client-runtime/state/vcs";
-import { useGT, useMessages } from "gt-react-native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { AuthFilesystemReadScope, AuthSourceControlWriteScope } from "@maevis/contracts/auth";
 import type {
@@ -22,8 +20,6 @@ export function DraftThreadHeader(props: {
   readonly project: EnvironmentProject;
   readonly cwd: string | null;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   const environmentId = props.thread.environmentId;
   const canReadFiles = useEnvironmentScope(environmentId, AuthFilesystemReadScope);
@@ -46,11 +42,11 @@ export function DraftThreadHeader(props: {
     });
   };
   const requiresThread = () =>
-    Dialog.alert(gt`Available after the first message`, gt`This action needs a saved thread.`);
+    Dialog.alert("Available after the first message", "This action needs a saved thread.");
   return (
     <ThreadHeader
       draft
-      title={gt`New thread`}
+      title="New thread"
       subtitle=""
       hasThreadCwd={props.cwd !== null}
       cwd={props.cwd}
@@ -63,7 +59,7 @@ export function DraftThreadHeader(props: {
         tracksRepositories: (props.project.trackedFolders?.length ?? 0) > 0,
         currentBranch: props.thread.branch,
         gitStatus: status.data,
-        gitOperationLabel: vcsActionLabelText(progress, messages),
+        gitOperationLabel: progress.currentLabel,
         canOpenTerminal: false,
         canOperateTerminal: false,
         canOpenFiles: canReadFiles && props.cwd !== null,
@@ -80,7 +76,7 @@ export function DraftThreadHeader(props: {
           if (!canWriteGit || !props.cwd) return;
           const result = await pull({ environmentId, input: { cwd: props.cwd } });
           if (AsyncResult.isFailure(result))
-            Dialog.alert(gt`Could not pull`, atomCommandFailureMessage(result, messages));
+            Dialog.alert("Could not pull", atomCommandFailureMessage(result));
         },
         onRunAction: async (input) => {
           if (!canWriteGit || !props.cwd) return null;
@@ -90,7 +86,7 @@ export function DraftThreadHeader(props: {
             actionId: uuidv4(),
           });
           if (AsyncResult.isFailure(result)) {
-            Dialog.alert(gt`Git action failed`, atomCommandFailureMessage(result, messages));
+            Dialog.alert("Git action failed", atomCommandFailureMessage(result));
             return null;
           }
           return result.value;

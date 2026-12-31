@@ -26,14 +26,12 @@ import {
   speechPcm16ToFloat32,
   type SpeechUpload,
 } from "@maevis/shared/speech";
-import { msg } from "gt-i18n";
 import * as Effect from "effect/Effect";
 import * as Redacted from "effect/Redacted";
 import * as Schema from "effect/Schema";
 
 import * as RemoteEnvironmentAuthorization from "../authorization/service.ts";
 import type { PreparedConnection } from "../connection/model.ts";
-import { translatableError } from "../errors/translatable.ts";
 import * as DpopSigner from "../authorization/dpopSigner.ts";
 import {
   makeEnvironmentHttpApiGroupClient,
@@ -400,6 +398,15 @@ export const updateEnvironmentSpeechModelUnloadTimeout = (
     },
   });
 
+class SpeechModelUnmatchedError extends Schema.TaggedError<SpeechModelUnmatchedError>()(
+  "SpeechModelUnmatchedError",
+  {},
+) {
+  override get message(): string {
+    return "No file at that path matches a supported model variant that is not installed yet.";
+  }
+}
+
 export const linkEnvironmentSpeechModels = (prepared: PreparedConnection, path: string) =>
   request({
     group: "voice",
@@ -412,11 +419,7 @@ export const linkEnvironmentSpeechModels = (prepared: PreparedConnection, path: 
   }).pipe(
     Effect.mapError((error) =>
       isEnvironmentRequestInvalidError(error) && error.reason === "speech_model_unmatched"
-        ? translatableError(
-            msg(
-              "No file at that path matches a supported model variant that is not installed yet.",
-            ),
-          )
+        ? new SpeechModelUnmatchedError()
         : error,
     ),
   );
@@ -558,7 +561,6 @@ export const getSpeechSynthesisTimings = (
 export const speakSpeechMath = (
   prepared: PreparedConnection,
   formulas: ReadonlyArray<{ readonly tex: string; readonly display: boolean }>,
-  language: string,
 ) =>
   request({
     group: "voice",
@@ -568,7 +570,10 @@ export const speakSpeechMath = (
     run: ({ client, headers }) =>
       client.speakMath({
         headers,
-        payload: { formulas: formulas.map(({ tex, display }) => ({ tex, display })), language },
+        payload: {
+          formulas: formulas.map(({ tex, display }) => ({ tex, display })),
+          language: "en",
+        },
       }),
   });
 

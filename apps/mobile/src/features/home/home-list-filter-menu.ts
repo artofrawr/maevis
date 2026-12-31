@@ -4,11 +4,8 @@ import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
 import * as Arr from "effect/Array";
 import * as Order from "effect/Order";
 
-import { mSource, msg } from "gt-react-native";
-
 import { ENVIRONMENT_MACHINE_SYMBOLS } from "../../components/EnvironmentMachineSymbol";
 import type { AppBarMenuItem } from "../../components/ui/AppBar.types";
-import type { MessageResolver } from "../../i18n/messages";
 import type { WorkspaceEnvironment } from "../../state/workspaceModel";
 
 export interface HomeListFilterMenuEnvironment {
@@ -45,24 +42,21 @@ export interface HomeListFilterMenuProject {
   readonly label: string;
 }
 
-export function buildHomeListFilterMenuItems(
-  props: {
-    readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
-    readonly projects: ReadonlyArray<HomeListFilterMenuProject>;
-    readonly selectedEnvironmentId: EnvironmentId | null;
-    readonly selectedProjectKey: string | null;
-    readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
-    readonly onProjectChange: (projectKey: string | null) => void;
-    readonly onSelectThreads?: () => void;
-  },
-  resolve: MessageResolver = mSource,
-): AppBarMenuItem[] {
+export function buildHomeListFilterMenuItems(props: {
+  readonly environments: ReadonlyArray<HomeListFilterMenuEnvironment>;
+  readonly projects: ReadonlyArray<HomeListFilterMenuProject>;
+  readonly selectedEnvironmentId: EnvironmentId | null;
+  readonly selectedProjectKey: string | null;
+  readonly onEnvironmentChange: (environmentId: EnvironmentId | null) => void;
+  readonly onProjectChange: (projectKey: string | null) => void;
+  readonly onSelectThreads?: () => void;
+}): AppBarMenuItem[] {
   const items: AppBarMenuItem[] = [
     ...(props.onSelectThreads
       ? [
           {
             id: "select-threads",
-            title: resolve(msg("Select threads")),
+            title: "Select threads",
             icon: "checkmark.circle",
             onPress: props.onSelectThreads,
           },
@@ -70,11 +64,11 @@ export function buildHomeListFilterMenuItems(
       : []),
     {
       id: "environment",
-      title: resolve(msg({ context: "filter menu heading" })`Environment`),
+      title: "Environment",
       items: [
         {
           id: "all-environments",
-          title: resolve(msg("All environments")),
+          title: "All environments",
           selected: props.selectedEnvironmentId === null,
           onPress: () => props.onEnvironmentChange(null),
         },
@@ -92,11 +86,11 @@ export function buildHomeListFilterMenuItems(
   if (props.projects.length > 0) {
     items.push({
       id: "project",
-      title: resolve(msg({ context: "filter menu heading" })`Project`),
+      title: "Project",
       items: [
         {
           id: "project:all",
-          title: resolve(msg("All projects")),
+          title: "All projects",
           selected: props.selectedProjectKey === null,
           onPress: () => props.onProjectChange(null),
         },

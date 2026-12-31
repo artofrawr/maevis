@@ -20,7 +20,6 @@ import {
   userInputRequestQuestions,
 } from "@maevis/client-runtime/work-log/user-input";
 import * as Haptics from "expo-haptics";
-import { T, useGT, useMessages, plural, part } from "gt-react-native";
 import { Image } from "expo-image";
 import { type AppSymbolName, SymbolView } from "../../components/ui/AppSymbol";
 import { MaskedView } from "@expo/ui/community/masked-view";
@@ -671,7 +670,6 @@ function ThreadReasoningGroupEntry(props: {
   readonly environmentId: EnvironmentId;
   readonly renderReasoning: RenderReasoning;
 }) {
-  const gt = useGT();
   const reasoning =
     props.row.projectedItem.item.type === "reasoning" ? props.row.projectedItem.item : null;
   const liveReasoningText = useAtomValue(
@@ -694,10 +692,10 @@ function ThreadReasoningGroupEntry(props: {
     !props.row.fetchesDetail || fetchedReasoning !== null
       ? null
       : fetchedDetail.error
-        ? gt`Couldn't load output: ${{ error: fetchedDetail.error }}`
+        ? `Couldn't load output: ${fetchedDetail.error}`
         : fetchedDetail.data
-          ? gt`Output is no longer available.`
-          : gt`Loading output…`;
+          ? "Output is no longer available."
+          : "Loading output…";
   return (
     <View>
       {text ? props.renderReasoning(text, { copyThought: status === null }) : null}
@@ -1032,16 +1030,15 @@ function WorkspacePreparationRetryButton(props: {
       );
     },
   );
-  const gt = useGT();
   const retry = useAtomCommand(threadEnvironment.retryWorkspacePreparation, "retry setup");
   const [busy, setBusy] = useState(false);
   if (!retryable) return null;
   return (
     <View className={props.inline ? "shrink-0" : "ml-7 mt-2"}>
       <Button
-        label={gt`Retry`}
+        label="Retry"
         tone="secondary"
-        accessibilityLabel={gt`Retry workspace preparation`}
+        accessibilityLabel="Retry workspace preparation"
         disabled={busy}
         onPress={() => {
           setBusy(true);
@@ -1131,7 +1128,6 @@ function ThreadReadWorkLogLink(props: {
   readonly checkLinked: boolean;
   readonly iconColor: ColorValue;
 }) {
-  const gt = useGT();
   const open = useOpenLinkedThread();
   const openLinked = useOpenLinkedThreadRead();
   const links = useLinkedEnvironments(
@@ -1142,7 +1138,7 @@ function ThreadReadWorkLogLink(props: {
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={gt`Open thread ${{ title: props.title }}`}
+      accessibilityLabel={`Open thread ${props.title}`}
       hitSlop={6}
       className="size-7 shrink-0 items-center justify-center rounded-md active:bg-subtle"
       onPress={() => {
@@ -1186,8 +1182,6 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
   },
 ) {
   const { row, expanded } = props;
-  const gt = useGT();
-  const messages = useMessages();
   const serverIcon = useMcpServerIcon(row.workEntry.toolSource?.key);
   const openLinkedThread = useOpenLinkedThread();
   const readTarget = threadReadTarget(row.projectedItem.item, props.environmentId);
@@ -1270,17 +1264,13 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
       : null;
     const label = warning
       ? resetTime
-        ? gt`Usage limit reached. Retry after ${{ resetTime }}.`
-        : gt`Usage limit reached.`
+        ? `Usage limit reached. Retry after ${resetTime}.`
+        : "Usage limit reached."
       : row.summary;
     const errorRow = (
       <WorkLogPressable
-        accessibilityLabel={
-          warning
-            ? label
-            : gt`${{ summary: row.summary }}: ${{ message: failureItem.failure.message }}`
-        }
-        accessibilityHint={gt`Long press to copy.`}
+        accessibilityLabel={warning ? label : `${row.summary}: ${failureItem.failure.message}`}
+        accessibilityHint="Long press to copy."
         onLongPress={() => props.onCopyRow({ row, fetchedItem: null, isRead: false })}
       >
         <View className="flex-1 py-1">
@@ -1303,7 +1293,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
             </Text>
             {props.copied ? (
               <Text className="pr-1 font-maevis-medium text-3xs text-adaptive-emerald-600-400">
-                <T>Copied</T>
+                Copied
               </Text>
             ) : null}
             <Text
@@ -1342,7 +1332,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         {errorRow}
         <View className="ml-7 mt-1.5 pb-1">
           <Button
-            label={gt`Verify Google account`}
+            label="Verify Google account"
             size="compact"
             tone="secondary"
             onPress={() => void tryOpenExternalUrl(verificationUrl, "provider-auth")}
@@ -1386,10 +1376,10 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
     !expanded || reasoning === null || !row.fetchesDetail || fetchedReasoning !== null
       ? null
       : fetchedDetail.error
-        ? gt`Couldn't load output: ${{ error: fetchedDetail.error }}`
+        ? `Couldn't load output: ${fetchedDetail.error}`
         : fetchedDetail.data
-          ? gt`Output is no longer available.`
-          : gt`Loading output…`;
+          ? "Output is no longer available."
+          : "Loading output…";
   const isRead = toolGroupAction(row.workEntry) === "read";
   const shownItem = fetchedItem ?? row.projectedItem.item;
   const call =
@@ -1429,13 +1419,13 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
               ? fetchedItem.summary
               : fullDetail || outputImages.length > 0 || viewedImagePath
                 ? null
-                : gt`No output.`))
+                : "No output."))
           : fetchedDetail.error
-            ? gt`Couldn't load output: ${{ error: fetchedDetail.error }}`
+            ? `Couldn't load output: ${fetchedDetail.error}`
             : row.fetchesDetail
               ? fetchedDetail.data
-                ? gt`Output is no longer available.`
-                : gt`Loading output…`
+                ? "Output is no longer available."
+                : "Loading output…"
               : null;
   const exitLine =
     failedExitCode === null ? null : (
@@ -1443,16 +1433,15 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         exit {failedExitCode}
       </Text>
     );
-  const toolPresentation = resolveWorkEntryToolPresentation(workEntry, undefined, messages);
+  const toolPresentation = resolveWorkEntryToolPresentation(workEntry, undefined);
   const answer = workEntry.questionAnswer;
-  const previewText =
-    readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(workEntry, false, messages);
+  const previewText = readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(workEntry, false);
   const history = answer
-    ? getQuestionAnswerHistory(answer, userInputRequestQuestions(row.projectedItem.item), messages)
+    ? getQuestionAnswerHistory(answer, userInputRequestQuestions(row.projectedItem.item))
     : null;
   const answerPreview = history?.preview;
   const displayText =
-    readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(workEntry, expanded, messages);
+    readTitle ?? row.groupStandIn?.label ?? workEntryRowLabel(workEntry, expanded);
   const expandedRetry = expanded && notice.type === "error" && notice.retry !== undefined;
   const accessiblePreview = [previewText, expandedRetry ? displayText : answerPreview]
     .filter(Boolean)
@@ -1513,23 +1502,23 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         }
         accessibilityLabel={
           failed
-            ? gt`${{ preview: accessiblePreview }}, tool call failed`
+            ? `${accessiblePreview}, tool call failed`
             : mcpSignInTarget !== null && mcpSignedIn
-              ? gt`${{ preview: accessiblePreview }}, signed in`
+              ? `${accessiblePreview}, signed in`
               : mcpSignInTarget !== null && mcpTurnedOff
-                ? gt`${{ preview: accessiblePreview }}, turned off`
+                ? `${accessiblePreview}, turned off`
                 : accessiblePreview
         }
         accessibilityHint={
           notifiedSubagentThreadId !== undefined
-            ? gt`Opens this agent's thread. Long press to copy.`
+            ? "Opens this agent's thread. Long press to copy."
             : opensMcpSignIn
-              ? gt`Opens the sign-in. Long press to copy.`
+              ? "Opens the sign-in. Long press to copy."
               : canExpand
                 ? expanded
-                  ? gt`Double tap to hide full details. Long press to copy.`
-                  : gt`Double tap to show full details. Long press to copy.`
-                : gt`Long press to copy.`
+                  ? "Double tap to hide full details. Long press to copy."
+                  : "Double tap to show full details. Long press to copy."
+                : "Long press to copy."
         }
         accessibilityState={canExpand ? { expanded } : undefined}
         onPress={() => {
@@ -1639,7 +1628,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
         <View className="shrink-0 flex-row items-center gap-px">
           {props.copied ? (
             <Text className="pr-1 font-maevis-medium text-3xs text-adaptive-emerald-600-400">
-              <T>Copied</T>
+              Copied
             </Text>
           ) : mcpSignInTarget !== null ? (
             <Text
@@ -1652,7 +1641,7 @@ const ThreadWorkLogRow = function ThreadWorkLogRow(
                     : "text-primary-text",
               )}
             >
-              {mcpSignedIn ? <T>Signed in</T> : mcpTurnedOff ? <T>Turned off</T> : <T>Sign in</T>}
+              {mcpSignedIn ? "Signed in" : mcpTurnedOff ? "Turned off" : "Sign in"}
             </Text>
           ) : null}
           {failed && toolIcon !== undefined ? (
@@ -1879,7 +1868,6 @@ export function ThreadWorkGroupToggle(props: {
   readonly streamingThoughtItemId?: TurnItemId | undefined;
   readonly onToggle: () => void;
 }) {
-  const gt = useGT();
   const serverIcon = useMcpServerIcon(props.toolSourceKey);
   const liveReasoningText = useAtomValue(
     props.detailRef != null && props.streamingThoughtItemId !== undefined
@@ -1891,9 +1879,7 @@ export function ThreadWorkGroupToggle(props: {
       ? formatLiveThoughtPreview(liveReasoningText) || props.thought
       : props.thought;
   const toolIcon = props.toolIcon ?? serverIcon;
-  const statusLabel = props.hasFailure
-    ? gt`${{ preview: props.summary }}, tool call failed`
-    : props.summary;
+  const statusLabel = props.hasFailure ? `${props.summary}, tool call failed` : props.summary;
   const accessibilityLabel = thought ? `${thought} ${statusLabel}` : statusLabel;
   const icon =
     props.summaryToolIcon ??
@@ -1930,20 +1916,8 @@ export function ThreadWorkGroupToggle(props: {
             accessibilityLabel={accessibilityLabel}
             accessibilityHint={
               props.expanded
-                ? gt`${plural(
-                    { count: props.hiddenCount },
-                    {
-                      one: part`Double tap to hide ${{ count: props.hiddenCount }} tool call.`,
-                      other: part`Double tap to hide ${{ count: props.hiddenCount }} tool calls.`,
-                    },
-                  )}`
-                : gt`${plural(
-                    { count: props.hiddenCount },
-                    {
-                      one: part`Double tap to show ${{ count: props.hiddenCount }} tool call.`,
-                      other: part`Double tap to show ${{ count: props.hiddenCount }} tool calls.`,
-                    },
-                  )}`
+                ? `Double tap to hide ${props.hiddenCount} tool ${props.hiddenCount === 1 ? "call" : "calls"}.`
+                : `Double tap to show ${props.hiddenCount} tool ${props.hiddenCount === 1 ? "call" : "calls"}.`
             }
             onPress={() => {
               void Haptics.selectionAsync();
@@ -2000,7 +1974,6 @@ export function ThreadThinkingRow(props: {
   readonly providerStartingDriver?: string | undefined;
   readonly streamingSource?: ThreadFeedStreamingTextSource | undefined;
 }) {
-  const gt = useGT();
   const liveText = useAtomValue(
     props.detailRef != null && props.streamingSource !== undefined
       ? props.streamingSource.type === "reasoning"
@@ -2012,7 +1985,7 @@ export function ThreadThinkingRow(props: {
       : NO_STREAMING_TEXT,
   );
   const liveLabel = liveText !== null ? formatLiveThoughtPreview(liveText) || undefined : undefined;
-  const label = props.providerStartingLabel ?? liveLabel ?? props.label ?? gt`Thinking`;
+  const label = props.providerStartingLabel ?? liveLabel ?? props.label ?? "Thinking";
   const driver = props.providerStartingDriver;
   return (
     <View

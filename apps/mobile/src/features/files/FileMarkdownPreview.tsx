@@ -3,7 +3,6 @@ import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import { resolveMobileMarkdownMediaSource } from "../../lib/markdownMediaSource";
 import { getBrowseDirectoryPath } from "@maevis/client-runtime/state/projects";
 import { maskMarkdownFrontmatter } from "@maevis/shared/markdownFrontmatter";
-import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { StackActions, useNavigation } from "@react-navigation/native";
 import { View } from "react-native";
@@ -126,7 +125,6 @@ export function FileMarkdownPreview(props: {
   readonly onRefresh?: () => Promise<void> | void;
 }) {
   const navigation = useNavigation();
-  const gt = useGT();
   const bottomInset = useUnadjustedBottomInset();
   const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const [expandedFile, setExpandedFile] = useState<FilePreviewSource | null>(null);
@@ -162,11 +160,11 @@ export function FileMarkdownPreview(props: {
       (!props.captured && fileLink.kind === "file" && fileLink.line !== undefined)
     ) {
       const name =
-        preview?.source.name ?? (fileLink.kind === "file" ? fileLink.label : gt`Open file`);
+        preview?.source.name ?? (fileLink.kind === "file" ? fileLink.label : "Open file");
       return (
         <Text
           accessibilityRole="link"
-          accessibilityLabel={gt`Open ${{ name }}`}
+          accessibilityLabel={`Open ${name}`}
           onPress={() => openMedia(image.href, true)}
           style={{ color: styles.nativeTextStyle.linkColor }}
         >

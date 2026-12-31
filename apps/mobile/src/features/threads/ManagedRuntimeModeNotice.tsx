@@ -1,10 +1,9 @@
-import { managedRuntimeModeDenial } from "@maevis/client-runtime/contract-labels";
+import { managedRuntimeModeDenial } from "@maevis/contracts/managedPolicy";
 import {
   clampManagedRuntimeMode,
   type ManagedPolicySummary,
 } from "@maevis/contracts/managedPolicy";
 import type { RuntimeMode } from "@maevis/contracts/providerPolicy";
-import { useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 
 import { AppText } from "../../components/ui/AppText";
@@ -25,11 +24,9 @@ export function ManagedRuntimeModeNotice(props: {
   readonly supportedRuntimeModes: ReadonlyArray<RuntimeMode> | undefined;
   readonly policy: ManagedPolicySummary | undefined;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const draftSettings = useComposerDraftSettings(props.threadKey);
   const runtimeMode = draftSettings.runtimeMode ?? props.threadRuntimeMode;
-  const denial = managedRuntimeModeDenial(props.policy, runtimeMode, messages);
+  const denial = managedRuntimeModeDenial(props.policy, runtimeMode);
   if (denial === undefined) return null;
   const choices = runtimeModeChoicesForSupportedModes(props.supportedRuntimeModes);
   const target = clampManagedRuntimeMode(
@@ -41,11 +38,11 @@ export function ManagedRuntimeModeNotice(props: {
   return (
     <View className="gap-2 px-4 pb-3">
       <AppText textRole="footnote" className="text-foreground-muted">
-        {gt`${{ denial }} Switch this thread's mode to continue.`}
+        {`${denial} Switch this thread's mode to continue.`}
       </AppText>
       {target === undefined || targetLabel === undefined ? null : (
         <Button
-          label={gt`Switch to ${{ mode: messages(targetLabel) }}`}
+          label={`Switch to ${targetLabel}`}
           onPress={() => updateComposerDraftSettings(props.threadKey, { runtimeMode: target })}
         />
       )}

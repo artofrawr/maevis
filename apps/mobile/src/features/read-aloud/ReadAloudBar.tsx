@@ -1,6 +1,6 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import { READ_ALOUD_SPEEDS } from "@maevis/contracts/readAloud";
-import { useGT } from "gt-react-native";
 import { memo, useEffect, useSyncExternalStore } from "react";
 import { Pressable, View } from "react-native";
 import Animated, {
@@ -19,7 +19,7 @@ import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
 import { Menu } from "../../components/ui/Menu";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { alertReadAloudError } from "./ReadAloudButton";
@@ -70,7 +70,6 @@ function ReadAloudBarControls(props: {
   readonly status: "loading" | "playing" | "paused";
 }) {
   const { id, status } = props;
-  const gt = useGT();
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const settings = useReadAloudSettings();
   const away = useSyncExternalStore(subscribeReadAloudAway, getReadAloudAway);
@@ -85,26 +84,26 @@ function ReadAloudBarControls(props: {
     });
   }, [levels]);
 
-  const reportError = () => alertReadAloudError(id, gt`Could not read aloud`);
+  const reportError = () => alertReadAloudError(id, "Could not read aloud");
   const changeSpeed = (speed: number) => {
     if (speed === settings.speed) return;
     void savePreferences({ readAloud: { ...settings, speed } });
     void readAloudController.setSpeed(speed)?.then(reportError);
   };
-  const speedFormat = new Intl.NumberFormat(useFormattingLocale());
-  const speedLabel = gt`${{ speed: speedFormat.format(settings.speed) }}×`;
+  const speedFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
+  const speedLabel = `${speedFormat.format(settings.speed)}×`;
 
   return (
     <ComposerSurface animateLayout={false} style={BAR_SHAPE}>
       <View
         accessibilityRole="toolbar"
-        accessibilityLabel={gt`Read aloud`}
+        accessibilityLabel="Read aloud"
         className="h-11 flex-row items-center"
       >
         {status === "loading" ? (
           <View
             accessible
-            accessibilityLabel={gt`Preparing speech`}
+            accessibilityLabel="Preparing speech"
             accessibilityState={{ busy: true }}
             className="h-11 w-11 items-center justify-center"
           >
@@ -112,7 +111,7 @@ function ReadAloudBarControls(props: {
           </View>
         ) : (
           <BarButton
-            label={status === "playing" ? gt`Pause reading` : gt`Resume reading`}
+            label={status === "playing" ? "Pause reading" : "Resume reading"}
             icon={status === "playing" ? "pause.fill" : "play.fill"}
             onPress={() => {
               if (status === "playing") return readAloudController.pause();
@@ -125,7 +124,7 @@ function ReadAloudBarControls(props: {
           {away?.id === id ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`Jump to current`}
+              accessibilityLabel="Jump to current"
               className="h-11 min-w-0 shrink flex-row items-center gap-1 active:opacity-70"
               onPress={scrollToReadAloud}
             >
@@ -139,7 +138,7 @@ function ReadAloudBarControls(props: {
                 className="min-w-0 shrink font-maevis-medium text-sm text-foreground"
                 numberOfLines={1}
               >
-                {gt`Jump to current`}
+                Jump to current
               </Text>
             </Pressable>
           ) : (
@@ -148,10 +147,10 @@ function ReadAloudBarControls(props: {
               numberOfLines={1}
             >
               {status === "loading"
-                ? gt`Preparing to read`
+                ? "Preparing to read"
                 : status === "paused"
-                  ? gt`Paused`
-                  : gt`Reading aloud`}
+                  ? "Paused"
+                  : "Reading aloud"}
             </Text>
           )}
         </View>
@@ -159,11 +158,11 @@ function ReadAloudBarControls(props: {
         <Menu
           accessible
           accessibilityRole="button"
-          accessibilityLabel={gt`Playback speed: ${{ speed: speedFormat.format(settings.speed) }}×`}
-          title={gt`Playback speed`}
+          accessibilityLabel={`Playback speed: ${speedFormat.format(settings.speed)}×`}
+          title="Playback speed"
           actions={READ_ALOUD_SPEEDS.map((speed) => ({
             id: String(speed),
-            title: gt`${{ speed: speedFormat.format(speed) }}×`,
+            title: `${speedFormat.format(speed)}×`,
             state: speed === settings.speed ? ("on" as const) : ("off" as const),
           }))}
           onPressAction={({ nativeEvent }) => changeSpeed(Number(nativeEvent.event))}
@@ -181,7 +180,7 @@ function ReadAloudBarControls(props: {
             />
           </View>
         </Menu>
-        <BarButton label={gt`Stop reading`} icon="stop.fill" onPress={readAloudController.stop} />
+        <BarButton label="Stop reading" icon="stop.fill" onPress={readAloudController.stop} />
       </View>
     </ComposerSurface>
   );

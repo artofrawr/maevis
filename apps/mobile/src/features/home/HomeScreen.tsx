@@ -8,7 +8,6 @@ import {
   threadGroupHeadingPermissions,
   threadListRowsAreEqual,
 } from "@maevis/client-runtime/state/thread-list";
-import { useGT, useMessages } from "gt-react-native";
 
 import { useContentTopInset } from "../../components/ui/useBarInset";
 import { usePaneRole } from "../../components/ui/Pane";
@@ -265,10 +264,8 @@ function renderHomeScrollView(props: ScrollViewProps) {
 }
 
 export function HomeScreen(props: HomeScreenProps) {
-  const gt = useGT();
   const rowLayout = useThreadRowLayout();
   const threadSwipes = useThreadSwipes();
-  const m = useMessages();
   const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
   const workspace = useWorkspaceTabControls();
   const threadsTab = useWorkspaceTabsSelector((state) => state.tabs.threads);
@@ -405,15 +402,12 @@ export function HomeScreen(props: HomeScreenProps) {
   const { projects, selectedEnvironmentId, projectGroupingMode } = props;
   const projectScopes = useMemo(
     () =>
-      buildHomeProjectScopes(
-        {
-          projects,
-          environmentId: selectedEnvironmentId,
-          projectGroupingMode,
-        },
-        m,
-      ),
-    [projects, selectedEnvironmentId, projectGroupingMode, m],
+      buildHomeProjectScopes({
+        projects,
+        environmentId: selectedEnvironmentId,
+        projectGroupingMode,
+      }),
+    [projects, selectedEnvironmentId, projectGroupingMode],
   );
   const projectIconFallbacksByKey = useMemo(
     () => homeProjectIconFallbacksByKey(projectScopes),
@@ -539,11 +533,8 @@ export function HomeScreen(props: HomeScreenProps) {
     },
     environmentLabel: (environmentId) => environmentLabelsById.get(environmentId) ?? null,
   });
-  const {
-    locale: snoozeMenuLocale,
-    minute: snoozePresetMinute,
-    presetsByEnvironment: resolvedSnoozePresets,
-  } = useThreadListSnoozePresets(snoozePresetsByEnvironmentId, now);
+  const { minute: snoozePresetMinute, presetsByEnvironment: resolvedSnoozePresets } =
+    useThreadListSnoozePresets(snoozePresetsByEnvironmentId, now);
   const resolveProviderInstance = useThreadRowProviderInstanceResolver(providersByEnvironmentId);
   const pendingOrder = usePendingThreadOrder();
   const {
@@ -919,7 +910,6 @@ export function HomeScreen(props: HomeScreenProps) {
   const extraData = {
     jumpHintByKey,
     listedThreadGroups,
-    snoozeMenuLocale,
     activeNewTask,
     projectByKey,
     projectIconFallbacksByKey,
@@ -960,10 +950,8 @@ export function HomeScreen(props: HomeScreenProps) {
     props.selectedEnvironmentId === null
       ? null
       : (environmentLabelsById.get(props.selectedEnvironmentId) ?? "this environment");
-  const emptyState = deriveHomeEmptyState(props.catalogState, props.projects.length, m);
-  const connectLabel = props.catalogState.hasConnections
-    ? gt`Show computers`
-    : gt`Connect a computer`;
+  const emptyState = deriveHomeEmptyState(props.catalogState, props.projects.length);
+  const connectLabel = props.catalogState.hasConnections ? "Show computers" : "Connect a computer";
   const bottomNotice = (
     <ThreadUndoNotice
       visible={props.visible}
@@ -1079,38 +1067,38 @@ export function HomeScreen(props: HomeScreenProps) {
   const listEmpty =
     hasSearchQuery && threadSearch.isPending ? (
       <EmptyState
-        title={gt`Searching thread messages…`}
-        detail={gt`Looking for "${{ query: props.searchQuery }}" in messages.`}
+        title="Searching thread messages…"
+        detail={`Looking for "${props.searchQuery}" in messages.`}
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     ) : hasSearchQuery && threadSearch.failed ? (
       <EmptyState
-        title={gt`Search failed`}
-        detail={gt`Couldn't search messages for "${{ query: props.searchQuery }}". Change the search to try again.`}
+        title="Search failed"
+        detail={`Couldn't search messages for "${props.searchQuery}". Change the search to try again.`}
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     ) : hasSearchQuery ? (
       <EmptyState
-        title={gt`No results`}
-        detail={gt`No threads matching "${{ query: props.searchQuery }}".`}
+        title="No results"
+        detail={`No threads matching "${props.searchQuery}".`}
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     ) : scopedProjectGroup !== null ? (
       <EmptyState
-        title={gt`No threads in ${{ name: scopedProjectGroup.title }}`}
-        detail={gt`Choose another project or create a new task.`}
+        title={`No threads in ${scopedProjectGroup.title}`}
+        detail="Choose another project or create a new task."
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     ) : selectedEnvironmentLabel ? (
       <EmptyState
-        title={gt`No threads in ${{ name: selectedEnvironmentLabel }}`}
-        detail={gt`Choose another environment or create a new task.`}
+        title={`No threads in ${selectedEnvironmentLabel}`}
+        detail="Choose another environment or create a new task."
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     ) : (
       <EmptyState
-        title={gt`No threads yet`}
-        detail={gt`Create a task to start a new coding session.`}
+        title="No threads yet"
+        detail="Create a task to start a new coding session."
         variant={Platform.OS === "android" ? "plain" : undefined}
       />
     );

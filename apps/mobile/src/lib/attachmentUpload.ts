@@ -6,8 +6,6 @@ import {
   verifyPersistedAttachmentUpload,
 } from "@maevis/client-runtime/state/attachments";
 import { runAtomCommand, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
-import { msg } from "gt-react-native";
-import { translatableDetail, translatableError } from "@maevis/client-runtime/errors";
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import {
@@ -140,7 +138,7 @@ function supportedImageWireMimeType(
     (type) => type === attachment.mimeType.toLowerCase() || type === inferred,
   );
   if (!mimeType) {
-    throw translatableError(msg`Unsupported image type for '${{ name: attachment.name }}'.`);
+    throw new Error(`Unsupported image type for '${attachment.name}'.`);
   }
   return mimeType;
 }
@@ -219,7 +217,7 @@ async function uploadFileBytes(
   const { File, FileMode, Paths, UploadType } = await import("expo-file-system");
   if (signal.aborted) throw new Error("Upload cancelled.");
   if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) {
-    throw translatableError(msg("This connection cannot upload attachments."));
+    throw new Error("This connection cannot upload attachments.");
   }
   const fileUri = attachment.fileUri;
   const inlineDataUrl = attachment.type === "image" ? attachment.dataUrl : undefined;
@@ -274,15 +272,15 @@ async function uploadFileBytes(
       });
     }
     if (result.status < 200 || result.status >= 300) {
-      const detail = msg`Upload failed for '${{ name: attachment.name }}' (${{ status: String(result.status) }}).`;
+      const detail = `Upload failed for '${attachment.name}' (${result.status}).`;
       if (RETRYABLE_UPLOAD_STATUSES.has(result.status)) {
         throw new ConnectionTransientError({
           reason: "remote-unavailable",
           httpStatus: result.status,
-          ...translatableDetail(detail),
+          detail: detail,
         });
       }
-      throw translatableError(detail);
+      throw new Error(detail);
     }
   } finally {
     if (fileUri === undefined && file.exists) file.delete();
@@ -291,7 +289,7 @@ async function uploadFileBytes(
 
 function requireUploadAccess(environmentId: EnvironmentId): void {
   if (!readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) {
-    throw translatableError(msg("This connection cannot upload attachments."));
+    throw new Error("This connection cannot upload attachments.");
   }
 }
 
@@ -333,9 +331,7 @@ export const uploadComposerAttachment = Effect.fn("uploadComposerAttachment")(fu
       appAtomRegistry.get(environmentSession.preparedConnectionValueAtom(environmentId)),
     )
   ) {
-    return yield* attachmentUploadError(
-      translatableError(msg("The environment is not connected.")),
-    );
+    return yield* attachmentUploadError(new Error("The environment is not connected."));
   }
   const result = yield* runAttachmentUploadCycle({
     registry: appAtomRegistry,
@@ -368,10 +364,10 @@ export const uploadComposerAttachment = Effect.fn("uploadComposerAttachment")(fu
   return yield* attachmentUploadError(
     result.step === "resolve-url" &&
       !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)
-      ? translatableError(msg("This connection cannot upload attachments."))
+      ? new Error("This connection cannot upload attachments.")
       : result.error instanceof Error
         ? result.error
-        : translatableError(msg`Upload failed for '${{ name: attachment.name }}'.`),
+        : new Error(`Upload failed for '${attachment.name}'.`),
   );
 });
 

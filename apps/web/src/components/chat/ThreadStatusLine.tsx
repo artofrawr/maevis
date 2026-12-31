@@ -1,5 +1,4 @@
 import { isIndefiniteSnooze, snoozeWakeLabel } from "@maevis/client-runtime/state/thread-settled";
-import { useGT, useMessages } from "gt-react";
 import { AlarmClockIcon, CheckCircle2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -37,8 +36,6 @@ export function SnoozedThreadStatusLine(props: {
   readonly actionDisabled: boolean;
   readonly onAction: () => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const nowMinute = useNowMinute();
   // Same rounding as the sidebar's snoozed shelf, so both read the same hour.
   const snoozeNow = `${nowMinute}:00.000Z`;
@@ -46,18 +43,14 @@ export function SnoozedThreadStatusLine(props: {
     props.snoozedUntil &&
     !isIndefiniteSnooze(props.snoozedUntil) &&
     Date.parse(props.snoozedUntil) > Date.parse(snoozeNow)
-      ? snoozeWakeLabel(props.snoozedUntil, { now: snoozeNow }, messages)
+      ? snoozeWakeLabel(props.snoozedUntil, { now: snoozeNow })
       : null;
   return (
     <ThreadStatusLine
       icon={<AlarmClockIcon />}
-      label={
-        snoozeWake
-          ? gt`Snoozed, ${{ remaining: snoozeWake }} left`
-          : gt({ context: "thread status" })`Snoozed`
-      }
+      label={snoozeWake ? `Snoozed, ${snoozeWake} left` : "Snoozed"}
       clockMinute={nowMinute}
-      actionLabel={props.isUnsnoozing ? gt`Waking...` : gt`Wake now`}
+      actionLabel={props.isUnsnoozing ? "Waking..." : "Wake now"}
       actionDisabled={props.actionDisabled}
       onAction={props.onAction}
     />
@@ -70,20 +63,16 @@ export function SettledThreadStatusLine(props: {
   readonly actionDisabled: boolean;
   readonly onAction: () => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const nowMinute = useNowMinute();
   const nowMs = Date.parse(`${nowMinute}:00.000Z`);
   return (
     <ThreadStatusLine
       icon={<CheckCircle2Icon />}
       label={
-        props.settledAt
-          ? gt`Settled ${{ time: formatRelativeTimeLabel(props.settledAt, messages, nowMs) }}`
-          : gt({ context: "thread status" })`Settled`
+        props.settledAt ? `Settled ${formatRelativeTimeLabel(props.settledAt, nowMs)}` : "Settled"
       }
       clockMinute={nowMinute}
-      actionLabel={props.isUnsettling ? gt`Un-settling...` : gt`Un-settle`}
+      actionLabel={props.isUnsettling ? "Un-settling..." : "Un-settle"}
       actionDisabled={props.actionDisabled}
       onAction={props.onAction}
     />

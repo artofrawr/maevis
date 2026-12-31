@@ -1,4 +1,3 @@
-import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -71,7 +70,7 @@ describe("custom model editor", () => {
   it("keeps editing the model a lost reply had added", () => {
     const sent = definitionFromDraft(draft({}));
     const settle = (next: CustomModelDraft, stored = [sent]) =>
-      settleCustomModel({ kind: "add" }, next, [], stored, sent, mSource);
+      settleCustomModel({ kind: "add" }, next, [], stored, sent);
     const option = { key: "a", type: "select", id: "", label: "", choices: [] } as const;
 
     expect(settle(draft({}))).toEqual({ kind: "saved" });

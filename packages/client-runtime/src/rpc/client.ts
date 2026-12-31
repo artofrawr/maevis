@@ -1,12 +1,4 @@
 import { routineSpan } from "@maevis/shared/routineSpan";
-import { msg } from "gt-i18n";
-import {
-  MarkedText,
-  markedTextEnglish,
-  messageFromError,
-  translatableMessage,
-  withI18nMessage,
-} from "../errors/translatable.ts";
 import {
   EnvironmentAuthorizationError,
   authScopeRequiredResponse,
@@ -38,7 +30,6 @@ export class EnvironmentRpcUnavailableError extends Schema.TaggedError<Environme
   {
     environmentId: Schema.String,
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     outcomeUnknown: Schema.optionalKey(Schema.Literal(true)),
   },
 ) {}
@@ -131,14 +122,10 @@ export const isLostTransportCause = (cause: Cause.Cause<unknown>) =>
 const isEnvironmentAuthorizationError = Schema.is(EnvironmentAuthorizationError);
 
 export function scopeRequiredError(scope: AuthEnvironmentScope): EnvironmentAuthorizationError {
-  const text = msg`This connection requires ${{ scope }}.`;
-  return withI18nMessage(
-    new EnvironmentAuthorizationError({
-      ...authScopeRequiredResponse(scope),
-      message: markedTextEnglish([text]),
-    }),
-    text,
-  );
+  return new EnvironmentAuthorizationError({
+    ...authScopeRequiredResponse(scope),
+    message: `This connection requires ${scope}.`,
+  });
 }
 
 /** A subscription never retries an authorization failure on its own. */
@@ -188,7 +175,7 @@ export const currentSession = Effect.fn("EnvironmentRpc.currentSession", {
           Effect.fail(
             new EnvironmentRpcUnavailableError({
               environmentId: supervisor.target.environmentId,
-              ...translatableMessage(msg`${{ host: supervisor.target.label }} is not connected.`),
+              message: `${supervisor.target.label} is not connected.`,
             }),
           ),
         onSome: Effect.succeed,
@@ -637,7 +624,7 @@ export const refreshVcsBranch = Effect.fn("EnvironmentRpc.refreshVcsBranch")(fun
       (error) =>
         new EnvironmentRpcUnavailableError({
           environmentId: supervisor.target.environmentId,
-          ...messageFromError(error),
+          message: error.message,
         }),
     ),
   );

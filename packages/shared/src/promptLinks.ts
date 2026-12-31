@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "./formattingLocale.ts";
 import { trimMessageText } from "./model.ts";
 import { parseUrl } from "./url.ts";
 
@@ -130,10 +131,10 @@ export type PromptLinkError =
   | "missing-prompt"
   | "unreadable-repository";
 
-function englishPromptLinkError(error: PromptLinkError): string {
+export function promptLinkErrorMessage(error: PromptLinkError): string {
   switch (error) {
     case "prompt-too-long":
-      return `This prompt is longer than ${PROMPT_LINK_MAX_PROMPT_LENGTH.toLocaleString("en-US")} characters, so maevis did not open it.`;
+      return `This prompt is longer than ${PROMPT_LINK_MAX_PROMPT_LENGTH.toLocaleString(FORMATTING_LOCALE)} characters, so maevis did not open it.`;
     case "prompt-only-hidden":
       return "This prompt had only hidden characters, so it may be malicious. maevis did not open it.";
     case "unreadable-pull-request":
@@ -165,24 +166,23 @@ const optionalParam = (params: URLSearchParams, key: string) => params.get(key)?
 export function parseNewThreadLink(
   search: string,
   sourceControl: PromptLinkSourceControl,
-  describe: (error: PromptLinkError) => string = englishPromptLinkError,
 ): PromptLinkResult<NewThreadLink> {
   const params = new URLSearchParams(search);
   const prompt = readPrompt(params);
-  if (!prompt.ok) return { ok: false, error: describe(prompt.error) };
+  if (!prompt.ok) return { ok: false, error: promptLinkErrorMessage(prompt.error) };
   const pr = params.get("pr");
   if (pr !== null) {
     const pullRequest = readPullRequest(pr, sourceControl);
     if (pullRequest === null) {
-      return { ok: false, error: describe("unreadable-pull-request") };
+      return { ok: false, error: promptLinkErrorMessage("unreadable-pull-request") };
     }
     return { ok: true, value: { kind: "pull-request", pullRequest, prompt: prompt.value } };
   }
-  if (prompt.value === null) return { ok: false, error: describe("missing-prompt") };
+  if (prompt.value === null) return { ok: false, error: promptLinkErrorMessage("missing-prompt") };
   const repo = params.get("repo");
   const repository = repo === null ? null : readRepository(repo, sourceControl);
   if (repo !== null && repository === null) {
-    return { ok: false, error: describe("unreadable-repository") };
+    return { ok: false, error: promptLinkErrorMessage("unreadable-repository") };
   }
   return {
     ok: true,
@@ -196,12 +196,9 @@ export function parseNewThreadLink(
   };
 }
 
-export function parseThreadLinkPrompt(
-  search: string,
-  describe: (error: PromptLinkError) => string = englishPromptLinkError,
-): PromptLinkResult<LinkedPrompt | null> {
+export function parseThreadLinkPrompt(search: string): PromptLinkResult<LinkedPrompt | null> {
   const prompt = readPrompt(new URLSearchParams(search));
-  return prompt.ok ? prompt : { ok: false, error: describe(prompt.error) };
+  return prompt.ok ? prompt : { ok: false, error: promptLinkErrorMessage(prompt.error) };
 }
 
 export function withoutPromptLinkParams(search: string): string {

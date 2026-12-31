@@ -1,4 +1,3 @@
-import { mSource } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
@@ -8,7 +7,6 @@ import * as Atom from "effect/reactivity/Atom";
 import { scopedThreadKey } from "../../lib/scopedEntities";
 import { appAtomRegistry } from "../../state/atom-registry";
 import { clearReviewCommentTarget } from "./reviewCommentSelection";
-import type { MessageResolver } from "../../i18n/messages";
 import { buildReviewParsedDiff, type ReviewParsedDiff } from "./reviewModel";
 
 const EMPTY_REVIEW_SECTION_FILE_IDS = Object.freeze<
@@ -167,19 +165,15 @@ export function getCachedReviewParsedDiff(input: {
   readonly threadKey: string | null;
   readonly sectionId: string | null;
   readonly diff: string | null | undefined;
-  readonly resolve?: MessageResolver;
-  readonly locale: string;
 }): ReviewParsedDiff {
-  const resolve = input.resolve ?? mSource;
   if (!input.threadKey || !input.sectionId) {
-    return buildReviewParsedDiff(input.diff, input.sectionId ?? "mobile-review", resolve);
+    return buildReviewParsedDiff(input.diff, input.sectionId ?? "mobile-review");
   }
 
   const sectionId = input.sectionId;
   return appAtomRegistry.get(reviewParsedDiffCacheAtom).getOrParse({
     key: buildSectionCacheKey(input.threadKey, sectionId),
     text: input.diff,
-    locale: input.locale,
-    parse: () => buildReviewParsedDiff(input.diff, sectionId, resolve),
+    parse: () => buildReviewParsedDiff(input.diff, sectionId),
   });
 }

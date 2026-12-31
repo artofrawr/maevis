@@ -24,8 +24,6 @@ import type { PendingUserInputDraftAnswer } from "./pendingUserInput.ts";
 import * as DateTime from "effect/DateTime";
 import type { AtomCommandResult } from "./runtime.ts";
 import type { ThreadStructure, ThreadStructureVisibleTurnItem } from "./models.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export type ApprovalResponder = (
   requestId: RuntimeRequestId,
@@ -289,9 +287,9 @@ export function approvalTextParts(
   };
 }
 
-export const PUSH_HOOKS_APPROVAL_LABEL = msg("Push hooks approval");
-export const PROJECT_APPROVAL_LABEL = msg("Always allow in this project");
-export const PUSH_HOOKS_APPROVAL_QUESTION = msg("Run this repository's push hooks?");
+export const PUSH_HOOKS_APPROVAL_LABEL = "Push hooks approval";
+export const PROJECT_APPROVAL_LABEL = "Always allow in this project";
+export const PUSH_HOOKS_APPROVAL_QUESTION = "Run this repository's push hooks?";
 
 export interface ApprovalDetailRow {
   readonly label: string;
@@ -304,36 +302,26 @@ export interface ApprovalDetailRow {
 /** What a push hooks approval names: the branch, then each hook the push would run. */
 export function pushHooksApprovalRows(
   pushHooks: ProviderApprovalPushHooks,
-  resolve: M = mSource,
 ): ReadonlyArray<ApprovalDetailRow> {
   return [
-    { label: resolve(msg({ context: "field label" })`Branch`), code: pushHooks.branch },
-    ...pushHooks.files.map((file) => ({ label: resolve(msg("Hook file")), code: file })),
+    { label: "Branch", code: pushHooks.branch },
+    ...pushHooks.files.map((file) => ({ label: "Hook file", code: file })),
     ...pushHooks.commands.map(({ name, command }) => ({
-      label: resolve(msg({ context: "a hook Git's configuration defines" })`Configured hook`),
+      label: "Configured hook",
       name,
       code: command,
     })),
   ];
 }
 
-export const FULL_ACCESS_OVERRIDE_QUESTION = msg("Why am I being asked this?");
+export const FULL_ACCESS_OVERRIDE_QUESTION = "Why am I being asked this?";
 
 export function fullAccessOverrideExplanation(
   override: ProviderApprovalFullAccessOverride,
-  resolve: M = mSource,
 ): string {
   return override === "ask_rule"
-    ? resolve(
-        msg(
-          "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts.",
-        ),
-      )
-    : resolve(
-        msg(
-          "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. maevis can't turn these off, so check the request and approve it if it's what you expect.",
-        ),
-      );
+    ? "Full access skips approvals, but an ask rule in the agent's own settings matches this action, so it still asks. Remove or narrow that rule to stop these prompts."
+    : "Full access skips approvals, but the agent still stops for a few safety checks of its own that no setting can skip, such as a delete whose path it can't verify. maevis can't turn these off, so check the request and approve it if it's what you expect.";
 }
 
 export interface ThreadUserInputQuestion extends Omit<

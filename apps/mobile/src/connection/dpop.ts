@@ -7,9 +7,7 @@ import * as Hex from "effect/encoding/Hex";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as ExpoCrypto from "expo-crypto";
-import { msg } from "gt-react-native";
 
-import { MarkedText, translatableError, translatableMessage } from "@maevis/client-runtime/errors";
 import * as SecureStore from "expo-secure-store";
 import { DpopProof } from "@maevis/client-runtime/authorization";
 import { DpopPublicJwk } from "@maevis/shared/dpopCommon";
@@ -17,12 +15,11 @@ import * as Layer from "effect/Layer";
 
 export class DpopKeyError extends Schema.TaggedError<DpopKeyError>()("DpopKeyError", {
   message: Schema.String,
-  i18nMessage: Schema.optionalKey(MarkedText),
   cause: Schema.optional(Schema.Defect()),
 }) {}
 
 function dpopKeyError(message: string) {
-  return (cause: unknown) => new DpopKeyError({ ...translatableMessage(message), cause });
+  return (cause: unknown) => new DpopKeyError({ message: message, cause });
 }
 
 const DpopPrivateJwkSchema = Schema.Struct({
@@ -99,7 +96,7 @@ function base64UrlToBytes(value: string): Uint8Array {
 function coordinateBytes(value: string): Uint8Array {
   const bytes = base64UrlToBytes(value);
   if (bytes.length !== 32 || Base64Url.encode(bytes) !== value) {
-    throw translatableError(msg("DPoP key coordinate is not 32 canonical bytes."));
+    throw new Error("DPoP key coordinate is not 32 canonical bytes.");
   }
   return bytes;
 }
@@ -114,7 +111,7 @@ function uncompressedPublicKeyFromJwk(jwk: DpopPublicJwk): Uint8Array {
 
 function publicJwkFromUncompressedPublicKey(publicKey: Uint8Array): DpopPublicJwk {
   if (publicKey.length !== 65 || publicKey[0] !== 0x04) {
-    throw translatableError(msg("Generated DPoP public key is not an uncompressed P-256 point."));
+    throw new Error("Generated DPoP public key is not an uncompressed P-256 point.");
   }
   return {
     kty: "EC",
@@ -135,11 +132,11 @@ export const generateDpopProofKeyPair = Effect.fn("dpop.generateDpopProofKeyPair
   function* (): Effect.fn.Return<DpopProofKeyPair, DpopKeyError> {
     const key = yield* Effect.tryPromise({
       try: async () => (await nativeDpopKeys()).generateDpopKey(),
-      catch: dpopKeyError(msg("Could not generate the DPoP key pair.")),
+      catch: dpopKeyError("Could not generate the DPoP key pair."),
     });
     const publicJwk = yield* Effect.try({
       try: () => publicJwkFromUncompressedPublicKey(key.slice(32)),
-      catch: dpopKeyError(msg("Generated DPoP public key is invalid.")),
+      catch: dpopKeyError("Generated DPoP public key is invalid."),
     });
     return { privateJwk: privateJwkFromPrivateKey(key.slice(0, 32), publicJwk), publicJwk };
   },
@@ -149,11 +146,11 @@ const loadStoredDpopProofKeyPair = Effect.fn("dpop.loadStoredDpopProofKeyPair")(
   function* (): Effect.fn.Return<DpopProofKeyPair | null, DpopKeyError> {
     const stored = yield* Effect.tryPromise({
       try: () => SecureStore.getItemAsync(DPOP_PROOF_KEY_STORAGE_KEY),
-      catch: dpopKeyError(msg("Could not read the DPoP proof key.")),
+      catch: dpopKeyError("Could not read the DPoP proof key."),
     });
     if (!stored) return null;
     const storedPrivateJwk = yield* decodeDpopPrivateJwkJson(stored).pipe(
-      Effect.mapError(dpopKeyError(msg("Stored DPoP proof key is invalid."))),
+      Effect.mapError(dpopKeyError("Stored DPoP proof key is invalid.")),
     );
     const { d, ...publicJwk } = storedPrivateJwk;
     const matches = yield* Effect.tryPromise({
@@ -162,10 +159,10 @@ const loadStoredDpopProofKeyPair = Effect.fn("dpop.loadStoredDpopProofKeyPair")(
           base64UrlToBytes(d),
           uncompressedPublicKeyFromJwk(publicJwk),
         ),
-      catch: dpopKeyError(msg("Stored DPoP proof key is invalid.")),
+      catch: dpopKeyError("Stored DPoP proof key is invalid."),
     });
     if (!matches) {
-      return yield* new DpopKeyError(translatableMessage(msg("Stored DPoP proof key is invalid.")));
+      return yield* new DpopKeyError({ message: "Stored DPoP proof key is invalid." });
     }
     return { privateJwk: storedPrivateJwk, publicJwk };
   },
@@ -194,11 +191,11 @@ export const loadOrCreateDpopProofKeyPair = Effect.fn("dpop.loadOrCreateDpopProo
     if (stored !== null) return stored;
     const generated = yield* generateDpopProofKeyPair();
     const encodedPrivateJwk = yield* encodeDpopPrivateJwkJson(generated.privateJwk).pipe(
-      Effect.mapError(dpopKeyError(msg("Could not encode the DPoP proof key."))),
+      Effect.mapError(dpopKeyError("Could not encode the DPoP proof key.")),
     );
     yield* Effect.tryPromise({
       try: () => SecureStore.setItemAsync(DPOP_PROOF_KEY_STORAGE_KEY, encodedPrivateJwk),
-      catch: dpopKeyError(msg("Could not store the DPoP proof key.")),
+      catch: dpopKeyError("Could not store the DPoP proof key."),
     });
     return generated;
   },
@@ -209,7 +206,7 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
   const keyPair = yield* loadOrCreateDpopProofKeyPair();
   const privateKey = yield* Effect.try({
     try: () => base64UrlToBytes(keyPair.privateJwk.d),
-    catch: dpopKeyError(msg("Could not import DPoP private key.")),
+    catch: dpopKeyError("Could not import DPoP private key."),
   });
   return {
     publicJwk: keyPair.publicJwk,
@@ -218,7 +215,7 @@ export const loadOrCreateProofKey = Effect.fn("dpop.loadOrCreateProofKey")(funct
         try: async () => (await nativeDpopKeys()).signDpop(privateKey, signingInput),
         catch: (cause) =>
           new DpopProof.DpopProofError({
-            ...translatableMessage(msg("Could not sign DPoP proof.")),
+            message: "Could not sign DPoP proof.",
             cause,
           }),
       }),

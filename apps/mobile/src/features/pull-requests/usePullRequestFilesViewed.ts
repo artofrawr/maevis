@@ -1,9 +1,7 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { usePullRequestConnected } from "./usePullRequestConnected";
 import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { PullRequestDetail } from "@maevis/contracts/pullRequest";
-import { useMessages, msg } from "gt-react-native";
 import { use, useState } from "react";
 import {
   composerPullRequests,
@@ -17,7 +15,6 @@ import { pullRequestReviewKey } from "@maevis/client-runtime/pull-request-review
 import { viewedOverlay, type ViewedState } from "./pullRequestFilesViewed";
 
 export function usePullRequestFilesViewed(params: PullRequestParams, pr: PullRequestDetail | null) {
-  const m = useMessages();
   const registry = use(RegistryContext);
   const target = pullRequestTarget(params);
   const scopeKey = pullRequestReviewKey(params);
@@ -81,10 +78,7 @@ export function usePullRequestFilesViewed(params: PullRequestParams, pr: PullReq
       return {
         ...current,
         presses: rest,
-        error:
-          cause instanceof Error
-            ? (errorDisplayMessage(cause, m) ?? cause.message)
-            : m(msg("Could not update viewed files.")),
+        error: cause instanceof Error ? cause.message : "Could not update viewed files.",
       };
     });
     refresh();

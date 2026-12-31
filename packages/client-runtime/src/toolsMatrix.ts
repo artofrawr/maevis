@@ -23,7 +23,6 @@ import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { msg, part, plural, type Msg } from "gt-i18n";
 
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import { type EnvironmentFormChoice, environmentFormTargets } from "./environmentForm.ts";
@@ -259,9 +258,7 @@ const failureState = (failures: ReadonlyArray<McpServerFailure>): MatrixState | 
       ? { kind: "sign-in" }
       : {
           kind: "failed",
-          text: msg`Failed to start in ${{
-            provider: [...new Set(failures.map((failure) => failure.provider))].join(", "),
-          }}`,
+          text: `Failed to start in ${[...new Set(failures.map((failure) => failure.provider))].join(", ")}`,
         };
 
 function addedState(
@@ -551,7 +548,7 @@ export function buildToolRows(
 export function toolRowNote(
   row: ToolRow,
   environments: ReadonlyArray<MatrixEnvironment>,
-): { readonly tone: "danger" | "warning" | "muted"; readonly text: string | Msg } | null {
+): { readonly tone: "danger" | "warning" | "muted"; readonly text: string } | null {
   const online = environments.filter((environment) => environment.online);
   const single = online.length === 1;
   const where = (kind: MatrixState["kind"]) =>
@@ -569,11 +566,11 @@ export function toolRowNote(
           ? state.text
           : failed.length === 1
             ? unreachable
-              ? msg`Unreachable on ${{ environment: failed[0]!.label }}`
-              : msg`Failed to start on ${{ environment: failed[0]!.label }}`
+              ? `Unreachable on ${failed[0]!.label}`
+              : `Failed to start on ${failed[0]!.label}`
             : unreachable
-              ? msg`Unreachable on ${{ count: failed.length }} environments`
-              : msg`Failed to start on ${{ count: failed.length }} environments`,
+              ? `Unreachable on ${failed.length} environments`
+              : `Failed to start on ${failed.length} environments`,
     };
   }
   const signIn = matrixSignInNote(row, online);
@@ -585,7 +582,7 @@ export function toolRowNote(
   if (!single && unread.length > 0) {
     return {
       tone: "muted",
-      text: msg`Couldn't check ${{ environments: unread.map(({ label }) => label).join(", ") }}`,
+      text: `Couldn't check ${unread.map(({ label }) => label).join(", ")}`,
     };
   }
   const agents = [
@@ -597,7 +594,7 @@ export function toolRowNote(
     ),
   ];
   if (agents.length > 0) {
-    return { tone: "muted", text: msg`Found in ${{ agents: agents.join(", ") }}` };
+    return { tone: "muted", text: `Found in ${agents.join(", ")}` };
   }
   return null;
 }
@@ -657,21 +654,21 @@ export function toolDefinitions(row: ToolRow): ReadonlyArray<ToolDefinition> {
 }
 
 /** Why something can't be changed on an environment. */
-export type ToolLock = string | Msg;
+export type ToolLock = string;
 
 const managedLock = (environment: ToolsEnvironment, path: string): ToolLock | null =>
   environment.policy !== undefined && isManagedSettingPath(environment.policy, path)
-    ? msg`Managed by ${{ organization: environment.policy.organization }}.`
+    ? `Managed by ${environment.policy.organization}.`
     : null;
 
 const permissionLock = (environment: ToolsEnvironment): ToolLock | null =>
   environment.canManage && environment.canWriteSettings
     ? null
-    : msg("This connection lacks permission to change settings on the selected environment.");
+    : "This connection lacks permission to change settings on the selected environment.";
 
 const scopeLock = (projectSelected: boolean): ToolLock | null =>
   projectSelected
-    ? msg("These servers apply to the whole environment. Select All projects to change them.")
+    ? "These servers apply to the whole environment. Select All projects to change them."
     : null;
 
 /** Why maevis's config for this cell can't be changed, or null when it can. */
@@ -731,7 +728,7 @@ export const toolAddLock = (
   permissionLock(environment) ??
   scopeLock(projectSelected) ??
   (environment.policy?.lockedSettings.includes("mcpServers")
-    ? msg`Managed by ${{ organization: environment.policy.organization }}.`
+    ? `Managed by ${environment.policy.organization}.`
     : null);
 
 const agentLock = (environment: ToolsEnvironment, projectSelected: boolean): ToolLock | null =>
@@ -868,34 +865,34 @@ export function toolActionLabel(
   action: ToolAction,
   { environment, config }: ToolCell,
   named: boolean,
-): string | Msg {
+): string {
   // Next to maevis's own server, "Turn off" alone would read as that one's switch.
-  if (config !== undefined && action === "agent-on") return msg("Turn on the agents' own copy");
-  if (config !== undefined && action === "agent-off") return msg("Turn off the agents' own copy");
+  if (config !== undefined && action === "agent-on") return "Turn on the agents' own copy";
+  if (config !== undefined && action === "agent-off") return "Turn off the agents' own copy";
   switch (action) {
     case "sign-in":
     case "session-sign-in":
-      return msg("Sign in");
+      return "Sign in";
     case "open-thread":
-      return msg("Open thread");
+      return "Open thread";
     case "recheck":
-      return msg("Check again");
+      return "Check again";
     case "add":
-      return msg({ context: "verb, adds an agent's MCP server to maevis" })`Add`;
+      return "Add";
     case "add-copy":
-      return msg("Add the agents' own copy");
+      return "Add the agents' own copy";
     case "turn-on":
     case "agent-on":
-      return msg({ context: "lets agents load an MCP server again" })`Turn on`;
+      return "Turn on";
     case "turn-off":
     case "agent-off":
-      return msg({ context: "stops agents loading an MCP server" })`Turn off`;
+      return "Turn off";
     case "edit":
-      return msg("Edit");
+      return "Edit";
     case "sign-out":
-      return msg("Sign out");
+      return "Sign out";
     case "remove":
-      return named ? msg`Remove from ${{ environment: environment.label }}` : msg("Remove");
+      return named ? `Remove from ${environment.label}` : "Remove";
   }
 }
 
@@ -907,7 +904,7 @@ export function toolCellNote({
   failures,
   state,
   project,
-}: ToolCell): string | Msg | null {
+}: ToolCell): string | null {
   if (state.kind === "sign-in" || failures.length > 0) {
     return failedIn.length > 0 ? failedIn.join(", ") : null;
   }
@@ -947,7 +944,7 @@ async function writeAgentNames(
   return result;
 }
 
-const GONE: RefusedWrite = { refused: msg("This MCP server no longer exists.") };
+const GONE: RefusedWrite = { refused: "This MCP server no longer exists." };
 
 /** The actions that only write settings; the others open something. */
 export type ToolWriteAction = Extract<
@@ -1053,18 +1050,14 @@ export function toolRemovalCopy(
   cells: ReadonlyArray<ToolCell>,
   kept: ReadonlyArray<ToolsEnvironment>,
   named: boolean,
-): ReadonlyArray<string | Msg> {
+): ReadonlyArray<string> {
   return [
     ...(named
-      ? [
-          msg`It's removed from: ${{
-            environments: labels(cells.map((cell) => cell.environment)),
-          }}`,
-        ]
-      : [msg("Agents stop getting it from maevis.")]),
-    ...(kept.length > 0 ? [msg`It stays on: ${{ environments: labels(kept) }}`] : []),
+      ? [`It's removed from: ${labels(cells.map((cell) => cell.environment))}`]
+      : ["Agents stop getting it from maevis."]),
+    ...(kept.length > 0 ? [`It stays on: ${labels(kept)}`] : []),
     ...(cells.some((cell) => cell.config?.transport.type === "http")
-      ? [msg("maevis signs out unless another configuration uses this sign-in.")]
+      ? ["maevis signs out unless another configuration uses this sign-in."]
       : []),
   ];
 }
@@ -1307,35 +1300,27 @@ export function toolAgents(row: ToolRow): ReadonlyArray<ToolAgent> {
 }
 
 /** Where an agent has its copy. */
-export const toolAgentWhere = ({ environments }: ToolAgent): string | Msg =>
+export const toolAgentWhere = ({ environments }: ToolAgent): string =>
   environments.length === 1
     ? environments[0]!.label
-    : msg`${plural(
-        { count: environments.length },
-        {
-          one: part`${{ count: environments.length }} environment`,
-          other: part`${{ count: environments.length }} environments`,
-        },
-      )}`;
+    : `${environments.length} ${environments.length === 1 ? "environment" : "environments"}`;
 
 /** What the agents section explains: turning a copy off only where the page offers it. */
 export const toolAgentsCopy = (row: ToolRow, projectSelected: boolean): ReadonlyArray<string> => [
-  msg("These are in the agents' own configs, which maevis never changes."),
+  "These are in the agents' own configs, which maevis never changes.",
   ...(row.cells.some(
     (cell) =>
       cell.config === undefined &&
       toolCellActions(row, cell, projectSelected).menu.includes("agent-off"),
   )
     ? [
-        msg(
-          "Turning it off for an environment stops Claude and Codex from loading it there. Other agents still do.",
-        ),
+        "Turning it off for an environment stops Claude and Codex from loading it there. Other agents still do.",
       ]
     : []),
 ];
 
 /** Says where the gateway being off affects sign-ins, or null when it affects none. */
-export function gatewayOffNote(environments: ReadonlyArray<ToolsEnvironment>): string | Msg | null {
+export function gatewayOffNote(environments: ReadonlyArray<ToolsEnvironment>): string | null {
   const affected = environments.flatMap(({ gateway, projects, label }) => {
     const impact =
       gateway.data === null
@@ -1349,9 +1334,7 @@ export function gatewayOffNote(environments: ReadonlyArray<ToolsEnvironment>): s
   if (affected.length === 0) return null;
   return environments.length === 1
     ? GATEWAY_OFF_MESSAGES[affected[0]!.impact]
-    : msg`The MCP gateway is off on ${{
-        environments: affected.map(({ label }) => label).join(", "),
-      }}, so sign-ins aren't used there.`;
+    : `The MCP gateway is off on ${affected.map(({ label }) => label).join(", ")}, so sign-ins aren't used there.`;
 }
 
 /** The connected environments whose servers couldn't be read, to try again. */
@@ -1370,8 +1353,8 @@ export const unreadToolsEnvironments = (environments: ReadonlyArray<ToolsEnviron
             pending: environment.gateway.pending || environment.agents.pending,
             title:
               environment.gateway.failure === null && environment.agents.failure !== null
-                ? msg("Couldn't read your agents' configs")
-                : msg("Couldn't check your MCP servers"),
+                ? "Couldn't read your agents' configs"
+                : "Couldn't check your MCP servers",
           },
         ];
   });

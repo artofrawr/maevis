@@ -31,7 +31,6 @@ import {
 import { useAtomValue } from "@effect/atom-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import * as Atom from "effect/reactivity/Atom";
-import { useMessages, T, useGT } from "gt-react";
 import { type ReactNode, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import { useComposerDraftStore } from "~/composerDraftStore";
@@ -110,9 +109,7 @@ const pullRequestThreadLookupAtom = Atom.family((key: string) => {
 const NO_PULL_REQUEST_THREAD_LOOKUP = Atom.make(null);
 
 export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
-  const m = useMessages();
   const locationKey = useLocation({ select: (location) => location.state.__TSR_key ?? "" });
-  const gt = useGT();
   const navigate = useNavigate();
   const ready = useAtomValue(allReachableShellsLiveAtom);
   const projects = useProjects();
@@ -151,7 +148,7 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
     }).catch(() => null);
     if (opened === null) {
       openedLinkKeys.delete(locationKey);
-      setState({ status: "failed", message: gt`maevis could not open a new thread.` });
+      setState({ status: "failed", message: "maevis could not open a new thread." });
       return;
     }
     setState({ status: "opened" });
@@ -174,8 +171,8 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
       if (resolved === null || !resolved.exact) {
         notes.push(
           resolved === null
-            ? gt`The link asked for ${{ provider: link.provider }}, which is not set up here, so your default model is used.`
-            : gt`The link asked for ${{ model: link.model }}, which ${{ provider: link.provider }} does not offer here, so its default model is used.`,
+            ? `The link asked for ${link.provider}, which is not set up here, so your default model is used.`
+            : `The link asked for ${link.model ?? ""}, which ${link.provider} does not offer here, so its default model is used.`,
         );
       }
     }
@@ -185,7 +182,6 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
       opened.draftId,
       { text, hiddenCharacters: link.prompt?.hiddenCharacters ?? 0 },
       notes,
-      m,
     );
   };
 
@@ -196,7 +192,7 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
       openedLinkKeys.delete(locationKey);
       setState({
         status: "failed",
-        message: gt`None of your machines can start a thread without a project right now.`,
+        message: "None of your machines can start a thread without a project right now.",
       });
       return;
     }
@@ -228,7 +224,8 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
     if (environmentId === null || serverConfig === null || newProjectsRoot === null) {
       setState({
         status: "failed",
-        message: gt`This machine cannot clone from a link. Update maevis on it, or clone the repository from the command palette.`,
+        message:
+          "This machine cannot clone from a link. Update maevis on it, or clone the repository from the command palette.",
       });
       return;
     }
@@ -256,8 +253,8 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Clone failed`,
-            description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+            title: "Clone failed",
+            description: thrownErrorMessage(error) ?? "An error occurred.",
           }),
         );
       }
@@ -272,15 +269,15 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
     if (project === null) {
       setState({
         status: "failed",
-        message: gt`The clone started, but its project did not appear.`,
+        message: "The clone started, but its project did not appear.",
       });
       return;
     }
     if (link.kind === "pull-request") {
       setState({
         status: "failed",
-        title: gt`Cloning ${{ repository: promptLinkRepositoryName(repository) }}`,
-        message: gt`Open this link again when the clone finishes.`,
+        title: `Cloning ${promptLinkRepositoryName(repository)}`,
+        message: "Open this link again when the clone finishes.",
       });
       return;
     }
@@ -338,7 +335,7 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
     switch (next.kind) {
       case "thread": {
         const threadRef = scopeThreadRef(next.thread.environmentId, next.thread.id);
-        if (link.prompt !== null) placeLinkedPrompt(threadRef, link.prompt, undefined, m);
+        if (link.prompt !== null) placeLinkedPrompt(threadRef, link.prompt, undefined);
         void navigate({
           to: "/$environmentId/$threadId",
           params: { environmentId: next.thread.environmentId, threadId: next.thread.id },
@@ -364,10 +361,10 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
 
   switch (state.status) {
     case "opening":
-      return <LinkPage title={gt`Opening the link...`} />;
+      return <LinkPage title="Opening the link..." />;
     case "opened":
       return (
-        <LinkPage title={gt`This link is open`}>
+        <LinkPage title="This link is open">
           <Button
             size="sm"
             variant="outline"
@@ -377,26 +374,26 @@ export function NewThreadLinkView({ link }: { readonly link: NewThreadLink }) {
               setState({ status: "opening" });
             }}
           >
-            <T>Open it again</T>
+            Open it again
           </Button>
         </LinkPage>
       );
     case "failed":
       return (
-        <LinkPage title={state.title ?? gt`Could not open the link`} description={state.message} />
+        <LinkPage title={state.title ?? "Could not open the link"} description={state.message} />
       );
     case "missing-repository": {
       const name = promptLinkRepositoryName(state.repository);
       return (
         <LinkPage
-          title={gt`You don't have ${{ repository: name }}`}
-          description={gt`Clone it to work on it here, or start without a project.`}
+          title={`You don't have ${name}`}
+          description="Clone it to work on it here, or start without a project."
         >
           <Button size="sm" onClick={() => void cloneRepository(state.repository)}>
-            {gt`Clone ${{ repository: name }}`}
+            {`Clone ${name}`}
           </Button>
           <Button size="sm" variant="outline" onClick={openWithoutProject}>
-            <T>Use without project</T>
+            Use without project
           </Button>
         </LinkPage>
       );
@@ -416,7 +413,6 @@ function PullRequestLinkCheckout({
   readonly link: Extract<NewThreadLink, { kind: "pull-request" }>;
   readonly project: EnvironmentProject;
 }) {
-  const m = useMessages();
   const locationKey = useLocation({ select: (location) => location.state.__TSR_key ?? "" });
   const { handoff, startHandoff } = usePullRequestHandoffs({
     environmentId: project.environmentId,
@@ -426,19 +422,18 @@ function PullRequestLinkCheckout({
       url: link.pullRequest.url,
     },
   });
-  const gt = useGT();
   const warnedRef = useRef(false);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- shows the hidden-characters warning toast once per linked prompt
   useEffect(() => {
     if (warnedRef.current || link.prompt === null) return;
     warnedRef.current = true;
-    warnAboutHiddenCharacters(link.prompt, m);
-  }, [link.prompt, m]);
+    warnAboutHiddenCharacters(link.prompt);
+  }, [link.prompt]);
   const { repository, number } = link.pullRequest;
   return (
     <LinkPage
-      title={gt`Check out ${{ pullRequest: `${promptLinkRepositoryName(repository)}#${number}` }}?`}
-      description={gt`This puts the pull request's code in a new worktree and runs your project's setup script on it.`}
+      title={`Check out ${promptLinkRepositoryName(repository)}#${number}?`}
+      description="This puts the pull request's code in a new worktree and runs your project's setup script on it."
     >
       <Button
         size="sm"
@@ -452,7 +447,7 @@ function PullRequestLinkCheckout({
           if (result === "failed") openedLinkKeys.delete(locationKey);
         }}
       >
-        {handoff !== null ? gt`Checking out...` : gt`Check out`}
+        {handoff !== null ? "Checking out..." : "Check out"}
       </Button>
     </LinkPage>
   );

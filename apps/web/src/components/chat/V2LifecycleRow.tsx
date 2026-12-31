@@ -1,6 +1,4 @@
-import { T, Var, msg, useGT, useMessages, type Msg } from "gt-react";
 import { textDirection } from "~/textDirection";
-import { runStopReasonLabel } from "@maevis/client-runtime/contract-labels";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
 import { projectedSubagentsToRuntime } from "@maevis/client-runtime/state/subagentRuntime";
@@ -101,10 +99,8 @@ export function V2LifecycleRow(props: {
   ) => void;
 }) {
   const { item } = props;
-  const gt = useGT();
-  const m = useMessages();
   if (item.type === "run_interrupt_result") {
-    const reason = runStopReasonLabel(item.message, m);
+    const reason = item.message;
     return (
       <WorkLogRow
         wrapLabel
@@ -115,7 +111,7 @@ export function V2LifecycleRow(props: {
         }
         label={
           <span className="wrap-anywhere">
-            {gt`Run interrupted`}
+            Run interrupted
             {reason ? <span className="whitespace-pre-wrap opacity-70"> {reason}</span> : null}
             {props.stoppedBy ? (
               <>
@@ -132,7 +128,7 @@ export function V2LifecycleRow(props: {
         trailing={
           props.onRetryWorkspacePreparation ? (
             <Button size="xs" variant="outline" onClick={props.onRetryWorkspacePreparation}>
-              <T>Retry</T>
+              Retry
             </Button>
           ) : null
         }
@@ -152,9 +148,9 @@ export function V2LifecycleRow(props: {
     const relatedThreadId = item.source.type === "run" ? item.source.threadId : item.targetThreadId;
     return (
       <TimelineSystemDivider
-        label={item.source.type === "run" ? gt`Forked from conversation` : gt`Conversation fork`}
+        label={item.source.type === "run" ? "Forked from conversation" : "Conversation fork"}
         icon={GitForkIcon}
-        actionLabel={item.source.type === "run" ? gt`Open source conversation` : gt`Open fork`}
+        actionLabel={item.source.type === "run" ? "Open source conversation" : "Open fork"}
         onAction={() => props.onOpenThread(relatedThreadId)}
       />
     );
@@ -173,17 +169,15 @@ export function V2LifecycleRow(props: {
             className="min-w-0 flex-1 truncate text-sm font-medium"
             dir={item.title ? textDirection(item.title) : undefined}
           >
-            {item.title ?? gt`Created thread`}
+            {item.title ?? "Created thread"}
           </span>
           <Button
             size="xs"
             variant="outline"
-            aria-label={
-              item.title != null ? gt`Open ${{ title: item.title }}` : gt`Open created thread`
-            }
+            aria-label={item.title != null ? `Open ${item.title}` : "Open created thread"}
             onClick={() => props.onOpenThread(item.targetThreadId)}
           >
-            <T>Open chat</T>
+            Open chat
           </Button>
         </div>
       );
@@ -192,23 +186,13 @@ export function V2LifecycleRow(props: {
       <WorkLogRow
         data-v2-item-type={item.type}
         icon={<MaevisWordmark className="size-4 text-icon-muted" aria-hidden />}
-        label={
-          item.title ? (
-            <T>
-              Created thread · <Var>{item.title}</Var>
-            </T>
-          ) : (
-            <T>Created thread</T>
-          )
-        }
+        label={item.title ? <>Created thread · {item.title}</> : "Created thread"}
         trailing={
           <InlineButton
-            aria-label={
-              item.title != null ? gt`Open ${{ title: item.title }}` : gt`Open created thread`
-            }
+            aria-label={item.title != null ? `Open ${item.title}` : "Open created thread"}
             onClick={() => props.onOpenThread(item.targetThreadId)}
           >
-            <T>Open chat</T>
+            Open chat
           </InlineButton>
         }
       />
@@ -228,24 +212,24 @@ export function V2LifecycleRow(props: {
 
 const STATUS_VISUALS: Record<
   OrchestrationV2TurnItem["status"],
-  { dotClass: string; label: string | Msg }
+  { dotClass: string; label: string }
 > = {
-  pending: { dotClass: "bg-info", label: msg({ context: "subagent status" })`Queued` },
-  running: { dotClass: "bg-info", label: msg({ context: "subagent status" })`Running` },
-  waiting: { dotClass: "bg-info", label: msg({ context: "subagent status" })`Waiting` },
+  pending: { dotClass: "bg-info", label: "Queued" },
+  running: { dotClass: "bg-info", label: "Running" },
+  waiting: { dotClass: "bg-info", label: "Waiting" },
   idle: {
     dotClass: "bg-muted-foreground/50",
-    label: msg({ context: "subagent status" })`Idle · resumable`,
+    label: "Idle · resumable",
   },
-  completed: { dotClass: "bg-success", label: msg({ context: "subagent status" })`Completed` },
-  failed: { dotClass: "bg-destructive", label: msg({ context: "subagent status" })`Failed` },
+  completed: { dotClass: "bg-success", label: "Completed" },
+  failed: { dotClass: "bg-destructive", label: "Failed" },
   cancelled: {
     dotClass: "bg-muted-foreground/60",
-    label: msg({ context: "subagent status" })`Stopped`,
+    label: "Stopped",
   },
   interrupted: {
     dotClass: "bg-muted-foreground/60",
-    label: msg({ context: "subagent status" })`Stopped`,
+    label: "Stopped",
   },
 };
 
@@ -398,12 +382,12 @@ const NOTIFICATION_OUTCOME_STATUS: Record<
   unknown: null,
 };
 
-const NOTIFICATION_OUTCOME_LABEL: Record<OrchestrationV2Notification["outcome"], string | Msg> = {
-  completed: msg({ context: "subagent task outcome" })`Finished`,
-  failed: msg({ context: "subagent task outcome" })`Failed`,
-  cancelled: msg({ context: "subagent task outcome" })`Stopped`,
-  updated: msg({ context: "subagent task outcome" })`Updated`,
-  unknown: msg({ context: "subagent task outcome" })`Finished`,
+const NOTIFICATION_OUTCOME_LABEL: Record<OrchestrationV2Notification["outcome"], string> = {
+  completed: "Finished",
+  failed: "Failed",
+  cancelled: "Stopped",
+  updated: "Updated",
+  unknown: "Finished",
 };
 
 export function SubagentNotificationLink(props: {
@@ -420,8 +404,6 @@ export function SubagentNotificationLink(props: {
   ) => void;
   readonly fallback: ReactNode;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   // Follow-up tasks share a child conversation; this notice reports a particular task result.
   const agent = useAtomValue(
     environmentThreadDetails.threadOutlineAtom(props.parentRef),
@@ -444,7 +426,7 @@ export function SubagentNotificationLink(props: {
       origin={agent.origin}
       status={agent.status}
       driver={agent.driver}
-      title={formatSubagentDisplayTitle(agent.title ?? gt`Subagent`)}
+      title={formatSubagentDisplayTitle(agent.title ?? "Subagent")}
       result={agent.result}
       progress={agent.progress}
       startedAt={agent.startedAt}
@@ -456,7 +438,7 @@ export function SubagentNotificationLink(props: {
         : {
             event: {
               status: NOTIFICATION_OUTCOME_STATUS[props.outcome],
-              label: m(NOTIFICATION_OUTCOME_LABEL[props.outcome]),
+              label: NOTIFICATION_OUTCOME_LABEL[props.outcome],
               timestamp: formatShortTimestamp(props.createdAt, props.timestampFormat),
             },
           })}
@@ -480,7 +462,6 @@ export function SubagentTurnItemLink({
     onOpen?: () => void;
   };
 }) {
-  const gt = useGT();
   return (
     <SubagentTimelineLink
       parentRef={parentRef}
@@ -489,7 +470,7 @@ export function SubagentTurnItemLink({
       origin={item.origin}
       status={item.status}
       driver={item.driver}
-      title={formatSubagentDisplayTitle(item.title || background?.fallbackTitle || gt`Subagent`)}
+      title={formatSubagentDisplayTitle(item.title || background?.fallbackTitle || "Subagent")}
       result={item.result}
       progress={item.progress}
       startedAt={item.startedAt}
@@ -542,8 +523,6 @@ function SubagentTimelineLink(props: {
     (thread) => thread?.projection.subagents.find((agent) => agent.id === props.subagentId) ?? null,
   );
   const remote = props.remote ?? agent?.remoteChild;
-  const gt = useGT();
-  const m = useMessages();
   const threadId = props.threadId ?? agent?.childThreadId ?? null;
   // A task in a linked environment opens there, or read-only through this one.
   const remoteOpener = useLinkedThreadOpener(props.parentRef, remote, props.title);
@@ -560,8 +539,8 @@ function SubagentTimelineLink(props: {
   const status = props.event ? props.event.status : liveStatus;
   const requests = use(TimelineRowCtx)?.subagentRequests;
   const request = !props.event && threadId ? requests?.get(threadId) : undefined;
-  const attention = request === "approval" ? gt`Needs approval` : request ? gt`Needs input` : null;
-  const statusLabel = props.event?.label ?? attention ?? m(subagentStatusVisual(liveStatus).label);
+  const attention = request === "approval" ? "Needs approval" : request ? "Needs input" : null;
+  const statusLabel = props.event?.label ?? attention ?? subagentStatusVisual(liveStatus).label;
   const result = (agent?.result ?? props.result)?.trim();
   const progress = (agent?.progress ?? props.progress)?.trim();
   const settled = SETTLED_SUBAGENT_STATUSES.has(status ?? liveStatus);
@@ -603,7 +582,7 @@ function SubagentTimelineLink(props: {
             <ThreadDetailsControl
               part="backgroundAgent"
               data-v2-item-type="subagent"
-              aria-label={open && !action ? `${gt`Open subagent`}: ${props.title}` : undefined}
+              aria-label={open && !action ? `Open subagent: ${props.title}` : undefined}
               aria-description={statusLabel}
               {...(open
                 ? trigger(
@@ -676,9 +655,7 @@ function SubagentTimelineLink(props: {
           {props.title}
         </span>
         {remote !== undefined ? (
-          <span className="max-w-1/3 truncate text-muted-foreground">
-            {gt`on ${{ environment: remote.label }}`}
-          </span>
+          <span className="max-w-1/3 truncate text-muted-foreground">{`on ${remote.label}`}</span>
         ) : null}
         {attention ? (
           <span className="shrink-0 text-xs text-warning-foreground">{attention}</span>
@@ -739,7 +716,7 @@ function SubagentTimelineLink(props: {
           ) : (
             <WorkLogButton
               {...row}
-              aria-label={gt`Open ${{ title: props.title }}`}
+              aria-label={`Open ${props.title}`}
               {...trigger(open, { panel })}
             />
           )
@@ -815,8 +792,7 @@ function EnvironmentHandoffRow({
 
 /** Marks where `/clear` started a new provider session in this thread. */
 export function FreshSessionRow() {
-  const gt = useGT();
-  return <TimelineSystemDivider label={gt`New session`} icon={EraserIcon} />;
+  return <TimelineSystemDivider label="New session" icon={EraserIcon} />;
 }
 
 const noSwitchProviders = Atom.make(EMPTY_SERVER_PROVIDERS);
@@ -841,10 +817,9 @@ export function useModelSwitchNote(
 
 /** Ends a thread that a fork was merged into, until the next message takes the context along. */
 export function PendingMergeBackRow() {
-  const gt = useGT();
   return (
     <TimelineSystemDivider
-      label={gt`Context merged back. Your next message will include it.`}
+      label="Context merged back. Your next message will include it."
       icon={PullRequestGlyph.merged}
     />
   );
@@ -857,14 +832,13 @@ export function HandoffRow(props: {
   readonly pending?: boolean;
   readonly failed?: boolean;
 }) {
-  const gt = useGT();
   const { from: fromEndpoints, to } = props.endpoints;
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(props.environmentId));
   const derived = deriveProviderInstanceEntries(props.providers);
   const entries = settings ? applyProviderInstanceSettings(derived, settings, null) : derived;
   return (
     <TimelineSystemDivider
-      label={props.pending ? gt`Context handoff pending` : gt`Context handoff`}
+      label={props.pending ? "Context handoff pending" : "Context handoff"}
       icon={ArrowRightLeftIcon}
       centerDetail
       tone={props.failed ? "danger" : "neutral"}

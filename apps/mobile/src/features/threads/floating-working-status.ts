@@ -1,7 +1,4 @@
 import type { EnvironmentConnectionPhase } from "@maevis/client-runtime/connection";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 export interface FloatingStatusAction {
   readonly label: string;
@@ -41,31 +38,23 @@ export type FloatingWorkingStatus =
     };
 
 /** A connection still retrying on its own; short enough for the thread header subtitle. */
-export function connectionRetryLabel(
-  input: {
-    readonly connectionError: string | null;
-    readonly connectionState: EnvironmentConnectionPhase;
-  },
-  resolve: MessageResolver = mSource,
-): string | null {
+export function connectionRetryLabel(input: {
+  readonly connectionError: string | null;
+  readonly connectionState: EnvironmentConnectionPhase;
+}): string | null {
   if (input.connectionState !== "connecting" && input.connectionState !== "reconnecting") {
     return null;
   }
-  return input.connectionError === null
-    ? resolve(msg("Reconnecting…"))
-    : resolve(msg("Retrying connection…"));
+  return input.connectionError === null ? "Reconnecting…" : "Retrying connection…";
 }
 
-export function connectionFloatingStatus(
-  input: {
-    readonly connectionError: string | null;
-    readonly connectionState: EnvironmentConnectionPhase;
-    readonly environmentLabel: string | null;
-    readonly onReconnect: () => void;
-  },
-  resolve: MessageResolver = mSource,
-): FloatingWorkingStatus | null {
-  const environmentLabel = input.environmentLabel ?? resolve(msg("Environment"));
+export function connectionFloatingStatus(input: {
+  readonly connectionError: string | null;
+  readonly connectionState: EnvironmentConnectionPhase;
+  readonly environmentLabel: string | null;
+  readonly onReconnect: () => void;
+}): FloatingWorkingStatus | null {
+  const environmentLabel = input.environmentLabel ?? "Environment";
   const unavailable = (label: string): FloatingWorkingStatus => ({
     kind: "connection",
     label,
@@ -74,19 +63,17 @@ export function connectionFloatingStatus(
 
   switch (input.connectionState) {
     case "offline":
-      return unavailable(resolve(msg("You are offline")));
+      return unavailable("You are offline");
     case "unsupported":
-      return unavailable(resolve(msg("Client not supported")));
+      return unavailable("Client not supported");
     case "error":
       return unavailable(
         input.connectionError
-          ? resolve(
-              msg`Failed to connect to ${{ environmentLabel }}: ${{ connectionError: input.connectionError }}`,
-            )
-          : resolve(msg`Failed to connect to ${{ environmentLabel }}`),
+          ? `Failed to connect to ${environmentLabel}: ${input.connectionError}`
+          : `Failed to connect to ${environmentLabel}`,
       );
     case "available":
-      return unavailable(resolve(msg`${{ environmentLabel }} is not connected`));
+      return unavailable(`${environmentLabel} is not connected`);
     case "connecting":
     case "reconnecting":
     case "connected":

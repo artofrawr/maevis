@@ -1,5 +1,4 @@
 import type { ContextMenuItem, ContextMenuSource } from "@maevis/contracts/ipc";
-import { type M, mSource, msg } from "gt-react";
 
 import { watchBack } from "./components/ui/open-popups";
 import { trackSafePolygon, type SafePolygonSide } from "./lib/safePolygon";
@@ -286,7 +285,6 @@ export function showContextMenuFallback<T extends string>(
   items: readonly ContextMenuItem<T>[],
   position?: { x: number; y: number },
   source?: ContextMenuSource,
-  m: M = mSource,
   minWidth?: number,
 ): Promise<T | null> {
   dismissContextMenu();
@@ -485,9 +483,7 @@ export function showContextMenuFallback<T extends string>(
       menu.setAttribute("role", "menu");
       menu.setAttribute(
         "aria-label",
-        parentTrigger?.textContent ??
-          menuButton?.getAttribute("aria-label") ??
-          m(msg("Context menu")),
+        parentTrigger?.textContent ?? menuButton?.getAttribute("aria-label") ?? "Context menu",
       );
       menu.tabIndex = -1;
 

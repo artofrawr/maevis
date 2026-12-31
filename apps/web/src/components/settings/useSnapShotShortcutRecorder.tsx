@@ -1,12 +1,9 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-
 import {
   isModifierPairShortcut,
   type SnapShotModifier,
   type SnapShotShortcut,
 } from "@maevis/contracts/settings";
 import { parseKeybindingShortcut } from "@maevis/shared/keybindings";
-import { useMessages, useGT } from "gt-react";
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { getDesktopSnapShotBridge } from "../../lib/desktopSnapShot";
 import {
@@ -50,8 +47,6 @@ export function useSnapShotShortcutRecorder({
   onStart?: () => void;
   onError: (message: string) => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const bridge = getDesktopSnapShotBridge();
   const displayShortcut = shortcutLabel ? parseDesktopSnapShotShortcut(shortcutLabel) : shortcut;
   const [recording, setRecording] = useState(false);
@@ -82,11 +77,7 @@ export function useSnapShotShortcutRecorder({
     } catch (error) {
       if (!requests.owns(request)) return;
       requests.clear();
-      onError(
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : gt`Could not start shortcut recording.`,
-      );
+      onError(error instanceof Error ? error.message : "Could not start shortcut recording.");
     }
   };
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- releases the desktop bridge's SnapShot shortcut suppression on unmount
@@ -112,7 +103,7 @@ export function useSnapShotShortcutRecorder({
       const [left, right] = MODIFIER_CODES[modifier];
       if (held.has(left) && held.has(right)) {
         if (!allowModifierPairs) {
-          setHint(gt`Add a letter, number, or function key to your shortcut.`);
+          setHint("Add a letter, number, or function key to your shortcut.");
           return;
         }
         stopRecording();
@@ -124,7 +115,7 @@ export function useSnapShotShortcutRecorder({
     }
     // A global shortcut without a modifier would take that key from every app.
     if (!event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey) {
-      setHint(gt`Try a shortcut such as Ctrl+Shift+2.`);
+      setHint("Try a shortcut such as Ctrl+Shift+2.");
       return;
     }
     const input = keybindingFromKeyboardEvent(event, navigator.platform);
@@ -147,8 +138,8 @@ export function useSnapShotShortcutRecorder({
         disabled={disabled}
         aria-label={
           displayShortcut
-            ? gt`Record snapshot shortcut, currently ${{ shortcut: formatSnapShotShortcutLabel(displayShortcut) }}`
-            : gt`Change snapshot shortcut`
+            ? `Record snapshot shortcut, currently ${formatSnapShotShortcutLabel(displayShortcut)}`
+            : "Change snapshot shortcut"
         }
         aria-pressed={recording}
         data-keybinding-capture={recording ? "" : undefined}
@@ -158,11 +149,11 @@ export function useSnapShotShortcutRecorder({
         onBlur={stopRecording}
       >
         {recording ? (
-          gt`Press shortcut…`
+          "Press shortcut…"
         ) : !displayShortcut ? (
-          gt`Change shortcut`
+          "Change shortcut"
         ) : !allowModifierPairs && isModifierPairShortcut(displayShortcut) ? (
-          gt`Choose shortcut`
+          "Choose shortcut"
         ) : (
           <SnapShotShortcutKeys shortcut={displayShortcut} />
         )}

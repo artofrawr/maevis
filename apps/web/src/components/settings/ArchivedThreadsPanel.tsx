@@ -1,5 +1,4 @@
 import { foldSearchText } from "@maevis/shared/path";
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { ContextMenuSource } from "@maevis/contracts/ipc";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 
@@ -34,11 +33,9 @@ import {
   SettingsSearchTarget,
   SettingsSection,
 } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 import { PageEmptyState, PageEmptyTile, PageEmptyTiles } from "../PageEmptyState";
 import { ProjectFavicon } from "../ProjectFavicon";
-
-import { msg, T, useGT, useMessages, Var } from "gt-react";
 import { type ReactNode, useRef, useState } from "react";
 import { observeIntersection } from "~/lib/observeIntersection";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -47,16 +44,16 @@ import { textDirection } from "~/textDirection";
 const ARCHIVE_ACTIONS = [
   {
     action: "unarchive",
-    label: msg("Unarchive"),
-    threadLabel: ({ title }: { title: string }) => msg`Unarchive ${{ title }}`,
-    failureTitle: msg("Failed to unarchive thread"),
+    label: "Unarchive",
+    threadLabel: ({ title }: { title: string }) => `Unarchive ${title}`,
+    failureTitle: "Failed to unarchive thread",
     Icon: ArchiveX,
   },
   {
     action: "delete",
-    label: msg({ context: "verb, deletes a thread" })`Delete`,
-    threadLabel: ({ title }: { title: string }) => msg`Delete ${{ title }}`,
-    failureTitle: msg("Failed to delete thread"),
+    label: "Delete",
+    threadLabel: ({ title }: { title: string }) => `Delete ${title}`,
+    failureTitle: "Failed to delete thread",
     Icon: Trash2Icon,
   },
 ] as const;
@@ -100,9 +97,6 @@ function ArchivedThreadChunk(props: {
 }
 
 export function ArchivedThreadsPanel() {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const m = useMessages();
   const { scope, groups: projectGroups, environments } = useSettingsScope();
   const { unarchiveThread, confirmAndDeleteThread } = useThreadActions();
   const pendingActionsRef = useRef(new Set<string>());
@@ -275,10 +269,7 @@ export function ArchivedThreadsPanel() {
       stackedThreadToast({
         type: "error",
         title,
-        description:
-          error instanceof Error
-            ? (thrownErrorMessage(error, m) ?? error.message)
-            : gt`An error occurred.`,
+        description: error instanceof Error ? error.message : "An error occurred.",
       }),
     );
   };
@@ -303,7 +294,7 @@ export function ArchivedThreadsPanel() {
     });
     reportFailure(
       result._tag === "Failure" ? result : result.value,
-      m(ARCHIVE_ACTIONS.find((entry) => entry.action === action)!.failureTitle),
+      ARCHIVE_ACTIONS.find((entry) => entry.action === action)!.failureTitle,
     );
   };
 
@@ -318,7 +309,7 @@ export function ArchivedThreadsPanel() {
       const clicked = await readLocalApi()?.contextMenu.show(
         ARCHIVE_ACTIONS.map(({ action, label }) => ({
           id: action,
-          label: m(label),
+          label: label,
           destructive: action === "delete",
         })),
         position,
@@ -327,7 +318,7 @@ export function ArchivedThreadsPanel() {
       if (clicked === "unarchive" || clicked === "delete")
         await handleThreadAction(clicked, thread);
     });
-    reportFailure(result, gt`Archived thread action failed`);
+    reportFailure(result, "Archived thread action failed");
   };
 
   const renderRow = (thread: ArchivedThread) => {
@@ -348,16 +339,9 @@ export function ArchivedThreadsPanel() {
         description={
           <span className={hasMultipleEnvironments ? "block truncate" : undefined}>
             {hasMultipleEnvironments ? `${thread.environmentLabel} · ` : null}
-            <T>
-              Archived{" "}
-              <Var>
-                <RelativeTime timestamp={thread.archivedAt ?? thread.createdAt} />
-              </Var>
-              {" \u00b7 Created "}
-              <Var>
-                <RelativeTime timestamp={thread.createdAt} />
-              </Var>
-            </T>
+            Archived <RelativeTime timestamp={thread.archivedAt ?? thread.createdAt} />
+            {" \u00b7 Created "}
+            <RelativeTime timestamp={thread.createdAt} />
           </span>
         }
         control={
@@ -370,12 +354,12 @@ export function ArchivedThreadsPanel() {
                     type="button"
                     variant={action === "delete" ? "destructive-outline" : "outline"}
                     size="icon-sm"
-                    aria-label={m(threadLabel({ title: thread.title }))}
+                    aria-label={threadLabel({ title: thread.title })}
                     disabled={pendingKeys.has(threadKey)}
                     onClick={() => void handleThreadAction(action, thread)}
                   />
                 }
-                label={m(label)}
+                label={label}
               >
                 <Icon className="size-3.5" />
               </SharedTooltipTrigger>
@@ -399,19 +383,19 @@ export function ArchivedThreadsPanel() {
         >
           <PageEmptyState
             icon={<ArchiveIcon />}
-            title={gt`No archived threads`}
-            description={gt`Threads you archive stay here and can be restored at any time.`}
+            title="No archived threads"
+            description="Threads you archive stay here and can be restored at any time."
           >
             <PageEmptyTiles>
               <PageEmptyTile
                 icon={<ArchiveIcon />}
-                title={gt`Archive a thread`}
-                description={gt`From its menu in the sidebar.`}
+                title="Archive a thread"
+                description="From its menu in the sidebar."
               />
               <PageEmptyTile
                 icon={<CheckCheckIcon />}
-                title={gt`Settled threads`}
-                description={gt`Cleared from Settled.`}
+                title="Settled threads"
+                description="Cleared from Settled."
               />
             </PageEmptyTiles>
           </PageEmptyState>
@@ -429,12 +413,10 @@ export function ArchivedThreadsPanel() {
                 ) : (
                   <ArchiveIcon className="size-3.5 text-muted-foreground" />
                 )}
-                {isLoadingArchive
-                  ? gt`Loading archived threads`
-                  : gt`Could not load archived threads`}
+                {isLoadingArchive ? "Loading archived threads" : "Could not load archived threads"}
               </span>
             }
-            description={isLoadingArchive ? gt`Checking connected environments.` : archiveError}
+            description={isLoadingArchive ? "Checking connected environments." : archiveError}
           />
         </SettingsSection>
       ) : (
@@ -466,8 +448,8 @@ export function ArchivedThreadsPanel() {
                 enterKeyHint="search"
                 spellCheck={false}
                 autoComplete="off"
-                aria-label={gt`Search archived threads`}
-                placeholder={gt`Search archived threads`}
+                aria-label="Search archived threads"
+                placeholder="Search archived threads"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.currentTarget.value)}
               />
@@ -477,7 +459,7 @@ export function ArchivedThreadsPanel() {
                     type="button"
                     size="icon-micro"
                     variant="ghost-muted"
-                    aria-label={gt`Clear search`}
+                    aria-label="Clear search"
                     onClick={clearSearch}
                   >
                     <XIcon className="size-3" />
@@ -490,8 +472,8 @@ export function ArchivedThreadsPanel() {
             <div role="status">
               <PageEmptyState
                 icon={<SearchIcon />}
-                title={gt`No matching archived threads`}
-                description={gt`Try another title, project, or environment.`}
+                title="No matching archived threads"
+                description="Try another title, project, or environment."
                 className="py-12"
               />
             </div>

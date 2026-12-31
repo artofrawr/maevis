@@ -1,4 +1,3 @@
-import { T, useGT } from "gt-react";
 import { CheckIcon, CopyIcon, ExternalLinkIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -39,7 +38,6 @@ export function useMcpSignInDialog(
     readonly complete: (callbackUrl: string) => Promise<McpSignInStep<unknown>>;
   } | null,
 ) {
-  const gt = useGT();
   const formId = useId();
   const { copyToClipboard, isCopied } = useCopyToClipboard();
   const [signIn, setSignIn] = useState<SignIn | null>(null);
@@ -56,7 +54,7 @@ export function useMcpSignInDialog(
   };
   const done = (server: string) => {
     close();
-    toastManager.add({ type: "success", title: gt`Signed in to ${{ server }}` });
+    toastManager.add({ type: "success", title: `Signed in to ${server}` });
   };
   const begin = async () => {
     const flow = active ?? options;
@@ -98,19 +96,15 @@ export function useMcpSignInDialog(
     >
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{gt`Sign in to ${{ server: active.server }}`}</DialogTitle>
+          <DialogTitle>{`Sign in to ${active.server}`}</DialogTitle>
           <DialogDescription>
-            <T>
-              Approve access in your browser. It then opens a page that may not load: copy that
-              page's address and paste it here.
-            </T>
+            Approve access in your browser. It then opens a page that may not load: copy that page's
+            address and paste it here.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           {signIn?.phase === "starting" ? (
-            <p className="text-sm text-muted-foreground">
-              <T>Starting the sign-in…</T>
-            </p>
+            <p className="text-sm text-muted-foreground">Starting the sign-in…</p>
           ) : null}
           {url !== null ? (
             <form
@@ -128,15 +122,15 @@ export function useMcpSignInDialog(
                   onClick={() => void ensureLocalApi().shell.openExternal(url)}
                 >
                   <ExternalLinkIcon aria-hidden />
-                  <T>Open sign-in page</T>
+                  Open sign-in page
                 </Button>
                 <Button variant="ghost" size="sm" onClick={() => copyToClipboard(url)}>
                   {isCopied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
-                  <T>Copy link</T>
+                  Copy link
                 </Button>
               </div>
               <label className="grid gap-1.5 text-sm">
-                <T>Address of the page your browser opened</T>
+                Address of the page your browser opened
                 <Input
                   // Browsers can hide `http://`, which the environment adds back.
                   inputMode="url"
@@ -158,12 +152,10 @@ export function useMcpSignInDialog(
         </DialogPanel>
         <DialogFooter variant="bare">
           <Button variant="outline" onClick={close}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           {url === null && signIn?.phase === "failed" ? (
-            <Button onClick={() => void begin()}>
-              <T>Try again</T>
-            </Button>
+            <Button onClick={() => void begin()}>Try again</Button>
           ) : (
             <Button
               type="submit"
@@ -172,7 +164,7 @@ export function useMcpSignInDialog(
                 url === null || signIn?.phase === "finishing" || callbackUrl.trim().length === 0
               }
             >
-              <T>Finish sign-in</T>
+              Finish sign-in
             </Button>
           )}
         </DialogFooter>

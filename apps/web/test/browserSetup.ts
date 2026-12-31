@@ -36,6 +36,3 @@ await Promise.all(
 beforeEach(async () => {
   await commands.resetPointer();
 });
-
-// The app initializes GT at startup; components using its hooks need the same here.
-await import("../src/i18n/initializeI18n");

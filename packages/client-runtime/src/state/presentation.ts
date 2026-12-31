@@ -1,4 +1,3 @@
-import type { MarkedText } from "../errors/translatable.ts";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
 import {
@@ -249,8 +248,6 @@ export interface EnvironmentConnectionSummary {
   readonly isPinned: boolean;
   readonly connectionState: EnvironmentConnectionPhase;
   readonly connectionError: string | null;
-  /** `connectionError` as marked text; display sites resolve it with `resolveMarkedText`. */
-  readonly i18nConnectionError?: MarkedText;
   readonly connectionErrorTraceId: string | null;
   /**
    * A machine that is often offline (`alwaysOn: false`) does not answer. That is its normal
@@ -271,9 +268,6 @@ export function projectEnvironmentConnectionSummary(
     isPinned: environment.entry.pinned === true,
     connectionState: environment.connection.phase,
     connectionError: environment.connection.error,
-    ...(environment.connection.i18nError === undefined
-      ? {}
-      : { i18nConnectionError: environment.connection.i18nError }),
     connectionErrorTraceId: environment.connection.traceId,
     isExpectedOffline: isExpectedOffline(environment),
   };

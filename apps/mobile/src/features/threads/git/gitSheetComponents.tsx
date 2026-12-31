@@ -1,11 +1,8 @@
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../../../lib/changeRequestTerm";
 import { SymbolView } from "../../../components/ui/AppSymbol";
-import { msg, plural, part, select } from "gt-react-native";
 import type { ComponentProps } from "react";
 import { View } from "react-native";
 import { Button } from "../../../components/ui/Button";
-import type { MessageResolver } from "../../../i18n/messages";
 
 export function SheetActionButton(props: {
   readonly icon: ComponentProps<typeof SymbolView>["name"];
@@ -42,75 +39,31 @@ export function statusSummary(
     readonly pr?: { readonly state?: string; readonly number?: number } | null;
     readonly sourceControlProvider?: { readonly kind: string } | null;
   } | null,
-  resolve: MessageResolver,
 ): string {
   if (!gitStatus) {
-    return resolve(msg("Loading branch status\u2026"));
+    return "Loading branch status\u2026";
   }
 
   if (!gitStatus.isRepo) {
-    return resolve(msg("Not a git repository"));
+    return "Not a git repository";
   }
 
   const parts: string[] = [];
   if (gitStatus.hasWorkingTreeChanges) {
     const fileCount = gitStatus.workingTree?.fileCount ?? gitStatus.workingTree?.files.length ?? 0;
-    parts.push(
-      resolve(
-        msg`${plural(
-          { count: fileCount },
-          {
-            one: part`${{ count: fileCount }} file changed`,
-            other: part`${{ count: fileCount }} files changed`,
-          },
-        )}`,
-      ),
-    );
+    parts.push(`${fileCount} ${fileCount === 1 ? "file" : "files"} changed`);
   } else {
-    parts.push(resolve(msg({ context: "git working tree has no changes" })`Clean`));
+    parts.push("Clean");
   }
   if ((gitStatus.aheadCount ?? 0) > 0) {
-    parts.push(
-      resolve(
-        msg`${plural(
-          { count: gitStatus.aheadCount ?? 0 },
-          {
-            one: part`${{ count: gitStatus.aheadCount ?? 0 }} ahead`,
-            other: part`${{ count: gitStatus.aheadCount ?? 0 }} ahead`,
-          },
-        )}`,
-      ),
-    );
+    parts.push(`${gitStatus.aheadCount ?? 0} ahead`);
   }
   if ((gitStatus.behindCount ?? 0) > 0) {
-    parts.push(
-      resolve(
-        msg`${plural(
-          { count: gitStatus.behindCount ?? 0 },
-          {
-            one: part`${{ count: gitStatus.behindCount ?? 0 }} behind`,
-            other: part`${{ count: gitStatus.behindCount ?? 0 }} behind`,
-          },
-        )}`,
-      ),
-    );
+    parts.push(`${gitStatus.behindCount ?? 0} behind`);
   }
   if (gitStatus.pr?.state === "open") {
-    const term = changeRequestTermKind(
-      sourceControlClients.get(gitStatus.sourceControlProvider?.kind).changeRequest,
-    );
-    parts.push(
-      resolve(
-        msg`${select(
-          { term },
-          {
-            mr: part`MR #${{ number: gitStatus.pr.number }} open`,
-            cr: part`change request #${{ number: gitStatus.pr.number }} open`,
-            other: part`PR #${{ number: gitStatus.pr.number }} open`,
-          },
-        )}`,
-      ),
-    );
+    const term = sourceControlClients.get(gitStatus.sourceControlProvider?.kind).changeRequest;
+    parts.push(`${term.shortLabel} #${gitStatus.pr.number ?? ""} open`);
   }
 
   return parts.join(" \u00b7 ");

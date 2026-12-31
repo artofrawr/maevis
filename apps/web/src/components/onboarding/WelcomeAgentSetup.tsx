@@ -5,7 +5,6 @@ import type { ProviderAuthState, ProviderInstallState } from "@maevis/contracts/
 import type { ServerProvider } from "@maevis/contracts/server";
 import type { ServerSettings } from "@maevis/contracts/settings";
 import { resolveProviderInstanceDisplayName as agentName } from "@maevis/client-runtime/state/provider-instance-display";
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
@@ -15,7 +14,6 @@ import { plaintextStorageQuestion } from "@maevis/client-runtime/provider-sign-i
 import { vendorInstallerNote } from "@maevis/client-runtime/provider-install";
 import { vendorCliInstallCommand } from "@maevis/shared/vendorCliInstall";
 import type * as Atom from "effect/reactivity/Atom";
-import { type M, msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
@@ -128,15 +126,15 @@ export function ReadyMark() {
   return (
     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-foreground">
       <CheckIcon className="size-3.5" />
-      <T context="agent status">Ready</T>
+      Ready
     </span>
   );
 }
 
-function commandFailureMessage(result: AtomCommandResult<unknown, unknown>, m: M) {
+function commandFailureMessage(result: AtomCommandResult<unknown, unknown>) {
   if (result._tag === "Success" || isAtomCommandInterrupted(result)) return null;
   const cause = squashAtomCommandFailure(result);
-  return cause instanceof Error ? (thrownErrorMessage(cause, m) ?? cause.message) : null;
+  return cause instanceof Error ? cause.message : null;
 }
 
 /**
@@ -159,8 +157,6 @@ export function useWelcomeSetup({
   readonly finished: (instanceId: ProviderInstanceId) => boolean;
   readonly onCancel: (instanceId: ProviderInstanceId) => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, QUIET);
   const cancelInstall = useAtomCommand(serverEnvironment.cancelProviderInstall, QUIET);
   const startAuth = useAtomCommand(serverEnvironment.startProviderAuth, QUIET);
@@ -291,7 +287,7 @@ export function useWelcomeSetup({
     if (signal.aborted) return false;
     if (result._tag !== "Success") {
       if (!isAtomCommandInterrupted(result)) {
-        const message = commandFailureMessage(result, m) ?? gt`Could not install.`;
+        const message = commandFailureMessage(result) ?? "Could not install.";
         setInstallErrors((current) => withEntry(current, instanceId, message));
       }
       return false;
@@ -406,8 +402,7 @@ export function useWelcomeSetup({
     }
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
     const message =
-      commandFailureMessage(result, m) ??
-      gt`Could not start sign-in to ${{ agent: agentName(provider) }}.`;
+      commandFailureMessage(result) ?? `Could not start sign-in to ${agentName(provider)}.`;
     setSignInErrors((current) => withEntry(current, instanceId, message));
   };
 
@@ -427,7 +422,7 @@ export function useWelcomeSetup({
     const result = await cancelAuth({ environmentId, input: { instanceId, flowId: state.flowId } });
     return result._tag === "Success" || isAtomCommandInterrupted(result)
       ? null
-      : (commandFailureMessage(result, m) ?? gt`Could not sign in. Try again.`);
+      : (commandFailureMessage(result) ?? "Could not sign in. Try again.");
   };
 
   // Resolves true once nothing runs in the app and the agent is still open; a failure shows on the row.
@@ -552,17 +547,13 @@ export function SetupAgentRow({
   readonly onOpenTerminal: () => void;
   readonly settingsLink: (label: string) => ReactNode;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const instanceId = provider.instanceId;
   const target = { environmentId, input: { instanceId } };
   const installQuery = useEnvironmentQuery(
     provider.setup?.canInstall ? serverEnvironment.providerInstallState(target) : null,
-    messages,
   );
   const authQuery = useEnvironmentQuery(
     provider.setup?.canAuthenticate ? serverEnvironment.providerAuthState(target) : null,
-    messages,
   );
   const started = setup.installs.get(instanceId);
   const install = started === undefined ? null : ownInstallState(started, installQuery.data);
@@ -580,9 +571,7 @@ export function SetupAgentRow({
   if (!open) {
     const installing = isInstallRunning(install);
     const installedLine =
-      phase === "signIn" || phase === "terminalSignIn"
-        ? gt`Installed · up next`
-        : gt({ context: "agent setup status" })`Up next`;
+      phase === "signIn" || phase === "terminalSignIn" ? "Installed · up next" : "Up next";
     const detail =
       state === "ready" ? (
         provider.auth.label
@@ -594,11 +583,11 @@ export function SetupAgentRow({
         provider.message ??
         null)
       ) : phase === "wait" ? (
-        gt`Checking…`
+        "Checking…"
       ) : waiting ? (
         installedLine
       ) : (
-        gt`Not set up`
+        "Not set up"
       );
     const trailing =
       state === "ready" ? (
@@ -606,18 +595,18 @@ export function SetupAgentRow({
       ) : waiting ? null : phase === "done" ? (
         settingsLink(
           provider.installed && provider.compatibilityAdvisory?.status === "broken"
-            ? gt({ context: "verb, updates an agent CLI" })`Update`
-            : gt`Details`,
+            ? "Update"
+            : "Details",
         )
       ) : phase === "wait" ? null : (
         <Button
           size="xs"
           variant={primary ? "default" : "outline"}
-          aria-label={gt`Set up ${{ agent: name }}`}
+          aria-label={`Set up ${name}`}
           disabled={!canSetUp}
           onClick={() => setup.start([instanceId])}
         >
-          <T>Set up</T>
+          Set up
         </Button>
       );
     return <AgentRowLayout provider={provider} detail={detail} trailing={trailing} />;
@@ -645,9 +634,8 @@ export function SetupAgentRow({
 }
 
 function InstallProgressText({ install }: { readonly install: ProviderInstallState | null }) {
-  const gt = useGT();
-  if (install === null || install.totalBytes === null) return gt`Installing…`;
-  return gt`Installing · ${{ downloaded: megabytes(install.downloadedBytes) }} of ${{ total: megabytes(install.totalBytes) }} MB`;
+  if (install === null || install.totalBytes === null) return "Installing…";
+  return `Installing · ${megabytes(install.downloadedBytes)} of ${megabytes(install.totalBytes)} MB`;
 }
 
 // Keyed by the sign-in flow, so what the user did on one sign-in never carries to the next.
@@ -680,7 +668,6 @@ function OpenAgentSetup({
   readonly setup: WelcomeSetup;
   readonly onOpenTerminal: () => void;
 }) {
-  const gt = useGT();
   const instanceId = provider.instanceId;
   const name = agentName(provider);
   const [marks, setMarks] = useState<AgentSetupMarks>(NO_SETUP_MARKS);
@@ -697,7 +684,7 @@ function OpenAgentSetup({
         provider={provider}
         detail={
           <span className="inline-flex items-center gap-2">
-            {gt`Step ${{ step: shown + 1 }} of ${{ total: steps.length }}`}
+            {`Step ${shown + 1} of ${steps.length}`}
             <span className="inline-flex gap-0.5" aria-hidden>
               {steps.map((step, index) => (
                 <span
@@ -719,10 +706,10 @@ function OpenAgentSetup({
           <Button
             size="xs"
             variant="outline"
-            aria-label={gt`Cancel setup: ${{ agent: name }}`}
+            aria-label={`Cancel setup: ${name}`}
             onClick={() => setup.cancel(instanceId)}
           >
-            <T>Cancel</T>
+            Cancel
           </Button>
         }
       />
@@ -853,8 +840,6 @@ function StepBody({
   readonly setup: WelcomeSetup;
   readonly onOpenTerminal: () => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const instanceId = provider.instanceId;
   const name = agentName(provider);
   const respond = useAtomCommand(serverEnvironment.respondProviderAuth, QUIET);
@@ -878,12 +863,13 @@ function StepBody({
     setPending(false);
     if (result._tag === "Success") return true;
     if (!isAtomCommandInterrupted(result)) {
-      setError(commandFailureMessage(result, m) ?? gt`Could not sign in. Try again.`);
+      setError(commandFailureMessage(result) ?? "Could not sign in. Try again.");
     }
     return false;
   };
 
-  const unopenedMessage = gt`Could not open the sign-in page. Copy the link and open it in your browser.`;
+  const unopenedMessage =
+    "Could not open the sign-in page. Copy the link and open it in your browser.";
   // Opens the page in the click itself and moves on once it opened; a consent the server asks for follows.
   const openPage = (url: string) => {
     setError(null);
@@ -936,7 +922,7 @@ function StepBody({
     unopenedUrl !== null ? (
       <Button size="xs" variant="outline" onClick={() => copyToClipboard(unopenedUrl, undefined)}>
         {isCopied ? <CheckIcon /> : <CopyIcon />}
-        <T>Copy link</T>
+        Copy link
       </Button>
     ) : null;
 
@@ -946,24 +932,22 @@ function StepBody({
       if (done) {
         return (
           <StepTitle done>
-            {provider.version
-              ? gt`Installed · ${{ version: provider.version }}`
-              : gt({ context: "agent setup step" })`Installed`}
+            {provider.version ? `Installed · ${provider.version}` : "Installed"}
           </StepTitle>
         );
       }
-      const title = <StepTitle done={false}>{gt`Install ${{ agent: name }}`}</StepTitle>;
+      const title = <StepTitle done={false}>{`Install ${name}`}</StepTitle>;
       if (!current) return title;
       if (step.kind === "terminalInstall") {
         return (
           <>
             {title}
             <StepText>
-              <T>This server cannot install it for you. Install it in a terminal here.</T>
+              This server cannot install it for you. Install it in a terminal here.
             </StepText>
             <StepActions>
               <Button size="xs" disabled={!terminalAvailable} onClick={onOpenTerminal}>
-                <T>Open terminal</T>
+                Open terminal
               </Button>
             </StepActions>
           </>
@@ -991,7 +975,7 @@ function StepBody({
           ) : null}
           {failed ? (
             <p role="alert" className="mt-0.5 text-destructive">
-              {startError ?? install?.message ?? gt`Could not install.`}
+              {startError ?? install?.message ?? "Could not install."}
             </p>
           ) : (
             <>
@@ -1000,22 +984,22 @@ function StepBody({
                   <InstallProgressText install={install} />
                 </StepText>
               ) : setup.preparing.has(instanceId) ? (
-                <StepText>{gt`Starting the official installer…`}</StepText>
+                <StepText>Starting the official installer…</StepText>
               ) : null}
             </>
           )}
           {installerNote === null ? null : (
-            <StepText dir={textDirection(m(installerNote))}>{m(installerNote)}</StepText>
+            <StepText dir={textDirection(installerNote)}>{installerNote}</StepText>
           )}
           <StepActions>
             {!running && !setup.preparing.has(instanceId) ? (
               <Button size="xs" disabled={!canSetUp} onClick={() => setup.retryInstall(instanceId)}>
-                {failed ? gt`Retry` : gt({ context: "verb, installs an agent CLI" })`Install`}
+                {failed ? "Retry" : "Install"}
               </Button>
             ) : null}
             {command !== null ? (
               <InlineButton tone="muted" onClick={() => setShowCommand((shownNow) => !shownNow)}>
-                {showCommand ? gt`Hide command` : gt`Show command`}
+                {showCommand ? "Hide command" : "Show command"}
               </InlineButton>
             ) : null}
           </StepActions>
@@ -1028,24 +1012,22 @@ function StepBody({
       );
     }
     case "terminalSignIn": {
-      const title = <StepTitle done={done}>{gt`Sign in to ${{ agent: name }}`}</StepTitle>;
+      const title = <StepTitle done={done}>{`Sign in to ${name}`}</StepTitle>;
       if (!current) return title;
       return (
         <>
           {title}
-          <StepText>
-            <T>Sign in from a terminal here. This page updates when you are done.</T>
-          </StepText>
+          <StepText>Sign in from a terminal here. This page updates when you are done.</StepText>
           <StepActions>
             <Button size="xs" disabled={!terminalAvailable} onClick={onOpenTerminal}>
-              <T>Open terminal</T>
+              Open terminal
             </Button>
           </StepActions>
         </>
       );
     }
     case "signIn": {
-      const title = <StepTitle done={done}>{gt`Sign in to ${{ agent: name }}`}</StepTitle>;
+      const title = <StepTitle done={done}>{`Sign in to ${name}`}</StepTitle>;
       if (!current) return title;
       const startError = setup.signInErrors.get(instanceId) ?? null;
       const starting = setup.startingSignIn.has(instanceId);
@@ -1061,7 +1043,7 @@ function StepBody({
             </p>
             <StepActions>
               <Button size="xs" onClick={onRetryAuth}>
-                {gt`Retry`}
+                Retry
               </Button>
               {otherWays}
             </StepActions>
@@ -1073,22 +1055,22 @@ function StepBody({
           {title}
           {failed ? (
             <p role="alert" className="mt-0.5 text-destructive">
-              {startError ?? step.message ?? gt`Could not sign in.`}
+              {startError ?? step.message ?? "Could not sign in."}
             </p>
           ) : (
             <StepText>
               {step.message ??
                 (step.status === "verifying"
-                  ? gt`Checking your sign-in…`
+                  ? "Checking your sign-in…"
                   : step.status === "stopped" && !starting
-                    ? gt`Sign-in stopped.`
-                    : gt`Getting the sign-in page ready…`)}
+                    ? "Sign-in stopped."
+                    : "Getting the sign-in page ready…")}
             </StepText>
           )}
           <StepActions>
             {canRestart ? (
               <Button size="xs" disabled={disabled} onClick={() => setup.restartSignIn(provider)}>
-                <T>Start again</T>
+                Start again
               </Button>
             ) : null}
             {otherWays}
@@ -1097,12 +1079,12 @@ function StepBody({
       );
     }
     case "openPage": {
-      const host = step.host ?? gt`the sign-in page`;
+      const host = step.host ?? "the sign-in page";
       // A copied link moves on to the code, but only the user can open it.
       if (done && unopenedUrl !== null) {
         return (
           <>
-            <StepTitle done>{gt`Sign in at ${{ host }}`}</StepTitle>
+            <StepTitle done>{`Sign in at ${host}`}</StepTitle>
             <StepText>{unopenedMessage}</StepText>
             <StepActions>{copyLink}</StepActions>
           </>
@@ -1111,34 +1093,34 @@ function StepBody({
       if (done) {
         return (
           <StepTitle done>
-            {gt`${{ host }} opened`}{" "}
+            {`${host} opened`}{" "}
             <span className="text-muted-foreground">
               ·{" "}
               <InlineButton tone="muted" onClick={() => openPage(step.url)}>
-                <T>Open again</T>
+                Open again
               </InlineButton>
             </span>
           </StepTitle>
         );
       }
-      const title = <StepTitle done={false}>{gt`Sign in at ${{ host }}`}</StepTitle>;
+      const title = <StepTitle done={false}>{`Sign in at ${host}`}</StepTitle>;
       if (!current) return title;
       return (
         <>
           {title}
           <StepText>
             {marks.opened
-              ? gt`Finish signing in at ${{ host }}. This page updates when you are done.`
-              : gt`This opens ${{ host }} in a new tab. Sign in with your account, then come back here.`}
+              ? `Finish signing in at ${host}. This page updates when you are done.`
+              : `This opens ${host} in a new tab. Sign in with your account, then come back here.`}
           </StepText>
           <StepActions>
             {marks.opened ? (
               <InlineButton tone="muted" onClick={() => openPage(step.url)}>
-                <T>Open again</T>
+                Open again
               </InlineButton>
             ) : (
               <Button size="xs" disabled={disabled} onClick={() => openPage(step.url)}>
-                {gt`Open ${{ host }}`}
+                {`Open ${host}`}
               </Button>
             )}
             {copyLink}
@@ -1149,8 +1131,8 @@ function StepBody({
       );
     }
     case "pasteCode": {
-      const host = step.host ?? gt`the sign-in page`;
-      const title = <StepTitle done={done}>{gt`Paste the code`}</StepTitle>;
+      const host = step.host ?? "the sign-in page";
+      const title = <StepTitle done={done}>Paste the code</StepTitle>;
       if (!current || flowId === null) return title;
       const via = step.via;
       const submit = (code: string) =>
@@ -1172,12 +1154,12 @@ function StepBody({
       return (
         <>
           {title}
-          <StepText>{gt`${{ host }} shows a code when you finish. Paste it here.`}</StepText>
+          <StepText>{`${host} shows a code when you finish. Paste it here.`}</StepText>
           {via.type === "respond" && via.fields.length !== 1 ? (
             <ProviderAuthCredentialsForm
               fields={via.fields}
               disabled={disabled}
-              submitLabel={gt`Finish`}
+              submitLabel="Finish"
               onSubmit={(values) =>
                 send(() =>
                   respond({
@@ -1194,7 +1176,7 @@ function StepBody({
             />
           ) : (
             <CodeForm
-              placeholder={gt`Code from ${{ host }}`}
+              placeholder={`Code from ${host}`}
               disabled={disabled || auth?.phase === "verifying"}
               onSubmit={submit}
             />
@@ -1216,31 +1198,31 @@ function StepBody({
         />
       );
     case "enterCode": {
-      const host = step.host ?? gt`the sign-in page`;
-      const title = <StepTitle done={done}>{gt`Enter it at ${{ host }}`}</StepTitle>;
+      const host = step.host ?? "the sign-in page";
+      const title = <StepTitle done={done}>{`Enter it at ${host}`}</StepTitle>;
       if (!current) return title;
       return (
         <>
           {title}
           <StepText>
             {marks.opened
-              ? gt`Finish at ${{ host }}. This page updates when you are done.`
-              : gt`This opens ${{ host }} in a new tab. Paste your code there.`}
+              ? `Finish at ${host}. This page updates when you are done.`
+              : `This opens ${host} in a new tab. Paste your code there.`}
           </StepText>
           {/* The one place the Welcome page names ChatGPT: Codex's device code needs this setting. */}
           {provider.driver === "codex" ? (
             <p className="mt-1 text-xs text-muted-foreground">
-              <T>First time? Turn on device code sign-in in ChatGPT security settings.</T>
+              First time? Turn on device code sign-in in ChatGPT security settings.
             </p>
           ) : null}
           <StepActions>
             {marks.opened ? (
               <InlineButton tone="muted" onClick={() => openPage(step.url)}>
-                <T>Open again</T>
+                Open again
               </InlineButton>
             ) : (
               <Button size="xs" disabled={disabled} onClick={() => openPage(step.url)}>
-                {gt`Open ${{ host }}`}
+                {`Open ${host}`}
               </Button>
             )}
             {copyLink}
@@ -1251,7 +1233,7 @@ function StepBody({
       );
     }
     case "credentials": {
-      const title = <StepTitle done={done}>{gt`Sign in to ${{ agent: name }}`}</StepTitle>;
+      const title = <StepTitle done={done}>{`Sign in to ${name}`}</StepTitle>;
       if (!current || flowId === null) return title;
       return (
         <>
@@ -1260,7 +1242,7 @@ function StepBody({
             key={step.interactionId}
             fields={step.fields}
             disabled={disabled}
-            submitLabel={gt`Finish`}
+            submitLabel="Finish"
             onSubmit={(values) =>
               send(() =>
                 respond({
@@ -1281,9 +1263,9 @@ function StepBody({
       );
     }
     case "plaintextStorage": {
-      const title = <StepTitle done={done}>{gt`Save your sign-in`}</StepTitle>;
+      const title = <StepTitle done={done}>Save your sign-in</StepTitle>;
       if (!current || flowId === null) return title;
-      const question = m(plaintextStorageQuestion(name, environmentLabel));
+      const question = plaintextStorageQuestion(name, environmentLabel);
       return (
         <>
           {title}
@@ -1329,23 +1311,22 @@ function CopyCodeStep({
   readonly otherWays: ReactNode;
   readonly error: ReactNode;
 }) {
-  const gt = useGT();
   const { copyToClipboard, isCopied } = useCopyToClipboard({
     timeout: 1500,
     target: {
       target: "sign-in code",
-      unavailableMessage: msg("Clipboard API is unavailable while copying the sign-in code."),
-      failureMessage: msg("Failed to copy the sign-in code to the clipboard."),
+      unavailableMessage: "Clipboard API is unavailable while copying the sign-in code.",
+      failureMessage: "Failed to copy the sign-in code to the clipboard.",
     },
   });
   if (done) {
     return (
       <StepTitle done>
-        {gt`Your code`} <code className="font-mono text-foreground select-all">{code}</code>
+        Your code <code className="font-mono text-foreground select-all">{code}</code>
       </StepTitle>
     );
   }
-  const title = <StepTitle done={false}>{gt`Copy your code`}</StepTitle>;
+  const title = <StepTitle done={false}>Copy your code</StepTitle>;
   if (!current) return title;
   return (
     <>
@@ -1363,7 +1344,7 @@ function CopyCodeStep({
           }}
         >
           {isCopied ? <CheckIcon /> : <CopyIcon />}
-          <T>Copy code</T>
+          Copy code
         </Button>
         {otherWays}
       </StepActions>
@@ -1381,7 +1362,6 @@ function CodeForm({
   readonly disabled: boolean;
   readonly onSubmit: (code: string) => Promise<boolean>;
 }) {
-  const gt = useGT();
   const [code, setCode] = useState("");
   return (
     <form
@@ -1407,7 +1387,7 @@ function CodeForm({
         onChange={(event) => setCode(event.target.value)}
       />
       <Button type="submit" size="sm" disabled={disabled || !code.trim()}>
-        {gt`Finish`}
+        Finish
       </Button>
     </form>
   );
@@ -1441,7 +1421,7 @@ function OtherWaysToSignIn({
   if (!open) {
     return (
       <InlineButton tone="muted" aria-expanded={false} onClick={() => setOpen(true)}>
-        <T>Other ways to sign in</T>
+        Other ways to sign in
       </InlineButton>
     );
   }
@@ -1463,7 +1443,7 @@ function OtherWaysToSignIn({
       ))}
       {terminalAvailable ? (
         <Button size="xs" variant="outline" disabled={disabled} onClick={onUseTerminal}>
-          <T>Use a terminal</T>
+          Use a terminal
         </Button>
       ) : null}
     </span>

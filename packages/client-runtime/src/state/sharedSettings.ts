@@ -1,6 +1,5 @@
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { CodexMcpToolApproval, ServerSettings } from "@maevis/contracts/settings";
-import { msg } from "gt-i18n";
 import type { ProjectGroup } from "./projectGrouping.ts";
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
 
@@ -59,8 +58,8 @@ export function isSettingsScopeConfigPending(
   return isSettingsConfigPending(inScope);
 }
 
-export const MAEVIS_TOOLS_TITLE = msg("maevis tools");
-export const alwaysAllowedCount = (count: number) => msg`${{ count }} always allowed`;
+export const MAEVIS_TOOLS_TITLE = "maevis tools";
+export const alwaysAllowedCount = (count: number) => `${count} always allowed`;
 
 export function projectToolApprovals(
   targets: readonly {

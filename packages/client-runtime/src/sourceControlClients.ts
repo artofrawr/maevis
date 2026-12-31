@@ -16,9 +16,6 @@ import type {
 import { parseGitRemoteRepository } from "@maevis/shared/git";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { mSource, msg, type M } from "gt-i18n";
-
-import { sourceControlInstallHintText } from "./contractLabels.ts";
 
 export {
   isMonochromeSourceControlIcon,
@@ -141,33 +138,25 @@ export const sourceControlProviderReady = (item: SourceControlProviderDiscoveryI
   item.status === "available" && item.auth.status === "authenticated";
 
 /** The line under a provider's name: whether it works on this server, and what to do if not. */
-export function sourceControlProviderSummary(
-  item: SourceControlProviderDiscoveryItem,
-  resolve: M = mSource,
-): string {
-  const installHint = sourceControlInstallHintText(item.installHint, resolve);
-  if (item.status !== "available")
-    return resolve(msg`Not available on this server: ${{ hint: installHint }}`);
+export function sourceControlProviderSummary(item: SourceControlProviderDiscoveryItem): string {
+  const installHint = item.installHint;
+  if (item.status !== "available") return `Not available on this server: ${installHint}`;
   const { auth } = item;
   const detail = Option.getOrNull(auth.detail);
   if (auth.status === "authenticated") {
     const account = Option.getOrNull(auth.account);
-    if (account && detail) return resolve(msg`Authenticated as ${{ account }} · ${{ detail }}`);
-    if (account) return resolve(msg`Authenticated as ${{ account }}`);
-    if (detail) return resolve(msg`Authenticated · ${{ detail }}`);
-    return resolve(msg("Authenticated"));
+    if (account && detail) return `Authenticated as ${account} · ${detail}`;
+    if (account) return `Authenticated as ${account}`;
+    if (detail) return `Authenticated · ${detail}`;
+    return "Authenticated";
   }
   if (auth.status === "unauthenticated") {
-    if (!item.executable) return resolve(msg`Available. ${{ hint: installHint }}`);
+    if (!item.executable) return `Available. ${installHint}`;
     if (auth.accounts?.some((entry) => entry.authenticated))
-      return detail ?? resolve(msg`Every ${{ provider: item.label }} host is turned off.`);
-    return resolve(
-      msg`Not authenticated on this server. Sign in with the ${{ tool: item.executable }} tool on the server host, or save a token here.`,
-    );
+      return detail ?? `Every ${item.label} host is turned off.`;
+    return `Not authenticated on this server. Sign in with the ${item.executable} tool on the server host, or save a token here.`;
   }
-  return resolve(
-    msg`Could not verify ${{ provider: item.label }}. ${{ detail: detail ?? installHint }}`,
-  );
+  return `Could not verify ${item.label}. ${detail ?? installHint}`;
 }
 
 export type SourceControlHostSettings = NonNullable<SourceControlDefinition["settings"]>;

@@ -36,7 +36,6 @@ import { useHandleNewThread } from "../hooks/useHandleNewThread";
 import { useNowMinute } from "../hooks/useNowMinute";
 import { __setClientSettingsForTests, getClientSettings } from "../hooks/useSettings";
 import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
-import { I18nProvider } from "../i18n/I18nProvider";
 import {
   readEnvironmentServerConfigLoaded,
   readThreadShell,
@@ -703,15 +702,10 @@ describe("sidebar render isolation", () => {
       disableGlobalCatchBoundary: true,
     });
     vi.mocked(useThreadRunningTerminalIds).mockClear();
-    await using screen = await render(
-      <I18nProvider>
-        <RouterProvider router={router} />
-      </I18nProvider>,
-      {
-        // The sidebar needs real route params for each navigation.
-        router: false,
-      },
-    );
+    await using screen = await render(<RouterProvider router={router} />, {
+      // The sidebar needs real route params for each navigation.
+      router: false,
+    });
     const row = (index: number) =>
       page.elementLocator(screen.container.querySelector(`[data-sidebar-row="${keys[index]}"]`)!);
     const unaffectedRowRenders = () =>

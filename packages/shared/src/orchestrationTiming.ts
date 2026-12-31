@@ -3,6 +3,8 @@ import {
   type OrchestrationV2Subagent,
 } from "@maevis/contracts/orchestrationV2";
 
+import { FORMATTING_LOCALE } from "./formattingLocale.ts";
+
 export function deriveSubagentElapsedMs(
   agent: {
     readonly status: OrchestrationV2Subagent["status"];
@@ -37,4 +39,22 @@ export function formatDuration(durationMs: number): string {
   if (minutes > 0) parts.push(`${minutes}m`);
   if (seconds > 0 || minutes > 0) parts.push(`${seconds}s`);
   return parts.join(" ");
+}
+
+const tenthsFormat = new Intl.NumberFormat(FORMATTING_LOCALE, {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 1,
+});
+
+export function formatLiveDuration(elapsedMs: number): string {
+  if (elapsedMs >= 10_000) return formatDuration(elapsedMs);
+  const tenths = Number.isFinite(elapsedMs) ? Math.max(0, Math.floor(elapsedMs / 100)) : 0;
+  return `${tenthsFormat.format(tenths / 10)}s`;
+}
+
+export function formatWholeSecondsDuration(durationMs: number): string {
+  const totalSeconds =
+    Number.isFinite(durationMs) && durationMs > 0 ? Math.floor(durationMs / 1_000) : 0;
+  if (totalSeconds < 60) return `${totalSeconds}s`;
+  return formatDuration(totalSeconds * 1_000);
 }

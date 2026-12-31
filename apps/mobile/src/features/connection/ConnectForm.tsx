@@ -4,7 +4,6 @@ import { readRelaySetupInput } from "@maevis/client-runtime/state/relay-setup";
 import { useIsFocused } from "@react-navigation/native";
 import { CameraView, useCameraPermissions } from "expo-camera";
 import * as Haptics from "expo-haptics";
-import { T, useGT } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Defs, RadialGradient, Rect, Stop } from "react-native-svg";
@@ -32,7 +31,6 @@ export function ConnectForm(props: {
   readonly openedLink?: string;
   readonly onConnected: () => void;
 }) {
-  const gt = useGT();
   const openedLink = props.openedLink ?? "";
   const [link, setLink] = useState(openedLink);
   const [submitting, setSubmitting] = useState(false);
@@ -60,9 +58,7 @@ export function ConnectForm(props: {
     if (connecting || pairingUrl.trim() === "") return;
     setOwnAttempt(true);
     if (readRelaySetupInput(pairingUrl).kind === "join-link") {
-      setSubmitError(
-        gt`This link is for a computer. Run it there with ${{ command: "maevis up" }}.`,
-      );
+      setSubmitError("This link is for a computer. Run it there with maevis up.");
       return;
     }
     setSubmitError(null);
@@ -84,19 +80,16 @@ export function ConnectForm(props: {
   if (opened !== null) {
     return (
       <View className="gap-6">
-        <SettingsSection
-          problem={problem}
-          footer={gt`Only continue if you made this link yourself.`}
-        >
+        <SettingsSection problem={problem} footer="Only continue if you made this link yourself.">
           <View className="gap-1 px-4 py-4">
             <Text className="text-lg font-maevis-bold text-foreground">{opened.machineName}</Text>
             <Text className="text-sm leading-normal text-foreground-muted">
-              {gt`Through the relay at ${{ relay: new URL(opened.relayUrl).host }}`}
+              {`Through the relay at ${new URL(opened.relayUrl).host}`}
             </Text>
           </View>
         </SettingsSection>
         <Button
-          label={gt({ context: "verb, connect to a computer" })`Connect`}
+          label="Connect"
           tone="primary"
           fullWidth
           loading={connecting}
@@ -116,9 +109,9 @@ export function ConnectForm(props: {
           void connect(scanned);
         }}
       />
-      <SettingsSection title={gt`Or paste the link`} problem={problem}>
+      <SettingsSection title="Or paste the link" problem={problem}>
         <ListInputRow
-          accessibilityLabel={gt`Link`}
+          accessibilityLabel="Link"
           placeholder="https://"
           keyboard="url"
           value={link}
@@ -133,7 +126,7 @@ export function ConnectForm(props: {
         />
       </SettingsSection>
       <Button
-        label={gt({ context: "verb, connect to a computer" })`Connect`}
+        label="Connect"
         tone="primary"
         fullWidth
         disabled={link.trim() === ""}
@@ -150,7 +143,6 @@ const SCAN_RETICLE_TOP = 36;
 const SCAN_RETICLE_RADIUS = 28;
 
 function ScanCard(props: { readonly busy: boolean; readonly onLink: (link: string) => void }) {
-  const gt = useGT();
   const light = useAppearancePreferences().themeAppearance === "light";
   const [permission, requestPermission] = useCameraPermissions();
   const focused = useIsFocused();
@@ -167,11 +159,11 @@ function ScanCard(props: { readonly busy: boolean; readonly onLink: (link: strin
     }
     if (next.canAskAgain) return;
     Dialog.alert(
-      gt`Camera access needed`,
-      gt`Camera access was denied for this app. Open Settings to enable it.`,
+      "Camera access needed",
+      "Camera access was denied for this app. Open Settings to enable it.",
       [
-        { text: gt`Cancel`, style: "cancel" },
-        { text: gt`Open Settings`, onPress: () => void Linking.openSettings() },
+        { text: "Cancel", style: "cancel" },
+        { text: "Open Settings", onPress: () => void Linking.openSettings() },
       ],
     );
   };
@@ -187,9 +179,9 @@ function ScanCard(props: { readonly busy: boolean; readonly onLink: (link: strin
     }
     rejected.current = true;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-    Dialog.alert(gt`This is not a maevis code`, undefined, [
+    Dialog.alert("This is not a maevis code", undefined, [
       {
-        text: gt`OK`,
+        text: "OK",
         onPress: () => {
           rejected.current = false;
         },
@@ -200,7 +192,7 @@ function ScanCard(props: { readonly busy: boolean; readonly onLink: (link: strin
   return (
     <Pressable
       accessibilityRole={cameraActive ? undefined : "button"}
-      accessibilityLabel={cameraActive ? undefined : gt`Scan QR code`}
+      accessibilityLabel={cameraActive ? undefined : "Scan QR code"}
       disabled={cameraActive || props.busy}
       onPress={() => void startCamera()}
       className={cn(
@@ -268,13 +260,13 @@ function ScanCard(props: { readonly busy: boolean; readonly onLink: (link: strin
                   light ? "text-black/70" : "text-white/80",
                 )}
               >
-                <T>Tap to scan</T>
+                Tap to scan
               </Text>
             </>
           )}
         </View>
         <Text className={cn("text-center text-sm", light ? "text-black/70" : "text-white/80")}>
-          {gt`On your computer, run ${{ command: "maevis pair" }} or choose Add a device in the app.`}
+          On your computer, run maevis pair or choose Add a device in the app.
         </Text>
       </View>
     </Pressable>

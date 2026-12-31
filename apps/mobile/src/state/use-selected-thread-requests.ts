@@ -1,5 +1,4 @@
 import * as Dialog from "../components/ui/Dialog";
-import { useMessages, msg } from "gt-react-native";
 
 import { useEnvironmentServerConfig } from "./entities";
 import {
@@ -213,7 +212,6 @@ function collectAnsweredRequestDrafts(
 }
 
 export function useSelectedThreadRequests() {
-  const m = useMessages();
   const respondToApproval = useAtomCommand(
     threadEnvironment.respondToApproval,
     "thread approval response",
@@ -289,13 +287,10 @@ export function useSelectedThreadRequests() {
                   (attachments.length > 0 && questionServerConfig === null) ||
                   (preparationCounts[key] ?? 0) > 0 ||
                   composerAttachmentsStillUploading(uploadInput) ||
-                  composerAttachmentUploadBlockReason(
-                    {
-                      ...uploadInput,
-                      connected: true,
-                    },
-                    m,
-                  ) !== null,
+                  composerAttachmentUploadBlockReason({
+                    ...uploadInput,
+                    connected: true,
+                  }) !== null,
               },
             ];
           }),
@@ -330,7 +325,7 @@ export function useSelectedThreadRequests() {
         question.id,
       );
       if ((appAtomRegistry.get(questionAttachmentPreparationAtom)[key] ?? 0) > 0) {
-        Dialog.alert(m(msg("Attachments are not ready")));
+        Dialog.alert("Attachments are not ready");
         return;
       }
       if (
@@ -339,7 +334,7 @@ export function useSelectedThreadRequests() {
           scopedThreadKey(selectedThreadShell.environmentId, selectedThreadShell.id),
         )
       ) {
-        Dialog.alert(m(msg("Too many attachments")));
+        Dialog.alert("Too many attachments");
         return;
       }
     }
@@ -446,8 +441,8 @@ export function useSelectedThreadRequests() {
         )
       ) {
         Dialog.alert(
-          m(msg("Attachments are not ready")),
-          m(msg("Wait for uploads to finish, or retry failed uploads.")),
+          "Attachments are not ready",
+          "Wait for uploads to finish, or retry failed uploads.",
         );
         return;
       }

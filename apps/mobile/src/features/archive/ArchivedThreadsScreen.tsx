@@ -14,7 +14,6 @@ import { useNavigation } from "@react-navigation/native";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { AppBar, listSearchMode } from "../../components/ui/AppBar";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { T, useGT } from "gt-react-native";
 import { useMemo, useRef, type ComponentProps } from "react";
 import { Platform, useWindowDimensions, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,36 +49,35 @@ function ArchivedThreadsHeader(props: {
   readonly onSortOrderChange: (sortOrder: ArchivedThreadSortOrder) => void;
 }) {
   const navigation = useNavigation();
-  const gt = useGT();
   const symbolOf = useEnvironmentSymbol();
   const { width } = useWindowDimensions();
   const hasCustomFilter = props.selectedEnvironmentId !== null || props.sortOrder !== "newest";
   return (
     <AppBar
-      title={gt`Archived threads`}
+      title="Archived threads"
       onBack={() => navigation.goBack()}
       search={{
         value: props.searchQuery,
         onChangeText: props.onSearchQueryChange,
-        placeholder: gt`Search archived threads`,
-        compactPlaceholder: gt({ context: "search field placeholder" })`Search`,
+        placeholder: "Search archived threads",
+        compactPlaceholder: "Search",
         mode: listSearchMode,
         compactToolbar: width < 700,
       }}
       menus={[
         {
-          title: gt`Archived thread options`,
+          title: "Archived thread options",
           icon: hasCustomFilter
             ? "line.3.horizontal.decrease.circle.fill"
             : "line.3.horizontal.decrease.circle",
           items: [
             {
               id: "environment",
-              title: gt({ context: "filter menu heading" })`Environment`,
+              title: "Environment",
               items: [
                 {
                   id: "all-environments",
-                  title: gt`All environments`,
+                  title: "All environments",
                   selected: props.selectedEnvironmentId === null,
                   onPress: () => props.onEnvironmentChange(null),
                 },
@@ -94,17 +92,17 @@ function ArchivedThreadsHeader(props: {
             },
             {
               id: "sort",
-              title: gt`Sort by archived date`,
+              title: "Sort by archived date",
               items: [
                 {
                   id: "sort:newest",
-                  title: gt`Newest first`,
+                  title: "Newest first",
                   selected: props.sortOrder === "newest",
                   onPress: () => props.onSortOrderChange("newest"),
                 },
                 {
                   id: "sort:oldest",
-                  title: gt`Oldest first`,
+                  title: "Oldest first",
                   selected: props.sortOrder === "oldest",
                   onPress: () => props.onSortOrderChange("oldest"),
                 },
@@ -112,7 +110,7 @@ function ArchivedThreadsHeader(props: {
             },
             {
               id: "refresh",
-              title: gt`Refresh archived threads`,
+              title: "Refresh archived threads",
               onPress: props.onRefresh,
             },
           ],
@@ -189,7 +187,6 @@ function ArchivedThreadRow(props: {
   readonly thread: EnvironmentThreadShell;
 }) {
   const { width: windowWidth } = useWindowDimensions();
-  const gt = useGT();
   const cardColor = useUniwindTheme()["--color-grouped-card"];
   const canOperateThread = useEnvironmentScope(
     props.thread.environmentId,
@@ -264,9 +261,9 @@ function ArchivedThreadRow(props: {
       onSwipeableClose={props.onSwipeableClose}
       onSwipeableWillOpen={props.onSwipeableWillOpen}
       primaryAction={{
-        accessibilityLabel: gt`Unarchive ${{ title: props.thread.title }}`,
+        accessibilityLabel: `Unarchive ${props.thread.title}`,
         icon: "arrow.uturn.backward",
-        label: gt({ context: "verb, swipe action" })`Unarchive`,
+        label: "Unarchive",
         onPress: props.onUnarchive,
       }}
       simultaneousWith={props.simultaneousSwipeGesture}
@@ -278,15 +275,14 @@ function ArchivedThreadRow(props: {
 }
 
 function ArchiveError(props: { readonly message: string; readonly onRetry: () => void }) {
-  const gt = useGT();
   return (
     <View className="mb-4 rounded-[20px] border border-danger-border bg-danger p-4">
       <Text className="text-base font-maevis-bold text-danger-foreground">
-        <T>Could not load every archive</T>
+        Could not load every archive
       </Text>
       <Text className="mt-1 text-sm text-foreground-muted">{props.message}</Text>
       <View className="mt-3">
-        <Button label={gt`Try again`} tone="secondary" onPress={props.onRetry} />
+        <Button label="Try again" tone="secondary" onPress={props.onRetry} />
       </View>
     </View>
   );
@@ -308,7 +304,6 @@ export function ArchivedThreadsScreen(props: {
   readonly onUnarchiveThread: (thread: EnvironmentThreadShell) => void;
 }) {
   const { onDeleteThread, onUnarchiveThread } = props;
-  const gt = useGT();
   const insets = useSafeAreaInsets();
   const openSwipeableRef = useRef<SwipeableMethods | null>(null);
   const archiveScrollGesture = useNativeGesture();
@@ -394,9 +389,7 @@ export function ArchivedThreadsScreen(props: {
       return (
         <View className="items-center py-16">
           <AppActivityIndicator colorClassName="accent-icon" />
-          <Text className="mt-3 text-sm text-foreground-muted">
-            <T>Loading archive...</T>
-          </Text>
+          <Text className="mt-3 text-sm text-foreground-muted">Loading archive...</Text>
         </View>
       );
     }
@@ -405,13 +398,13 @@ export function ArchivedThreadsScreen(props: {
       <EmptyState
         detail={
           isFiltered
-            ? gt`Try another search or environment.`
-            : gt`Threads you archive will appear here.`
+            ? "Try another search or environment."
+            : "Threads you archive will appear here."
         }
-        title={isFiltered ? gt`No matching threads` : gt`No archived threads`}
+        title={isFiltered ? "No matching threads" : "No archived threads"}
       />
     );
-  }, [gt, isFiltered, isInitialLoad]);
+  }, [isFiltered, isInitialLoad]);
 
   return (
     // Without this native container, formSheet resizing mistakes the background for a header and collapses the list.

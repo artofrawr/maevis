@@ -1,7 +1,6 @@
 import { threadReferenceRef } from "@maevis/client-runtime/thread-origin";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { OrchestrationV2ThreadReference } from "@maevis/contracts/orchestrationV2";
-import { useGT } from "gt-react";
 import { use, type KeyboardEvent } from "react";
 
 import { SideThreadsOpenContext } from "../../hooks/useSideThreadTrigger";
@@ -19,20 +18,19 @@ export function ThreadNameLink(props: {
   readonly reference: OrchestrationV2ThreadReference;
   readonly onOpenThread: (threadId: ThreadId, environmentId?: EnvironmentId) => void;
 }) {
-  const gt = useGT();
   const canOpen = use(SideThreadsOpenContext);
   const ref = threadReferenceRef(props.reference, props.environmentId);
   const known =
     useThreadTitle(canOpen ? ref : null, props.environmentId) ?? props.reference.title?.trim();
   if (!canOpen) return null;
-  const title = known || gt`Open thread`;
+  const title = known || "Open thread";
   return (
     <SharedTooltipTrigger
       render={
         <InlineButton
           tone="muted"
           className="max-w-full min-w-0 shrink"
-          aria-label={known ? gt`Open thread ${{ title: known }}` : undefined}
+          aria-label={known ? `Open thread ${known}` : undefined}
           // A row this sits in must not toggle too.
           onClick={(event) => {
             event.stopPropagation();
@@ -41,7 +39,7 @@ export function ThreadNameLink(props: {
           onKeyDown={(event: KeyboardEvent) => event.stopPropagation()}
         />
       }
-      label={known ? gt`Open thread ${{ title: known }}` : gt`Open thread`}
+      label={known ? `Open thread ${known}` : "Open thread"}
     >
       <span className="truncate" dir={textDirection(title)}>
         {title}

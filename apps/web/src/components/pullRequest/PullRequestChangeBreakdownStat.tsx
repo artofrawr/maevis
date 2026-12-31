@@ -1,7 +1,6 @@
 import { formatDiffCount } from "@maevis/client-runtime/diff-count";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
-import { T } from "gt-react";
 import { useState } from "react";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
@@ -64,9 +63,7 @@ export function PullRequestChangeBreakdownStat({
           />
         </TooltipPopup>
       ) : query.isPending ? (
-        <TooltipPopup side="bottom">
-          <T>Loading breakdown</T>
-        </TooltipPopup>
+        <TooltipPopup side="bottom">Loading breakdown</TooltipPopup>
       ) : null}
     </Tooltip>
   );

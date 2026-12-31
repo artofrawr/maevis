@@ -1,4 +1,3 @@
-import { useGT, plural, part } from "gt-react-native";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 
 import type { AppBarMenu } from "../../../components/ui/AppBar.types";
@@ -12,7 +11,6 @@ import { useSettingsEnvironmentFilter } from "../settings-environment-filter";
 export function useSettingsEnvironmentMenu({
   projects = true,
 }: { readonly projects?: boolean } = {}): AppBarMenu {
-  const gt = useGT();
   const {
     availableTargets,
     selectedTargets,
@@ -26,7 +24,7 @@ export function useSettingsEnvironmentMenu({
   const environments = [
     {
       id: "all",
-      title: gt`All connected environments`,
+      title: "All connected environments",
       selected: selectedIds === null,
       onPress: selectAll,
     },
@@ -39,9 +37,7 @@ export function useSettingsEnvironmentMenu({
     })),
   ];
   return {
-    title: projects
-      ? gt`Filter settings environments and projects`
-      : gt`Filter settings environments`,
+    title: projects ? "Filter settings environments and projects" : "Filter settings environments",
     icon:
       selectedIds === null && (!projects || selectedProjectKey === null)
         ? "line.3.horizontal.decrease"
@@ -53,31 +49,25 @@ export function useSettingsEnvironmentMenu({
             id: "environments",
             title:
               selectedIds === null
-                ? gt`All environments`
-                : gt`${plural(
-                    { count: selectedTargets.length },
-                    {
-                      one: part`${{ count: selectedTargets.length }} environment`,
-                      other: part`${{ count: selectedTargets.length }} environments`,
-                    },
-                  )}`,
+                ? "All environments"
+                : `${selectedTargets.length} ${selectedTargets.length === 1 ? "environment" : "environments"}`,
             items: environments,
           },
           {
             id: "projects",
             title:
               selectableProjectGroups.find((group) => group.key === selectedProjectKey)?.label ??
-              (selectedProjectKey === null ? gt`All projects` : gt`Unavailable project`),
+              (selectedProjectKey === null ? "All projects" : "Unavailable project"),
             items: [
               {
                 id: "project:all",
-                title: gt`All projects`,
+                title: "All projects",
                 selected: selectedProjectKey === null,
                 onPress: () => selectProject(null),
               },
               ...selectableProjectGroups.map((group) => ({
                 id: `project:${group.key}`,
-                title: group.archived ? gt`${{ project: group.label }} · Archived` : group.label,
+                title: group.archived ? `${group.label} · Archived` : group.label,
                 selected: selectedProjectKey === group.key,
                 onPress: () => selectProject(group.key),
               })),

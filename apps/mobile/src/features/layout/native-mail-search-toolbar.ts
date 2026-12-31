@@ -1,7 +1,4 @@
-import { mSource, msg } from "gt-react-native";
 import type { HeaderBarButtonMailSearchToolbarItem } from "react-native-screens";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 import { NATIVE_LIQUID_GLASS_SUPPORTED } from "../../native/native-glass";
 
@@ -16,10 +13,9 @@ type NativeMailSearchToolbarInput = Omit<
 
 export function createNativeMailSearchToolbarItem(
   input: NativeMailSearchToolbarInput,
-  resolve: MessageResolver = mSource,
 ): HeaderBarButtonMailSearchToolbarItem {
   return {
-    placeholder: resolve(msg("Search")),
+    placeholder: "Search",
     ...input,
     type: "mailSearchToolbar",
     useFallbackSearchField: true,

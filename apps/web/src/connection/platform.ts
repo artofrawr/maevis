@@ -1,4 +1,3 @@
-import { getMessages, msg } from "gt-react";
 import {
   ClientCapabilities,
   PlatformConnectionSource,
@@ -61,7 +60,6 @@ import {
 import * as ConnectionStorage from "./storage";
 import { browserThreadTriageOutboxStore } from "./threadTriageOutboxStore";
 import { clientPresentationMetadata } from "./clientMetadata";
-import { translatableDetail } from "@maevis/client-runtime/errors";
 
 function currentNetworkStatus(): "unknown" | "offline" | "online" {
   if (typeof navigator === "undefined") {
@@ -186,9 +184,7 @@ export const resolveDesktopPrimaryBearerToken = Effect.fn(
     catch: (cause) =>
       new ConnectionTransientError({
         reason: "remote-unavailable",
-        ...translatableDetail(
-          msg`Could not load the desktop primary credential: ${{ cause: String(cause) }}`,
-        ),
+        detail: `Could not load the desktop primary credential: ${cause}`,
       }),
   });
   return Option.fromNullishOr(token);
@@ -231,7 +227,6 @@ const loadPrimaryConnectionRegistration = Effect.fn(
 const loadSecondaryConnectionRegistration = Effect.fn(
   "web.connectionPlatform.loadSecondaryConnectionRegistration",
 )(function* (entry: DesktopEnvironmentBootstrap) {
-  const m = yield* Effect.promise(() => getMessages());
   if (
     entry.httpBaseUrl === null ||
     entry.wsBaseUrl === null ||
@@ -239,7 +234,7 @@ const loadSecondaryConnectionRegistration = Effect.fn(
   ) {
     return yield* new ConnectionTransientError({
       reason: "endpoint-unavailable",
-      detail: m(msg`Desktop-local backend ${{ id: entry.id }} is not ready yet.`),
+      detail: `Desktop-local backend ${entry.id} is not ready yet.`,
     });
   }
   const httpBaseUrl = entry.httpBaseUrl;

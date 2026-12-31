@@ -1,7 +1,6 @@
 import * as Effect from "effect/Effect";
 import * as FiberHandle from "effect/FiberHandle";
 import * as Option from "effect/Option";
-import { msg } from "gt-i18n";
 
 import type { DesktopCustomFrontend } from "../app/DesktopCustomFrontend.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
@@ -9,7 +8,6 @@ import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { serverFingerprint } from "../electron/FrontendServer.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-import { m } from "../i18n/messages.ts";
 import type { CustomFrontend } from "../settings/DesktopAppSettings.ts";
 import * as Pages from "./DesktopFrontendPages.ts";
 
@@ -62,17 +60,13 @@ export const pickCustomFrontend = Effect.fn("desktop.menu.pickCustomFrontend")(f
       const confirmation = yield* dialog.showMessageBox(
         {
           type: "warning",
-          message: m(msg("The frontend server identity has changed")),
+          message: "The frontend server identity has changed",
           detail: [
             candidate.server,
-            m(
-              msg(
-                "Compare this fingerprint with the one printed in the server terminal. Only continue if they match.",
-              ),
-            ),
+            "Compare this fingerprint with the one printed in the server terminal. Only continue if they match.",
             serverFingerprint(candidate.publicKey),
           ].join("\n\n"),
-          buttons: [m(msg("Cancel")), m(msg("Trust and Use"))],
+          buttons: ["Cancel", "Trust and Use"],
           defaultId: 0,
           cancelId: 0,
           noLink: true,

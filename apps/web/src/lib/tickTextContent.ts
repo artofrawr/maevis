@@ -1,18 +1,12 @@
 import { type ClockStore, durationClock, secondTick } from "@maevis/client-runtime/clock";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { formatLiveDuration } from "@maevis/shared/orchestrationTimingCopy";
-import type { MessageResolver } from "~/i18n/messages";
+import { formatLiveDuration } from "@maevis/shared/orchestrationTiming";
 import { visibleClock } from "./visibleClock";
 
 /** Counts up from a start stamped by the environment's host. */
-export function tickLiveDuration(
-  environmentId: EnvironmentId,
-  startedAtMs: number,
-  resolve: MessageResolver,
-  locale: string | undefined,
-) {
+export function tickLiveDuration(environmentId: EnvironmentId, startedAtMs: number) {
   return tickTextContent(
-    (nowMs) => formatLiveDuration(nowMs - startedAtMs, resolve, locale),
+    (nowMs) => formatLiveDuration(nowMs - startedAtMs),
     true,
     durationClock(environmentId, startedAtMs),
   );

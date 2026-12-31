@@ -30,7 +30,6 @@ import {
   withTextDirectionMark,
 } from "@maevis/shared/textDirection";
 import { useAtomValue } from "@effect/atom-react";
-import { useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 
@@ -69,10 +68,9 @@ export function SecretRequestCard(props: {
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
   readonly iconColor: ColorValue;
 }) {
-  const m = useMessages();
   const { item, visibility } = props.projectedItem;
   if (item.type !== "secret_request") return null;
-  const display = secretRequestDisplay(item, visibility, m);
+  const display = secretRequestDisplay(item, visibility);
   if (display.kind === "pending") {
     return (
       <PendingSecretRequestForm
@@ -103,8 +101,6 @@ function PendingSecretRequestForm(props: {
   readonly item: SecretRequestItem;
   readonly iconColor: ColorValue;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { item } = props;
   const answer = useAtomCommand(serverEnvironment.answerSecretRequest, {
     label: "answer secret request",
@@ -112,7 +108,7 @@ function PendingSecretRequestForm(props: {
     reportFailure: false,
     reportDefect: false,
   });
-  const inputs = secretRequestInputs(item, m);
+  const inputs = secretRequestInputs(item);
   const multiple = item.fields !== undefined;
   const configAtom = serverEnvironment.configValueAtom(props.environmentId);
   const supportsReferences = useAtomValue(
@@ -130,7 +126,7 @@ function PendingSecretRequestForm(props: {
   const sources =
     multiple || !canUseReferences || !supportsReferences
       ? NO_SOURCES
-      : configuredSecretSources(secretProviders, m);
+      : configuredSecretSources(secretProviders);
   const [sourceId, setSourceId] = useState<SecretProviderId | null>(null);
   const source = sources.find((candidate) => candidate.id === sourceId) ?? null;
   const [values, setValues] = useState<Readonly<Record<string, string>>>({});
@@ -182,7 +178,7 @@ function PendingSecretRequestForm(props: {
     }
     setValues(typed);
     if (!isAtomCommandInterrupted(result)) {
-      setError(secretRequestFailureMessage(squashAtomCommandFailure(result), m));
+      setError(secretRequestFailureMessage(squashAtomCommandFailure(result)));
     }
   };
   const save = (typed: Readonly<Record<string, string>>) => {
@@ -223,7 +219,7 @@ function PendingSecretRequestForm(props: {
       {link !== null ? (
         <View className="gap-1.5">
           <Button
-            label={gt`Open ${{ host: link.host }}`}
+            label={`Open ${link.host}`}
             tone="secondary"
             fullWidth
             onPress={() => void tryOpenExternalUrl(link.href, "secret-request")}
@@ -239,7 +235,7 @@ function PendingSecretRequestForm(props: {
       {sources.length > 0 ? (
         <View className="flex-row flex-wrap gap-2">
           <Chip
-            label={gt({ context: "noun, enter the secret value directly" })`Value`}
+            label="Value"
             size="small"
             selected={source === null}
             disabled={submitting}
@@ -304,7 +300,7 @@ function PendingSecretRequestForm(props: {
       ) : (
         <TextInput
           key={source.id}
-          accessibilityLabel={gt`${{ label: item.label }} reference in ${{ source: source.label }}`}
+          accessibilityLabel={`${item.label} reference in ${source.label}`}
           placeholder={source.referencePlaceholder}
           value={reference}
           onChangeText={(next) => {
@@ -332,7 +328,7 @@ function PendingSecretRequestForm(props: {
         </Text>
       ) : null}
       <Button
-        label={gt`Save securely`}
+        label="Save securely"
         tone="primary"
         fullWidth
         disabled={submitting || !canSave}
@@ -343,7 +339,7 @@ function PendingSecretRequestForm(props: {
           accessibilityRole="button"
           className="min-h-11 flex-1 flex-row items-center gap-1.5"
           onPress={() =>
-            Dialog.alert(withTextDirectionMark(item.label), secretRequestPrivacyNote(item, m))
+            Dialog.alert(withTextDirectionMark(item.label), secretRequestPrivacyNote(item))
           }
         >
           <SymbolView
@@ -353,11 +349,11 @@ function PendingSecretRequestForm(props: {
             type="monochrome"
           />
           <Text className="flex-1 font-sans text-xs text-foreground-muted" numberOfLines={1}>
-            {secretRequestPrivacyLabel(item, m)}
+            {secretRequestPrivacyLabel(item)}
           </Text>
         </Pressable>
         <Button
-          label={gt({ context: "verb, refuses the secret request" })`Decline`}
+          label="Decline"
           tone="text"
           disabled={submitting}
           onPress={() => void send({ type: "decline" })}

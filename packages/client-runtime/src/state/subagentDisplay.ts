@@ -10,52 +10,32 @@ import { fileDisplayName } from "@maevis/shared/path";
 import { graphemeCutIndex, trimCutPrefix } from "@maevis/shared/String";
 import { resolveModelShortName } from "../providerClients.ts";
 import { isTerminalSubagentStatus } from "./subagentRuntime.ts";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export function subagentGroupSummary(
   members: ReadonlyArray<{ readonly status: OrchestrationV2TurnItemStatus }>,
-  resolve: M = mSource,
 ) {
   const active = members.some(
     ({ status }) => status === "pending" || status === "running" || status === "waiting",
   );
   return {
     label: active
-      ? resolve(
-          msg`${plural(
-            { count: members.length },
-            {
-              one: part`Kicked off ${{ count: members.length }} subagent`,
-              other: part`Kicked off ${{ count: members.length }} subagents`,
-            },
-          )}`,
-        )
-      : resolve(
-          msg`${plural(
-            { count: members.length },
-            {
-              one: part`Ran ${{ count: members.length }} subagent`,
-              other: part`Ran ${{ count: members.length }} subagents`,
-            },
-          )}`,
-        ),
+      ? `Kicked off ${members.length} ${members.length === 1 ? "subagent" : "subagents"}`
+      : `Ran ${members.length} ${members.length === 1 ? "subagent" : "subagents"}`,
     active,
     failed: members.some(({ status }) => status === "failed"),
   };
 }
 
 const SUBAGENT_STATUS_COUNTS = {
-  working: ({ count }: { count: number }) => msg`${{ count }} working`,
-  done: ({ count }: { count: number }) => msg`${{ count }} done`,
-  failed: ({ count }: { count: number }) => msg`${{ count }} failed`,
-  stopped: ({ count }: { count: number }) => msg`${{ count }} stopped`,
-  idle: ({ count }: { count: number }) => msg`${{ count }} idle`,
+  working: ({ count }: { count: number }) => `${count} working`,
+  done: ({ count }: { count: number }) => `${count} done`,
+  failed: ({ count }: { count: number }) => `${count} failed`,
+  stopped: ({ count }: { count: number }) => `${count} stopped`,
+  idle: ({ count }: { count: number }) => `${count} idle`,
 };
 
 export function summarizeSubagentStatuses(
   statuses: ReadonlyArray<OrchestrationV2TurnItemStatus>,
-  resolve: M = mSource,
 ): string {
   const counts = { working: 0, done: 0, failed: 0, stopped: 0, idle: 0 };
   for (const status of statuses) {
@@ -67,7 +47,7 @@ export function summarizeSubagentStatuses(
   }
   return (Object.keys(counts) as Array<keyof typeof counts>)
     .filter((key) => counts[key] > 0)
-    .map((key) => resolve(SUBAGENT_STATUS_COUNTS[key]({ count: counts[key] })))
+    .map((key) => SUBAGENT_STATUS_COUNTS[key]({ count: counts[key] }))
     .join(" · ");
 }
 
@@ -80,27 +60,24 @@ export function formatSubagentDisplayTitle(title: string): string {
   return name.replace(/(^|\s)\S/gu, (letter) => letter.toUpperCase()) || displayTitle;
 }
 
-export function resolveSubagentMetadata(
-  input: {
-    readonly model: string | null;
-    readonly modelSelection?: Pick<ModelSelection, "model"> | undefined;
-    readonly provider?: Pick<ServerProvider, "driver" | "models"> | null | undefined;
-    readonly parentThread?:
-      | Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath">
-      | null
-      | undefined;
-    readonly childThread?:
-      | Pick<OrchestrationV2ThreadShell, "branch" | "worktreePath">
-      | null
-      | undefined;
-    readonly parentProject?: Pick<OrchestrationProjectShell, "workspaceRoot"> | null | undefined;
-    readonly childProject?:
-      | Pick<OrchestrationProjectShell, "id" | "title" | "workspaceRoot">
-      | null
-      | undefined;
-  },
-  resolve: M = mSource,
-) {
+export function resolveSubagentMetadata(input: {
+  readonly model: string | null;
+  readonly modelSelection?: Pick<ModelSelection, "model"> | undefined;
+  readonly provider?: Pick<ServerProvider, "driver" | "models"> | null | undefined;
+  readonly parentThread?:
+    | Pick<OrchestrationV2ThreadShell, "projectId" | "worktreePath">
+    | null
+    | undefined;
+  readonly childThread?:
+    | Pick<OrchestrationV2ThreadShell, "branch" | "worktreePath">
+    | null
+    | undefined;
+  readonly parentProject?: Pick<OrchestrationProjectShell, "workspaceRoot"> | null | undefined;
+  readonly childProject?:
+    | Pick<OrchestrationProjectShell, "id" | "title" | "workspaceRoot">
+    | null
+    | undefined;
+}) {
   const model = input.model?.trim() || input.modelSelection?.model.trim();
   // A reported ID outside the catalog (e.g. one encoding the effort) can still have a catalog selection.
   const slug = input.provider
@@ -116,7 +93,7 @@ export function resolveSubagentMetadata(
     ? (resolveModelShortName(catalogModel, input.provider?.driver) ?? catalogModel.name)
     : model
       ? formatModelSlugName(model)
-      : resolve(msg("Not reported"));
+      : "Not reported";
   const qualifier = catalogModel?.subProvider?.trim();
   const modelLabel = qualifier
     ? reportedLabel
@@ -137,7 +114,7 @@ export function resolveSubagentMetadata(
     input.childProject.id !== input.parentThread.projectId
       ? [
           {
-            label: resolve(msg({ context: "field label" })`Project`),
+            label: "Project",
             value: input.childProject.title,
           },
         ]
@@ -146,10 +123,10 @@ export function resolveSubagentMetadata(
       ? [
           {
             label: input.childThread?.branch
-              ? resolve(msg({ context: "field label" })`Branch`)
+              ? "Branch"
               : input.childThread?.worktreePath
-                ? resolve(msg({ context: "field label" })`Worktree`)
-                : resolve(msg({ context: "field label" })`Workspace`),
+                ? "Worktree"
+                : "Workspace",
             value: input.childThread?.branch ?? fileDisplayName(childWorkspace),
           },
         ]

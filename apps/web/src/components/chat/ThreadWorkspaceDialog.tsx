@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
-import { useMessages, T, useGT } from "gt-react";
 import { FolderXIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -45,14 +44,11 @@ export function MissingWorkspaceWarning({
   readonly checking: boolean;
   readonly onCheck: () => void;
 }) {
-  const gt = useGT();
   return (
     <div className="chat-content-lane py-3">
       <Alert variant="warning" size="compact" controlAlignment="first-line">
         <FolderXIcon />
-        <AlertTitle>
-          <T>Workspace folder missing</T>
-        </AlertTitle>
+        <AlertTitle>Workspace folder missing</AlertTitle>
         <AlertDescription>
           <code className="break-all">{path}</code>
           <div className="flex flex-wrap gap-1.5">
@@ -67,7 +63,7 @@ export function MissingWorkspaceWarning({
                     )
                   }
                 >
-                  {changeProject ? <T>Change project folder</T> : <T>Choose folder</T>}
+                  {changeProject ? "Change project folder" : "Choose folder"}
                 </Button>
                 {canLeaveProject ? (
                   <Button
@@ -75,13 +71,13 @@ export function MissingWorkspaceWarning({
                     variant="outline"
                     onClick={() => openThreadWorkspaceDialog(thread, "scratch")}
                   >
-                    <T>Continue without project</T>
+                    Continue without project
                   </Button>
                 ) : null}
               </>
             ) : null}
             <Button size="xs" variant="ghost" disabled={checking} onClick={onCheck}>
-              {checking ? gt`Checking…` : gt`Check again`}
+              {checking ? "Checking…" : "Check again"}
             </Button>
           </div>
         </AlertDescription>
@@ -110,9 +106,7 @@ function ContinueWithoutProjectDialog(props: {
   readonly thread: ScopedThreadRef;
   readonly onClose: () => void;
 }) {
-  const m = useMessages();
   const { thread, onClose } = props;
-  const gt = useGT();
   const move = useAtomCommand(projectEnvironment.moveThreadWorkspace, { reportFailure: false });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -127,14 +121,13 @@ function ContinueWithoutProjectDialog(props: {
     setPending(false);
     if (result._tag === "Failure") {
       setError(
-        errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-          gt`Could not change the workspace.`,
+        errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not change the workspace.",
       );
       return;
     }
     toastManager.add({
       type: "success",
-      title: gt`Thread workspace updated`,
+      title: "Thread workspace updated",
     });
     onClose();
   };
@@ -148,11 +141,9 @@ function ContinueWithoutProjectDialog(props: {
     >
       <DialogPopup showCloseButton={!pending}>
         <DialogHeader>
-          <DialogTitle>
-            <T>Continue without project</T>
-          </DialogTitle>
+          <DialogTitle>Continue without project</DialogTitle>
           <DialogDescription>
-            <T>This thread will continue in an empty folder. Its conversation stays here.</T>
+            This thread will continue in an empty folder. Its conversation stays here.
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -164,10 +155,10 @@ function ContinueWithoutProjectDialog(props: {
         ) : null}
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={pending}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button onClick={() => void submit()} disabled={pending}>
-            {pending ? <T>Saving…</T> : <T>Continue</T>}
+            {pending ? "Saving…" : "Continue"}
           </Button>
         </DialogFooter>
       </DialogPopup>

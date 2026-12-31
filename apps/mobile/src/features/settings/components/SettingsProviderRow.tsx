@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
@@ -28,7 +27,6 @@ export function SettingsProviderRow(props: {
     readonly onValueChange: (value: boolean) => void;
   };
 }) {
-  const gt = useGT();
   const summary = (
     <View className="min-w-0 flex-1 gap-0.5">
       <View className="flex-row items-center gap-2 overflow-hidden">
@@ -70,7 +68,7 @@ export function SettingsProviderRow(props: {
         <Pressable
           className="min-w-0 flex-1 active:opacity-70"
           accessibilityRole="button"
-          accessibilityLabel={gt`Manage ${{ provider: props.label }}`}
+          accessibilityLabel={`Manage ${props.label}`}
           accessibilityHint={props.description}
           onPress={props.onPress}
         >

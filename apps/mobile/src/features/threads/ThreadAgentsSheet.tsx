@@ -1,5 +1,5 @@
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { LegendList } from "@legendapp/list/react-native";
 import { scopeThreadShell, type EnvironmentThreadShell } from "@maevis/client-runtime/state/shell";
 import {
@@ -22,13 +22,12 @@ import {
   type OrchestrationV2ThreadShell,
 } from "@maevis/contracts/orchestrationV2";
 import { deriveSubagentElapsedMs } from "@maevis/shared/orchestrationTiming";
-import { formatDuration, formatLiveDuration } from "@maevis/shared/orchestrationTimingCopy";
+import { formatDuration, formatLiveDuration } from "@maevis/shared/orchestrationTiming";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import * as DateTime from "effect/DateTime";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import * as Haptics from "expo-haptics";
-import { part, plural, T, useGT, useMessages, Var } from "gt-react-native";
 import { use, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -309,8 +308,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   const openLinkedRead = useOpenLinkedThreadRead();
   const closeInspectorSheet = use(InspectorSheetContext);
   const insets = useSafeAreaInsets();
-  const gt = useGT();
-  const messages = useMessages();
   const { confirmDeleteThread } = useThreadListActions();
 
   useMountThreadFamily(target, "sheet");
@@ -342,7 +339,6 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
     projection: subagentsSource,
     shells: descendantShells,
     childShellsComplete: familyReadState === "settled",
-    resolve: messages,
   });
   const reachSubagents = [
     ...overview.rows.flatMap((row) => (row.subagent === null ? [] : [row.subagent])),
@@ -428,9 +424,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
       nestedScrollEnabled
       data={listItems}
       ListEmptyComponent={
-        <Text className="pt-6 text-center text-sm text-foreground-muted">
-          <T>No agents yet</T>
-        </Text>
+        <Text className="pt-6 text-center text-sm text-foreground-muted">No agents yet</Text>
       }
       extraData={{ tree, selectedPhaseByWorkflow }}
       keyExtractor={(item) => item.key}
@@ -494,14 +488,12 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
   );
 
   const count = overview.liveCount;
-  const subtitle = hasLiveAgent
-    ? gt`${plural({ count }, { one: part`${{ count }} running`, other: part`${{ count }} running` })}`
-    : undefined;
+  const subtitle = hasLiveAgent ? `${count} running` : undefined;
 
   if (isInspector) {
     return (
       <SheetPane surface="screen">
-        <AppBar title={gt`Agents`} subtitle={subtitle} />
+        <AppBar title="Agents" subtitle={subtitle} />
         <ScreenContent insetHorizontal>{content}</ScreenContent>
       </SheetPane>
     );
@@ -509,7 +501,7 @@ export function ThreadAgentsSheet(props: ThreadAgentsSheetProps) {
 
   return (
     <View collapsable={false} className="flex-1 bg-sheet">
-      <SheetHeader title={gt`Agents`} subtitle={subtitle} onClose={() => navigation.goBack()} />
+      <SheetHeader title="Agents" subtitle={subtitle} onClose={() => navigation.goBack()} />
       <ScreenContent>{content}</ScreenContent>
     </View>
   );
@@ -621,8 +613,6 @@ function AgentRowBody(props: {
   readonly stop: TreeRowStop | null;
 }) {
   const { row, tree } = props;
-  const gt = useGT();
-  const messages = useMessages();
   const { childShell } = row;
   const displaySubagent =
     row.subagent ??
@@ -652,7 +642,7 @@ function AgentRowBody(props: {
       : row.childThreadId !== null
         ? { environmentId: tree.environmentId, threadId: row.childThreadId }
         : null;
-  const presentation = resolveSubagentRowPresentation(displaySubagent, target !== null, messages);
+  const presentation = resolveSubagentRowPresentation(displaySubagent, target !== null);
 
   return (
     <TreeRow
@@ -682,9 +672,7 @@ function AgentRowBody(props: {
             <>
               <MetaSeparator />
               <Text textRole="label" numberOfLines={1} className="shrink text-foreground-muted">
-                <T>
-                  on <Var>{presentation.runsOn}</Var>
-                </T>
+                on {presentation.runsOn}
               </Text>
             </>
           ) : null}
@@ -718,17 +706,17 @@ function AgentRowBody(props: {
       onPress={target === null ? undefined : () => tree.onOpen(target, displaySubagent.title)}
       accessibilityHint={
         target === null
-          ? gt`Provider-managed agent. Its work appears in the transcript.`
+          ? "Provider-managed agent. Its work appears in the transcript."
           : target.linked === undefined
-            ? gt`Opens this agent's thread`
-            : gt`Opens a read-only view of this agent's thread on ${{ label: target.linked.label }}`
+            ? "Opens this agent's thread"
+            : `Opens a read-only view of this agent's thread on ${target.linked.label}`
       }
       stop={props.stop}
       onDelete={
         childShell === null || row.subtreeActive
           ? null
           : {
-              label: gt({ context: "verb, thread action" })`Delete`,
+              label: "Delete",
               onPress: () => tree.onDelete(childShell),
             }
       }
@@ -756,7 +744,6 @@ function AgentElapsed(props: {
 function SettledAgentElapsed(props: {
   readonly row: Pick<ThreadSubagentOverviewRow, "status" | "startedAt" | "completedAt">;
 }) {
-  const messages = useMessages();
   const elapsedMs = deriveSubagentElapsedMs(
     {
       status: props.row.status,
@@ -771,7 +758,7 @@ function SettledAgentElapsed(props: {
     <>
       <MetaSeparator />
       <Text textRole="label" className="shrink-0 tabular-nums text-foreground-muted">
-        {formatDuration(elapsedMs, messages)}
+        {formatDuration(elapsedMs)}
       </Text>
     </>
   );
@@ -803,8 +790,6 @@ export function useSubagentElapsed(
     environmentId,
     tickSeconds && running && timing.startedAt ? DateTime.toEpochMillis(timing.startedAt) : null,
   );
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const elapsedMs = deriveSubagentElapsedMs(
     {
       status: timing.status,
@@ -814,7 +799,5 @@ export function useSubagentElapsed(
     nowMs,
   );
   if (elapsedMs === null || (!running && elapsedMs === 0)) return null;
-  return running
-    ? formatLiveDuration(elapsedMs, messages, locale)
-    : formatDuration(elapsedMs, messages);
+  return running ? formatLiveDuration(elapsedMs) : formatDuration(elapsedMs);
 }

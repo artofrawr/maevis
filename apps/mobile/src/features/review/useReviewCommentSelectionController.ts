@@ -1,4 +1,3 @@
-import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import type { NativeSyntheticEvent } from "react-native";
 import { useNavigation } from "@react-navigation/native";
@@ -17,7 +16,6 @@ import {
   getSelectedReviewCommentLines,
   nextReviewSheetId,
   reviewCommentComposerDraft,
-  reviewCommentRangeText,
   reviewCommentSelectionScope,
   selectReviewCommentAnchor,
   setReviewCommentTarget,
@@ -57,8 +55,6 @@ export function useReviewCommentSelectionController(input: {
     selectionMode = "diff",
     threadId,
   } = input;
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   const [sheetId] = useState(nextReviewSheetId);
   // Scoping the selection to this sheet, thread, section and diff drops it when the sheet
@@ -95,14 +91,11 @@ export function useReviewCommentSelectionController(input: {
     }
 
     if (
-      !appendReviewCommentToDraft(
-        {
-          environmentId,
-          threadId,
-          draft: reviewCommentComposerDraft(activeCommentTarget, ""),
-        },
-        messages,
-      )
+      !appendReviewCommentToDraft({
+        environmentId,
+        threadId,
+        draft: reviewCommentComposerDraft(activeCommentTarget, ""),
+      })
     ) {
       return;
     }
@@ -124,30 +117,21 @@ export function useReviewCommentSelectionController(input: {
 
   const selectionAction: ReviewSelectionActionState | null = hasActiveTarget
     ? (() => {
-        const rangeText = reviewCommentRangeText(
-          formatReviewSelectedRangeLabel(activeCommentTarget),
-          messages,
-        );
+        const rangeText = formatReviewSelectedRangeLabel(activeCommentTarget);
         const lineCount = activeCommentTarget.endIndex - activeCommentTarget.startIndex + 1;
         return {
           title: rangeText,
           subtitle:
             selectionMode === "file" && lineCount === 1
-              ? gt`Tap another line to select a range`
-              : gt`${plural(
-                  { count: lineCount },
-                  {
-                    one: part`${{ count: lineCount }} line`,
-                    other: part`${{ count: lineCount }} lines`,
-                  },
-                )}`,
+              ? "Tap another line to select a range"
+              : `${lineCount} ${lineCount === 1 ? "line" : "lines"}`,
           onOpenComment: openReviewCommentSheet,
           onQuote: quoteActiveTarget,
         };
       })()
     : pendingRange
       ? {
-          title: gt`Select range end`,
+          title: "Select range end",
           subtitle: null,
           onOpenComment: null,
           onQuote: null,

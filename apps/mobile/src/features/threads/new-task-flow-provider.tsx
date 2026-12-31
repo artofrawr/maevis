@@ -1,12 +1,10 @@
 import { ActiveNewTaskContext, ActiveNewTaskEnvironmentContext } from "../../state/active-new-task";
 import { orderPinnedEnvironmentsFirst } from "@maevis/client-runtime/state/presentation";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
-import { mSource, msg, useMessages } from "gt-react-native";
 import { resolveNewThreadModelSelection } from "@maevis/shared/usageLimits";
 import { normalizeSelectionOptions, trimMessageText } from "@maevis/shared/model";
 import { subscribeAppActive } from "../../lib/appState";
 import { useNowMinuteMs } from "../../lib/clock";
-import type { MessageResolver } from "../../i18n/messages";
 import * as Dialog from "../../components/ui/Dialog";
 import React, { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -120,24 +118,21 @@ import {
 
 type WorkspaceMode = "local" | "worktree";
 
-export function branchBadgeLabel(
-  input: {
-    readonly branch: VcsRef;
-    readonly project: EnvironmentProject | null;
-  },
-  resolve: MessageResolver = mSource,
-): string | null {
+export function branchBadgeLabel(input: {
+  readonly branch: VcsRef;
+  readonly project: EnvironmentProject | null;
+}): string | null {
   if (input.branch.current) {
-    return resolve(msg({ context: "branch badge, the checked-out branch" })`current`);
+    return "current";
   }
   if (input.branch.worktreePath && input.branch.worktreePath !== input.project?.workspaceRoot) {
-    return resolve(msg({ context: "branch badge, checked out in another worktree" })`worktree`);
+    return "worktree";
   }
   if (input.branch.isRemote) {
-    return resolve(msg({ context: "branch badge, a remote-tracking branch" })`remote`);
+    return "remote";
   }
   if (input.branch.isDefault) {
-    return resolve(msg({ context: "branch badge, the repository default branch" })`default`);
+    return "default";
   }
   return null;
 }
@@ -250,20 +245,16 @@ export function NewTaskFlowProvider(
   }>,
 ) {
   const projects = useProjects();
-  const messages = useMessages();
   const threads = useThreadShells();
   const { savedConnectionsById } = useSavedRemoteConnections();
   const groupingSettings = useMobileProjectGroupingSettings();
 
   const projectScopes = sortHomeProjectScopes({
-    scopes: buildHomeProjectScopes(
-      {
-        projects,
-        environmentId: null,
-        projectGroupingMode: groupingSettings.sidebarProjectGroupingMode,
-      },
-      messages,
-    ),
+    scopes: buildHomeProjectScopes({
+      projects,
+      environmentId: null,
+      projectGroupingMode: groupingSettings.sidebarProjectGroupingMode,
+    }),
     threads,
     pendingTasks: [],
     projectSortOrder: "updated_at",
@@ -450,10 +441,10 @@ export function NewTaskFlowProvider(
   // value keeps tracking the server setting when the config loads late.
   const draftStartFromOrigin = selectedProjectDraft.workspaceSelection?.startFromOrigin;
   const draftRepositories = workspaceSelection.repositories;
-  const worktreeRepositorySelection = resolveWorktreeRepositorySelection(
-    { choices: worktreeRepositoryChoices, chosen: draftRepositories },
-    messages,
-  );
+  const worktreeRepositorySelection = resolveWorktreeRepositorySelection({
+    choices: worktreeRepositoryChoices,
+    chosen: draftRepositories,
+  });
   const startFromOrigin =
     isGitRepo && (draftStartFromOrigin ?? projectSettings.settings.newWorktreesStartFromOrigin);
   const defaultRuntimeMode = projectSettings.settings.defaultRuntimeMode;
@@ -708,11 +699,11 @@ export function NewTaskFlowProvider(
     if (!isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
       Dialog.alert(
-        messages(msg("Could not switch machine")),
-        errorDisplayMessage(error, messages) ??
+        "Could not switch machine",
+        errorDisplayMessage(error) ??
           (triage?._tag === "Failure"
-            ? messages(msg("The server could not prepare triage."))
-            : messages(msg("The folder for threads without a project could not be created."))),
+            ? "The server could not prepare triage."
+            : "The folder for threads without a project could not be created."),
       );
     }
     return false;

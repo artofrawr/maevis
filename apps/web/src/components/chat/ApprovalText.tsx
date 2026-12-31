@@ -1,10 +1,10 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import {
   type ApprovalTextPart,
   approvalTextParts,
 } from "@maevis/client-runtime/state/thread-requests";
-import { T, useGT, plural, part as gtPart } from "gt-react";
 import { useState } from "react";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 
@@ -22,8 +22,6 @@ export function ApprovalText({
   label?: string;
   className?: string;
 }) {
-  const gt = useGT();
-  const locale = useFormattingLocale();
   const [clipped, setClipped] = useState(false);
   const [endClipped, setEndClipped] = useState(false);
   const { parts, tail, hiddenLength } = approvalTextParts(text);
@@ -40,13 +38,7 @@ export function ApprovalText({
       {cut ? (
         <>
           <span className="block font-sans text-xs text-warning-foreground">
-            {gt`${plural(
-              { count: hiddenLength },
-              {
-                one: gtPart`… ${{ hidden: hiddenLength.toLocaleString(locale) }} character in the middle is not shown.`,
-                other: gtPart`… ${{ hidden: hiddenLength.toLocaleString(locale) }} characters in the middle are not shown.`,
-              },
-            )} The text ends with:`}
+            {`… ${hiddenLength.toLocaleString(FORMATTING_LOCALE)} ${hiddenLength === 1 ? "character in the middle is" : "characters in the middle are"} not shown. The text ends with:`}
           </span>
           <ApprovalTextBox
             parts={tail}
@@ -57,13 +49,13 @@ export function ApprovalText({
           />
           {clipped || endClipped ? (
             <span className="block font-sans text-xs text-warning-foreground">
-              <T>Scroll each part to read all of it.</T>
+              Scroll each part to read all of it.
             </span>
           ) : null}
         </>
       ) : clipped ? (
         <span className="block font-sans text-xs text-warning-foreground">
-          <T>Scroll to read all of it.</T>
+          Scroll to read all of it.
         </span>
       ) : null}
     </>

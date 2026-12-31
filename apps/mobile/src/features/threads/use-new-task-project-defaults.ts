@@ -7,8 +7,6 @@ import { MAEVIS_PROJECT_FILE_NAME } from "@maevis/contracts/maevisProjectFile";
 import { resolveNewThreadEnvMode, resolveProjectSettings } from "@maevis/shared/projectSettings";
 import { parseMaevisProjectFile } from "@maevis/shared/maevisProjectFile";
 
-import { useMessages } from "gt-react-native";
-
 import { useEnvironmentServerConfig } from "../../state/entities";
 import { useEnvironmentConnection } from "../../state/presentation";
 import { useProjectHasThreads } from "../../state/project-has-threads";
@@ -23,7 +21,6 @@ import { environmentSession } from "../../state/session";
  * Every read is a shared per-environment or per-project atom.
  */
 export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
-  const m = useMessages();
   const serverConfig = useEnvironmentServerConfig(project?.environmentId ?? null);
   const isScratch =
     project !== null && isScratchProject(project, serverConfig?.scratchWorkspaceRoot);
@@ -32,15 +29,12 @@ export function useNewTaskProjectDefaults(project: EnvironmentProject | null) {
     hasWorkspace ? environmentSession.sessionStateAtom(project.environmentId) : null,
   );
   const fileEnvironment = useEnvironmentConnection(project?.environmentId ?? null);
-  const fileAccess = resolveFilesystemReadAccess(
-    {
-      isCatalogReady: fileEnvironment.isReady,
-      connection: fileEnvironment.connection,
-      session: fileAccessSession.data,
-      sessionError: fileAccessSession.error,
-    },
-    m,
-  );
+  const fileAccess = resolveFilesystemReadAccess({
+    isCatalogReady: fileEnvironment.isReady,
+    connection: fileEnvironment.connection,
+    session: fileAccessSession.data,
+    sessionError: fileAccessSession.error,
+  });
   const fileAccessPending = hasWorkspace && fileAccess.isPending;
   const maevisProjectFileQuery = useEnvironmentQuery(
     fileAccess.canReadFiles && hasWorkspace

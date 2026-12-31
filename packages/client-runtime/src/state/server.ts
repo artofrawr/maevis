@@ -1,13 +1,4 @@
-import {
-  errorI18nMessage,
-  type MarkedText,
-  markedTextEnglish,
-  resolveMarkedText,
-  thrownErrorMessage,
-  withI18nMessage,
-} from "../errors/translatable.ts";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
-import type { DesktopUpdateChannel } from "@maevis/contracts/ipc";
 import { WS_METHODS } from "@maevis/contracts/rpc";
 import {
   type ServerConfig,
@@ -15,7 +6,6 @@ import {
   type ServerLifecycleStreamReadyEvent,
   type ServerSelfUpdateProgressEvent,
   type ServerSelfUpdateResult,
-  ServerSelfUpdateError,
 } from "@maevis/contracts/server";
 import {
   SERVER_SETTINGS_DEFAULTS_DIGEST,
@@ -87,8 +77,6 @@ import {
   type EnvironmentRpcInput,
 } from "../rpc/client.ts";
 import type { RpcSession } from "../rpc/session.ts";
-import { mSource, msg, select, type Msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 import { bumpMcpGatewayRevision, mcpGatewayRevision } from "./mcpGatewayRevision.ts";
 
 import * as EnvironmentServers from "./environmentServers.ts";
@@ -287,8 +275,6 @@ export type ServerUpdateState =
       readonly fromVersion: string;
       readonly targetVersion: string;
       readonly message: string;
-      /** `message` as marked text, so it follows the UI language; absent for plain error text. */
-      readonly i18nMessage?: MarkedText;
     };
 
 export interface ServerUpdateTarget {
@@ -322,13 +308,7 @@ export class ServerUpdateResumeTimeoutError extends Schema.TaggedError<ServerUpd
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Could not confirm that the server resumed on maevis@${{ version: this.targetVersion }}. Reconnect to check the update outcome.`,
-    ];
+    return `Could not confirm that the server resumed on maevis@${this.targetVersion}. Reconnect to check the update outcome.`;
   }
 }
 
@@ -339,19 +319,12 @@ export class ServerUpdateProgressIncompleteError extends Schema.TaggedError<Serv
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`The maevis@${{ version: this.targetVersion }} update ended before the server accepted the restart.`,
-    ];
+    return `The maevis@${this.targetVersion} update ended before the server accepted the restart.`;
   }
 }
 
-const DESKTOP_RESUMED_WITHOUT_UPDATE = msg(
-  "The desktop app resumed without installing the prepared update.",
-);
+const DESKTOP_RESUMED_WITHOUT_UPDATE =
+  "The desktop app resumed without installing the prepared update.";
 
 export class ServerUpdateTerminalError extends Schema.TaggedError<ServerUpdateTerminalError>()(
   "ServerUpdateTerminalError",
@@ -362,26 +335,18 @@ export class ServerUpdateTerminalError extends Schema.TaggedError<ServerUpdateTe
   },
 ) {
   override get message(): string {
-    return this.reason ?? markedTextEnglish(this.statusText);
+    return this.reason ?? this.statusText;
   }
 
-  get i18nMessage(): MarkedText | undefined {
-    return this.reason === undefined
-      ? this.statusText
-      : this.reason === DESKTOP_RESUMED_WITHOUT_UPDATE
-        ? [DESKTOP_RESUMED_WITHOUT_UPDATE]
-        : undefined;
-  }
-
-  private get statusText(): MarkedText {
+  private get statusText(): string {
     const version = this.targetVersion;
     switch (this.status) {
       case "committed":
-        return [msg`The maevis@${{ version }} update committed.`];
+        return `The maevis@${version} update committed.`;
       case "rolled-back":
-        return [msg`The maevis@${{ version }} update rolled-back.`];
+        return `The maevis@${version} update rolled-back.`;
       case "failed":
-        return [msg`The maevis@${{ version }} update failed.`];
+        return `The maevis@${version} update failed.`;
     }
   }
 }
@@ -573,53 +538,11 @@ function serverUpdateStateForServerVersion(
     : IDLE_SERVER_UPDATE_STATE;
 }
 
-function serverUpdateFailureMessage(error: unknown, resolve: M = mSource): string {
-  return error instanceof Error
-    ? (thrownErrorMessage(error, resolve) ?? error.message)
-    : resolve(msg("Server update failed."));
+export function serverUpdateFailureMessage(error: unknown): string {
+  return error instanceof Error ? error.message : "Server update failed.";
 }
 
-/** The failed state's `message` and, when the text is ours, its marked text. */
-export function serverUpdateFailure(error: unknown): {
-  readonly message: string;
-  readonly i18nMessage?: MarkedText;
-} {
-  const i18nMessage =
-    error instanceof Error ? errorI18nMessage(error) : [msg("Server update failed.")];
-  return i18nMessage === undefined
-    ? { message: serverUpdateFailureMessage(error) }
-    : { message: serverUpdateFailureMessage(error), i18nMessage };
-}
-
-/** Marked text for a desktop app whose build track differs from its saved update track. */
-export function desktopTrackMismatchText(mismatch: {
-  readonly buildChannel: DesktopUpdateChannel;
-  readonly savedChannel: DesktopUpdateChannel;
-}): string | Msg {
-  return msg`This ${select({ build: mismatch.buildChannel }, { nightly: "Nightly", other: "Stable" })} build can't update from the ${select({ saved: mismatch.savedChannel }, { nightly: "Nightly", other: "Stable" })} track on its own. Switch the update track back to ${select({ build: mismatch.buildChannel }, { nightly: "Nightly", other: "Stable" })}, or use Review beside Update track to retry the switch to ${select({ saved: mismatch.savedChannel }, { nightly: "Nightly", other: "Stable" })}.`;
-}
-
-const isServerSelfUpdateError = Schema.is(ServerSelfUpdateError);
-
-/** Gives a host's track mismatch marked text; older hosts send only the English `reason`. */
-export function localizeServerSelfUpdateError<E>(error: E): E {
-  if (!isServerSelfUpdateError(error) || error.trackMismatch === undefined) return error;
-  return withI18nMessage(
-    error,
-    msg("Server update failed:"),
-    desktopTrackMismatchText(error.trackMismatch),
-  );
-}
-
-export function serverUpdateFailureText(
-  state: Extract<ServerUpdateState, { status: "failed" }>,
-  resolve: M = mSource,
-): string {
-  return state.i18nMessage === undefined
-    ? state.message
-    : resolveMarkedText(state.i18nMessage, resolve);
-}
-
+/** For a desktop app whose build track differs from its saved update track. */
 const MORE_INFO_TRAILER_RE = /\s+More info:\s+(https:\/\/\S+)\s*$/;
 const MAEVIS_DOCS_ORIGIN = "https://maevis.ai";
 const MAEVIS_DOCS_PATH_PREFIX = "/docs/";
@@ -768,145 +691,141 @@ const runServerUpdate = Effect.fn("ServerUpdate.run")(function (options: ServerU
       Effect.forkChild,
     );
     yield* options.awaitQueuedConfigWrites;
-    const result = yield* Effect.gen(function* () {
-      const currentConfig = options.currentConfig();
-      fromVersion = currentConfig?.environment.serverVersion ?? targetVersion;
-      yield* setState({
-        status: "running",
-        stage: currentStage,
-        fromVersion,
-        targetVersion,
-      });
-      // Only launcher updates carry an updateId. Read before the request so a ready from
-      // after it can never pose as the accepting process.
-      if (currentConfig?.environment.capabilities.serverSelfUpdate === "boot-service") {
-        accepting = yield* environmentRegistry
-          .followStream(
-            target.environmentId,
-            subscribeDynamicWithSession(WS_METHODS.subscribeServerLifecycle, () =>
-              Effect.succeed({}),
-            ),
-          )
-          .pipe(
-            Stream.filter(
-              (entry): entry is readonly [RpcSession, ServerLifecycleStreamReadyEvent] =>
-                entry[1].type === "ready",
-            ),
-            Stream.map(([session, ready]) => ({ session, at: ready.payload.at })),
-            Stream.runHead,
-            Effect.timeoutOption(SERVER_UPDATE_ACCEPTING_READY_TIMEOUT),
-            Effect.map((head) => Option.getOrUndefined(Option.flatten(head))),
-            Effect.orElseSucceed(() => undefined),
-          );
-      }
-
-      const supportsProgress =
-        currentConfig?.environment.capabilities.serverSelfUpdateProgress === true;
-      let updateResult: ServerSelfUpdateResult;
-      if (supportsProgress) {
-        let receivedProgress = false;
-        const terminal = yield* Ref.make<Option.Option<ServerSelfUpdateResult>>(Option.none());
-        const streamExit = yield* environmentRegistry
-          .runStream(
-            target.environmentId,
-            Stream.unwrap(
-              acceptingSession.pipe(
-                Effect.map((session) =>
-                  runStreamInSession(
-                    session,
-                    WS_METHODS.serverUpdateServerWithProgress,
-                    target.input,
-                  ),
-                ),
-              ),
-            ),
-          )
-          .pipe(
-            Stream.runForEach((event) =>
-              Effect.suspend(() => {
-                receivedProgress ||= event.type === "progress";
-                const state = serverUpdateStateForProgressEvent(fromVersion, targetVersion, event);
-                currentStage = state.stage;
-                return setState(state);
-              }).pipe(
-                Effect.andThen(
-                  event.type === "complete"
-                    ? Ref.set(terminal, Option.some(event.result))
-                    : Effect.void,
-                ),
-              ),
-            ),
-            Effect.exit,
-          );
-        const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;
-        // Desktop preparation needs its terminal commit token.
-        const accepted =
-          receivedProgress &&
-          (selfUpdateMethod === "boot-service" || selfUpdateMethod === "respawn")
-            ? { targetVersion, method: selfUpdateMethod }
-            : undefined;
-        updateResult = yield* resolveServerUpdateProgressResult(
-          targetVersion,
-          yield* Ref.get(terminal),
-          streamExit,
-          accepted,
+    const currentConfig = options.currentConfig();
+    fromVersion = currentConfig?.environment.serverVersion ?? targetVersion;
+    yield* setState({
+      status: "running",
+      stage: currentStage,
+      fromVersion,
+      targetVersion,
+    });
+    // Only launcher updates carry an updateId. Read before the request so a ready from
+    // after it can never pose as the accepting process.
+    if (currentConfig?.environment.capabilities.serverSelfUpdate === "boot-service") {
+      accepting = yield* environmentRegistry
+        .followStream(
+          target.environmentId,
+          subscribeDynamicWithSession(WS_METHODS.subscribeServerLifecycle, () =>
+            Effect.succeed({}),
+          ),
+        )
+        .pipe(
+          Stream.filter(
+            (entry): entry is readonly [RpcSession, ServerLifecycleStreamReadyEvent] =>
+              entry[1].type === "ready",
+          ),
+          Stream.map(([session, ready]) => ({ session, at: ready.payload.at })),
+          Stream.runHead,
+          Effect.timeoutOption(SERVER_UPDATE_ACCEPTING_READY_TIMEOUT),
+          Effect.map((head) => Option.getOrUndefined(Option.flatten(head))),
+          Effect.orElseSucceed(() => undefined),
         );
-      } else {
-        const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;
-        const exit = yield* environmentRegistry
-          .run(
-            target.environmentId,
+    }
+
+    const supportsProgress =
+      currentConfig?.environment.capabilities.serverSelfUpdateProgress === true;
+    let result: ServerSelfUpdateResult;
+    if (supportsProgress) {
+      let receivedProgress = false;
+      const terminal = yield* Ref.make<Option.Option<ServerSelfUpdateResult>>(Option.none());
+      const streamExit = yield* environmentRegistry
+        .runStream(
+          target.environmentId,
+          Stream.unwrap(
             acceptingSession.pipe(
-              Effect.flatMap((session) =>
-                requestInSession(session, WS_METHODS.serverUpdateServer, target.input),
+              Effect.map((session) =>
+                runStreamInSession(
+                  session,
+                  WS_METHODS.serverUpdateServerWithProgress,
+                  target.input,
+                ),
               ),
             ),
-          )
-          .pipe(Effect.exit);
-        if (Exit.isSuccess(exit)) {
-          updateResult = exit.value;
-        } else if (
-          (selfUpdateMethod === "boot-service" || selfUpdateMethod === "respawn") &&
-          isLegacyUpdateHandoffLoss(exit.cause)
-        ) {
-          // Older servers can tear down the transport before their
-          // unary acknowledgement arrives. Treat only that transport
-          // loss as a handoff, then prove it by waiting for target ready.
-          updateResult = { targetVersion, method: selfUpdateMethod };
-        } else {
-          return yield* Effect.failCause(exit.cause);
-        }
-      }
-
-      if (updateResult.method === "desktop-app" && updateResult.desktopUpdateToken !== undefined) {
-        yield* Deferred.succeed(desktopCommitStarting, undefined);
-        yield* Deferred.await(desktopReconnectObserverArmed);
-        const commitExit = yield* environmentRegistry
-          .run(
-            target.environmentId,
-            request(WS_METHODS.serverCommitDesktopUpdate, {
-              requestId: updateResult.desktopUpdateToken,
-            }),
-          )
-          .pipe(Effect.exit);
-        if (Exit.isFailure(commitExit) && !isLegacyUpdateHandoffLoss(commitExit.cause)) {
-          return yield* Effect.failCause(commitExit.cause);
-        }
-        desktopCommitLostTransport = Exit.isFailure(commitExit);
-      }
-
-      targetVersion = updateResult.targetVersion;
-
-      currentStage = "resuming";
-      yield* setState({
-        status: "running",
-        stage: currentStage,
-        fromVersion,
+          ),
+        )
+        .pipe(
+          Stream.runForEach((event) =>
+            Effect.suspend(() => {
+              receivedProgress ||= event.type === "progress";
+              const state = serverUpdateStateForProgressEvent(fromVersion, targetVersion, event);
+              currentStage = state.stage;
+              return setState(state);
+            }).pipe(
+              Effect.andThen(
+                event.type === "complete"
+                  ? Ref.set(terminal, Option.some(event.result))
+                  : Effect.void,
+              ),
+            ),
+          ),
+          Effect.exit,
+        );
+      const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;
+      // Desktop preparation needs its terminal commit token.
+      const accepted =
+        receivedProgress && (selfUpdateMethod === "boot-service" || selfUpdateMethod === "respawn")
+          ? { targetVersion, method: selfUpdateMethod }
+          : undefined;
+      result = yield* resolveServerUpdateProgressResult(
         targetVersion,
-        ...(updateResult.updateId === undefined ? {} : { updateId: updateResult.updateId }),
-      });
-      return updateResult;
-    }).pipe(Effect.mapError(localizeServerSelfUpdateError));
+        yield* Ref.get(terminal),
+        streamExit,
+        accepted,
+      );
+    } else {
+      const selfUpdateMethod = currentConfig?.environment.capabilities.serverSelfUpdate;
+      const exit = yield* environmentRegistry
+        .run(
+          target.environmentId,
+          acceptingSession.pipe(
+            Effect.flatMap((session) =>
+              requestInSession(session, WS_METHODS.serverUpdateServer, target.input),
+            ),
+          ),
+        )
+        .pipe(Effect.exit);
+      if (Exit.isSuccess(exit)) {
+        result = exit.value;
+      } else if (
+        (selfUpdateMethod === "boot-service" || selfUpdateMethod === "respawn") &&
+        isLegacyUpdateHandoffLoss(exit.cause)
+      ) {
+        // Older servers can tear down the transport before their
+        // unary acknowledgement arrives. Treat only that transport
+        // loss as a handoff, then prove it by waiting for target ready.
+        result = { targetVersion, method: selfUpdateMethod };
+      } else {
+        return yield* Effect.failCause(exit.cause);
+      }
+    }
+
+    if (result.method === "desktop-app" && result.desktopUpdateToken !== undefined) {
+      yield* Deferred.succeed(desktopCommitStarting, undefined);
+      yield* Deferred.await(desktopReconnectObserverArmed);
+      const commitExit = yield* environmentRegistry
+        .run(
+          target.environmentId,
+          request(WS_METHODS.serverCommitDesktopUpdate, {
+            requestId: result.desktopUpdateToken,
+          }),
+        )
+        .pipe(Effect.exit);
+      if (Exit.isFailure(commitExit) && !isLegacyUpdateHandoffLoss(commitExit.cause)) {
+        return yield* Effect.failCause(commitExit.cause);
+      }
+      desktopCommitLostTransport = Exit.isFailure(commitExit);
+    }
+
+    targetVersion = result.targetVersion;
+
+    currentStage = "resuming";
+    yield* setState({
+      status: "running",
+      stage: currentStage,
+      fromVersion,
+      targetVersion,
+      ...(result.updateId === undefined ? {} : { updateId: result.updateId }),
+    });
 
     // A track switch's desktop host already on its track's newest build only saved the
     // track; nothing restarts.
@@ -987,7 +906,7 @@ const runServerUpdate = Effect.fn("ServerUpdate.run")(function (options: ServerU
         stage: currentStage,
         fromVersion,
         targetVersion,
-        ...serverUpdateFailure(Cause.squash(exit.cause)),
+        message: serverUpdateFailureMessage(Cause.squash(exit.cause)),
       });
     }),
   );

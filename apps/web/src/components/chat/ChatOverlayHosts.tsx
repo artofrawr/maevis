@@ -3,7 +3,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { OrchestrationV2ThreadProjection } from "@maevis/contracts/orchestrationV2";
 import { rewindFileRestore } from "@maevis/client-runtime/state/thread-repositories";
 import { useAtomValue } from "@effect/atom-react";
-import { T, Var } from "gt-react";
 import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -166,25 +165,15 @@ export function BranchRestoreConfirmHost(props: {
       <AlertDialogPopup>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            <T>
-              Switch to{" "}
-              <code className="font-medium">
-                <Var>{props.threadBranch}</Var>
-              </code>
-              ?
-            </T>
+            Switch to <code className="font-medium">{props.threadBranch}</code>?
           </AlertDialogTitle>
           <AlertDialogDescription>
-            <T>
-              You have uncommitted changes. They'll carry over to the other branch, or block the
-              switch if they conflict.
-            </T>
+            You have uncommitted changes. They'll carry over to the other branch, or block the
+            switch if they conflict.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            <T>Cancel</T>
-          </AlertDialogClose>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
           <Button
             variant="default"
             disabled={!props.canWriteSourceControl}
@@ -193,7 +182,7 @@ export function BranchRestoreConfirmHost(props: {
               props.onConfirm();
             }}
           >
-            <T>Switch branch</T>
+            Switch branch
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
@@ -259,42 +248,23 @@ export function RevertConfirmHost(props: {
     >
       <AlertDialogPopup>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            <T>Edit from here?</T>
-          </AlertDialogTitle>
+          <AlertDialogTitle>Edit from here?</AlertDialogTitle>
           <AlertDialogDescription>
-            {fileRestore === "repositories" ? (
-              <T>
-                Rewind chat to before this message. Your prompt and attachments return to the
-                composer. “Revert repositories too” also undoes your own edits in this thread’s
-                repository worktrees. Files in the project folder itself stay as they are.
-              </T>
-            ) : (
-              <T>
-                Rewind chat to before this message. Your prompt and attachments return to the
-                composer. “Revert files too” also undoes your own edits.
-              </T>
-            )}
+            {fileRestore === "repositories"
+              ? "Rewind chat to before this message. Your prompt and attachments return to the composer. “Revert repositories too” also undoes your own edits in this thread’s repository worktrees. Files in the project folder itself stay as they are."
+              : "Rewind chat to before this message. Your prompt and attachments return to the composer. “Revert files too” also undoes your own edits."}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            <T>Cancel</T>
-          </AlertDialogClose>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
           <Button
             variant="destructive-outline"
             disabled={fileRestore === null}
             onClick={() => confirm(true)}
           >
-            {fileRestore === "repositories" ? (
-              <T>Revert repositories too</T>
-            ) : (
-              <T>Revert files too</T>
-            )}
+            {fileRestore === "repositories" ? "Revert repositories too" : "Revert files too"}
           </Button>
-          <Button onClick={() => confirm(false)}>
-            <T>Revert and keep changes</T>
-          </Button>
+          <Button onClick={() => confirm(false)}>Revert and keep changes</Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
     </AlertDialog>

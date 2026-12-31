@@ -15,11 +15,6 @@ const state = vi.hoisted(() => ({
   copyText: vi.fn(),
   menuFinished: null as (() => void) | null,
 }));
-
-vi.mock("gt-react", async (importOriginal) => {
-  const gt = await importOriginal<typeof import("gt-react")>();
-  return { ...gt, useMessages: () => gt.mSource };
-});
 vi.mock("react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("react")>()),
   useCallback: <A,>(callback: A) => callback,

@@ -17,7 +17,6 @@ import {
   type TextGeneratorRow,
 } from "@maevis/client-runtime/text-generators";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,7 +27,7 @@ import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListRow } from "../../components/ui/ListRow";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { MatrixListRow } from "./components/EnvironmentMatrix";
-import { useReasonAlert } from "./components/ProblemRow";
+import { showReason } from "./components/ProblemRow";
 import { ScopedSettingSwitch } from "./components/ScopedSettingSwitch";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
@@ -40,14 +39,11 @@ import { textGeneratorCommands } from "./textGenerators";
 export function SettingsTextGeneratorRouteScreen({
   route,
 }: StaticScreenProps<{ readonly generatorKey: string }>) {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const showReason = useReasonAlert();
   const { environments, online } = useProviderAccounts();
   const [page, setPage] = useState(() => matrixPage(route.params.generatorKey));
-  const { row, page: shown } = followMatrixRow(buildTextGeneratorRows(environments, m), page);
+  const { row, page: shown } = followMatrixRow(buildTextGeneratorRows(environments), page);
   if (shown !== page) setPage(shown);
   // Held here, so a dropped connection keeps the open sheet and what was typed in it.
   const [editing, setEditing] = useState<TextGeneratorRow | null>(null);
@@ -69,21 +65,21 @@ export function SettingsTextGeneratorRouteScreen({
     setTested(null);
     const outcome = await testTextGenerator(testable, textGeneratorCommands.listModels);
     setBusy(null);
-    setTested({ problem: textGeneratorFailure(outcome, single, m) });
+    setTested({ problem: textGeneratorFailure(outcome, single) });
   };
   const remove = () => {
     const last = editable.length === cells.length;
     const places = editable.map(({ environment }) => environment.label).join(", ");
     void Dialog.confirm({
-      title: gt`Remove ${{ label: page.name }}?`,
-      message: gt`This deletes its API key on ${{ environments: places }}. What it writes goes back to the text generation model.`,
-      confirmText: gt`Remove`,
+      title: `Remove ${page.name}?`,
+      message: `This deletes its API key on ${places}. What it writes goes back to the text generation model.`,
+      confirmText: "Remove",
       destructive: true,
       onConfirm: () => {
         setBusy("remove");
         void removeTextGenerator(editable, textGeneratorCommands.update).then((outcome) => {
           setBusy(null);
-          const failure = environmentWriteFailure(outcome, m);
+          const failure = environmentWriteFailure(outcome);
           if (failure !== null) Dialog.alert(failure.title, failure.message);
           else if (last && navigation.isFocused()) navigation.goBack();
         });
@@ -92,7 +88,7 @@ export function SettingsTextGeneratorRouteScreen({
   };
   const testProblem = tested?.problem ?? null;
   return (
-    <SettingsScreen title={page.name || gt`Text generator`}>
+    <SettingsScreen title={page.name || "Text generator"}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
@@ -102,14 +98,14 @@ export function SettingsTextGeneratorRouteScreen({
         {row === undefined ? (
           <Text className="px-2 text-base text-foreground-muted">
             {online.length === 0
-              ? gt`Connect a computer to change its settings.`
-              : gt`This text generator no longer exists.`}
+              ? "Connect a computer to change its settings."
+              : "This text generator no longer exists."}
           </Text>
         ) : (
           <>
-            <SettingsSection separated footer={onlyLock === null ? undefined : m(onlyLock)}>
+            <SettingsSection separated footer={onlyLock === null ? undefined : onlyLock}>
               <ScopedSettingSwitch
-                label={gt`Enabled`}
+                label="Enabled"
                 targets={cells
                   .filter(({ environment }) => environment.online)
                   .map(({ environment, config, id }) => {
@@ -125,18 +121,18 @@ export function SettingsTextGeneratorRouteScreen({
                 }
               />
               <ListRow
-                label={gt`Connection`}
+                label="Connection"
                 description={row.config.baseUrl}
                 oneLine
                 onPress={() =>
                   editable.length > 0
                     ? setEditing(row)
-                    : showReason(gt`Connection`, row.config.baseUrl)
+                    : showReason("Connection", row.config.baseUrl)
                 }
               />
               {testable.length === 0 ? null : (
                 <ListRow
-                  label={gt`Models`}
+                  label="Models"
                   onPress={() =>
                     navigation.navigate("SettingsTextGeneratorModels", { generatorKey: row.key })
                   }
@@ -147,24 +143,24 @@ export function SettingsTextGeneratorRouteScreen({
               <SettingsSection>
                 <ListActionRow
                   icon="checkmark.circle"
-                  label={busy === "test" ? gt`Testing…` : gt({ context: "verb" })`Test`}
+                  label={busy === "test" ? "Testing…" : "Test"}
                   loading={busy === "test"}
                   disabled={busy !== null}
                   {...(testProblem === null
                     ? {
-                        description: tested === null ? gt`Asks a model for a few words` : gt`Works`,
+                        description: tested === null ? "Asks a model for a few words" : "Works",
                       }
-                    : { problem: gt`Test failed` })}
+                    : { problem: "Test failed" })}
                   onPress={() =>
                     testProblem === null
                       ? void test()
-                      : showReason(gt`Test failed`, testProblem, () => void test())
+                      : showReason("Test failed", testProblem, () => void test())
                   }
                 />
               </SettingsSection>
             )}
             {single ? null : (
-              <SettingsSection separated title={gt`Environments`}>
+              <SettingsSection separated title="Environments">
                 {sortMatrixEnvironments(row, environments).map((environment) => {
                   const lock = lockOf(environment);
                   return (
@@ -178,9 +174,9 @@ export function SettingsTextGeneratorRouteScreen({
                         />
                       }
                       title={environment.label}
-                      note={lock === null ? null : { tone: "muted", text: m(lock) }}
+                      note={lock === null ? null : { tone: "muted", text: lock }}
                       oneLine
-                      value={m(matrixStateLabel(matrixState(row, environment)))}
+                      value={matrixStateLabel(matrixState(row, environment))}
                       dimmed={!environment.online}
                     />
                   );
@@ -192,7 +188,7 @@ export function SettingsTextGeneratorRouteScreen({
                 <ListActionRow
                   icon="trash"
                   tone="danger"
-                  label={gt`Remove text generator`}
+                  label="Remove text generator"
                   loading={busy === "remove"}
                   disabled={busy !== null}
                   onPress={remove}

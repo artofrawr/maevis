@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import {
   ClientSettingsSchema,
@@ -26,7 +25,6 @@ import { applyServerSettingsPatch } from "@maevis/shared/serverSettings";
 import * as Equal from "effect/Equal";
 import * as Cause from "effect/Cause";
 import * as Atom from "effect/reactivity/Atom";
-import { type M, mSource, getMessages, msg } from "gt-react";
 
 import { resolveVersionMismatch } from "../../versionSkew";
 import type { ResolvedSettingsScope } from "./settingsScope";
@@ -317,7 +315,6 @@ export function planScopedSettingsPatch(
   environments: readonly ScopedSettingsEnvironment[],
   patch: ScopedSettingsPatch,
   options?: { readonly deviceOnly?: boolean },
-  m: M = mSource,
 ) {
   const isProjectScope = scope.kind === "project" || scope.kind === "checkout";
   const refusesClientKeys = isProjectScope && options?.deviceOnly !== true;
@@ -436,16 +433,12 @@ export function planScopedSettingsPatch(
       : scope.kind === "unavailable"
         ? scope.message
         : unscopableKeys.length > 0
-          ? m(msg("This setting is environment-wide and cannot be overridden by a project."))
+          ? "This setting is environment-wide and cannot be overridden by a project."
           : isProjectScope
-            ? m(
-                msg(
-                  "Connect the selected checkouts, or update their environments, to save a project override.",
-                ),
-              )
+            ? "Connect the selected checkouts, or update their environments, to save a project override."
             : scope.kind === "environment"
-              ? m(msg`Connect ${{ environment: scope.label }} to save this setting.`)
-              : m(msg("Connect an environment to save this setting."));
+              ? `Connect ${scope.label} to save this setting.`
+              : "Connect an environment to save this setting.";
   return { clientPatch, hasClientWrite, serverWrites, unavailableReason };
 }
 
@@ -500,7 +493,6 @@ export function planScopedSettingsClear(
   environments: readonly ScopedSettingsEnvironment[],
   keys: readonly ProjectScopedServerSettingKey[],
   field?: SettingField,
-  m: M = mSource,
 ) {
   const serverWrites =
     scope.kind === "project" || scope.kind === "checkout"
@@ -515,11 +507,7 @@ export function planScopedSettingsClear(
     unavailableReason:
       serverWrites.length > 0
         ? null
-        : m(
-            msg(
-              "Connect the selected checkouts, or update their environments, to reset this override.",
-            ),
-          ),
+        : "Connect the selected checkouts, or update their environments, to reset this override.",
   };
 }
 
@@ -564,7 +552,6 @@ export function planProjectOverridesClear(
   entries: readonly ProjectOverrideEntry[],
   keys: readonly ProjectScopedServerSettingKey[],
   field?: SettingField,
-  m: M = mSource,
 ) {
   const byId = new Map(environments.map((environment) => [environment.environmentId, environment]));
   const writes = new Map<EnvironmentId, ScopedServerWrite>();
@@ -592,7 +579,7 @@ export function planProjectOverridesClear(
     hasClientWrite: false,
     serverWrites,
     unavailableReason:
-      serverWrites.length > 0 ? null : m(msg("Connect the environments to reset these overrides.")),
+      serverWrites.length > 0 ? null : "Connect the environments to reset these overrides.",
   };
 }
 
@@ -773,7 +760,6 @@ async function persistScopedSettingsPlan(
 ) {
   if (plan.hasClientWrite) persistClient(plan.clientPatch);
   const results = await Promise.allSettled(plan.serverWrites.map(persistWrite));
-  const m = await getMessages();
   // A queued write is replanned before it is sent, so judge the write that was sent.
   const writes = results.map((result, index) =>
     result.status === "fulfilled" ? result.value.write : plan.serverWrites[index]!,
@@ -797,8 +783,8 @@ async function persistScopedSettingsPlan(
           message:
             environment.serverVersion !== undefined &&
             resolveVersionMismatch(environment.serverVersion) === null
-              ? m(msg("This setting no longer exists in the maevis version this environment runs."))
-              : m(msg("This environment does not support this setting. Update maevis on it.")),
+              ? "This setting no longer exists in the maevis version this environment runs."
+              : "This environment does not support this setting. Update maevis on it.",
         },
       ];
     }
@@ -813,8 +799,8 @@ async function persistScopedSettingsPlan(
         ...environment,
         message:
           error instanceof Error
-            ? (errorDisplayMessage(error, m) ?? error.message)
-            : m(msg("The save failed. Try reconnecting and saving again.")),
+            ? error.message
+            : "The save failed. Try reconnecting and saving again.",
       },
     ];
   });

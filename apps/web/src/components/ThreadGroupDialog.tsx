@@ -13,7 +13,6 @@ import { filterVisibleThreadListThreads } from "@maevis/client-runtime/state/thr
 import type { ThreadGroup } from "@maevis/contracts/orchestrationV2";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
-import { T, useGT, useMessages } from "gt-react";
 import { ListTreeIcon } from "lucide-react";
 import { lazy, Suspense, useState } from "react";
 import { create } from "zustand";
@@ -92,8 +91,6 @@ export function joinableGroups(threads: readonly Thread[]): ThreadGroup[] | null
  * since the caller read it keeps its newer group. Returns the failed threads and their errors.
  */
 export function useSetThreadGroups() {
-  const gt = useGT();
-  const m = useMessages();
   const setGroup = useOrchestrationCommand(threadEnvironment.setGroup, { reportFailure: false });
   return async (changes: readonly GroupChange[]) => {
     const results = await Promise.all(
@@ -110,7 +107,7 @@ export function useSetThreadGroups() {
       const error = squashAtomCommandFailure(result);
       const conflict =
         error instanceof Error && error.message.startsWith("The thread group changed.");
-      const message = thrownErrorMessage(error, m) ?? gt`Check the connection and try again.`;
+      const message = thrownErrorMessage(error) ?? "Check the connection and try again.";
       return [{ index, thread, conflict, message }];
     });
     if (failed.length > 0) {
@@ -118,7 +115,7 @@ export function useSetThreadGroups() {
       const other = failed.find((failure) => !failure.conflict);
       toastManager.add({
         type: "error",
-        title: gt`Some threads could not be updated`,
+        title: "Some threads could not be updated",
         description: [conflict?.message, other?.message].filter(Boolean).join(" "),
       });
     }
@@ -189,7 +186,6 @@ const pendingThreadsAtom = Atom.family((failed: readonly PendingThread[]) =>
 );
 
 function ThreadGroupDialog({ request, close }: { request: Request; close: () => void }) {
-  const gt = useGT();
   const listedGroups = useAtomValue(
     request.kind === "add" ? searchableGroupsAtom : EMPTY_SEARCHABLE_GROUPS_ATOM,
   );
@@ -279,7 +275,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
   };
 
   const title =
-    request.kind === "rename" ? gt`Edit group` : removing ? gt`Ungroup threads` : gt`Add to group`;
+    request.kind === "rename" ? "Edit group" : removing ? "Ungroup threads" : "Add to group";
   const submit = () => {
     if (busy) return;
     if (removing) return void apply(null);
@@ -313,13 +309,9 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
               </span>
             </DialogTitle>
             {removing ? (
-              <DialogDescription>
-                <T>Threads stay in their current lists.</T>
-              </DialogDescription>
+              <DialogDescription>Threads stay in their current lists.</DialogDescription>
             ) : request.kind === "rename" ? (
-              <DialogDescription>
-                <T>Change the group's name, icon, and color.</T>
-              </DialogDescription>
+              <DialogDescription>Change the group's name, icon, and color.</DialogDescription>
             ) : null}
           </DialogHeader>
           <DialogPanel>
@@ -336,9 +328,9 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
               </Suspense>
             ) : removing ? null : (
               <Input
-                aria-label={gt`Group name`}
+                aria-label="Group name"
                 autoFocus
-                placeholder={gt`Group name`}
+                placeholder="Group name"
                 value={name}
                 maxLength={80}
                 onChange={(event) => setName(event.target.value)}
@@ -373,7 +365,7 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
           </DialogPanel>
           <DialogFooter>
             <Button type="button" variant="outline" disabled={busy} onClick={close}>
-              <T>Cancel</T>
+              Cancel
             </Button>
             <Button
               type="submit"
@@ -382,10 +374,10 @@ function ThreadGroupDialog({ request, close }: { request: Request; close: () => 
               {removing
                 ? title
                 : request.kind === "rename"
-                  ? gt`Save`
+                  ? "Save"
                   : namedGroup
-                    ? gt`Add to group`
-                    : gt`Create group`}
+                    ? "Add to group"
+                    : "Create group"}
             </Button>
           </DialogFooter>
         </form>

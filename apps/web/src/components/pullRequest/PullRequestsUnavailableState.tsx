@@ -3,7 +3,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { Link } from "@tanstack/react-router";
 import { useOpenLink } from "~/browser/useOpenLink";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
-import { T, useGT } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -32,13 +31,12 @@ export function PullRequestsUnavailableState({
     readonly threadRef: ScopedThreadRef | null;
   };
 }) {
-  const gt = useGT();
   const openLink = useOpenLink(host?.threadRef);
   return (
     <Empty className="scrollbar-gutter-both min-h-0 justify-center-safe overflow-y-auto [&>*]:shrink-0">
       <EmptyMedia variant="icon">{icon ?? <PullRequestGlyph.pullRequest />}</EmptyMedia>
       <EmptyHeader>
-        <EmptyTitle>{title ?? gt`Could not load pull requests`}</EmptyTitle>
+        <EmptyTitle>{title ?? "Could not load pull requests"}</EmptyTitle>
         <EmptyDescription>{error}</EmptyDescription>
       </EmptyHeader>
       {onRetry || host || settingsEnvironmentId ? (
@@ -51,7 +49,7 @@ export function PullRequestsUnavailableState({
                 <Link to="/settings/source-control" search={{ machine: settingsEnvironmentId }} />
               }
             >
-              {gt`Open settings`}
+              Open settings
             </Button>
           ) : null}
           {onRetry ? (
@@ -63,7 +61,7 @@ export function PullRequestsUnavailableState({
               aria-busy={refreshing}
             >
               <RefreshIcon size="sm" refreshing={refreshing} />
-              <T>Retry</T>
+              Retry
             </Button>
           ) : null}
           {host ? (

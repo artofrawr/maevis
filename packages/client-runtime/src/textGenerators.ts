@@ -19,7 +19,6 @@ import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as Schema from "effect/Schema";
-import { type M, mSource, msg, type Msg } from "gt-i18n";
 
 import {
   type EnvironmentFormChoice,
@@ -76,21 +75,18 @@ export const TEXT_GENERATOR_PRESETS: ReadonlyArray<TextGeneratorPreset> = [
   },
   {
     id: "custom",
-    label: msg("Custom (OpenAI-compatible)"),
+    label: "Custom (OpenAI-compatible)",
     kind: "openaiCompatible",
     baseUrl: "",
   },
 ];
 
-export function textGeneratorDisplayName(
-  config: TextGeneratorConfig,
-  resolve: M = mSource,
-): string {
+export function textGeneratorDisplayName(config: TextGeneratorConfig): string {
   if (config.label) return config.label;
   const preset = TEXT_GENERATOR_PRESETS.find(
     (candidate) => candidate.baseUrl === config.baseUrl && candidate.kind === config.kind,
   );
-  if (preset) return resolve(preset.label);
+  if (preset) return preset.label;
   try {
     return new URL(config.baseUrl).host;
   } catch {
@@ -172,7 +168,6 @@ export interface TextGeneratorRow extends MatrixRow {
 
 export function buildTextGeneratorRows(
   environments: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M = mSource,
 ): ReadonlyArray<TextGeneratorRow> {
   const found = new Map<string, TextGeneratorCell[]>();
   for (const environment of environments) {
@@ -205,7 +200,7 @@ export function buildTextGeneratorRows(
         key,
         config,
         cells,
-        name: textGeneratorDisplayName(config, resolve),
+        name: textGeneratorDisplayName(config),
         states: new Map<EnvironmentId, MatrixState>([
           ...unread,
           ...cells.map(
@@ -228,7 +223,7 @@ export function textGeneratorLock(environment: ProvidersEnvironment, id = "") {
   // The server drops text generators under a provider allow-list.
   return policy?.limits?.providers?.allowedDrivers === undefined
     ? providerSettingLock(environment, `textGenerators.${id}`)
-    : msg`Managed by ${{ organization: policy.organization }}.`;
+    : `Managed by ${policy.organization}.`;
 }
 
 interface SentTextGenerator {
@@ -303,27 +298,21 @@ export type TextGeneratorProblem = "baseUrl" | "key";
 export function textGeneratorKeyProblem(
   key: Pick<SecretForUrl, "value" | "refused">,
   required: boolean,
-  resolve: M = mSource,
 ): string | null {
   if (key.refused) {
-    return resolve(
-      msg(
-        "This secret was saved for the old URL. Pick another one, or remove this generator and add it again.",
-      ),
-    );
+    return "This secret was saved for the old URL. Pick another one, or remove this generator and add it again.";
   }
-  return required && key.value === "" ? resolve(msg("Enter the API key.")) : null;
+  return required && key.value === "" ? "Enter the API key." : null;
 }
 
 /** Said while a new address leaves the saved key behind and none is entered. */
-export const textGeneratorKeyNote = (resolve: M = mSource): string =>
-  resolve(msg("The saved key isn't sent to a new URL. Enter it again if the new URL needs it."));
+export const textGeneratorKeyNote = (): string =>
+  "The saved key isn't sent to a new URL. Enter it again if the new URL needs it.";
 
 /** What the form shows, from the environments as they are now. */
 export function textGeneratorView(
   form: TextGeneratorForm,
   environments: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M = mSource,
 ) {
   const { editing } = form;
   const { attempt } = form.choice;
@@ -362,7 +351,7 @@ export function textGeneratorView(
       : [readGenerator(config?.settings.textGenerators ?? {}, cell.id) ?? cell.config];
   });
   const secretSources =
-    picked.length === 1 ? settingSecretSources(picked[0]!.config, saved[0]?.apiKey, resolve) : [];
+    picked.length === 1 ? settingSecretSources(picked[0]!.config, saved[0]?.apiKey) : [];
   const preset = presetOf(form.preset);
   const kind = editing?.config.kind ?? preset.kind;
   // Presets know their address; only a server of one's own asks for it.
@@ -379,20 +368,20 @@ export function textGeneratorView(
   );
   const problems = new Map<TextGeneratorProblem, string>();
   if (draft === null) {
-    problems.set("baseUrl", resolve(msg("Enter an http:// or https:// address.")));
+    problems.set("baseUrl", "Enter an http:// or https:// address.");
   }
   if (apiKey === undefined) {
     problems.set(
       "key",
       secretSources.find(({ id }) => id === form.key.sourceId)?.invalidReferenceMessage ??
-        resolve(msg("Enter a valid secret reference.")),
+        "Enter a valid secret reference.",
     );
   }
   const keys = (saved.length === 0 ? [null] : saved).map((held) =>
     secretForUrlOrSaved(held && { url: held.baseUrl, secret: held.apiKey }, baseUrl, apiKey ?? ""),
   );
   const keyProblem = keys
-    .map((key) => textGeneratorKeyProblem(key, needsKey, resolve))
+    .map((key) => textGeneratorKeyProblem(key, needsKey))
     .find((problem) => problem !== null);
   if (keyProblem !== undefined && !problems.has("key")) problems.set("key", keyProblem);
   return {
@@ -404,9 +393,7 @@ export function textGeneratorView(
     /** Whether a key is saved for this address, which stays unless another is typed. */
     storedKey: keys.some(({ stored }) => stored),
     keyNote:
-      apiKey === "" && keys.some(({ leftBehind }) => leftBehind)
-        ? textGeneratorKeyNote(resolve)
-        : null,
+      apiKey === "" && keys.some(({ leftBehind }) => leftBehind) ? textGeneratorKeyNote() : null,
     generator:
       problems.size > 0 || draft === null || apiKey === undefined ? null : { ...draft, apiKey },
   };
@@ -451,7 +438,7 @@ export interface TextGeneratorCommands {
 const updateEntry = ({ config }: ProvidersEnvironment, next: TextGeneratorConfig) =>
   config?.environment.capabilities.textGeneratorUpdates === true ? { update: next } : next;
 
-const REMOVED: RefusedWrite = { refused: msg("This text generator no longer exists.") };
+const REMOVED: RefusedWrite = { refused: "This text generator no longer exists." };
 
 /** Asks the service for its models with these settings on each environment, then saves them there. */
 export async function saveTextGenerator(
@@ -563,14 +550,11 @@ export const testTextGenerator = (
 export const textGeneratorFailure = (
   { failed }: EnvironmentWriteOutcome<ProvidersEnvironment>,
   single: boolean,
-  resolve: M = mSource,
 ): string | null =>
   failed.length === 0
     ? null
     : failed
-        .map(({ environment, reason }) =>
-          single ? reason(resolve) : `${environment.label}: ${reason(resolve)}`,
-        )
+        .map(({ environment, reason }) => (single ? reason() : `${environment.label}: ${reason()}`))
         .join("\n");
 
 /** Asks the service for its models again, past the environment's own cache. */
@@ -652,7 +636,7 @@ export interface TextGeneratorModelRow {
   readonly id: string;
   readonly name: string;
   /** The environments that list it, when not all of them do. */
-  readonly where: string | Msg | null;
+  readonly where: string | null;
 }
 
 /** The models of a generator, each once, and what kept a list from loading. */
@@ -660,7 +644,6 @@ export function textGeneratorModelRows(
   cells: ReadonlyArray<TextGeneratorCell>,
   results: ReadonlyArray<AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, unknown>>,
   query: string,
-  resolve: M = mSource,
 ) {
   const found = new Map<string, { readonly name: string; readonly labels: string[] }>();
   const problems: string[] = [];
@@ -680,9 +663,8 @@ export function textGeneratorModelRows(
     }
     if (result?._tag === "Failure") {
       const reason = Cause.hasInterruptsOnly(result.cause)
-        ? resolve(msg("The connection dropped before this finished."))
-        : (errorDisplayMessage(Cause.squash(result.cause), resolve) ??
-          resolve(msg("The environment request failed.")));
+        ? "The connection dropped before this finished."
+        : (errorDisplayMessage(Cause.squash(result.cause)) ?? "The environment request failed.");
       problems.push(cells.length === 1 ? reason : `${environment.label}: ${reason}`);
     } else if (!models) loading = true;
   }
@@ -699,7 +681,7 @@ export function textGeneratorModelRows(
                   ? null
                   : labels.length === 1
                     ? labels[0]!
-                    : msg`${{ count: labels.length }} of ${{ total: loaded }}`,
+                    : `${labels.length} of ${loaded}`,
             },
           ]
         : [],

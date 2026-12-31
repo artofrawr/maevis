@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SecretReference } from "@maevis/contracts/secretReference";
 import { isSecretReference, type SettingsSecretValue } from "@maevis/contracts/settingsSecretValue";
-import { T, useGT, Var } from "gt-react";
 import { ExternalLinkIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -32,12 +31,6 @@ export function SourceControlTokenSettings({
   readonly credentials: SourceControlHostCredentials;
   readonly onSaved: () => void;
 }) {
-  const gt = useGT();
-  // Translates the GitHub definition's English `tokenAccess`.
-  const tokenAccess =
-    definition.kind === "github"
-      ? gt`read and write access to pull requests and contents`
-      : credentials.tokenAccess;
   const { tokens } = useEnvironmentSettings(environmentId, (settings) =>
     readHostCredentialSettings(settings, definition.kind),
   );
@@ -92,18 +85,12 @@ export function SourceControlTokenSettings({
       {/* Locked while saving: a successful save clears the draft, which would drop edits made mid-request. */}
       <fieldset disabled={saving} className="contents">
         <p className="max-w-2xl text-xs leading-relaxed text-muted-foreground">
-          <T>
-            A token saved here is used before{" "}
-            <code className="rounded bg-muted px-1 py-px text-2xs">
-              <Var>{credentials.tokenEnvVar}</Var>
-            </code>{" "}
-            and the{" "}
-            <code className="rounded bg-muted px-1 py-px text-2xs">
-              <Var>{credentials.cliName}</Var>
-            </code>{" "}
-            login, so <Var>{definition.label}</Var> works without the{" "}
-            <Var>{credentials.cliLabel}</Var>. Give it <Var>{tokenAccess}</Var>.
-          </T>{" "}
+          A token saved here is used before{" "}
+          <code className="rounded bg-muted px-1 py-px text-2xs">{credentials.tokenEnvVar}</code>{" "}
+          and the{" "}
+          <code className="rounded bg-muted px-1 py-px text-2xs">{credentials.cliName}</code> login,
+          so {definition.label} works without the {credentials.cliLabel}. Give it{" "}
+          {credentials.tokenAccess}.{" "}
           {normalizedHost || defaultHost ? (
             <InlineButton
               render={
@@ -114,16 +101,14 @@ export function SourceControlTokenSettings({
                 />
               }
             >
-              <T>Create a token</T>
+              Create a token
               <ExternalLinkIcon aria-hidden className="size-3" />
             </InlineButton>
           ) : null}
         </p>
         <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
           <div className="grid gap-1.5">
-            <Label htmlFor={`${definition.kind}-token-host-${environmentId}`}>
-              <T>Host</T>
-            </Label>
+            <Label htmlFor={`${definition.kind}-token-host-${environmentId}`}>Host</Label>
             <Input
               dir="ltr"
               id={`${definition.kind}-token-host-${environmentId}`}
@@ -135,13 +120,11 @@ export function SourceControlTokenSettings({
             />
           </div>
           <div className="grid gap-1.5">
-            <Label htmlFor={`${definition.kind}-token-${environmentId}`}>
-              <T>Token</T>
-            </Label>
+            <Label htmlFor={`${definition.kind}-token-${environmentId}`}>Token</Label>
             <SecretSourceInput
               id={`${definition.kind}-token-${environmentId}`}
               size="sm"
-              aria-label={gt`${{ host: definition.label }} token`}
+              aria-label={`${definition.label} token`}
               environmentId={environmentId}
               configured={isSaved && !isSecretReference(savedToken)}
               value={draft}
@@ -154,8 +137,8 @@ export function SourceControlTokenSettings({
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
             {savedHosts.length === 0
-              ? gt`No token saved; the server uses ${{ envVar: credentials.tokenEnvVar }} or the ${{ cliName: credentials.cliName }} login.`
-              : gt`Saved for ${{ hosts: savedHosts.join(", ") }}.`}
+              ? `No token saved; the server uses ${credentials.tokenEnvVar} or the ${credentials.cliName} login.`
+              : `Saved for ${savedHosts.join(", ")}.`}
           </p>
           <div className="flex shrink-0 gap-2">
             {isSaved ? (
@@ -165,7 +148,7 @@ export function SourceControlTokenSettings({
                 disabled={saving}
                 onClick={() => void save(normalizedHost, "")}
               >
-                <T>Remove</T>
+                Remove
               </Button>
             ) : null}
             <Button
@@ -173,7 +156,7 @@ export function SourceControlTokenSettings({
               size="xs"
               disabled={!normalizedHost || submission === "" || saving}
             >
-              <T>Save</T>
+              Save
             </Button>
           </div>
         </div>

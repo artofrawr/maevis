@@ -22,7 +22,6 @@ import type { ChatAttachment } from "@maevis/contracts/chatAttachment";
 import * as Atom from "effect/reactivity/Atom";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
-import { msg, T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -90,7 +89,6 @@ function QueuedRunSender(props: {
   readonly environmentId: EnvironmentId;
   readonly message: QueuedRunMessage;
 }) {
-  const gt = useGT();
   const { attribution } = resolveUserMessagePresentation(props.message);
   const senderThreadId = attribution === "agent" ? props.message.senderThreadId : undefined;
   // A linked environment's agent sent it from a thread there.
@@ -102,10 +100,10 @@ function QueuedRunSender(props: {
     attribution === "agent"
       ? {
           icon: "bubble.left.and.bubble.right" as const,
-          label: senderShell?.title.trim() || linkedSender?.title.trim() || gt`Agent`,
+          label: senderShell?.title.trim() || linkedSender?.title.trim() || "Agent",
         }
       : attribution === "maevis"
-        ? { icon: null, label: gt`Sent by maevis` }
+        ? { icon: null, label: "Sent by maevis" }
         : null;
   if (sender === null) return null;
   return (
@@ -134,8 +132,6 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
   const target = route.params;
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const gt = useGT();
-  const m = useMessages();
   const workflow = useThreadQueueWorkflow(target);
   const threadShell = useQuietThreadShell(target);
   const workspaceMissing = useMissingWorkspace(threadShell) !== null;
@@ -143,12 +139,9 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
   const editing = useQueuedRunEdit(threadKey);
   const isSavingEdit = useQueuedRunEditSaving(threadKey);
   const pendingRequests = useAtomValue(environmentThreadDetails.pendingRequestsAtom(target));
-  const editBlockedReason = queuedRunEditBlockedReason(
-    {
-      openQuestionCount: pendingRequests?.userInputs.length ?? 0,
-    },
-    m,
-  );
+  const editBlockedReason = queuedRunEditBlockedReason({
+    openQuestionCount: pendingRequests?.userInputs.length ?? 0,
+  });
   const promote = useAtomCommand(threadEnvironment.promoteQueuedRun, "promote queued message");
   const cancel = useAtomCommand(threadEnvironment.cancelQueuedRun, "remove queued message");
   const reorder = useAtomCommand(threadEnvironment.reorderQueuedRun, "reorder queued message");
@@ -167,7 +160,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
     queuedRuns.map(({ text }) => text).join("\n"),
   );
   const canOperate = useEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope);
-  const movesFor = (index: number) => (canOperate ? queuedRunMoves(queuedRuns, index, m) : []);
+  const movesFor = (index: number) => (canOperate ? queuedRunMoves(queuedRuns, index) : []);
 
   const hadQueuedRuns = useRef(queuedRuns.length > 0);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- pops the navigator once the server-side queue empties after it had runs
@@ -245,9 +238,9 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
       const error = squashAtomCommandFailure(result);
       Dialog.alert(
         beforeRunId !== undefined
-          ? m(msg("Could not save the queued message"))
-          : m(msg("Could not send queued message")),
-        errorDisplayMessage(error, m) ?? m(msg("Try again.")),
+          ? "Could not save the queued message"
+          : "Could not send queued message",
+        errorDisplayMessage(error) ?? "Try again.",
       );
     }
   };
@@ -263,11 +256,9 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
     >
       {workflow?.isHeld && queuedRuns.length > 0 ? (
         <View className="gap-2 px-5 py-3">
-          <Text className="text-sm text-foreground-muted">
-            <T>Queue paused</T>
-          </Text>
+          <Text className="text-sm text-foreground-muted">Queue paused</Text>
           <Button
-            label={gt`Resume queue`}
+            label="Resume queue"
             disabled={workspaceMissing || resuming || busyRunId !== null}
             onPress={async () => {
               if (workspaceMissing || busyRef.current) return;
@@ -284,8 +275,8 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                 if (!isAtomCommandInterrupted(result)) {
                   const error = squashAtomCommandFailure(result);
                   Dialog.alert(
-                    gt`Could not resume queue`,
-                    errorDisplayMessage(error, m) ?? gt`Try again.`,
+                    "Could not resume queue",
+                    errorDisplayMessage(error) ?? "Try again.",
                   );
                 }
                 return;
@@ -299,7 +290,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
       ) : null}
       {queuedRuns.length === 0 ? (
         <Text className="px-5 pt-6 text-center text-sm text-foreground-muted">
-          <T>No messages waiting in this queue.</T>
+          No messages waiting in this queue.
         </Text>
       ) : null}
       {queuedRuns.map(({ run, text, attachments, context, message }, index) => {
@@ -320,7 +311,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
           composerModelMentionsToPlainText(
             controls.displayText,
             (source) => mentionedModels.find((model) => model.source === source)?.label,
-          ) || (attachments.length > 0 ? gt`Attachments` : gt`Queued message`);
+          ) || (attachments.length > 0 ? "Attachments" : "Queued message");
         return (
           <View key={run.id} className="flex-row items-center bg-sheet">
             <QueueRowSwipeable
@@ -330,7 +321,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
             >
               <View className="mx-5 flex-row items-center border-b border-border">
                 <Menu
-                  accessibilityLabel={gt`Actions for queued message ${{ number: index + 1 }}`}
+                  accessibilityLabel={`Actions for queued message ${index + 1}`}
                   shouldOpenOnLongPress
                   style={{ flex: 1 }}
                   actions={[
@@ -338,7 +329,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                       ? [
                           {
                             id: "steer",
-                            title: gt`Send now`,
+                            title: "Send now",
                             attributes: { disabled: !controls.canSend },
                             image: "arrow.up",
                           },
@@ -354,13 +345,13 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                     })),
                     {
                       id: "edit",
-                      title: gt({ context: "verb, menu action" })`Edit`,
+                      title: "Edit",
                       attributes: { disabled: !controls.canEdit },
                       image: "pencil",
                     },
                     {
                       id: "remove",
-                      title: gt({ context: "verb, menu action" })`Remove`,
+                      title: "Remove",
                       attributes: { disabled: !controls.canDismiss, destructive: true },
                     },
                   ]}
@@ -373,7 +364,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                     accessibilityLabel={title}
                     accessibilityHint={
                       controls.canEdit
-                        ? gt`Opens this message in the composer for editing`
+                        ? "Opens this message in the composer for editing"
                         : (editBlockedReason ?? undefined)
                     }
                     disabled={!controls.canEdit}
@@ -402,9 +393,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                     </View>
                     {controls.isEditing ? (
                       <Text className="shrink-0 text-2xs tracking-wide text-primary-text">
-                        {gt({
-                          context: "status badge on the queued message being edited",
-                        })`Editing`.toUpperCase()}
+                        {"Editing".toUpperCase()}
                       </Text>
                     ) : null}
                   </Pressable>
@@ -413,7 +402,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                   // Outside the edit row and full row height, so a near miss never opens the editor.
                   <Pressable
                     accessibilityRole="button"
-                    accessibilityLabel={gt`Send now, queued message ${{ number: index + 1 }}`}
+                    accessibilityLabel={`Send now, queued message ${index + 1}`}
                     disabled={!controls.canSend}
                     onPress={() => void act(run.id, "steer")}
                     className="shrink-0 justify-center self-stretch pl-4 active:opacity-70 disabled:opacity-40"
@@ -425,7 +414,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
                         tintColorClassName="accent-primary-foreground"
                       />
                       <Text className="font-maevis-medium text-sm text-primary-foreground">
-                        <T>Send now</T>
+                        Send now
                       </Text>
                     </View>
                   </Pressable>
@@ -441,10 +430,7 @@ export function ThreadQueueSheet({ route }: StaticScreenProps<QueueTarget>) {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <View collapsable={false} className="flex-1 bg-sheet">
-        <SheetHeader
-          title={gt({ context: "title of the queued messages sheet" })`Queued`}
-          onClose={() => navigation.goBack()}
-        />
+        <SheetHeader title="Queued" onClose={() => navigation.goBack()} />
         <ScreenContent>{content}</ScreenContent>
       </View>
       <FilePreviewModal source={previewFile} onRequestClose={() => setPreviewFile(null)} />
@@ -459,8 +445,6 @@ function QueueRowSwipeable(props: {
   readonly children: React.ReactNode;
 }) {
   const swipeableRef = useRef<SwipeableMethods | null>(null);
-  const gt = useGT();
-  const m = useMessages();
   return (
     <ReanimatedSwipeable
       ref={swipeableRef}
@@ -481,7 +465,7 @@ function QueueRowSwipeable(props: {
       renderRightActions={() => (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={m(REMOVE_QUEUED_MESSAGE_ACCESSIBILITY_LABEL)}
+          accessibilityLabel={REMOVE_QUEUED_MESSAGE_ACCESSIBILITY_LABEL}
           disabled={!props.enabled}
           onPress={() => {
             swipeableRef.current?.close();
@@ -491,9 +475,7 @@ function QueueRowSwipeable(props: {
           style={{ width: REMOVE_ACTION_WIDTH }}
         >
           <SymbolView name="trash" size={16} tintColorClassName="accent-danger-foreground" />
-          <Text className="pt-1 text-2xs font-maevis-medium text-danger-foreground">
-            {gt({ context: "verb, menu action" })`Remove`}
-          </Text>
+          <Text className="pt-1 text-2xs font-maevis-medium text-danger-foreground">Remove</Text>
         </Pressable>
       )}
     >
@@ -572,12 +554,11 @@ function QueueAttachmentThumbnail(props: {
 }) {
   const resource = queueAttachmentResource(props.attachment);
   const url = useAssetUrl(props.environmentId, resource);
-  const gt = useGT();
   return (
     // Its own press target, so tapping an image previews it instead of editing the message.
     <Pressable
       accessibilityRole="imagebutton"
-      accessibilityLabel={gt`Open ${{ name: props.attachment.name }}`}
+      accessibilityLabel={`Open ${props.attachment.name}`}
       hitSlop={6}
       onPress={props.onPress}
       className="active:opacity-70"

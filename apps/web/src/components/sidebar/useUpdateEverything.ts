@@ -1,6 +1,4 @@
-import { getMessages, useMessages } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
-import { connectionErrorText } from "@maevis/client-runtime/connection";
 import { cliReleaseChannelOf, desktopUpdateChannelOf } from "@maevis/shared/cliRelease";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
@@ -72,7 +70,6 @@ export function useUpdateEverything(
   lookUpNewest = false,
 ) {
   const { environments } = useEnvironments();
-  const resolve = useMessages();
   const appVersion = useRunningAppVersion();
   const environmentIds = environmentIdsKey(environments.map(({ environmentId }) => environmentId));
   const sessionStates = useAtomValue(environmentSessionStatesAtom(environmentIds));
@@ -82,7 +79,7 @@ export function useUpdateEverything(
     label: environment.label,
     serverConfig: environment.serverConfig,
     connected: environment.connection.phase === "connected",
-    connectionError: connectionErrorText(environment.connection, resolve),
+    connectionError: environment.connection.error,
     turnedOff: !environment.entry.enabled,
     hostedByThisApp: isHostedByThisApp(environment),
     canMaintain: canUpdateServer(sessionStates[index]!),
@@ -108,8 +105,8 @@ export function useUpdateEverything(
     skipped,
     hasRefusal,
   } = channelSwitch
-    ? { ...collectChannelSwitchTargets(machines, channelSwitch, resolve), hasRefusal: false }
-    : collectServerUpdateTargets(machines, targetVersion, resolve);
+    ? { ...collectChannelSwitchTargets(machines, channelSwitch), hasRefusal: false }
+    : collectServerUpdateTargets(machines, targetVersion);
   // Track-only hosts save a setting and restart nothing, so they are neither listed nor counted.
   const moving = servers.filter((server) => server.trackOnly !== true);
   const restarts = collectRestartingMachines(machines, moving, localUpdateVersion !== null);
@@ -122,16 +119,13 @@ export function useUpdateEverything(
     reportFailure: false,
   });
 
-  const view = describeUpdateEverything(
-    {
-      localVersion: localUpdateVersion,
-      localMachines: machines.filter((machine) => machine.hostedByThisApp),
-      servers: moving,
-      skipped,
-      providerMachines: providers.machines,
-    },
-    resolve,
-  );
+  const view = describeUpdateEverything({
+    localVersion: localUpdateVersion,
+    localMachines: machines.filter((machine) => machine.hostedByThisApp),
+    servers: moving,
+    skipped,
+    providerMachines: providers.machines,
+  });
 
   return {
     hasUpdates: servers.length > 0 || providers.machines.length > 0,
@@ -212,8 +206,8 @@ export function useUpdateEverything(
             await providers.updateAll({
               quiet: true,
               onMachineFinished(environmentId, completed) {
-                const batch = completed.map((run) => getProviderUpdateRunOutcome(run, resolve));
-                const failure = machineProviderFailure(batch, resolve);
+                const batch = completed.map((run) => getProviderUpdateRunOutcome(run));
+                const failure = machineProviderFailure(batch);
                 providerResults.set(environmentId, { outcomes: batch, failure });
                 setUpdateEverythingRun(
                   (run) =>
@@ -279,15 +273,12 @@ export function useUpdateEverything(
             waitForServerUpdateHandoff(server.environmentId, finished),
         });
         const result = (finished: ReadonlyArray<{ label: string; outcome: ServerUpdateOutcome }>) =>
-          collectUpdateEverythingResult(
-            {
-              localVersion: null,
-              localFailures,
-              servers: finished,
-              providers: outcome.providers,
-            },
-            resolve,
-          );
+          collectUpdateEverythingResult({
+            localVersion: null,
+            localFailures,
+            servers: finished,
+            providers: outcome.providers,
+          });
         if (
           outcome.localVersion !== null &&
           installLocal &&
@@ -313,7 +304,7 @@ export function useUpdateEverything(
               localVersion: null,
             }),
         );
-        showUpdateEverythingResult(result(await Promise.all(outcome.servers)), await getMessages());
+        showUpdateEverythingResult(result(await Promise.all(outcome.servers)));
       } catch (error) {
         setUpdateEverythingRun(() => null);
         throw error;

@@ -1,11 +1,8 @@
 import { THEME_CSS_MAX_LENGTH } from "@maevis/contracts/server";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import {
   createVividThemeColors,
   getDefaultThemeColors,
-  localizedError,
   toCanonicalThemeColor,
 } from "./themeColors.ts";
 import {
@@ -154,107 +151,92 @@ export function withInstalledThemeId(
   return earlier ? { ...theme, id: earlier.id } : theme;
 }
 
-function parseThemeColorOverrides(value: unknown, resolve: M): ThemeColorOverrides {
-  if (!isRecord(value)) throw localizedError(resolve, msg("Theme colors must be objects."));
+function parseThemeColorOverrides(value: unknown): ThemeColorOverrides {
+  if (!isRecord(value)) throw new Error("Theme colors must be objects.");
 
   const overrides: Partial<Record<ThemeColorRole, string>> = {};
   for (const [role, color] of Object.entries(value)) {
     if (!THEME_COLOR_ROLE_SET.has(role)) {
-      throw localizedError(resolve, msg`"${{ role }}" is not a supported theme color role.`);
+      throw new Error(`"${role}" is not a supported theme color role.`);
     }
     const normalized = toCanonicalThemeColor(color);
     if (!normalized) {
-      throw localizedError(
-        resolve,
-        msg`The color for "${{ role }}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
+      throw new Error(
+        `The color for "${role}" must be a literal CSS color such as oklch(0.62 0.2 280).`,
       );
     }
     overrides[role as ThemeColorRole] = normalized;
   }
   if (Object.keys(overrides).length === 0) {
-    throw localizedError(resolve, msg("Add at least one color role to the theme file."));
+    throw new Error("Add at least one color role to the theme file.");
   }
   return overrides;
 }
 
-function parseThemeSeedColor(name: string, value: unknown, resolve: M): string {
+function parseThemeSeedColor(name: string, value: unknown): string {
   if (typeof value !== "string" || !toCanonicalThemeColor(value)) {
-    throw localizedError(resolve, msg`The theme's "${{ name }}" must be a literal CSS color.`);
+    throw new Error(`The theme's "${name}" must be a literal CSS color.`);
   }
   return value;
 }
 
-export function parseThemeFile(value: unknown, resolve: M = mSource): ThemeDefinition {
+export function parseThemeFile(value: unknown): ThemeDefinition {
   if (!isRecord(value)) {
-    throw localizedError(resolve, msg("Theme files must contain a JSON object."));
+    throw new Error("Theme files must contain a JSON object.");
   }
   if (value.version !== THEME_FILE_VERSION) {
-    throw localizedError(
-      resolve,
-      msg`This theme file uses an unsupported version. Expected ${{ version: THEME_FILE_VERSION }}.`,
-    );
+    throw new Error(`This theme file uses an unsupported version. Expected ${THEME_FILE_VERSION}.`);
   }
 
   const name = value.name;
   const appearance = value.appearance;
   const rawColors = value.colors;
-  if (!isThemeLabel(name))
-    throw localizedError(resolve, msg("Theme files need a name (48 characters or fewer)."));
+  if (!isThemeLabel(name)) throw new Error("Theme files need a name (48 characters or fewer).");
   if (!isThemeAppearance(appearance)) {
-    throw localizedError(resolve, msg('Theme files need an appearance of "light" or "dark".'));
+    throw new Error('Theme files need an appearance of "light" or "dark".');
   }
-  if (!isRecord(rawColors)) throw localizedError(resolve, msg("Theme files need a colors object."));
+  if (!isRecord(rawColors)) throw new Error("Theme files need a colors object.");
 
   const id = value.id === undefined ? themeIdFromName(name) : value.id;
   if (!isThemeId(id)) {
-    throw localizedError(
-      resolve,
-      msg("Theme ids may only contain lowercase letters, numbers, and hyphens."),
-    );
+    throw new Error("Theme ids may only contain lowercase letters, numbers, and hyphens.");
   }
   if (RESERVED_THEME_IDS.has(id)) {
-    throw localizedError(resolve, msg`The theme id "${{ id }}" is reserved.`);
+    throw new Error(`The theme id "${id}" is reserved.`);
   }
 
-  const overrides = parseThemeColorOverrides(rawColors, resolve);
+  const overrides = parseThemeColorOverrides(rawColors);
   const collection = parseThemeCollection(value.collection);
   if (value.collection !== undefined && !collection) {
-    throw localizedError(resolve, msg("Theme collections need a valid id and label."));
+    throw new Error("Theme collections need a valid id and label.");
   }
 
   if (value.css !== undefined && !isThemeCss(value.css)) {
-    throw localizedError(
-      resolve,
-      msg`Theme CSS must be text of ${{ max: THEME_CSS_MAX_LENGTH }} characters or fewer.`,
-    );
+    throw new Error(`Theme CSS must be text of ${THEME_CSS_MAX_LENGTH} characters or fewer.`);
   }
 
   const fallback =
     value.canvas !== undefined && value.accent !== undefined
       ? createVividThemeColors(
           appearance,
-          parseThemeSeedColor("canvas", value.canvas, resolve),
-          parseThemeSeedColor("accent", value.accent, resolve),
+          parseThemeSeedColor("canvas", value.canvas),
+          parseThemeSeedColor("accent", value.accent),
         )
       : getDefaultThemeColors(appearance);
   const variants: Partial<Record<ThemeAppearance, ThemeColors>> = {};
   if (value.variants !== undefined) {
-    if (!isRecord(value.variants))
-      throw localizedError(resolve, msg("Theme variants must be an object."));
+    if (!isRecord(value.variants)) throw new Error("Theme variants must be an object.");
     for (const [variantAppearance, variantColors] of Object.entries(value.variants)) {
       if (!isThemeAppearance(variantAppearance)) {
-        throw localizedError(resolve, msg('Theme variants may only be named "light" or "dark".'));
+        throw new Error('Theme variants may only be named "light" or "dark".');
       }
       if (variantAppearance === appearance) {
-        throw localizedError(
-          resolve,
-          msg`Theme variants must not repeat the base appearance "${{ appearance }}".`,
-        );
+        throw new Error(`Theme variants must not repeat the base appearance "${appearance}".`);
       }
       const variantFallback = getDefaultThemeColors(variantAppearance);
       variants[variantAppearance] = {
         ...variantFallback,
-        ...parseThemeColorOverrides(variantColors, resolve),
+        ...parseThemeColorOverrides(variantColors),
       };
     }
   }
@@ -274,22 +256,15 @@ export function parseThemeFile(value: unknown, resolve: M = mSource): ThemeDefin
 }
 
 /** A copy of `theme` under `name` and the id it derives. The collection stays behind. */
-export function renameTheme(
-  theme: ThemeDefinition,
-  name: string,
-  resolve: M = mSource,
-): ThemeDefinition {
-  return parseThemeFile(
-    {
-      version: THEME_FILE_VERSION,
-      name,
-      appearance: theme.appearance,
-      colors: theme.colors,
-      ...(theme.variants ? { variants: theme.variants } : {}),
-      ...(theme.managed ? { managed: true } : {}),
-      ...(theme.css ? { css: theme.css } : {}),
-      ...(theme.syntax ? { syntax: theme.syntax } : {}),
-    },
-    resolve,
-  );
+export function renameTheme(theme: ThemeDefinition, name: string): ThemeDefinition {
+  return parseThemeFile({
+    version: THEME_FILE_VERSION,
+    name,
+    appearance: theme.appearance,
+    colors: theme.colors,
+    ...(theme.variants ? { variants: theme.variants } : {}),
+    ...(theme.managed ? { managed: true } : {}),
+    ...(theme.css ? { css: theme.css } : {}),
+    ...(theme.syntax ? { syntax: theme.syntax } : {}),
+  });
 }

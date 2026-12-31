@@ -2,7 +2,7 @@ import {
   NAVIGATION_ENTRY_LABELS,
   OPTIONAL_NAVIGATION_ENTRIES,
 } from "@maevis/client-runtime/navigation-entries";
-import { T, useGT, useLocale, useMessages } from "gt-react";
+import { searchableSetting } from "./settingsSearch";
 import { ChartNoAxesColumnIcon, ChevronDownIcon } from "lucide-react";
 import { useHiddenNavigationEntries } from "../../hooks/useHiddenNavigationEntries";
 import { IssueGlyph } from "../issue/issuePresentation";
@@ -10,7 +10,6 @@ import { PullRequestGlyph } from "../pullRequest/pullRequestIcons";
 import { Button } from "../ui/button";
 import { Menu, MenuCheckboxItem, MenuPopup, MenuTrigger } from "../ui/menu";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
 
 const NAVIGATION_ENTRY_ICONS = {
   pullRequests: PullRequestGlyph.pullRequest,
@@ -19,32 +18,23 @@ const NAVIGATION_ENTRY_ICONS = {
 } as const;
 
 export function SidebarNavigationSettings() {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useLocale();
-  const setting = useSearchableSetting();
   const [hidden, setHidden] = useHiddenNavigationEntries();
   const visible = OPTIONAL_NAVIGATION_ENTRIES.filter((entry) => !hidden.includes(entry));
   const summary =
     visible.length > 0
-      ? new Intl.ListFormat(locale, { type: "conjunction", style: "narrow" }).format(
-          visible.map((entry) => m(NAVIGATION_ENTRY_LABELS[entry])),
+      ? new Intl.ListFormat("en", { type: "conjunction", style: "narrow" }).format(
+          visible.map((entry) => NAVIGATION_ENTRY_LABELS[entry]),
         )
-      : gt`None`;
+      : "None";
   return (
     <SettingsRow
-      {...setting("navigation-entries")}
+      {...searchableSetting("navigation-entries")}
       devicePreference
-      description={
-        <T>
-          Choose which links appear in the sidebar. Settings always stays visible. Saved on this
-          device.
-        </T>
-      }
+      description="Choose which links appear in the sidebar. Settings always stays visible. Saved on this device."
       resetAction={
         hidden.length > 0 ? (
           <SettingResetButton
-            ariaLabel={gt`Show all navigation entries`}
+            ariaLabel="Show all navigation entries"
             onClick={() => setHidden([])}
           />
         ) : null
@@ -57,7 +47,7 @@ export function SidebarNavigationSettings() {
                 variant="outline"
                 size="sm"
                 className="w-full justify-between sm:w-auto sm:max-w-80"
-                aria-label={gt`Navigation entries: ${{ views: summary }}`}
+                aria-label={`Navigation entries: ${summary}`}
               />
             }
           >
@@ -67,7 +57,7 @@ export function SidebarNavigationSettings() {
           <MenuPopup align="end">
             {OPTIONAL_NAVIGATION_ENTRIES.map((entry) => {
               const Icon = NAVIGATION_ENTRY_ICONS[entry];
-              const label = m(NAVIGATION_ENTRY_LABELS[entry]);
+              const label = NAVIGATION_ENTRY_LABELS[entry];
               return (
                 <MenuCheckboxItem
                   key={entry}

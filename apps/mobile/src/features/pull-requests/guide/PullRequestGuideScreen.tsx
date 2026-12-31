@@ -1,6 +1,5 @@
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
 import { StackActions, useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { msg, T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo } from "react";
 import { Pressable, View } from "react-native";
 import { AppBar } from "../../../components/ui/AppBar";
@@ -37,11 +36,11 @@ export type GuideStopParams = PullRequestParams & {
 };
 
 const attentionLabels = {
-  tradeoff: msg("A tradeoff to weigh"),
-  contract: msg("A contract to check"),
-  product: msg("A product call"),
-  risk: msg("A risk to judge"),
-  accessibility: msg("An accessibility call"),
+  tradeoff: "A tradeoff to weigh",
+  contract: "A contract to check",
+  product: "A product call",
+  risk: "A risk to judge",
+  accessibility: "An accessibility call",
 };
 
 export function PullRequestGuideContent({
@@ -57,9 +56,7 @@ export function PullRequestGuideContent({
   return (
     <Animated.View layout={PR_ROW_LAYOUT} className="w-full max-w-[760px] self-center">
       {!state.enabled ? (
-        <Text>
-          <T>Review guides are disabled for this server.</T>
-        </Text>
+        <Text>Review guides are disabled for this server.</Text>
       ) : (
         <>
           <GuideNotice state={state} />
@@ -98,8 +95,6 @@ export function PullRequestGuideContent({
 
 export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideStopParams>) {
   const navigation = useNavigation();
-  const gt = useGT();
-  const m = useMessages();
   const state = useReviewGuide(route.params);
   const detail = useEnvironmentQuery(composerPullRequests.detail(pullRequestTarget(route.params)));
   const permissions = usePullRequestPermissions(route.params, detail.data);
@@ -133,16 +128,16 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
   return (
     <View className="flex-1 bg-screen">
       <AppBar
-        title={gt`Stop ${{ position: route.params.position + 1 }} of ${{ total: guide?.stops.length ?? "…" }}`}
+        title={`Stop ${route.params.position + 1} of ${guide?.stops.length ?? "…"}`}
         onBack={() => navigation.goBack()}
         menus={[
           {
-            title: gt`Guide options`,
+            title: "Guide options",
             icon: "ellipsis",
             items: [
               {
                 id: "word-wrap",
-                title: gt`Word wrap`,
+                title: "Word wrap",
                 icon: "text.alignleft",
                 selected: appearance.codeWordBreak,
                 onPress: () => setCodeWordBreak(!appearance.codeWordBreak),
@@ -158,15 +153,11 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
         >
           <View className="w-full max-w-[760px] self-center gap-5">
             {!state.enabled ? (
-              <Text>
-                <T>Review guides are disabled for this server.</T>
-              </Text>
+              <Text>Review guides are disabled for this server.</Text>
             ) : changedGuide ? (
-              <Text>
-                <T>This guide was rewritten. Go back to start the new tour.</T>
-              </Text>
+              <Text>This guide was rewritten. Go back to start the new tour.</Text>
             ) : !stop ? (
-              <Text>{state.error ?? gt`Loading stop…`}</Text>
+              <Text>{state.error ?? "Loading stop…"}</Text>
             ) : (
               <>
                 <GuideNotice state={state} />
@@ -177,7 +168,7 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
                     <View className="flex-row items-center gap-2">
                       <SymbolView name="eye" size={17} tintColorClassName="accent-icon-muted" />
                       <Text className="text-sm font-maevis-semibold">
-                        {m(attentionLabels[stop.attention.kind])}
+                        {attentionLabels[stop.attention.kind]}
                       </Text>
                     </View>
                     <PullRequestMarkdown lineBreaks={false} markdown={stop.attention.note} />
@@ -185,7 +176,7 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
                 ) : null}
                 {stale ? (
                   <Text className="text-sm text-foreground-muted">
-                    <T>Excerpts are hidden until the guide is rewritten for the current head.</T>
+                    Excerpts are hidden until the guide is rewritten for the current head.
                   </Text>
                 ) : (
                   stop.excerpts.map((excerpt) => (
@@ -209,9 +200,7 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
                 {diff.error ? <Text className="text-danger-foreground">{diff.error}</Text> : null}
                 {notes.length ? (
                   <View className="gap-4">
-                    <Text className="font-maevis-semibold">
-                      <T>Notes on this stop</T>
-                    </Text>
+                    <Text className="font-maevis-semibold">Notes on this stop</Text>
                     {notes.map(({ marker, note }) => (
                       <View key={marker} className="flex-row gap-3">
                         <View className="h-7 w-7 items-center justify-center rounded-lg bg-grouped-card">
@@ -249,9 +238,7 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
                 ) : null}
                 {stop.questions.length ? (
                   <View className="gap-3">
-                    <Text className="font-maevis-semibold">
-                      <T>Questions to consider</T>
-                    </Text>
+                    <Text className="font-maevis-semibold">Questions to consider</Text>
                     {stop.questions.map((question) => (
                       <PullRequestMarkdown key={question} lineBreaks={false} markdown={question} />
                     ))}
@@ -261,10 +248,10 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
                   accessibilityRole="button"
                   accessibilityLabel={
                     guide && position < guide.stops.length - 1
-                      ? gt`Next stop`
+                      ? "Next stop"
                       : canReview
-                        ? gt`Finish review`
-                        : gt`Finish tour`
+                        ? "Finish review"
+                        : "Finish tour"
                   }
                   className="mt-2 flex-row items-center gap-4 border-t border-border-subtle pt-5 pb-2 active:opacity-60"
                   onPress={() =>
@@ -287,15 +274,15 @@ export function PullRequestGuideStopScreen({ route }: StaticScreenProps<GuideSto
                   <View className="min-w-0 flex-1 gap-1">
                     <Text className="text-xs text-foreground-muted">
                       {guide && position < guide.stops.length - 1
-                        ? gt`Next · ${{ position: position + 2 }} of ${{ total: guide.stops.length }}`
-                        : gt`End of guide`}
+                        ? `Next · ${position + 2} of ${guide.stops.length}`
+                        : "End of guide"}
                     </Text>
                     <Text className="text-base font-maevis-semibold">
                       {guide && position < guide.stops.length - 1
                         ? guide.stops[position + 1]?.title
                         : canReview
-                          ? gt`Finish review`
-                          : gt`Finish tour`}
+                          ? "Finish review"
+                          : "Finish tour"}
                     </Text>
                   </View>
                   <View className="h-11 w-11 items-center justify-center rounded-full bg-foreground">

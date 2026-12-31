@@ -6,7 +6,6 @@ import { sourceControlClients } from "@maevis/client-runtime/source-control-clie
 import type { SourceControlProviderKind } from "@maevis/contracts/sourceControl";
 import { FolderGit2Icon, LinkIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { T, useGT } from "gt-react";
 
 import { sourceControlIcon } from "~/sourceControlPresentation";
 import { ITEM_ICON_CLASS } from "./CommandPalette.logic";
@@ -81,7 +80,6 @@ export function NewProjectPublishHostPicker(props: {
   readonly value: SourceControlProviderKind;
   readonly onValueChange: (kind: SourceControlProviderKind) => void;
 }) {
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   return (
     <span
@@ -103,7 +101,7 @@ export function NewProjectPublishHostPicker(props: {
           if (kind !== null) props.onValueChange(kind);
         }}
       >
-        <SelectTrigger size="xs" variant="ghost" aria-label={gt`Host for the new repository`}>
+        <SelectTrigger size="xs" variant="ghost" aria-label="Host for the new repository">
           <SelectValue>
             {(kind: SourceControlProviderKind) => sourceControlClients.get(kind).label}
           </SelectValue>
@@ -129,7 +127,6 @@ export function NewProjectSummary(props: {
   readonly projectsRoot: string | null;
   readonly environmentLabel: string | null;
 }) {
-  const gt = useGT();
   const environment = props.environmentLabel;
   return (
     <div className="p-2 pb-0">
@@ -139,18 +136,18 @@ export function NewProjectSummary(props: {
           icon={<FolderGit2Icon className={ITEM_ICON_CLASS} />}
           title={
             <span className="truncate" dir={textDirection(props.name)}>
-              {props.name.length > 0 ? props.name : gt`New project`}
+              {props.name.length > 0 ? props.name : "New project"}
             </span>
           }
           description={
             <span className="truncate text-muted-foreground/85 text-xs">
               {props.name.length > 0
                 ? environment === null
-                  ? gt`Creates ${{ path: props.pathPreview }}`
-                  : gt`Creates ${{ path: props.pathPreview }} on ${{ environment }}`
+                  ? `Creates ${props.pathPreview}`
+                  : `Creates ${props.pathPreview} on ${environment}`
                 : environment === null
-                  ? gt`Goes in ${{ root: String(props.projectsRoot) }}`
-                  : gt`Goes in ${{ root: String(props.projectsRoot) }} on ${{ environment }}`}
+                  ? `Goes in ${props.projectsRoot ?? ""}`
+                  : `Goes in ${props.projectsRoot ?? ""} on ${environment}`}
             </span>
           }
         />
@@ -166,9 +163,7 @@ export function RemoteRepositorySummary(props: {
 }) {
   return (
     <div className="shrink-0 p-2 pb-0">
-      <div className="px-2 py-1.5 font-medium text-muted-foreground text-xs">
-        <T>Repository</T>
-      </div>
+      <div className="px-2 py-1.5 font-medium text-muted-foreground text-xs">Repository</div>
       <div className="flex min-h-8 items-center rounded-sm px-2 py-1.5">
         <PickerRowContent
           variant="palette"

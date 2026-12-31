@@ -7,7 +7,7 @@ import {
   type UncontrolledCodeViewProps,
 } from "@pierre/diffs/react";
 /* oxlint-enable eslint/no-restricted-imports */
-import { useGT } from "gt-react";
+
 import { type Ref, useEffect, useState } from "react";
 
 import diffThemeCss from "~/lib/diffTheme.css?inline";
@@ -28,9 +28,8 @@ const SCREEN_READER_MAX_LINE_CHARS = 100_000;
  * With an assistive app running, Chromium describes every row of a wrapped line before it paints:
  * a one-line file of 3 MB froze the window for 50 s. Such a line leaves a note on its number instead.
  */
-export function useLongLineNotes(lineKinds: Readonly<Record<string, string>> = {}) {
-  const gt = useGT();
-  const note = gt`This line is too long for screen readers. Disable line wrapping to read it.`;
+export function longLineNotes(lineKinds: Readonly<Record<string, string>> = {}) {
+  const note = "This line is too long for screen readers. Disable line wrapping to read it.";
   return (container: HTMLElement) => {
     const pre = container.shadowRoot?.querySelector("pre");
     const wraps = pre?.dataset.overflow === "wrap";
@@ -73,10 +72,9 @@ export function StyledDiffCodeView<LAnnotation = undefined>({
   unsafeCSSExtra,
   ...props
 }: StyledDiffCodeViewProps<LAnnotation>) {
-  const gt = useGT();
-  const removed = gt({ context: "diff line, read by screen readers" })`Removed`;
-  const added = gt({ context: "diff line, read by screen readers" })`Added`;
-  const noteLongLines = useLongLineNotes({ "change-deletion": removed, "change-addition": added });
+  const removed = "Removed";
+  const added = "Added";
+  const noteLongLines = longLineNotes({ "change-deletion": removed, "change-addition": added });
   // Typed once for files and once for diffs, and a wrapper is called with either.
   const onPostRender = options?.onPostRender as ((...args: unknown[]) => unknown) | undefined;
   const [selection] = useState(() => new DiffTextSelection<LAnnotation>());

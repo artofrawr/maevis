@@ -2,8 +2,6 @@ import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ServerConfig } from "@maevis/contracts/server";
 import { clampFileAttachmentUploadBytes } from "@maevis/client-runtime/state/attachments";
 import type { AttachmentUploadStatus } from "@maevis/client-runtime/state/attachment-uploads";
-import { mSource, msg } from "gt-react-native";
-import type { MessageResolver } from "../i18n/messages";
 
 import { parseLegacyNewTaskDraftKey } from "../state/new-task-draft-key";
 import type { DraftComposerAttachment } from "./composerImages";
@@ -77,22 +75,18 @@ export function canUploadComposerAttachment(
   );
 }
 
-/** Render callers pass `useMessages()` so the reason follows a language switch. */
-export function composerAttachmentUploadBlockReason(
-  input: {
-    readonly environmentId: EnvironmentId;
-    readonly attachments: ReadonlyArray<DraftComposerAttachment>;
-    readonly connected: boolean;
-    readonly serverConfig: UploadServerConfig | null;
-    readonly states: Readonly<Record<string, ComposerAttachmentUploadState>>;
-  },
-  resolve: MessageResolver = mSource,
-): string | null {
+export function composerAttachmentUploadBlockReason(input: {
+  readonly environmentId: EnvironmentId;
+  readonly attachments: ReadonlyArray<DraftComposerAttachment>;
+  readonly connected: boolean;
+  readonly serverConfig: UploadServerConfig | null;
+  readonly states: Readonly<Record<string, ComposerAttachmentUploadState>>;
+}): string | null {
   if (!input.connected) return null;
   for (const attachment of input.attachments) {
     if (!canUploadComposerAttachment(attachment, input.serverConfig)) continue;
     const state = input.states[composerAttachmentUploadKey(input.environmentId, attachment.id)];
-    if (state?.status === "failed") return resolve(msg("Retry or remove the failed attachment"));
+    if (state?.status === "failed") return "Retry or remove the failed attachment";
   }
   return null;
 }

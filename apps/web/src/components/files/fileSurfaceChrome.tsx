@@ -8,8 +8,6 @@ import { readFilePreviewSize } from "@maevis/client-runtime/file-preview";
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
 import { resolveEventKeys } from "@maevis/shared/keybindingMatching";
 
-import { T, useGT, useMessages } from "gt-react";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { Spinner } from "~/components/ui/spinner";
 import { Button } from "~/components/ui/button";
 import { Toggle } from "~/components/ui/toggle";
@@ -85,11 +83,10 @@ export function FileSurfaceNotice(props: { readonly children: ReactNode }) {
 }
 
 export function FileSurfaceLoading(props: { readonly className?: string }) {
-  const gt = useGT();
   return (
     <div
       role="status"
-      aria-label={gt`Loading file`}
+      aria-label="Loading file"
       className={cn(
         "flex min-h-0 flex-1 items-center justify-center text-muted-foreground",
         props.className,
@@ -106,8 +103,6 @@ interface FileDownloadSize {
 }
 
 function FilePreviewDownloadSize({ src, sizeBytes }: FileDownloadSize) {
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const [headerSize, setHeaderSize] = useState<number>();
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Read missing file metadata without downloading the body.
   useEffect(() => {
@@ -120,9 +115,7 @@ function FilePreviewDownloadSize({ src, sizeBytes }: FileDownloadSize) {
   }, [src, sizeBytes]);
   const size = (sizeBytes || headerSize) ?? 0;
   return size > 0 ? (
-    <p className="text-muted-foreground tabular-nums">
-      {formatAttachmentSize(size, messages, locale)}
-    </p>
+    <p className="text-muted-foreground tabular-nums">{formatAttachmentSize(size)}</p>
   ) : null;
 }
 
@@ -149,7 +142,7 @@ export function FileSurfaceFailure(props: {
         <div className="flex items-center gap-1">
           {action ? (
             <Button type="button" size="xs" variant="outline" onClick={action}>
-              {props.onLoadAnyway ? <T>Load anyway</T> : <T>Try again</T>}
+              {props.onLoadAnyway ? "Load anyway" : "Try again"}
             </Button>
           ) : null}
           {props.actions}

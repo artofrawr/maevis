@@ -1,5 +1,4 @@
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-import { getMessages, useMessages, msg, T, useGT } from "gt-react";
 import { useEffectEvent, useEffect, useState } from "react";
 import template from "./fontViewer.html?raw";
 import css from "./fontViewer.css?inline";
@@ -12,13 +11,12 @@ import { FileSurfaceLoading } from "./fileSurfaceChrome";
 const MAX_FONT_BYTES = 10 * 1024 * 1024;
 
 async function readFont(src: string, signal: AbortSignal) {
-  const m = await getMessages();
   const response = await fetch(src, { signal });
-  if (!response.ok) throw new Error(m(msg("The font could not be loaded.")));
+  if (!response.ok) throw new Error("The font could not be loaded.");
   if (Number(response.headers.get("content-length")) > MAX_FONT_BYTES)
-    throw new Error(m(msg("Font previews are limited to 10 MB.")));
+    throw new Error("Font previews are limited to 10 MB.");
   const reader = response.body?.getReader();
-  if (!reader) throw new Error(m(msg("The font is unavailable.")));
+  if (!reader) throw new Error("The font is unavailable.");
   const chunks: Uint8Array<ArrayBuffer>[] = [];
   let length = 0;
   try {
@@ -26,7 +24,7 @@ async function readFont(src: string, signal: AbortSignal) {
       const { done, value } = await reader.read();
       if (done) break;
       length += value.length;
-      if (length > MAX_FONT_BYTES) throw new Error(m(msg("Font previews are limited to 10 MB.")));
+      if (length > MAX_FONT_BYTES) throw new Error("Font previews are limited to 10 MB.");
       chunks.push(value);
     }
   } finally {
@@ -37,11 +35,9 @@ async function readFont(src: string, signal: AbortSignal) {
   return await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.addEventListener("load", () => resolve(String(reader.result)), { once: true });
-    reader.addEventListener(
-      "error",
-      () => reject(new Error(m(msg("The font could not be decoded.")))),
-      { once: true },
-    );
+    reader.addEventListener("error", () => reject(new Error("The font could not be decoded.")), {
+      once: true,
+    });
     reader.readAsDataURL(blob);
   });
 }
@@ -54,10 +50,7 @@ export default function FontViewer(props: {
   readonly name: string;
   readonly onLoad?: () => void;
 }) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
   const handleLoad = useEffectEvent(() => props.onLoad?.());
-  const gt = useGT();
   const { theme, resolvedTheme, themeHalves } = useTheme();
   const [[background, foreground], setColors] = useState(fontColors);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Read the host DOM's applied theme tokens so the sandboxed font preview receives the current palette.
@@ -72,7 +65,7 @@ export default function FontViewer(props: {
   useEffect(() => {
     const controller = new AbortController();
     const timeout = setTimeout(() => {
-      setError(readMessages()(msg("The font took too long to load.")));
+      setError("The font took too long to load.");
       controller.abort();
     }, 30_000);
     void readFont(props.src, controller.signal)
@@ -83,10 +76,7 @@ export default function FontViewer(props: {
       })
       .catch((cause: unknown) => {
         if (!controller.signal.aborted)
-          setError(
-            thrownErrorMessage(cause, readMessages()) ??
-              readMessages()(msg("The font is damaged or unsupported.")),
-          );
+          setError(thrownErrorMessage(cause) ?? "The font is damaged or unsupported.");
       })
       .finally(() => clearTimeout(timeout));
     return () => {
@@ -100,11 +90,9 @@ export default function FontViewer(props: {
         role="alert"
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 text-center"
       >
-        <p className="text-sm font-medium">
-          <T>No preview for this file</T>
-        </p>
+        <p className="text-sm font-medium">No preview for this file</p>
         <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-          {gt`${{ error }} Save it to open in another app.`}
+          {`${error} Save it to open in another app.`}
         </p>
       </div>
     );
@@ -117,8 +105,8 @@ export default function FontViewer(props: {
     theme: resolvedTheme,
     background,
     foreground,
-    heading: escapeHtml(gt`Font preview`),
-    sample: escapeHtml(gt`The quick brown fox jumps over the lazy dog.`),
+    heading: escapeHtml("Font preview"),
+    sample: escapeHtml("The quick brown fox jumps over the lazy dog."),
   });
   return (
     <iframe title={props.name} srcDoc={srcDoc} sandbox="" className="min-h-0 flex-1 border-0" />

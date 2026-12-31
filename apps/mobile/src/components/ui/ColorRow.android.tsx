@@ -3,7 +3,6 @@ import {
   COLOR_SWATCH_ROWS,
   typedHexColor,
 } from "@maevis/client-runtime/color-picker";
-import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Keyboard, Pressable, View } from "react-native";
 
@@ -21,7 +20,6 @@ export type { ColorRowProps } from "./ColorRow.types";
 
 /** A color as a round well. Android has no color picker, so a tap opens a sheet of swatches. */
 export function ColorRow(props: ColorRowProps) {
-  const gt = useGT();
   const { label, value, disabled = false } = props;
   const [open, setOpen] = useState(false);
   /** What the sheet settled on, until that is saved. */
@@ -32,12 +30,7 @@ export function ColorRow(props: ColorRowProps) {
     if (picked !== null && picked.color !== value) await props.onPick(picked.color);
     setPicked(null);
   };
-  const text =
-    color === undefined
-      ? gt({ context: "the color when none is chosen" })`Default`
-      : props.showsValue
-        ? color
-        : null;
+  const text = color === undefined ? "Default" : props.showsValue ? color : null;
   return (
     <>
       <RowPressable
@@ -88,8 +81,6 @@ function ColorSheet(props: {
   readonly onChange: (color: string | undefined) => void;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const [text, setText] = useState(props.value ?? "");
   const [open, setOpen] = useState(true);
   const closing = useRef(false);
@@ -110,7 +101,7 @@ function ColorSheet(props: {
                 <Pressable
                   key={color}
                   accessibilityRole="button"
-                  accessibilityLabel={m(label)}
+                  accessibilityLabel={label}
                   accessibilityState={{ selected: selected === color }}
                   onPress={() => pick(color)}
                   className="size-12 items-center justify-center active:opacity-60"
@@ -131,11 +122,11 @@ function ColorSheet(props: {
           problem={
             canBecomeHexColor(text)
               ? undefined
-              : gt`Enter a color as six hex digits, such as ${{ example: "#2563eb" }}.`
+              : "Enter a color as six hex digits, such as #2563eb."
           }
         >
           <ListInputRow
-            label={gt`Hex color`}
+            label="Hex color"
             placeholder="#2563eb"
             value={text}
             keyboard="verbatim"
@@ -148,7 +139,7 @@ function ColorSheet(props: {
           {props.canClear && props.value !== undefined ? (
             <ListActionRow
               icon="arrow.uturn.backward"
-              label={gt`Use default`}
+              label="Use default"
               onPress={() => pick(undefined)}
             />
           ) : null}

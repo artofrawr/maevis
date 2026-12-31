@@ -7,7 +7,6 @@ import type { ComposerFileAttachment } from "../../composerDraftStore";
 import { type ChatFileAttachment, type ChatImageAttachment, isVideoAttachment } from "../../types";
 import { imageMimeType } from "@maevis/shared/image";
 import { videoMimeType } from "@maevis/shared/video";
-import { getMessages, msg } from "gt-react";
 
 import { resolveMediaSource } from "@maevis/client-runtime/media-source";
 import { resolveAssetUrl } from "@maevis/client-runtime/state/assets";
@@ -55,7 +54,6 @@ export async function resolveMarkdownMediaPreview(input: {
     input: { resource: AssetResource };
   }) => Promise<AtomCommandResult<AssetCreateUrlResult, unknown>>;
 }): Promise<ExpandedImagePreview | null> {
-  const m = await getMessages();
   const media = resolveMediaSource(input.source, {
     threadId: input.threadRef?.threadId,
     workspaceRoot: input.cwd,
@@ -71,7 +69,7 @@ export async function resolveMarkdownMediaPreview(input: {
     src = resolveProtocolRelativeMediaUrl(media.uri);
   } else {
     if (media.access === "unavailable" || !input.threadRef || !input.httpBaseUrl) {
-      throw new Error(m(msg("Reconnect to this environment and open the media again.")));
+      throw new Error("Reconnect to this environment and open the media again.");
     }
     asset = { environmentId: input.threadRef.environmentId, resource: media.resource };
     const result = await input.createAssetUrl({
@@ -81,7 +79,7 @@ export async function resolveMarkdownMediaPreview(input: {
     if (result._tag === "Failure") throw squashAtomCommandFailure(result);
     const assetUrl = resolveAssetUrl(input.httpBaseUrl, result.value.relativeUrl);
     if (assetUrl === null) {
-      throw new Error(m(msg("The environment returned an invalid media URL.")));
+      throw new Error("The environment returned an invalid media URL.");
     }
     src = assetUrl + media.srcFragment;
   }

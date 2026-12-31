@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ToolActivityIcon } from "@maevis/contracts/providerRuntime";
 import { useAtomValue } from "@effect/atom-react";
-import { useMessages } from "gt-react";
 import { createContext, type ReactNode, use } from "react";
 
 import { useEnvironmentQuery } from "../../state/query";
@@ -27,7 +26,6 @@ export function McpServerIconsProvider({
   );
   const icons = useEnvironmentQuery(
     hasServers ? serverEnvironment.mcpServerIcons({ environmentId, input: {} }) : null,
-    useMessages(),
   ).data?.icons;
   const byName = new Map(
     Object.entries(icons ?? {}).map(([name, logoUrl]) => [

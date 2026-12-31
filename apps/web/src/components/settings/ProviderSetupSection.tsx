@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import {
@@ -17,7 +18,6 @@ import { providerVersionState } from "@maevis/client-runtime/provider-update";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { T, useGT, useMessages } from "gt-react";
 import { Fragment, type ReactNode, useRef, useState } from "react";
 
 import { useFinishedToast } from "../../hooks/useFinishedToast";
@@ -35,7 +35,6 @@ import {
   SignInStatus,
 } from "./ProviderAuthenticationSection";
 import { textDirection } from "~/textDirection";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 
 interface ProviderSetupSectionProps {
   readonly environmentId: EnvironmentId;
@@ -62,7 +61,6 @@ export function ProviderSetupSection(
     readonly keyRow?: ReactNode;
   },
 ) {
-  const gt = useGT();
   const name = props.displayName;
   const canSetUp = !props.readOnly && props.provider?.setup !== undefined;
   const installPhase = useEnvironmentQuery(
@@ -72,18 +70,15 @@ export function ProviderSetupSection(
           input: { instanceId: props.instanceId },
         })
       : null,
-    useMessages(),
   ).data?.phase;
   if (props.readOnly) {
-    return (
-      <SettingsRow title={gt`Setup unavailable`} description={gt`Provider setup is read-only.`} />
-    );
+    return <SettingsRow title="Setup unavailable" description="Provider setup is read-only." />;
   }
   if (props.provider?.setup === undefined) {
     return (
       <SettingsRow
-        title={gt`Update required`}
-        description={gt`Update this environment to manage ${{ name }}.`}
+        title="Update required"
+        description={`Update this environment to manage ${name}.`}
       />
     );
   }
@@ -116,8 +111,7 @@ function useProviderRuntime({
   displayName: name,
   managedRuntime = false,
 }: Omit<ProviderSetupSectionProps, "environmentLabel">) {
-  const m = useMessages();
-  const megabytes = new Intl.NumberFormat(useFormattingLocale(), {
+  const megabytes = new Intl.NumberFormat(FORMATTING_LOCALE, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -125,11 +119,9 @@ function useProviderRuntime({
   const canSetUp = !readOnly && provider?.setup !== undefined;
   const auth = useEnvironmentQuery(
     canSetUp ? serverEnvironment.providerAuthState(target) : null,
-    m,
   ).data;
   const query = useEnvironmentQuery(
     canSetUp ? serverEnvironment.providerInstallState(target) : null,
-    m,
   );
   if (!canSetUp) return null;
   const installation = query.data;
@@ -139,7 +131,6 @@ function useProviderRuntime({
     installation,
     { name, enabled, customBinary, managedRuntime },
     megabytes,
-    m,
   );
   // A provider that is off isn't checked, so only what maevis downloaded itself is known. The
   // page's header offers version updates.
@@ -149,7 +140,7 @@ function useProviderRuntime({
     (enabled || runtime.installed) &&
     !(
       runtime.install.isUpdate &&
-      providerVersionState(provider, { enabled, dispatching: false }, m).run !== null
+      providerVersionState(provider, { enabled, dispatching: false }).run !== null
     )
       ? runtime.install
       : null;
@@ -176,8 +167,6 @@ export interface ProviderMenuAction {
 export function useProviderProgramActions(
   props: ProviderSetupSectionProps,
 ): ReadonlyArray<ProviderMenuAction> {
-  const m = useMessages();
-  const gt = useGT();
   const { environmentId, environmentLabel, instanceId, displayName: name } = props;
   const target = { environmentId, input: { instanceId } };
   const options = { reportFailure: false, reportDefect: false };
@@ -200,7 +189,7 @@ export function useProviderProgramActions(
     toastManager.add({
       type: "error",
       title: failed,
-      description: thrownErrorMessage(failure, m) ?? gt`Provider setup failed. Try again.`,
+      description: thrownErrorMessage(failure) ?? "Provider setup failed. Try again.",
     });
     return false;
   }
@@ -213,32 +202,32 @@ export function useProviderProgramActions(
             label: program.offer.label,
             disabled,
             // The page shows the install once it runs.
-            run: () => void run(() => startInstall(target), gt`Could not install ${{ name }}`),
+            run: () => void run(() => startInstall(target), `Could not install ${name}`),
           },
         ]
       : []),
     ...(program.runtime.canRemove
       ? [
           {
-            label: gt`Remove downloaded runtime`,
+            label: "Remove downloaded runtime",
             destructive: true,
             disabled,
             run: () =>
               void (async () => {
                 const confirmed = await ensureLocalApi().dialogs.confirm(
-                  gt`Remove the downloaded runtime from ${{ environment: environmentLabel }}? Your sign-in and thread history are kept.`,
+                  `Remove the downloaded runtime from ${environmentLabel}? Your sign-in and thread history are kept.`,
                   { variant: "destructive" },
                 );
                 if (
                   confirmed &&
                   (await run(
                     () => removeInstall(target),
-                    gt`Could not remove the downloaded runtime`,
+                    "Could not remove the downloaded runtime",
                   ))
                 ) {
                   toastManager.add({
                     type: "success",
-                    title: gt`Removed the downloaded runtime`,
+                    title: "Removed the downloaded runtime",
                   });
                 }
               })(),
@@ -255,8 +244,6 @@ function ProviderInstallationRow(
   props: ProviderSetupSectionProps & { readonly provider: ServerProvider },
 ) {
   const { environmentId, instanceId, provider, enabled, displayName: name } = props;
-  const m = useMessages();
-  const gt = useGT();
   const target = { environmentId, input: { instanceId } };
   const commandOptions = { reportFailure: false, reportDefect: false };
   const startInstall = useAtomCommand(serverEnvironment.startProviderInstall, commandOptions);
@@ -271,7 +258,7 @@ function ProviderInstallationRow(
       running: isProviderInstallActive(installation),
       succeeded: installation?.phase === "succeeded",
     },
-    gt`Installed ${{ name }}`,
+    `Installed ${name}`,
   );
   if (program === null) return null;
   const { query: installQuery, runtime } = program;
@@ -293,12 +280,12 @@ function ProviderInstallationRow(
     runtime.running !== null || !enabled || runtime.installed
       ? null
       : program.customBinary
-        ? gt`Check the command below.`
+        ? "Check the command below."
         : provider.setup?.canInstall !== true
-          ? gt`maevis can't install it here. Install it yourself or set its command below.`
+          ? "maevis can't install it here. Install it yourself or set its command below."
           : installerNote === null
             ? null
-            : m(installerNote);
+            : installerNote;
   const message =
     failure === null && runtime.message !== runtime.status && runtime.message !== note
       ? runtime.message
@@ -319,18 +306,14 @@ function ProviderInstallationRow(
     pendingRef.current = false;
     setPending(null);
     if (settled._tag === "Failure") {
-      setError(gt`Provider setup failed. Try again.`);
+      setError("Provider setup failed. Try again.");
       return false;
     }
     const result = settled.value;
     if (result._tag === "Failure") {
       if (!isAtomCommandInterrupted(result)) {
         const failure = squashAtomCommandFailure(result);
-        setError(
-          failure instanceof Error
-            ? (thrownErrorMessage(failure, m) ?? failure.message)
-            : gt`Provider setup failed.`,
-        );
+        setError(failure instanceof Error ? failure.message : "Provider setup failed.");
       }
       return false;
     }
@@ -341,7 +324,7 @@ function ProviderInstallationRow(
 
   return (
     <SettingsRow
-      title={gt`Installation`}
+      title="Installation"
       description={
         <SignInStatus busy={runtime.running !== null}>
           <span className="tabular-nums">{runtime.status}</span>
@@ -351,10 +334,7 @@ function ProviderInstallationRow(
         runtime.running?.percent != null || note || message || problem ? (
           <div className="space-y-1">
             {runtime.running?.percent != null ? (
-              <DownloadProgress
-                label={gt`${{ name }} download`}
-                percent={runtime.running.percent}
-              />
+              <DownloadProgress label={`${name} download`} percent={runtime.running.percent} />
             ) : null}
             {note ? <p dir={textDirection(note)}>{note}</p> : null}
             {message ? <p className="[overflow-wrap:anywhere]">{message}</p> : null}
@@ -377,13 +357,13 @@ function ProviderInstallationRow(
                 onClick={installQuery.refresh}
               >
                 {installQuery.isPending ? <Spinner aria-hidden /> : null}
-                <T>Retry</T>
+                Retry
               </Button>
             ) : runtime.running?.operationId ? (
               <Button
                 size="sm"
                 variant="ghost"
-                aria-label={gt`Cancel installation`}
+                aria-label="Cancel installation"
                 disabled={pending !== null}
                 onClick={() => {
                   const operationId = runtime.running?.operationId;
@@ -394,7 +374,7 @@ function ProviderInstallationRow(
                 }}
               >
                 {pending === "cancel" ? <Spinner aria-hidden /> : null}
-                <T>Cancel</T>
+                Cancel
               </Button>
             ) : offer ? (
               <Button

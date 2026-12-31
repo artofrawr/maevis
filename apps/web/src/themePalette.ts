@@ -3,9 +3,6 @@ import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
-import { msg } from "gt-react";
-
-import type { MessageResolver } from "./i18n/messages";
 import {
   canonicalizeThemeDefinition as canonicalizeSharedThemeDefinition,
   createVividThemeColors,
@@ -64,11 +61,6 @@ import {
   type ContextChipAccentKind,
 } from "./lib/contextChipAccents";
 
-import {
-  markedTextEnglish,
-  translatableError,
-  type MarkedText,
-} from "@maevis/client-runtime/errors";
 import { appAtomRegistry, subscribeAtomChanges } from "./rpc/atomRegistry";
 import { applyThemeBackground } from "./themeBackground";
 import { applyThemeCss } from "./themeCss";
@@ -587,15 +579,9 @@ export class ThemeLibraryStorageError extends Schema.TaggedError<ThemeLibrarySto
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      this.operation === "read"
-        ? msg`Failed to read the theme library from ${{ storageKey: this.storageKey }}.`
-        : msg`Failed to write the theme library to ${{ storageKey: this.storageKey }}.`,
-    ];
+    return this.operation === "read"
+      ? `Failed to read the theme library from ${this.storageKey}.`
+      : `Failed to write the theme library to ${this.storageKey}.`;
   }
 }
 
@@ -657,14 +643,14 @@ function storedThemeHasCollectionId(storedTheme: unknown, collectionId: string):
 
 export function installCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   if (RESERVED_THEME_IDS.has(theme.id)) {
-    throw translatableError(msg`The theme id "${{ id: theme.id }}" is reserved.`);
+    throw new Error(`The theme id "${theme.id}" is reserved.`);
   }
   const library = getWritableCustomThemeLibrary();
   if (
     BUILT_IN_THEME_DEFINITIONS.some((existing) => existing.id === theme.id) ||
     library.storedThemes.some((storedTheme) => storedThemeHasId(storedTheme, theme.id))
   ) {
-    throw translatableError(msg`A theme named "${{ label: theme.label }}" is already installed.`);
+    throw new Error(`A theme named "${theme.label}" is already installed.`);
   }
   const canonicalTheme = canonicalizeThemeDefinition(theme);
   const themes = [...library.themes, canonicalTheme];
@@ -674,14 +660,14 @@ export function installCustomTheme(theme: ThemeDefinition): ThemeDefinition {
 
 export function updateCustomTheme(theme: ThemeDefinition): ThemeDefinition {
   if (RESERVED_THEME_IDS.has(theme.id)) {
-    throw translatableError(msg`The theme id "${{ id: theme.id }}" is reserved.`);
+    throw new Error(`The theme id "${theme.id}" is reserved.`);
   }
 
   const library = getWritableCustomThemeLibrary();
   const themes = library.themes;
   const themeIndex = themes.findIndex((existing) => existing.id === theme.id);
   if (themeIndex === -1) {
-    throw translatableError(msg`The theme "${{ label: theme.label }}" is not installed.`);
+    throw new Error(`The theme "${theme.label}" is not installed.`);
   }
 
   const canonicalTheme = canonicalizeThemeDefinition(theme);
@@ -707,14 +693,14 @@ export function replaceCustomThemeCollection(
   themes: ReadonlyArray<ThemeDefinition>,
   options?: { expectedCollection?: ReadonlyArray<ThemeDefinition> },
 ): ReadonlyArray<ThemeDefinition> {
-  if (themes.length === 0) throw translatableError(msg("A theme collection cannot be empty."));
+  if (themes.length === 0) throw new Error("A theme collection cannot be empty.");
 
   const validated = themes.map((theme) => parseStoredTheme(theme));
   if (
     validated.some((theme) => theme === null || theme.collection?.id !== collectionId) ||
     new Set(validated.map((theme) => theme?.id)).size !== validated.length
   ) {
-    throw translatableError(msg("That theme collection is invalid."));
+    throw new Error("That theme collection is invalid.");
   }
   const replacement = validated as ThemeDefinition[];
   const library = readWritableCustomThemeLibrary();
@@ -724,9 +710,7 @@ export function replaceCustomThemeCollection(
     options?.expectedCollection &&
     JSON.stringify(currentCollection) !== JSON.stringify(options.expectedCollection)
   ) {
-    throw translatableError(
-      msg("Your installed themes changed while this package was downloading. Try again."),
-    );
+    throw new Error("Your installed themes changed while this package was downloading. Try again.");
   }
   const occupiedIds = new Set(BUILT_IN_THEME_DEFINITIONS.map((theme) => theme.id));
   for (const storedTheme of library.storedThemes) {
@@ -742,9 +726,7 @@ export function replaceCustomThemeCollection(
     (theme) => RESERVED_THEME_IDS.has(theme.id) || occupiedIds.has(theme.id),
   );
   if (conflictingTheme) {
-    throw translatableError(
-      msg`A theme named "${{ label: conflictingTheme.label }}" is already installed.`,
-    );
+    throw new Error(`A theme named "${conflictingTheme.label}" is already installed.`);
   }
 
   const nextStoredThemes: unknown[] = [];
@@ -784,8 +766,8 @@ export function removeCustomThemes(themeIds: ReadonlyArray<string>): void {
   );
 }
 
-export function parseThemeFile(value: unknown, resolve?: MessageResolver): ThemeDefinition {
-  return parseSharedThemeFile(value, resolve);
+export function parseThemeFile(value: unknown): ThemeDefinition {
+  return parseSharedThemeFile(value);
 }
 
 /** A copy of `theme` under `name` and the id it derives. The collection stays behind. */

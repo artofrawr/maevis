@@ -1,6 +1,5 @@
 // oxlint-disable effecttsgo/global-fetch -- This browser transport runs without an Effect runtime, like the live stream.
-import { msg } from "gt-i18n";
-import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
+
 import * as Schema from "effect/Schema";
 import { extractPng } from "@maevis/shared/png";
 import { withDeviceHubQuery } from "./hubAccess.ts";
@@ -11,11 +10,7 @@ export class DeviceScreenshotError extends Schema.TaggedError<DeviceScreenshotEr
   { status: Schema.Number },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg`Screenshot capture failed (${{ status: String(this.status) }}). Try again.`];
+    return `Screenshot capture failed (${this.status}). Try again.`;
   }
 }
 

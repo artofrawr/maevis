@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { Dialog, DialogHeader, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { focusFullscreenVideo } from "~/lib/videoFullscreenFocus";
 
@@ -12,7 +11,6 @@ export function EpubMediaDialog(props: {
   readonly media: HTMLMediaElement;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
   const media = props.media;
   const src = localBlob(media.getAttribute("src"));
   const sources = Array.from(media.querySelectorAll("source"), (source) => (
@@ -36,7 +34,7 @@ export function EpubMediaDialog(props: {
   const title =
     media.title.trim() ||
     media.getAttribute("aria-label")?.trim() ||
-    (isVideo ? gt`Video preview` : gt`Audio preview`);
+    (isVideo ? "Video preview" : "Audio preview");
   return (
     <Dialog
       open

@@ -6,7 +6,6 @@ import { RuntimeMode } from "@maevis/contracts/providerPolicy";
 import type { ServerProvider } from "@maevis/contracts/server";
 import type { UnifiedSettings } from "@maevis/contracts/settings";
 import { createModelSelection, normalizeSelectionOptions } from "@maevis/shared/model";
-import { useMessages } from "gt-react";
 import type { Dispatch } from "react";
 import type { ComposerThreadTarget, DraftSessionState } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
@@ -87,7 +86,6 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus,
   } = input;
-  const messages = useMessages();
   const navigate = useNavigate();
   const setStickyComposerModelSelection = useComposerDraftStore(
     (store) => store.setStickyModelSelection,
@@ -130,7 +128,6 @@ export function useComposerSelection(input: ComposerSelectionInput) {
           currentProviderInstanceId: runtimeProviderInstanceId,
         }
       : null,
-    messages,
   );
 
   const onProviderModelSelect = (
@@ -223,16 +220,13 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       entry?.driver,
       entry?.models.find((candidate) => candidate.slug === resolvedModel)?.capabilities,
     );
-    const modelChangeBlockReason = getStartedThreadModelChangeBlockReason(
-      {
-        hasStartedSession: activeRuntime !== null,
-        supportsProviderSwitchingViaHandoff,
-        currentModelSelection: activeThread.modelSelection,
-        currentProviderInstanceId: activeRuntime?.providerInstanceId ?? null,
-        nextModelSelection,
-      },
-      messages,
-    );
+    const modelChangeBlockReason = getStartedThreadModelChangeBlockReason({
+      hasStartedSession: activeRuntime !== null,
+      supportsProviderSwitchingViaHandoff,
+      currentModelSelection: activeThread.modelSelection,
+      currentProviderInstanceId: activeRuntime?.providerInstanceId ?? null,
+      nextModelSelection,
+    });
     if (modelChangeBlockReason) {
       toastManager.add({
         type: "warning",

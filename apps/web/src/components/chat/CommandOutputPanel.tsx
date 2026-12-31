@@ -3,7 +3,6 @@ import type { EnvironmentId, ThreadId, TurnItemId } from "@maevis/contracts/base
 import { TERMINAL_PALETTES, terminalOutputSpans } from "@maevis/shared/terminalOutput";
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
-import { T, Var, useGT, useMessages } from "gt-react";
 import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -70,26 +69,12 @@ export function CommandOutputPanel(props: {
 
   if (text.length === 0 && data?.savedOutputPath === undefined) {
     if (error) {
-      return (
-        <div className="text-destructive">
-          <T>
-            Couldn&apos;t load output: <Var>{error}</Var>
-          </T>
-        </div>
-      );
+      return <div className="text-destructive">Couldn&apos;t load output: {error}</div>;
     }
     if (data === null) {
-      return (
-        <div className="text-muted-foreground italic">
-          <T>Loading output…</T>
-        </div>
-      );
+      return <div className="text-muted-foreground italic">Loading output…</div>;
     }
-    return data.running ? null : (
-      <div className="text-muted-foreground italic">
-        <T>No output.</T>
-      </div>
-    );
+    return data.running ? null : <div className="text-muted-foreground italic">No output.</div>;
   }
   // Parse after all hooks to preserve the text/theme compiler cache.
   const spans = terminalOutputSpans(text, TERMINAL_PALETTES[resolvedTheme]);
@@ -110,11 +95,7 @@ export function CommandOutputPanel(props: {
         )}
         style={{ height }}
       >
-        {data?.output.truncated ? (
-          <div className="italic">
-            <T>Earlier output not shown</T>
-          </div>
-        ) : null}
+        {data?.output.truncated ? <div className="italic">Earlier output not shown</div> : null}
         {spans.map((span, index) =>
           span.style === null ? (
             span.text
@@ -136,16 +117,14 @@ export function CommandOutputPanel(props: {
 }
 
 export function CommandOutputNotice({ path }: { path: string | null }) {
-  const gt = useGT();
-  const m = useMessages();
   const ref = useRef<HTMLButtonElement>(null);
   const { copyToClipboard, isCopied } = useCopyToClipboard({
-    onError: (error) => showAnchoredCopyErrorToast(ref, error, m),
+    onError: (error) => showAnchoredCopyErrorToast(ref, error),
     timeout: ANCHORED_COPY_TOAST_TIMEOUT_MS,
   });
   return (
     <div className="flex flex-wrap items-center gap-x-2 pt-1 font-sans text-muted-foreground whitespace-normal">
-      {gt`Output truncated`}
+      Output truncated
       {path ? (
         <SharedTooltipTrigger
           label={
@@ -157,7 +136,7 @@ export function CommandOutputNotice({ path }: { path: string | null }) {
             <InlineButton ref={ref} touchTarget="padded" onClick={() => copyToClipboard(path)} />
           }
         >
-          {isCopied ? gt`Copied` : gt`Copy log path`}
+          {isCopied ? "Copied" : "Copy log path"}
         </SharedTooltipTrigger>
       ) : null}
     </div>
@@ -174,14 +153,13 @@ function OutputResizeHandle({
   output: RefObject<HTMLDivElement | null>;
   onResize: (height: number | undefined) => void;
 }) {
-  const gt = useGT();
   const drag = useRef<{ pointerId: number; pointerType: string; offset: number } | null>(null);
   const [height, setHeight] = useState(MIN_OUTPUT_HEIGHT);
   const [minHeight, setMinHeight] = useState(MIN_OUTPUT_HEIGHT);
   const viewport = useViewportSize();
   const maxHeight = Math.min(MAX_OUTPUT_HEIGHT, Math.floor(viewport.height * 0.6));
   const resize = (next: number) => onResize(Math.max(minHeight, Math.min(maxHeight, next)));
-  const label = gt`Resize command output`;
+  const label = "Resize command output";
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- track the actual panel size, including any horizontal scrollbar, for keyboard resizing
   useLayoutEffect(() => {
     const log = output.current;

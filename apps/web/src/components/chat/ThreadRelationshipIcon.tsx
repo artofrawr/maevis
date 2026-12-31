@@ -1,8 +1,6 @@
 import type { ProviderDriverKind } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { mSource, msg } from "gt-react";
 import { BotIcon, type LucideIcon } from "lucide-react";
-import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import {
   hasInstanceBadge,
@@ -11,45 +9,42 @@ import {
 } from "../../providerInstances";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 
-export function threadRelationshipStatusLabel(
-  status: string | null,
-  resolve: MessageResolver = mSource,
-): string {
+export function threadRelationshipStatusLabel(status: string | null): string {
   switch (status) {
     case "preparing":
     case "starting":
-      return resolve(msg({ context: "agent status" })`Starting`);
+      return "Starting";
     case "running":
     case "in_progress":
-      return resolve(msg({ context: "agent status" })`Running`);
+      return "Running";
     case "pending":
     case "queued":
-      return resolve(msg({ context: "agent status" })`Queued`);
+      return "Queued";
     case "waiting":
     case "blocked":
-      return resolve(msg({ context: "agent status" })`Waiting`);
+      return "Waiting";
     case "completed":
-      return resolve(msg({ context: "agent status" })`Done`);
+      return "Done";
     case "failed":
     case "error":
-      return resolve(msg({ context: "agent status" })`Failed`);
+      return "Failed";
     case "cancelled":
     case "interrupted":
-      return resolve(msg({ context: "agent status" })`Stopped`);
+      return "Stopped";
     case "rolled_back":
-      return resolve(msg({ context: "agent status" })`Reverted`);
+      return "Reverted";
     case "resolved_native":
-      return resolve(msg({ context: "agent status" })`Resolved (native)`);
+      return "Resolved (native)";
     case "resolved_portable":
-      return resolve(msg({ context: "agent status" })`Resolved (portable)`);
+      return "Resolved (portable)";
     case "consumed":
-      return resolve(msg({ context: "agent status" })`Consumed`);
+      return "Consumed";
     case "superseded":
-      return resolve(msg({ context: "agent status" })`Superseded`);
+      return "Superseded";
     case "idle":
-      return resolve(msg({ context: "agent status" })`Idle`);
+      return "Idle";
     default:
-      return resolve(msg({ context: "agent status" })`Unknown`);
+      return "Unknown";
   }
 }
 

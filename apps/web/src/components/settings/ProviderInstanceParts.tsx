@@ -1,4 +1,3 @@
-import { type MessageResolver } from "../../i18n/messages";
 import {
   isProviderSwitchFixed,
   managedProviderEnableDenial,
@@ -19,7 +18,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ProviderInstanceConfig } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
 import { resolveProviderInstanceEnabled } from "@maevis/contracts/settings";
-import { T, useGT } from "gt-react";
 import { CheckIcon, DownloadIcon, LayersIcon } from "lucide-react";
 
 import { cn } from "../../lib/utils";
@@ -46,22 +44,17 @@ export interface ProjectOverrideControl {
 }
 
 /** What the provider list and the open provider both say about it. */
-export function providerInstanceView(
-  {
-    instance,
-    provider,
-    projectOverride,
-    isUpdateDispatching,
-  }: {
-    readonly instance: ProviderInstanceConfig;
-    readonly provider: ServerProvider | undefined;
-    readonly projectOverride:
-      | Pick<ProjectOverrideControl, "effectiveEnabled" | "mixed">
-      | undefined;
-    readonly isUpdateDispatching: boolean;
-  },
-  resolve: MessageResolver,
-) {
+export function providerInstanceView({
+  instance,
+  provider,
+  projectOverride,
+  isUpdateDispatching,
+}: {
+  readonly instance: ProviderInstanceConfig;
+  readonly provider: ServerProvider | undefined;
+  readonly projectOverride: Pick<ProjectOverrideControl, "effectiveEnabled" | "mixed"> | undefined;
+  readonly isUpdateDispatching: boolean;
+}) {
   const switchedOn = projectOverride?.effectiveEnabled ?? resolveProviderInstanceEnabled(instance);
   // On in some of a project's checkouts still runs there, so its status shows.
   const enabled = switchedOn || projectOverride?.mixed === true;
@@ -70,9 +63,9 @@ export function providerInstanceView(
     switchedOn,
     enabled,
     tone: providerStatusTone(provider, enabled),
-    summary: getProviderInstanceSummary(provider, enabled, resolve),
+    summary: getProviderInstanceSummary(provider, enabled),
     versionLabel: installedProviderVersion(provider),
-    version: providerVersionState(provider, { enabled, dispatching: isUpdateDispatching }, resolve),
+    version: providerVersionState(provider, { enabled, dispatching: isUpdateDispatching }),
     hasCompatibilityWarning: enabled && hasProviderCompatibilityWarning(provider),
   };
 }
@@ -112,7 +105,6 @@ export function ProviderUpdateButton({
   readonly isUpdating: boolean;
   readonly onRun: () => void;
 }) {
-  const gt = useGT();
   const button = (
     <Button
       type="button"
@@ -123,7 +115,7 @@ export function ProviderUpdateButton({
       onClick={onRun}
     >
       {isUpdating ? <Spinner /> : <DownloadIcon />}
-      {isUpdating ? gt`Updating` : label}
+      {isUpdating ? "Updating" : label}
     </Button>
   );
   return tooltip === undefined || isUpdating ? (
@@ -141,17 +133,16 @@ function ProjectOverrideInheritance({
   readonly projectEnabled: boolean | null;
   readonly deviceEnabled: boolean;
 }) {
-  const gt = useGT();
   const layers = [
     {
       key: "project",
-      label: gt({ context: "settings layer" })`Project`,
+      label: "Project",
       enabled: projectEnabled,
       effective: true,
     },
     {
       key: "device",
-      label: gt({ context: "settings layer" })`Device`,
+      label: "Device",
       enabled: deviceEnabled,
       effective: false,
     },
@@ -165,16 +156,12 @@ function ProjectOverrideInheritance({
               <Button
                 size="icon-micro"
                 variant="ghost-muted"
-                aria-label={gt`Overridden for this project. Show where this value comes from`}
+                aria-label="Overridden for this project. Show where this value comes from"
               />
             }
           />
         }
-        label={
-          <>
-            <T>Overridden for this project</T>
-          </>
-        }
+        label={<>Overridden for this project</>}
       >
         <LayersIcon className="size-3 text-primary" />
       </SharedTooltipTrigger>
@@ -202,11 +189,7 @@ function ProjectOverrideInheritance({
                   layer.effective ? "text-foreground" : "text-muted-foreground",
                 )}
               >
-                {layer.enabled === null
-                  ? gt({ context: "values differ across targets" })`Mixed`
-                  : layer.enabled
-                    ? gt({ context: "setting state" })`On`
-                    : gt({ context: "setting state" })`Off`}
+                {layer.enabled === null ? "Mixed" : layer.enabled ? "On" : "Off"}
                 {layer.effective ? (
                   <CheckIcon aria-hidden className="size-3.5 shrink-0 text-primary" />
                 ) : (
@@ -235,7 +218,6 @@ export function ProviderEnableControl({
   readonly readOnly: boolean;
   readonly onUpdate: (next: ProviderInstanceConfig) => Promise<boolean>;
 }) {
-  const gt = useGT();
   const denial = managedProviderEnableDenial(useManagedPolicy(environmentId), instance.driver);
   const name = providerInstanceName(instance);
   const deviceEnabled = resolveProviderInstanceEnabled(instance);
@@ -250,8 +232,8 @@ export function ProviderEnableControl({
             deviceEnabled={deviceEnabled}
           />
           <SettingResetButton
-            ariaLabel={gt`Reset ${{ provider: name }} enablement to default`}
-            tooltip={gt`Reset to the device setting`}
+            ariaLabel={`Reset ${name} enablement to default`}
+            tooltip="Reset to the device setting"
             disabled={projectOverride.disabled}
             onClick={projectOverride.onReset}
           />
@@ -273,7 +255,7 @@ export function ProviderEnableControl({
             if (projectOverride) projectOverride.onChange(next);
             else void onUpdate(withProviderEnabled(instance, next));
           }}
-          aria-label={gt`Enable ${{ provider: name }}`}
+          aria-label={`Enable ${name}`}
         />
       </ManagedControl>
     </span>

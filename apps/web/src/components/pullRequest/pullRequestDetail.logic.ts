@@ -1,3 +1,4 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import {
   parsePullRequestAnchor,
   pullRequestAnchorMatchesUrl,
@@ -71,19 +72,13 @@ import {
   threadPullRequestKeysEqual,
   visibleThreadPullRequests,
 } from "@maevis/client-runtime/thread-pull-requests";
-
-import { type M, mSource, msg, select } from "gt-react";
-
-import type { MessageResolver } from "~/i18n/messages";
 import { inferReviewCommentFenceLanguage, type ReviewCommentContext } from "~/reviewCommentContext";
 
-import { changeRequestTermKind } from "./changeRequestTerm";
-
 export const PULL_REQUEST_MERGE_METHOD_LABELS: Record<PullRequestMergeMethod, string> = {
-  merge: msg("Merge"),
-  squash: msg("Squash and merge"),
-  rebase: msg("Rebase and merge"),
-  "fast-forward": msg("Fast-forward merge"),
+  merge: "Merge",
+  squash: "Squash and merge",
+  rebase: "Rebase and merge",
+  "fast-forward": "Fast-forward merge",
 };
 
 export function allowsSinglePullRequestMerge(input: {
@@ -269,21 +264,18 @@ export function threadPullRequestPanelTarget(thread: {
   return thread.linkedPullRequest ?? thread.branchPullRequest ?? null;
 }
 
-export function pullRequestHandoffLabels(
-  inThisThread: boolean,
-  resolve: MessageResolver = mSource,
-) {
+export function pullRequestHandoffLabels(inThisThread: boolean) {
   // Beside a composer a remark's Fix shares its header with Add to chat.
   return inThisThread
     ? {
-        fixFinding: resolve(msg({ context: "verb, fix a review finding" })`Fix`),
-        fixCheck: resolve(msg("Fix in this thread")),
-        fixFindings: resolve(msg("Fix findings in this thread")),
+        fixFinding: "Fix",
+        fixCheck: "Fix in this thread",
+        fixFindings: "Fix findings in this thread",
       }
     : {
-        fixFinding: resolve(msg("Fix in a thread")),
-        fixCheck: resolve(msg({ context: "verb, fix a review finding" })`Fix`),
-        fixFindings: resolve(msg("Fix findings in a thread")),
+        fixFinding: "Fix in a thread",
+        fixCheck: "Fix",
+        fixFindings: "Fix findings in a thread",
       };
 }
 
@@ -330,11 +322,8 @@ export function classifyPullRequestChecks(
   return "passing";
 }
 
-export function describePullRequestChecks(
-  checks: ReadonlyArray<PullRequestCheck>,
-  resolve: MessageResolver = mSource,
-): string {
-  if (checks.length === 0) return resolve(msg("No checks reported"));
+export function describePullRequestChecks(checks: ReadonlyArray<PullRequestCheck>): string {
+  if (checks.length === 0) return "No checks reported";
   const failed = checks.filter(
     (check) => check.status === "failure" || check.status === "cancelled",
   ).length;
@@ -343,21 +332,15 @@ export function describePullRequestChecks(
   const passed = checks.filter((check) => check.status === "success").length;
   const parts: string[] = [];
   const total = checks.length;
-  if (pending > 0) parts.push(resolve(msg`${{ pending }} of ${{ total }} running`));
+  if (pending > 0) parts.push(`${pending} of ${total} running`);
   if (actionRequired > 0) {
-    parts.push(resolve(msg`${{ actionRequired }} of ${{ total }} awaiting action`));
+    parts.push(`${actionRequired} of ${total} awaiting action`);
   }
   if (failed > 0) {
-    parts.push(
-      parts.length > 0
-        ? resolve(msg`${{ failed }} failed`)
-        : resolve(msg`${{ failed }} of ${{ total }} failing`),
-    );
+    parts.push(parts.length > 0 ? `${failed} failed` : `${failed} of ${total} failing`);
   }
   if (parts.length === 0) {
-    return passed === total
-      ? resolve(msg("All checks passed"))
-      : resolve(msg`${{ passed }} of ${{ total }} passing`);
+    return passed === total ? "All checks passed" : `${passed} of ${total} passing`;
   }
   return parts.join(" · ");
 }
@@ -869,24 +852,14 @@ export function buildPullRequestTimeline(
     "provider" | "createdAt" | "author" | "commits" | "comments" | "mergedAt" | "closedAt"
   > &
     Partial<Pick<PullRequestDetailView, "reviewThreads" | "overviewThreads">>,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<PullRequestTimelineEvent> {
-  const term = changeRequestTermKind(sourceControlClients.get(detail.provider).changeRequest);
+  const term = sourceControlClients.get(detail.provider).changeRequest;
   const events = [
     {
       id: "created",
       at: detail.createdAt,
       kind: "opened" as const,
-      title: resolve(
-        msg`opened this ${select(
-          { term },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )}`,
-      ),
+      title: `opened this ${term.singular}`,
       body: null,
       markdown: false,
       url: null,
@@ -902,7 +875,7 @@ export function buildPullRequestTimeline(
       id: commit.oid,
       at: commit.committedDate,
       kind: "commit" as const,
-      title: resolve(msg`Commit ${{ sha: commit.oid.slice(0, 7) }}`),
+      title: `Commit ${commit.oid.slice(0, 7)}`,
       body: commit.messageHeadline || null,
       markdown: false,
       url: null,
@@ -941,16 +914,7 @@ export function buildPullRequestTimeline(
             id: "merged",
             at: detail.mergedAt,
             kind: "merged" as const,
-            title: resolve(
-              msg`${select(
-                { term },
-                {
-                  mr: "Merge request",
-                  cr: "Change request",
-                  other: "Pull request",
-                },
-              )} merged`,
-            ),
+            title: `${capitalizeTerm(term.singular)} merged`,
             body: null,
             markdown: false,
             url: null,
@@ -970,16 +934,7 @@ export function buildPullRequestTimeline(
             id: "closed",
             at: detail.closedAt,
             kind: "closed" as const,
-            title: resolve(
-              msg`${select(
-                { term },
-                {
-                  mr: "Merge request",
-                  cr: "Change request",
-                  other: "Pull request",
-                },
-              )} closed`,
-            ),
+            title: `${capitalizeTerm(term.singular)} closed`,
             body: null,
             markdown: false,
             url: null,
@@ -1051,7 +1006,6 @@ function reviewThreadContext(
   return {
     id: `pull-request-finding:${thread.id}`,
     sectionId: `pull-request:${pullRequestNumber}`,
-    // oxlint-disable-next-line maevis/no-untranslated-copy -- context title sent to the agent
     sectionTitle: `PR #${pullRequestNumber} review`,
     filePath: thread.path,
     startIndex: lineIndex,
@@ -1067,10 +1021,8 @@ function reviewThreadContext(
 // A task added to an existing thread's composer has no checkout prepared for it.
 function checkoutInstruction(inThisThread: boolean | undefined): string {
   return inThisThread
-    ? // oxlint-disable-next-line maevis/no-untranslated-copy -- agent prompt
-      "Work on its branch, switching to it or checking it out first if this workspace is not on it"
-    : // oxlint-disable-next-line maevis/no-untranslated-copy -- agent prompt
-      "Work in the prepared checkout";
+    ? "Work on its branch, switching to it or checking it out first if this workspace is not on it"
+    : "Work in the prepared checkout";
 }
 
 // The attached pull request chip names the title, URL and branches.
@@ -1327,7 +1279,6 @@ function pullRequestContextComment(
     // Use URLs because repositories can share pull request numbers.
     id: `pull-request-context:${input.url}`,
     sectionId: `pull-request:${input.number}`,
-    // oxlint-disable-next-line maevis/no-untranslated-copy -- context title sent to the agent
     sectionTitle: `PR #${input.number}`,
     filePath: `PR #${input.number}`,
     startIndex: 0,
@@ -1414,7 +1365,6 @@ export function buildPullRequestCommentContext(
   return {
     id: `pr-comment:${pullRequest.url}:comment:${comment.id}`,
     sectionId: `pull-request:${pullRequestNumber}`,
-    // oxlint-disable-next-line maevis/no-untranslated-copy -- context title sent to the agent
     sectionTitle: `PR #${pullRequestNumber} conversation`,
     // The chip wears `filePath rangeLabel`: the file a remark names, or who wrote one that names none.
     filePath: comment.path ?? `@${author}`,
@@ -1596,7 +1546,6 @@ export function buildAskAboutGuideStopHandoff(input: {
       {
         id: `pull-request-guide-stop:${input.url}:${stop.index}`,
         sectionId: `pull-request:${input.number}`,
-        // oxlint-disable-next-line maevis/no-untranslated-copy -- context title sent to the agent
         sectionTitle: `PR #${input.number} review guide`,
         filePath: `Guide stop ${stop.index + 1}`,
         startIndex: 0,
@@ -1673,7 +1622,7 @@ export function readableFailure(failure: unknown, hint: string): string {
 
 const isGitCommandError = Schema.is(GitCommandError);
 
-export function checkoutFailureDescription(failure: unknown, m: M): string {
+export function checkoutFailureDescription(failure: unknown): string {
   const description = isGitCommandError(failure)
     ? failure.reason === undefined
       ? failure.detail
@@ -1681,7 +1630,7 @@ export function checkoutFailureDescription(failure: unknown, m: M): string {
     : failure;
   return readableFailure(
     description,
-    m(msg("Check that the branch still exists and is not checked out elsewhere, then try again.")),
+    "Check that the branch still exists and is not checked out elsewhere, then try again.",
   );
 }
 

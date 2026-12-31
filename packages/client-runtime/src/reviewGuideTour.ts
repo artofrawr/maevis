@@ -7,8 +7,6 @@ import type {
   PullRequestReviewGuideStop,
 } from "@maevis/contracts/pullRequestReviewGuide";
 import { quoteGitPatchPath } from "@maevis/shared/gitPatchPath";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 /** The saved guide, whether one is being written, and whether it predates the current head. */
 export function reviewGuideState(data: PullRequestReviewGuideResult | null) {
@@ -125,18 +123,10 @@ export function stopFilePaths(stop: PullRequestReviewGuideStop): ReadonlyArray<s
   ];
 }
 
-export function stopSubline(stop: PullRequestReviewGuideStop, resolve: M = mSource): string {
+export function stopSubline(stop: PullRequestReviewGuideStop): string {
   const count = stopFilePaths(stop).length;
-  if (count === 0) return resolve(msg("Context, no code"));
-  return resolve(
-    msg`${plural(
-      { count },
-      {
-        one: part`${{ count }} file`,
-        other: part`${{ count }} files`,
-      },
-    )}`,
-  );
+  if (count === 0) return "Context, no code";
+  return `${count} ${count === 1 ? "file" : "files"}`;
 }
 
 function noteMarker(index: number): string {

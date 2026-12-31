@@ -8,13 +8,13 @@ import {
 } from "./threadLinkPicker.ts";
 
 it.each([
-  ["cafe", "Café planning", undefined],
-  ["café", "Café planning", undefined],
-  ["ışık", "Işık planı", "tr-TR"],
-  ["ΒΑΣ", "ΒΑΣΗ", undefined],
-  ["demo redirect login", "Fix login redirect demo", undefined],
-])("matches %s against %s", (query, text, locale) => {
-  expect(threadLinkMatcher(query, locale)(text)).toBeTruthy();
+  ["cafe", "Café planning"],
+  ["café", "Café planning"],
+  ["ışık", "Işık planı"],
+  ["ΒΑΣ", "ΒΑΣΗ"],
+  ["demo redirect login", "Fix login redirect demo"],
+])("matches %s against %s", (query, text) => {
+  expect(threadLinkMatcher(query)(text)).toBeTruthy();
 });
 
 it("tells when the only matching active threads are on other environments", () => {

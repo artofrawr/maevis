@@ -7,7 +7,6 @@ import { parseMaevisProjectFile } from "@maevis/shared/maevisProjectFile";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { useMessages } from "gt-react";
 import { createContext, type ReactNode, useContext } from "react";
 
 import { environmentCatalog } from "../../connection/catalog";
@@ -84,16 +83,15 @@ function useResolvedSettingsScope(rawSearch: SettingsScopeSearch, singleEnvironm
       ? catalogOrderedEnvironments
       : orderedEnvironments;
   const localEnvironmentId = useAtomValue(localEnvironmentIdAtom);
-  const m = useMessages();
   const search = singleEnvironment
     ? selectSingleEnvironmentScope(
         rawSearch,
-        resolveSettingsScope(rawSearch, groups, availableEnvironments, m),
+        resolveSettingsScope(rawSearch, groups, availableEnvironments),
         availableEnvironments,
         localEnvironmentId,
       )
     : rawSearch;
-  const scope = resolveSettingsScope(search, groups, availableEnvironments, m);
+  const scope = resolveSettingsScope(search, groups, availableEnvironments);
   const projectFiles = useMemberProjectFiles(scope);
   const pendingWrites = useAtomValue(pendingScopedWritesAtom);
   const selected = selectScopedSettingsEnvironments(

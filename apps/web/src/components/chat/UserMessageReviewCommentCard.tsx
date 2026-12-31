@@ -1,5 +1,4 @@
 import { use } from "react";
-import { useMessages } from "gt-react";
 import { FileDiff } from "@pierre/diffs/react";
 import {
   isUserAuthoredReviewComment,
@@ -12,7 +11,6 @@ import { getRenderablePatch, useDiffThemeName, resolveFileDiffPath } from "../..
 import { PREFERRED_HIGHLIGHTER } from "../../lib/syntaxHighlighting";
 import ChatMarkdown from "../ChatMarkdown";
 import type { MarkdownExtensions } from "../../markdown/wordsHast";
-import { reviewCommentRangeText, reviewCommentSectionText } from "~/lib/composerContextRecords";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import {
   buildReviewCommentRenderablePatch,
@@ -28,12 +26,11 @@ export default function UserMessageReviewCommentCard({
 }: {
   comment: ReviewCommentContext;
 }) {
-  const m = useMessages();
   const renderedAppearance = useRenderedAppearance();
   const diffThemeName = useDiffThemeName(renderedAppearance);
   const ctx = use(TimelineRowCtx);
   const patch = buildReviewCommentRenderablePatch(comment);
-  const renderablePatch = getRenderablePatch(patch, `review-comment:${comment.id}`, undefined, m);
+  const renderablePatch = getRenderablePatch(patch, `review-comment:${comment.id}`, undefined);
   const sectionTitle = resolveReviewCommentSectionTitle(comment);
 
   return (
@@ -43,8 +40,7 @@ export default function UserMessageReviewCommentCard({
           {formatWorkspaceRelativePath(comment.filePath, ctx.workspaceRoot)}
         </div>
         <div className="text-2xs text-muted-foreground">
-          {reviewCommentSectionText(sectionTitle, m)} ·{" "}
-          {reviewCommentRangeText(comment.rangeLabel, m)}
+          {sectionTitle} · {comment.rangeLabel}
         </div>
       </div>
       {comment.text.length > 0 && (

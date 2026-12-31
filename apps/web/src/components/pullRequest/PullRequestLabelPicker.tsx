@@ -2,7 +2,6 @@ import { useAtomCommand } from "~/state/use-atom-command";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestLabelCandidate, PullRequestRef } from "@maevis/contracts/pullRequest";
 import { CheckIcon, TagIcon } from "lucide-react";
-import { msg, useGT, useMessages } from "gt-react";
 import { useState } from "react";
 
 import { pullRequestEnvironment } from "~/state/pullRequests";
@@ -32,15 +31,12 @@ export function PullRequestLabelPicker({
   reference: PullRequestRef;
   allowed: boolean;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [draft, setDraft] = useState(emptySelection<PullRequestLabelCandidate>);
 
   const candidatesQuery = useEnvironmentQuery(
     open ? pullRequestEnvironment.labelCandidates({ environmentId, input: reference }) : null,
-    useMessages(),
   );
   const setLabels = useAtomCommand(pullRequestEnvironment.setLabels, {
     reportFailure: false,
@@ -61,11 +57,11 @@ export function PullRequestLabelPicker({
     toastManager.add({
       type: "error",
       title: applied
-        ? m(msg`Could not put ${{ names: names.join(", ") }} on`)
-        : m(msg`Could not take ${{ names: names.join(", ") }} off`),
+        ? `Could not put ${names.join(", ")} on`
+        : `Could not take ${names.join(", ")} off`,
       description: readableFailure(
         squashAtomCommandFailure(result),
-        m(msg("The host refused it. Check that you have triage access on this repository.")),
+        "The host refused it. Check that you have triage access on this repository.",
       ),
     });
   };
@@ -86,22 +82,22 @@ export function PullRequestLabelPicker({
   return (
     <PullRequestCandidatePicker
       icon={<TagIcon className="size-3.5" />}
-      label={gt`Change labels`}
+      label="Change labels"
       allowed={allowed}
-      disabledReason={gt`Changing labels needs triage access on this repository`}
+      disabledReason="Changing labels needs triage access on this repository"
       open={open}
       onOpenChange={onOpenChange}
       query={query}
       onQueryChange={setQuery}
-      searchLabel={gt`Search labels`}
+      searchLabel="Search labels"
       isPending={candidatesQuery.isPending && candidatesQuery.data === null}
       error={candidatesQuery.data === null ? candidatesQuery.error : null}
       candidates={candidates}
-      emptyLabel={gt`This repository has no labels.`}
-      noMatchLabel={gt`No label matches that.`}
-      errorLabel={gt`The labels could not be read.`}
+      emptyLabel="This repository has no labels."
+      noMatchLabel="No label matches that."
+      errorLabel="The labels could not be read."
       truncated={candidatesQuery.data?.truncated === true}
-      truncatedLabel={gt`This repository has more labels than are listed here. Apply the rest on the host.`}
+      truncatedLabel="This repository has more labels than are listed here. Apply the rest on the host."
       candidateKey={(candidate) => candidate.name}
       onSelect={(candidate) =>
         setDraft((current) =>
@@ -128,10 +124,7 @@ export function PullRequestLabelPicker({
               ) : null}
             </span>
             {isSelected(draft, candidate.name, candidate.isApplied) ? (
-              <CheckIcon
-                aria-label={gt({ context: "label is applied" })`Applied`}
-                className="size-3.5 shrink-0"
-              />
+              <CheckIcon aria-label="Applied" className="size-3.5 shrink-0" />
             ) : null}
           </>
         );

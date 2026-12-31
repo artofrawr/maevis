@@ -1,6 +1,5 @@
 import { resolveThreadRequest } from "@maevis/client-runtime/state/thread-status";
 import type { EnvironmentThreadShell } from "@maevis/client-runtime/state/shell";
-import { T, useGT } from "gt-react-native";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -21,7 +20,6 @@ export function ThreadSideChatsRow(props: {
   const { sideChats } = props;
   const openLinkedThread = useOpenLinkedThread();
   const { confirmDeleteThread } = useThreadListActions();
-  const gt = useGT();
   if (sideChats.length === 0) return null;
   return (
     <View
@@ -32,7 +30,7 @@ export function ThreadSideChatsRow(props: {
     >
       {props.onClose ? (
         <Pressable
-          accessibilityLabel={gt`Close`}
+          accessibilityLabel="Close"
           accessibilityRole="button"
           className="size-10 items-center justify-center active:opacity-70"
           onPress={props.onClose}
@@ -45,9 +43,7 @@ export function ThreadSideChatsRow(props: {
         size={12}
         tintColorClassName="accent-foreground-muted"
       />
-      <Text className="text-xs text-foreground-muted">
-        <T>Side chats</T>
-      </Text>
+      <Text className="text-xs text-foreground-muted">Side chats</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-1">
         <View className="flex-row gap-1 pr-4">
           {sideChats.map((sideChat) => {
@@ -60,7 +56,7 @@ export function ThreadSideChatsRow(props: {
                 actions={[
                   {
                     id: "delete",
-                    title: gt`Delete side chat`,
+                    title: "Delete side chat",
                     image: "trash",
                     attributes: { destructive: true },
                   },
@@ -73,13 +69,13 @@ export function ThreadSideChatsRow(props: {
                   accessibilityRole="button"
                   accessibilityLabel={
                     needs === null
-                      ? gt`Open side chat ${{ title: sideChat.title }}`
+                      ? `Open side chat ${sideChat.title}`
                       : needs === "approval"
-                        ? gt`Open side chat ${{ title: sideChat.title }}, needs approval`
-                        : gt`Open side chat ${{ title: sideChat.title }}, needs input`
+                        ? `Open side chat ${sideChat.title}, needs approval`
+                        : `Open side chat ${sideChat.title}, needs input`
                   }
                   className="max-w-48 flex-row items-center gap-1.5 rounded-full bg-subtle px-2.5 py-1"
-                  accessibilityActions={[{ name: "delete", label: gt`Delete side chat` }]}
+                  accessibilityActions={[{ name: "delete", label: "Delete side chat" }]}
                   onAccessibilityAction={(event) => {
                     if (event.nativeEvent.actionName === "delete") confirmDeleteThread(sideChat);
                   }}

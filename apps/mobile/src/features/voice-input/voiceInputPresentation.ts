@@ -1,7 +1,4 @@
 import type { VoiceInputPhase, VoiceInputState } from "@maevis/client-runtime/voice-input";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 type VoiceComposerPresentation = {
   readonly statusLabel: string | null;
@@ -9,7 +6,6 @@ type VoiceComposerPresentation = {
 
 export function resolveVoiceComposerPresentation(
   state: VoiceInputState,
-  resolve: MessageResolver = mSource,
   rawAudio = false,
 ): VoiceComposerPresentation {
   switch (state.phase) {
@@ -23,18 +19,16 @@ export function resolveVoiceComposerPresentation(
       };
     case "preparing":
       return {
-        statusLabel: resolve(msg({ context: "voice input status" })`Preparing`),
+        statusLabel: "Preparing",
       };
     case "recording":
       return {
-        statusLabel: resolve(msg({ context: "voice input status" })`Recording`),
+        statusLabel: "Recording",
       };
     case "transcribing":
     case "post-processing":
       return {
-        statusLabel: rawAudio
-          ? resolve(msg("Saving…"))
-          : resolve(msg({ context: "voice input status" })`Transcribing`),
+        statusLabel: rawAudio ? "Saving…" : "Transcribing",
       };
   }
 }

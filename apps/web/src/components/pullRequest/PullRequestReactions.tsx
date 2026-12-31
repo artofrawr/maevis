@@ -5,7 +5,6 @@ import type {
   PullRequestReactionContent,
   PullRequestRef,
 } from "@maevis/contracts/pullRequest";
-import { msg, useGT, useLocale, useMessages } from "gt-react";
 import { SmilePlusIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -41,9 +40,6 @@ export function ReactionBar({
   readonly onReact: (content: PullRequestReactionContent, reacted: boolean) => Promise<boolean>;
   readonly className?: string | undefined;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useLocale();
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pending, setPending] = useState(EMPTY_PENDING_REACTIONS);
   const values = retainPendingPullRequestReactions(reactions, pending);
@@ -53,7 +49,7 @@ export function ReactionBar({
   const toggle = async (content: PullRequestReactionContent, reacted: boolean) => {
     const saved = await togglePullRequestReaction(content, reacted, onReact, setPending);
     if (saved) return;
-    toastManager.add({ type: "error", title: messages(msg("The reaction could not be saved")) });
+    toastManager.add({ type: "error", title: "The reaction could not be saved" });
   };
 
   if (shown.length === 0 && !canReact) return null;
@@ -67,9 +63,7 @@ export function ReactionBar({
             <button
               type="button"
               aria-pressed={reaction.viewerHasReacted}
-              aria-label={gt({
-                context: "reaction button: reaction name and how many people used it",
-              })`${{ reaction: pullRequestReactionName(reaction.content, messages) }}, ${{ count: reaction.count }}`}
+              aria-label={`${pullRequestReactionName(reaction.content)}, ${reaction.count}`}
               disabled={!canReact}
               className={cn(
                 PILL_CLASS,
@@ -81,7 +75,7 @@ export function ReactionBar({
               onClick={() => void toggle(reaction.content, !reaction.viewerHasReacted)}
             />
           }
-          label={pullRequestReactionTooltip(reaction, messages, locale)}
+          label={pullRequestReactionTooltip(reaction)}
         >
           <span aria-hidden>{pullRequestReactionEmoji(reaction.content)}</span>
           <span className="tabular-nums">{reaction.count}</span>
@@ -94,7 +88,7 @@ export function ReactionBar({
             render={
               <button
                 type="button"
-                aria-label={gt`Add a reaction`}
+                aria-label="Add a reaction"
                 className={cn(
                   PILL_CLASS,
                   "border-border/70 px-1.5 text-muted-foreground hover:border-primary/60 hover:text-foreground",
@@ -114,7 +108,7 @@ export function ReactionBar({
                     key={content}
                     type="button"
                     aria-pressed={reacted}
-                    aria-label={pullRequestReactionName(content, messages)}
+                    aria-label={pullRequestReactionName(content)}
                     className={cn(
                       "flex size-7 items-center justify-center rounded-md text-base outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
                       reacted &&

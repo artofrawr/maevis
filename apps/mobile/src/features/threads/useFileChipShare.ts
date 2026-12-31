@@ -6,7 +6,6 @@ import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import * as Option from "effect/Option";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Haptics from "expo-haptics";
-import { useMessages, msg, useGT } from "gt-react-native";
 
 import { useEffect, useRef } from "react";
 import { AccessibilityInfo, Platform, ToastAndroid } from "react-native";
@@ -27,8 +26,6 @@ export function useFileChipShare(
   sourceIdentifier: string,
   onSavedToPhotos?: () => void,
 ) {
-  const m = useMessages();
-  const gt = useGT();
   const connection = usePreparedConnection(environmentId);
   const httpBaseUrl = Option.isSome(connection) ? connection.value.httpBaseUrl : null;
   const createUrl = useAtomQueryRunner(assetEnvironment.createUrl, {
@@ -47,7 +44,7 @@ export function useFileChipShare(
     const request = new AbortController();
     requestRef.current = request;
     void (async () => {
-      if (httpBaseUrl === null) throw new Error(gt`Reconnect to the environment and try again.`);
+      if (httpBaseUrl === null) throw new Error("Reconnect to the environment and try again.");
       const result = await createUrl(
         { environmentId, input: { resource: source.resource } },
         { signal: request.signal },
@@ -55,7 +52,7 @@ export function useFileChipShare(
       if (request.signal.aborted) return;
       const url =
         result._tag === "Success" ? resolveAssetUrl(httpBaseUrl, result.value.relativeUrl) : null;
-      if (url === null) throw new Error(gt`The file could not be loaded. Reconnect and try again.`);
+      if (url === null) throw new Error("The file could not be loaded. Reconnect and try again.");
       if (mode === "save-to-library") {
         const file = await downloadAttachmentForPreview({
           url,
@@ -72,10 +69,10 @@ export function useFileChipShare(
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         if (Platform.OS === "android") {
           const folder = libraryKind === "video" ? "Movies/maevis" : "Pictures/maevis";
-          ToastAndroid.show(gt`Saved to ${{ folder }}`, ToastAndroid.SHORT);
+          ToastAndroid.show(`Saved to ${folder}`, ToastAndroid.SHORT);
         } else if (Platform.OS === "ios") {
           if (onSavedToPhotos) onSavedToPhotos();
-          else AccessibilityInfo.announceForAccessibility(m(msg("Saved to Photos")));
+          else AccessibilityInfo.announceForAccessibility("Saved to Photos");
         }
         return;
       }
@@ -91,10 +88,10 @@ export function useFileChipShare(
           Dialog.alert(
             mode === "save-to-library"
               ? libraryKind === "video"
-                ? gt`Could not save video`
-                : gt`Could not save image`
-              : gt`Could not share file`,
-            errorDisplayMessage(error, m) ?? gt`Try again.`,
+                ? "Could not save video"
+                : "Could not save image"
+              : "Could not share file",
+            errorDisplayMessage(error) ?? "Try again.",
           );
         }
       })

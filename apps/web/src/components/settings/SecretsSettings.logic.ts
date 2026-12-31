@@ -11,9 +11,6 @@ import {
 import { CLOUD_SPEECH_LABELS, CloudSpeechProvider } from "@maevis/contracts/speech";
 import { getProviderClient } from "@maevis/client-runtime/provider-clients";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 import {
   deriveProviderSettingsFields,
@@ -40,7 +37,6 @@ interface SecretProviderUse {
 export function secretProviderUses(
   settings: SecretUseSettings,
   providerId: string,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<SecretProviderUse> {
   const uses = (
     definition: SettingsFormDefinition,
@@ -49,7 +45,7 @@ export function secretProviderUses(
     value: unknown,
   ): ReadonlyArray<SecretProviderUse> => {
     const labels = new Map(
-      deriveProviderSettingsFields(definition, undefined, resolve).map(
+      deriveProviderSettingsFields(definition, undefined).map(
         (field) => [field.key, field.label] as const,
       ),
     );
@@ -122,7 +118,7 @@ export function secretProviderUses(
         ? [
             {
               id: `voice:${provider}`,
-              label: resolve(msg`Voice · ${{ provider: CLOUD_SPEECH_LABELS[provider] }}`),
+              label: `Voice · ${CLOUD_SPEECH_LABELS[provider]}`,
             },
           ]
         : [];

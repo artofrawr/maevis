@@ -2,7 +2,6 @@ import { discardComposerDraft } from "../../lib/discardComposerDraft";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ContextMenuSource } from "@maevis/contracts/ipc";
 import { contextMenuSourceOf } from "../../contextMenuSource";
-import { T, useGT, useMessages, plural, part } from "gt-react";
 import { SquarePenIcon, XIcon } from "lucide-react";
 import {
   memo,
@@ -142,9 +141,7 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
 }) {
   const { draftId, onContextMenu, onDiscard, onFileDrop, onNavigate } = props;
   const composer = props.composer ?? EMPTY_COMPOSER_PARTS;
-  const gt = useGT();
-  const resolve = useMessages();
-  const promptPreview = composerDraftPreview(composer, resolve);
+  const promptPreview = composerDraftPreview(composer);
   // images mirrors persistedAttachments once rehydration finishes; before
   // that only the persisted list is populated, hence max not sum.
   const attachmentCount =
@@ -158,16 +155,10 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
       ? promptPreview
       : attachmentCount === 0 && props.fallbackLabel !== null
         ? props.fallbackLabel
-        : gt`${plural(
-            { count: attachmentCount },
-            {
-              one: part`${{ count: attachmentCount }} attachment`,
-              other: part`${{ count: attachmentCount }} attachments`,
-            },
-          )}`;
+        : `${attachmentCount} ${attachmentCount === 1 ? "attachment" : "attachments"}`;
   const accessibility = resolveSidebarRowAccessibility({
     title: preview,
-    statusLabel: gt`Unsent draft`,
+    statusLabel: "Unsent draft",
     projectDisplayName: props.projectDisplayName,
     isActive: props.isActive,
   });
@@ -251,18 +242,14 @@ const SidebarDraftRow = memo(function SidebarDraftRow(props: {
                 render={
                   <button
                     type="button"
-                    aria-label={gt`Discard draft`}
+                    aria-label="Discard draft"
                     onClick={handleDiscard}
                     className="pointer-events-none inline-flex cursor-pointer items-center rounded-md bg-transparent px-1 text-muted-foreground opacity-0 transition-opacity hover:text-foreground focus-visible:pointer-events-auto focus-visible:opacity-100 group-hover/sidebar-row:pointer-events-auto group-hover/sidebar-row:opacity-100"
                   >
                     <XIcon className="size-3" />
                   </button>
                 }
-                label={
-                  <>
-                    <T>Discard draft</T>
-                  </>
-                }
+                label={<>Discard draft</>}
               />
               {props.jumpLabel ? <JumpHintBadge label={props.jumpLabel} /> : null}
             </span>
@@ -356,7 +343,6 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
   onFileDropDraft: (draftId: DraftId, files: File[]) => void;
 }) {
   const pendingOwners = usePendingKeyOwners();
-  const gt = useGT();
   const draftThreadsByThreadKey = useComposerDraftStore((store) => store.draftThreadsByThreadKey);
   const draftsByThreadKey = useComposerDraftStore(
     useShallow((store) =>
@@ -393,7 +379,7 @@ export const SidebarDraftBlock = memo(function SidebarDraftBlock(props: {
             composer={composer}
             fallbackLabel={
               draftTerminalLabel(session, props.terminalLabels) ??
-              (pendingOwners.has(draftId) ? gt`API key` : null)
+              (pendingOwners.has(draftId) ? "API key" : null)
             }
             project={props.projectByKey.get(projectKey) ?? null}
             projectIconFallbacks={

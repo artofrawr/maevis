@@ -7,7 +7,6 @@ import {
   type SidebarRowToken,
 } from "@maevis/client-runtime/thread-row-layout";
 import * as Haptics from "expo-haptics";
-import { useGT, useMessages } from "gt-react-native";
 import { useEffectEvent, useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
@@ -59,17 +58,15 @@ export function ThreadRowLayoutLanes(props: {
   /** Opens the Icon only or Icon and name choice for an item that has one. */
   readonly onChooseForm: (token: SidebarRowToken) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { layout, edit } = props;
   const lineLabels: Record<SidebarRowLine, string> = {
-    top: gt({ context: "thread row line" })`Top`,
-    middle: gt({ context: "thread row line" })`Middle`,
-    bottom: gt({ context: "thread row line" })`Bottom`,
-    hidden: gt({ context: "thread row item that is not shown" })`Hidden`,
+    top: "Top",
+    middle: "Middle",
+    bottom: "Bottom",
+    hidden: "Hidden",
   };
   const itemLabel = (token: SidebarRowToken) =>
-    m(SIDEBAR_ROW_ITEMS.find((item) => item.id === token.id)?.label ?? SIDEBAR_ROW_ITEMS[0].label);
+    SIDEBAR_ROW_ITEMS.find((item) => item.id === token.id)?.label ?? SIDEBAR_ROW_ITEMS[0].label;
   // The thread list does not track terminals.
   const shown = (line: SidebarRowLine) => layout[line].filter((token) => token.id !== "terminals");
 
@@ -226,9 +223,7 @@ export function ThreadRowLayoutLanes(props: {
             <View className="min-w-0 flex-1 flex-row flex-wrap gap-1.5">
               {tokens.length === 0 ? (
                 <Text className="py-1.5 text-sm text-foreground-tertiary">
-                  {line === "hidden"
-                    ? gt`Drag an item here to hide it.`
-                    : gt({ context: "empty thread row line" })`Drag an item here.`}
+                  {line === "hidden" ? "Drag an item here to hide it." : "Drag an item here."}
                 </Text>
               ) : null}
               {tokens.map((token, shownIndex) => {
@@ -252,26 +247,21 @@ export function ThreadRowLayoutLanes(props: {
                     accessibilityValue={lineLabels[line]}
                     accessibilityActions={[
                       ...(line !== "hidden" && shownIndex > 0
-                        ? [{ name: "earlier", label: gt`Move ${{ item: label }} earlier` }]
+                        ? [{ name: "earlier", label: `Move ${label} earlier` }]
                         : []),
                       ...(line !== "hidden" && shownIndex < tokens.length - 1
-                        ? [{ name: "later", label: gt`Move ${{ item: label }} later` }]
+                        ? [{ name: "later", label: `Move ${label} later` }]
                         : []),
                       ...lineMoves.map((other) => ({
                         name: other,
-                        label: gt`Move ${{ item: label }} to ${{ line: lineLabels[other] }}`,
+                        label: `Move ${label} to ${lineLabels[other]}`,
                       })),
-                      ...(token.form
-                        ? [{ name: "form", label: gt`Show ${{ item: label }} as` }]
-                        : []),
+                      ...(token.form ? [{ name: "form", label: `Show ${label} as` }] : []),
                       ...(canHide
                         ? [
                             {
                               name: "hidden",
-                              label:
-                                token.id === "spacer"
-                                  ? gt`Remove ${{ item: label }}`
-                                  : gt`Hide ${{ item: label }}`,
+                              label: token.id === "spacer" ? `Remove ${label}` : `Hide ${label}`,
                             },
                           ]
                         : []),
@@ -412,8 +402,6 @@ function LayoutChip(props: {
   readonly token: SidebarRowToken;
   readonly content: ThreadRowItemContent;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const { token, content } = props;
   if (token.id === "spacer") {
     return (
@@ -423,9 +411,7 @@ function LayoutChip(props: {
           size={14}
           tintColorClassName="accent-foreground-tertiary"
         />
-        <Text className="text-sm text-foreground-muted">
-          {gt({ context: "flexible empty space in a layout" })`Spacer`}
-        </Text>
+        <Text className="text-sm text-foreground-muted">Spacer</Text>
       </View>
     );
   }
@@ -440,7 +426,7 @@ function LayoutChip(props: {
             {content.title}
           </Text>
         ) : (
-          threadRowItemNode(token, content, m)
+          threadRowItemNode(token, content)
         )}
         {token.form ? (
           <SymbolView name="chevron.down" size={10} tintColorClassName="accent-foreground-muted" />

@@ -6,8 +6,6 @@ import {
 } from "@maevis/contracts/orchestrationV2";
 import { copySorted } from "@maevis/shared/Array";
 import { isSlashCommand } from "@maevis/shared/composerTrigger";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import { compactionBlocksSteering } from "./composerDispatch.ts";
 import type { ThreadOutline, ThreadStructure } from "./models.ts";
@@ -246,10 +244,7 @@ export function getUserQueuedThreadRuns(
   );
 }
 
-export function deriveThreadQueueWorkflowState(
-  projection: Projection,
-  resolve: M = mSource,
-): ThreadQueueWorkflowState {
+export function deriveThreadQueueWorkflowState(projection: Projection): ThreadQueueWorkflowState {
   const activeRun = resolveActiveThreadRun(projection);
   const session = resolveThreadProviderSession(projection, activeRun);
   const capabilities = session?.capabilities.turns;
@@ -276,7 +271,7 @@ export function deriveThreadQueueWorkflowState(
     const message = projection.messages.find((candidate) => candidate.id === run.userMessageId);
     return {
       run,
-      text: message?.text ?? resolve(msg("Queued message")),
+      text: message?.text ?? "Queued message",
       attachments: message?.attachments ?? [],
       messageId: run.userMessageId,
       stopBlocksPromotion: stopRequested && !(message !== undefined && isSlashCommand(message)),
@@ -307,14 +302,13 @@ export function deriveThreadQueueWorkflowState(
 export function queuedRunMoves(
   queued: ReadonlyArray<{ readonly run: Pick<Run, "id"> }>,
   index: number,
-  resolve: M = mSource,
 ) {
   if (queued.length < 2 || !queued[index]) return [];
   return [
-    { id: "moveUp", title: resolve(msg("Move up")), beforeRunId: queued[index - 1]?.run.id },
+    { id: "moveUp", title: "Move up", beforeRunId: queued[index - 1]?.run.id },
     {
       id: "moveDown",
-      title: resolve(msg("Move down")),
+      title: "Move down",
       beforeRunId: queued[index + 1] ? (queued[index + 2]?.run.id ?? null) : undefined,
     },
   ] as const;

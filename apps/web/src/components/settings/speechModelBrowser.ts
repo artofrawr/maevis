@@ -15,7 +15,6 @@ export function filterSpeechModels(
   models: readonly EnvironmentSpeechModel[],
   options: {
     readonly search: string;
-    readonly locale: string;
     readonly languages: readonly string[];
     readonly downloadedOnly: boolean;
     readonly sort: SpeechModelSort;
@@ -44,7 +43,7 @@ export function filterSpeechModels(
       (model) =>
         options.languages.every((language) => model.languages.includes(language)) &&
         (!options.downloadedOnly || model.state === "installed") &&
-        speechModelMatchesSearch(model, options.search, options.locale),
+        speechModelMatchesSearch(model, options.search),
     )
     .toSorted(
       (left, right) => score(left) - score(right) || modelSortOrder(left) - modelSortOrder(right),

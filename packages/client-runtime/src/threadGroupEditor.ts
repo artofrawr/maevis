@@ -8,31 +8,30 @@ import { PROJECT_ICON_COLORS } from "@maevis/shared/mobileTheme";
 import { countProjectMonogramGraphemes, projectMonogram } from "@maevis/shared/projectMonogram";
 import * as Schema from "effect/Schema";
 import emojiRegex from "emoji-regex";
-import { msg } from "gt-i18n";
 import { icons, type Icons } from "lucide";
 import { searchIconNames } from "./iconSearch.ts";
 import type { EnvironmentThreadShell } from "./state/models.ts";
 import { threadGroupEditTargets, threadGroupIcons, threadGroupName } from "./state/threadGroups.ts";
 
 export const groupIconColorLabels = {
-  gray: msg({ context: "colour name, project icon colour" })`Gray`,
-  red: msg({ context: "colour name, project icon colour" })`Red`,
-  orange: msg({ context: "colour name, project icon colour" })`Orange`,
-  amber: msg({ context: "colour name, project icon colour" })`Amber`,
-  yellow: msg({ context: "colour name, project icon colour" })`Yellow`,
-  lime: msg({ context: "colour name, project icon colour" })`Lime`,
-  green: msg({ context: "colour name, project icon colour" })`Green`,
-  emerald: msg({ context: "colour name, project icon colour" })`Emerald`,
-  teal: msg({ context: "colour name, project icon colour" })`Teal`,
-  cyan: msg({ context: "colour name, project icon colour" })`Cyan`,
-  sky: msg({ context: "colour name, project icon colour" })`Sky`,
-  blue: msg({ context: "colour name, project icon colour" })`Blue`,
-  indigo: msg({ context: "colour name, project icon colour" })`Indigo`,
-  violet: msg({ context: "colour name, project icon colour" })`Violet`,
-  purple: msg({ context: "colour name, project icon colour" })`Purple`,
-  fuchsia: msg({ context: "colour name, project icon colour" })`Fuchsia`,
-  pink: msg({ context: "colour name, project icon colour" })`Pink`,
-  rose: msg({ context: "colour name, project icon colour" })`Rose`,
+  gray: "Gray",
+  red: "Red",
+  orange: "Orange",
+  amber: "Amber",
+  yellow: "Yellow",
+  lime: "Lime",
+  green: "Green",
+  emerald: "Emerald",
+  teal: "Teal",
+  cyan: "Cyan",
+  sky: "Sky",
+  blue: "Blue",
+  indigo: "Indigo",
+  violet: "Violet",
+  purple: "Purple",
+  fuchsia: "Fuchsia",
+  pink: "Pink",
+  rose: "Rose",
 } as const;
 
 const isMonogram = Schema.is(ProjectMonogramText);

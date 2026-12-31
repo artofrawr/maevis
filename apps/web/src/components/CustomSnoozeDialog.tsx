@@ -1,5 +1,5 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { useId, useRef, useState } from "react";
-import { T, useGT } from "gt-react";
 import { useNavigate } from "@tanstack/react-router";
 import { finishCustomSnooze } from "./customSnoozeDialogStore";
 import {
@@ -13,7 +13,7 @@ import { CalendarIcon, Settings2Icon } from "lucide-react";
 import { Calendar } from "./ui/calendar";
 import { weekStartsOn } from "../timestampFormat";
 import { useNowMinute } from "../hooks/useNowMinute";
-import { useFormattingLocale } from "../i18n/I18nProvider";
+
 import { Popover, PopoverTrigger, PopoverPopup } from "./ui/popover";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
@@ -43,8 +43,6 @@ function startOfLocalDay(ms: number) {
 }
 
 export function CustomSnoozeDialog() {
-  const gt = useGT();
-  const locale = useFormattingLocale();
   const id = useId();
   const navigate = useNavigate();
   const [initial] = useState(() => new Date(Date.now() + 3_600_000));
@@ -82,8 +80,8 @@ export function CustomSnoozeDialog() {
             if (!snoozedUntil) {
               setError(
                 mode === "date"
-                  ? gt`Choose a valid date and time in the future.`
-                  : gt`Enter a positive duration.`,
+                  ? "Choose a valid date and time in the future."
+                  : "Enter a positive duration.",
               );
               return;
             }
@@ -91,17 +89,13 @@ export function CustomSnoozeDialog() {
           }}
         >
           <DialogHeader>
-            <DialogTitle>
-              <T>Custom snooze</T>
-            </DialogTitle>
-            <DialogDescription>
-              <T>Choose when snoozed threads return to your inbox.</T>
-            </DialogDescription>
+            <DialogTitle>Custom snooze</DialogTitle>
+            <DialogDescription>Choose when snoozed threads return to your inbox.</DialogDescription>
           </DialogHeader>
           <DialogPanel>
             <div className="flex flex-col gap-4">
               <ToggleGroup
-                aria-label={gt`Schedule type`}
+                aria-label="Schedule type"
                 className="w-full *:flex-1"
                 value={[mode]}
                 onValueChange={(next) => {
@@ -110,20 +104,14 @@ export function CustomSnoozeDialog() {
                   setError(null);
                 }}
               >
-                <Toggle value="date">
-                  <T>Date and time</T>
-                </Toggle>
-                <Toggle value="duration">
-                  <T>Duration</T>
-                </Toggle>
+                <Toggle value="date">Date and time</Toggle>
+                <Toggle value="duration">Duration</Toggle>
               </ToggleGroup>
               <div className="flex flex-col gap-4">
                 {mode === "date" ? (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="flex min-w-0 flex-col gap-2">
-                      <Label htmlFor={`${id}-date`}>
-                        <T context="calendar date">Date</T>
-                      </Label>
+                      <Label htmlFor={`${id}-date`}>Date</Label>
                       <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                         <PopoverTrigger
                           render={
@@ -134,7 +122,7 @@ export function CustomSnoozeDialog() {
                             />
                           }
                         >
-                          {date.toLocaleDateString(locale, {
+                          {date.toLocaleDateString(FORMATTING_LOCALE, {
                             calendar: "gregory",
                             month: "short",
                             day: "numeric",
@@ -142,7 +130,7 @@ export function CustomSnoozeDialog() {
                           })}
                           <CalendarIcon className="size-4 text-muted-foreground" />
                         </PopoverTrigger>
-                        <PopoverPopup align="start" aria-label={gt`Choose snooze date`}>
+                        <PopoverPopup align="start" aria-label="Choose snooze date">
                           <Calendar
                             mode="single"
                             required
@@ -160,7 +148,7 @@ export function CustomSnoozeDialog() {
                       </Popover>
                     </div>
                     <Label className="flex min-w-0 flex-col items-stretch" htmlFor={`${id}-time`}>
-                      <T context="time of day">Time</T>
+                      Time
                       <Input
                         nativeInput
                         id={`${id}-time`}
@@ -178,11 +166,10 @@ export function CustomSnoozeDialog() {
                 ) : (
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <NumberField
-                      key={locale ?? "system"}
                       id={`${id}-amount`}
                       min={0}
                       step="any"
-                      {...(locale === undefined ? {} : { locale })}
+                      {...(FORMATTING_LOCALE === undefined ? {} : { locale: FORMATTING_LOCALE })}
                       value={amount === "" ? null : Number(amount)}
                       onValueChange={(value) => {
                         unparsedAmounts.current.clear();
@@ -190,11 +177,9 @@ export function CustomSnoozeDialog() {
                         setError(null);
                       }}
                     >
-                      <Label htmlFor={`${id}-amount`}>
-                        <T>Snooze for</T>
-                      </Label>
+                      <Label htmlFor={`${id}-amount`}>Snooze for</Label>
                       <NumberFieldGroup>
-                        <NumberFieldDecrement aria-label={gt`Decrease duration`} />
+                        <NumberFieldDecrement aria-label="Decrease duration" />
                         <NumberFieldInput
                           ref={amountInputRef}
                           required
@@ -202,14 +187,14 @@ export function CustomSnoozeDialog() {
                             unparsedAmounts.current.add(event.currentTarget.value)
                           }
                         />
-                        <NumberFieldIncrement aria-label={gt`Increase duration`} />
+                        <NumberFieldIncrement aria-label="Increase duration" />
                       </NumberFieldGroup>
                     </NumberField>
                     <Label className="flex min-w-0 flex-col items-stretch" htmlFor={`${id}-unit`}>
-                      <T context="unit of time">Unit</T>
+                      Unit
                       <Select
                         value={unit}
-                        items={{ minutes: gt`Minutes`, hours: gt`Hours`, days: gt`Days` }}
+                        items={{ minutes: "Minutes", hours: "Hours", days: "Days" }}
                         onValueChange={(value) => {
                           if (value === "minutes" || value === "hours" || value === "days")
                             setUnit(value);
@@ -220,15 +205,9 @@ export function CustomSnoozeDialog() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectPopup>
-                          <SelectItem value="minutes">
-                            <T>Minutes</T>
-                          </SelectItem>
-                          <SelectItem value="hours">
-                            <T>Hours</T>
-                          </SelectItem>
-                          <SelectItem value="days">
-                            <T>Days</T>
-                          </SelectItem>
+                          <SelectItem value="minutes">Minutes</SelectItem>
+                          <SelectItem value="hours">Hours</SelectItem>
+                          <SelectItem value="days">Days</SelectItem>
                         </SelectPopup>
                       </Select>
                     </Label>
@@ -257,14 +236,12 @@ export function CustomSnoozeDialog() {
               }}
             >
               <Settings2Icon />
-              <T>Edit snooze options</T>
+              Edit snooze options
             </Button>
             <Button type="button" variant="outline" onClick={() => finishCustomSnooze(null)}>
-              <T>Cancel</T>
+              Cancel
             </Button>
-            <Button type="submit">
-              <T context="verb">Snooze</T>
-            </Button>
+            <Button type="submit">Snooze</Button>
           </DialogFooter>
         </form>
       </DialogPopup>

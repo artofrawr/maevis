@@ -2,31 +2,26 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { isListedThreadLineage } from "@maevis/contracts/orchestrationV2";
 
 import type { EnvironmentProject, EnvironmentThreadShell } from "./models.ts";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export function planProjectRemoval<
   Thread extends Pick<EnvironmentThreadShell, "id" | "environmentId" | "projectId" | "lineage">,
->(
-  options: {
-    readonly members: ReadonlyArray<
-      Pick<EnvironmentProject, "id" | "environmentId" | "title" | "workspaceRoot"> & {
-        readonly environmentLabel?: string | null;
-      }
-    >;
-    readonly groupMemberCount: number;
-    readonly hasOtherMembers: boolean;
-    /** Every checkout of the project, `members` included; only `draftMoves` reads it. */
-    readonly checkouts: ReadonlyArray<Pick<EnvironmentProject, "id" | "environmentId">>;
-    readonly displayName: string;
-    readonly threads: ReadonlyArray<Thread>;
-    /** The members' threads this client does not hold: older settled threads its shell left out. */
-    readonly unloadedThreadCount?: number;
-    /** The shell sequence `threads` were read at, per environment. */
-    readonly snapshotSequence?: (environmentId: EnvironmentId) => number | undefined;
-  },
-  resolve: M = mSource,
-) {
+>(options: {
+  readonly members: ReadonlyArray<
+    Pick<EnvironmentProject, "id" | "environmentId" | "title" | "workspaceRoot"> & {
+      readonly environmentLabel?: string | null;
+    }
+  >;
+  readonly groupMemberCount: number;
+  readonly hasOtherMembers: boolean;
+  /** Every checkout of the project, `members` included; only `draftMoves` reads it. */
+  readonly checkouts: ReadonlyArray<Pick<EnvironmentProject, "id" | "environmentId">>;
+  readonly displayName: string;
+  readonly threads: ReadonlyArray<Thread>;
+  /** The members' threads this client does not hold: older settled threads its shell left out. */
+  readonly unloadedThreadCount?: number;
+  /** The shell sequence `threads` were read at, per environment. */
+  readonly snapshotSequence?: (environmentId: EnvironmentId) => number | undefined;
+}) {
   const { members, groupMemberCount, hasOtherMembers, displayName, threads } = options;
   const memberKeys = new Set(members.map((member) => `${member.environmentId}:${member.id}`));
   const projectThreads = threads.filter((thread) =>
@@ -43,50 +38,28 @@ export function planProjectRemoval<
   const confirmationMessage = [
     threadCount > 0
       ? targetKind === "checkout"
-        ? resolve(
-            msg`${plural(
-              { count: threadCount },
-              {
-                one: part`Remove checkout "${{ label: targetLabel }}" and delete its ${{ count: threadCount }} thread?`,
-                other: part`Remove checkout "${{ label: targetLabel }}" and delete its ${{ count: threadCount }} threads?`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count: threadCount },
-              {
-                one: part`Remove project "${{ label: targetLabel }}" and delete its ${{ count: threadCount }} thread?`,
-                other: part`Remove project "${{ label: targetLabel }}" and delete its ${{ count: threadCount }} threads?`,
-              },
-            )}`,
-          )
+        ? `Remove checkout "${targetLabel}" and delete its ${threadCount} ${threadCount === 1 ? "thread" : "threads"}?`
+        : `Remove project "${targetLabel}" and delete its ${threadCount} ${threadCount === 1 ? "thread" : "threads"}?`
       : targetKind === "checkout"
-        ? resolve(msg`Remove checkout "${{ label: targetLabel }}"?`)
-        : resolve(msg`Remove project "${{ label: targetLabel }}"?`),
+        ? `Remove checkout "${targetLabel}"?`
+        : `Remove project "${targetLabel}"?`,
     ...(singleMember
       ? [
-          resolve(msg`Path: ${{ path: singleMember.workspaceRoot }}`),
+          `Path: ${singleMember.workspaceRoot}`,
           ...(singleMember.environmentLabel
-            ? [resolve(msg`Environment: ${{ environment: singleMember.environmentLabel }}`)]
+            ? [`Environment: ${singleMember.environmentLabel}`]
             : []),
         ]
-      : [resolve(msg`This removes ${{ count: members.length }} grouped project entries.`)]),
+      : [`This removes ${members.length} grouped project entries.`]),
     ...(threadCount > 0
       ? [
-          resolve(
-            msg(
-              "Those threads and any archived threads are deleted from maevis. Provider sessions are kept.",
-            ),
-          ),
+          "Those threads and any archived threads are deleted from maevis. Provider sessions are kept.",
         ]
-      : [
-          resolve(msg("Any archived threads are deleted from maevis. Provider sessions are kept.")),
-        ]),
+      : ["Any archived threads are deleted from maevis. Provider sessions are kept."]),
     isWholeGroup && !hasOtherMembers
-      ? resolve(msg("This removes only the project entries, not the files on disk."))
-      : resolve(msg("Other entries in this grouped project are unaffected.")),
-    resolve(msg("This action cannot be undone.")),
+      ? "This removes only the project entries, not the files on disk."
+      : "Other entries in this grouped project are unaffected.",
+    "This action cannot be undone.",
   ].join("\n");
 
   // Read now, with `threads`: a later sequence would vouch for threads this confirm never counted.

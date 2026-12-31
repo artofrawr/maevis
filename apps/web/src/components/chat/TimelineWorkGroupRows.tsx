@@ -18,7 +18,6 @@ import { useStableCallback } from "~/hooks/useStableCallback";
 import { observeResize } from "~/lib/observeResize";
 import { tickTextContent } from "~/lib/tickTextContent";
 import { observeVisibleAnimation } from "../../lib/visibleAnimation";
-import { T, useGT, useMessages, plural, part } from "gt-react";
 import { memo, use, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { LegendList, type LegendListRef } from "@legendapp/list/react";
 import { workEntryDisplayIndicatesToolFailure } from "../../session-logic";
@@ -83,7 +82,6 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   displayLabel?: string | undefined;
 }) {
   const { workspaceRoot, routeThreadKey } = use(TimelineRowCtx);
-  const gt = useGT();
   const nonEmptyEntries = groupedEntries.filter(
     (entry) => entry.itemType !== "reasoning" || workEntryIsVisibleInGroup(entry),
   );
@@ -105,7 +103,7 @@ export const WorkGroupSection = memo(function WorkGroupSection({
   }
 
   return (
-    <section aria-label={gt`Activity`}>
+    <section aria-label="Activity">
       {nonEmptyEntries.map((workEntry) => (
         <SimpleWorkEntryRow
           key={workEntry.id}
@@ -120,14 +118,10 @@ export const WorkGroupSection = memo(function WorkGroupSection({
 });
 
 function WorkingTimer({ createdAt }: { createdAt: string }) {
-  const m = useMessages();
   const { activeThreadEnvironmentId } = use(TimelineRowCtx);
   return (
     <span
-      ref={tickTextContent(
-        () => formatWorkingTimerNow(createdAt, activeThreadEnvironmentId, m),
-        true,
-      )}
+      ref={tickTextContent(() => formatWorkingTimerNow(createdAt, activeThreadEnvironmentId), true)}
       className="tabular-nums"
     />
   );
@@ -143,8 +137,7 @@ function useWorkGroupViewedImages(
   groupedEntries: ReadonlyArray<TimelineWorkEntry>,
 ): ReadonlyArray<WorkGroupViewedImage> {
   const { threadRef, workspaceRoot, activeThreadEnvironmentId } = use(TimelineRowCtx);
-  const gt = useGT();
-  const fallbackName = gt({ context: "fallback name of an image without alt text" })`image`;
+  const fallbackName = "image";
   const viewed = threadRef
     ? workEntriesViewedImagePaths(groupedEntries).flatMap((path) => {
         const asset = resolveViewedImageAsset(path, {
@@ -194,7 +187,6 @@ function ExpandedWorkGroupEntries({
   workspaceRoot: string | undefined;
 }) {
   const { workGroupViewState: viewState, onToggleWorkEntry } = use(TimelineRowCtx);
-  const gt = useGT();
   const [initialScrollIndex] = useState(() =>
     resolveWorkGroupScrollIndex(entries, viewState.scrollPositions.get(anchorKey)),
   );
@@ -342,7 +334,7 @@ function ExpandedWorkGroupEntries({
           onItemSizeChanged={updateExpandedContentHeight}
           tabIndex={0}
           role="region"
-          aria-label={gt`Tool calls`}
+          aria-label="Tool calls"
           data-tool-group-scroll
           style={{
             maxHeight: `calc(min(18rem, 50dvh) + ${expandedContentHeight}px + var(${workGroupOverflowAllowanceVar}, 0px))`,
@@ -372,7 +364,6 @@ export function WorkDisclosure({
   agents: Extract<TimelineRow, { kind: "turn-fold" }>["agents"];
   label: ReactNode;
 }) {
-  const gt = useGT();
   const count = agents?.running ?? 0;
   const Chevron = expanded ? ChevronDownIcon : ChevronRightIcon;
   return (
@@ -387,11 +378,7 @@ export function WorkDisclosure({
       <span>
         {label}
         {!expanded && count > 0 ? (
-          <>
-            {" "}
-            ·{" "}
-            {gt`${plural({ count }, { one: part`${{ count }} active agent`, other: part`${{ count }} active agents` })}`}
-          </>
+          <> · {`${count} active ${count === 1 ? "agent" : "agents"}`}</>
         ) : null}
       </span>
       <Chevron className="size-3.5 shrink-0" />
@@ -406,15 +393,15 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
   const compacting = row.compacting === true || isCompacting;
   const shimmer = isPreparingWorktree || compacting;
   const label = isPreparingWorktree ? (
-    <T>Setting up worktree…</T>
+    "Setting up worktree…"
   ) : compacting ? (
     <CompactingLabel createdAt={row.createdAt} />
   ) : row.createdAt ? (
-    <T>
+    <>
       Working for <WorkingTimer createdAt={row.createdAt} />
-    </T>
+    </>
   ) : (
-    <T>Working...</T>
+    "Working..."
   );
   const agents = row.agents;
   return (
@@ -451,11 +438,10 @@ export function WorkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: 
 
 function BackgroundWorktreeSetupChip({ snapshot }: { snapshot: WorktreeSetupSnapshot }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
   const terminalId = snapshot.setupScript?.terminalId ?? null;
   const openTerminal = ctx.onOpenWorktreeSetupTerminal;
   const onOpenTerminal = openTerminal && terminalId ? () => openTerminal(terminalId) : null;
-  const scriptName = snapshot.setupScript?.name ?? gt`Setup script`;
+  const scriptName = snapshot.setupScript?.name ?? "Setup script";
   return (
     <Popover>
       <PopoverTrigger
@@ -464,14 +450,12 @@ function BackgroundWorktreeSetupChip({ snapshot }: { snapshot: WorktreeSetupSnap
             variant="ghost-muted"
             size="micro"
             className="ml-auto min-w-0 shrink-0"
-            aria-label={gt`Background setup is still running: ${{ scriptName }}. Show setup progress.`}
+            aria-label={`Background setup is still running: ${scriptName}. Show setup progress.`}
           />
         }
       >
         <Spinner className="size-3 shrink-0" />
-        <span className="truncate">
-          <T>Background setup</T>
-        </span>
+        <span className="truncate">Background setup</span>
       </PopoverTrigger>
       <PopoverPopup side="bottom" align="end" width="lg" padding="compact">
         <WorktreeSetupCard
@@ -493,12 +477,10 @@ function CompactingLabel({ createdAt }: { createdAt: string | null }) {
       <Minimize2Icon aria-hidden="true" className="size-3" />
       {createdAt ? (
         <span>
-          <T>
-            Compacting for <WorkingTimer createdAt={createdAt} />
-          </T>
+          Compacting for <WorkingTimer createdAt={createdAt} />
         </span>
       ) : (
-        <T>Compacting…</T>
+        "Compacting…"
       )}
     </span>
   );
@@ -506,8 +488,6 @@ function CompactingLabel({ createdAt }: { createdAt: string | null }) {
 
 export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "thinking" }> }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
-  const m = useMessages();
   const {
     isCompacting,
     isPreparingWorktree,
@@ -518,11 +498,7 @@ export function ThinkingTimelineRow({ row }: { row: Extract<TimelineRow, { kind:
   if (isPreparingWorktree || isCompacting) return <WorkLogRow label="" />;
   // A failed group keeps this disclosure while an approval waits, but nothing is thinking then.
   const live = ctx.pendingApprovals.size === 0;
-  const label =
-    (providerStartingLabel === null ? null : m(providerStartingLabel)) ??
-    row.label ??
-    liveAnswerPreview ??
-    gt`Thinking`;
+  const label = providerStartingLabel ?? row.label ?? liveAnswerPreview ?? "Thinking";
   const activity = (
     <LiveActivityRow
       label={label}
@@ -630,7 +606,6 @@ function LiveActivityContent({
   active?: boolean;
   highlighted?: boolean;
 }) {
-  const gt = useGT();
   const showTrailingFailureMark =
     failed && iconName !== undefined && !toolIconAcceptsTint(toolIcon);
 
@@ -648,7 +623,7 @@ function LiveActivityContent({
                   : "text-icon-muted",
             )}
             role={announceFailure ? "img" : undefined}
-            aria-label={announceFailure ? gt`Tool call failed` : undefined}
+            aria-label={announceFailure ? "Tool call failed" : undefined}
           >
             {iconNode ? (
               <span className={cn("flex", !highlighted && "opacity-70")}>{iconNode}</span>
@@ -694,15 +669,13 @@ export function LiveWorkEntryTimelineRow({
 }) {
   const ctx = use(TimelineRowCtx);
   const serverIcon = useMcpServerIcon(row.entry.toolSource?.key);
-  const gt = useGT();
-  const m = useMessages();
   const threadTarget = useThreadReadTarget(
     row.entry,
     ctx.activeThreadEnvironmentId,
     ctx.threadRef !== null,
   );
-  const label = liveWorkEntryLabel(row.entry, ctx.workspaceRoot, row.active, m, ctx.windowsHost);
-  const threadLabel = threadReadLabel(label, row.entry, threadTarget, m);
+  const label = liveWorkEntryLabel(row.entry, ctx.workspaceRoot, row.active, ctx.windowsHost);
+  const threadLabel = threadReadLabel(label, row.entry, threadTarget);
 
   const item = row.entry.projectedItem?.item;
   const pendingApproval =
@@ -729,7 +702,7 @@ export function LiveWorkEntryTimelineRow({
       )}
       aria-label={
         failed
-          ? gt`${{ label: `${thoughtLine ? `${thoughtLine} ` : ""}${threadLabel?.text ?? label}` }}, tool call failed`
+          ? `${thoughtLine ? `${thoughtLine} ` : ""}${threadLabel?.text ?? label}, tool call failed`
           : undefined
       }
       aria-expanded={row.expanded}
@@ -754,7 +727,7 @@ export function LiveWorkEntryTimelineRow({
                 text={escapeAsterisksOutsideMath(thoughtLine)}
                 cwd={ctx.markdownCwd}
                 parseRawHtml={false}
-                extensions={thoughtPreviewMarkdown(gt`Thought`, "text")}
+                extensions={thoughtPreviewMarkdown("Thought", "text")}
               />
             </span>
           }
@@ -765,9 +738,9 @@ export function LiveWorkEntryTimelineRow({
         label={
           thoughtIsStatus ? (
             row.active ? (
-              gt`Thinking`
+              "Thinking"
             ) : (
-              gt`Thought`
+              "Thought"
             )
           ) : thoughtPreview !== null ? (
             <ChatMarkdown
@@ -776,9 +749,7 @@ export function LiveWorkEntryTimelineRow({
               cwd={ctx.markdownCwd}
               parseRawHtml={false}
               extensions={
-                row.active
-                  ? thoughtPreviewMarkdown(gt`Thinking`)
-                  : thoughtPreviewMarkdown(gt`Thought`)
+                row.active ? thoughtPreviewMarkdown("Thinking") : thoughtPreviewMarkdown("Thought")
               }
             />
           ) : threadLabel ? (
@@ -828,10 +799,9 @@ function WorkGroupHeader(props: {
   timestampFormat: TimestampFormat;
   onToggle: () => void;
 }) {
-  const gt = useGT();
   return (
     <WorkLogButton
-      aria-label={props.failed ? gt`${{ label: props.label }}, tool call failed` : props.label}
+      aria-label={props.failed ? `${props.label}, tool call failed` : props.label}
       aria-expanded={props.expanded}
       onClick={props.onToggle}
       icon={

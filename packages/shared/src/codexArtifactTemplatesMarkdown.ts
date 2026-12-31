@@ -1,6 +1,4 @@
-import type { M } from "gt-i18n";
-
-import { codexArtifactTemplatePresentationLabel } from "./codexArtifactTemplatesCopy.ts";
+import { codexArtifactTemplatePresentationLabel } from "./codexArtifactTemplates.ts";
 import { splitCodexArtifactTemplateMarkdown } from "./codexMarkdownDirectives.ts";
 import { visitMarkdownLines } from "./markdownLinks.ts";
 
@@ -29,7 +27,7 @@ const plainText = (text: string) =>
  * stays one document, so its link references, image gallery and quotes still span the template.
  * Runs on every streamed update, so only the directive's own line is parsed.
  */
-export function markdownWithCodexArtifactTemplateNames(markdown: string, resolve: M): string {
+export function markdownWithCodexArtifactTemplateNames(markdown: string): string {
   if (!markdown.includes("::artifact-template{") || !ANY_TEMPLATE_LINE.test(markdown)) {
     return markdown;
   }
@@ -60,7 +58,7 @@ export function markdownWithCodexArtifactTemplateNames(markdown: string, resolve
       const prefix = match[1]!;
       // A directive ends the paragraph above it; the text that replaces it needs a blank line to.
       const gap = prefix.trim() === "" ? "\n" : "";
-      const label = codexArtifactTemplatePresentationLabel(artifactKind, resolve);
+      const label = codexArtifactTemplatePresentationLabel(artifactKind);
       result += `${markdown.slice(copied, start)}${gap}${prefix}**${plainText(displayName)}**  \n${label}${gap}`;
       copied = start + line.length;
     },

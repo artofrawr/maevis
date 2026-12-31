@@ -1,5 +1,5 @@
 import { scopeThreadRef } from "@maevis/client-runtime/environment";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { resolveProviderInstanceDisplayName } from "@maevis/client-runtime/state/provider-instance-display";
 import {
   isActiveSubagentStatus,
@@ -11,8 +11,7 @@ import type { ThreadSubagentOverviewRow } from "@maevis/client-runtime/state/thr
 import { ThreadId, type EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { OrchestrationV2Subagent } from "@maevis/contracts/orchestrationV2";
 import { deriveSubagentElapsedMs } from "@maevis/shared/orchestrationTiming";
-import { formatDuration, formatLiveDuration } from "@maevis/shared/orchestrationTimingCopy";
-import { T, useGT, useMessages, select } from "gt-react-native";
+import { formatDuration, formatLiveDuration } from "@maevis/shared/orchestrationTiming";
 import { useState, type ReactNode } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 
@@ -57,8 +56,6 @@ export function ThreadWorkflowGroup(props: {
   readonly renderDescendants?: (rows: ReadonlyArray<ThreadSubagentOverviewRow>) => ReactNode;
 }) {
   const { group } = props;
-  const gt = useGT();
-  const m = useMessages();
   // Members run on the workflow's provider instance.
   const provider = useSubagentProvider(props.environmentId, props.subagent);
   const [localSelected, setLocalSelected] = useState<string | null>(null);
@@ -68,10 +65,10 @@ export function ThreadWorkflowGroup(props: {
     props.onSelectPhase?.(next);
     if (!isControlled) setLocalSelected(next);
   };
-  const rail = workflowRail(group, m);
+  const rail = workflowRail(group);
   const open = rail.find((item) => item.key === selected);
   const label = group.workflow.workflowName ?? group.workflow.title;
-  const { statusLabel, tone } = resolveSubagentRowPresentation(props.subagent, false, m);
+  const { statusLabel, tone } = resolveSubagentRowPresentation(props.subagent, false);
   const stop = useSubagentStop({ environmentId: props.environmentId, subagent: props.subagent });
 
   return (
@@ -103,8 +100,8 @@ export function ThreadWorkflowGroup(props: {
         }
         disclosure={open ? "chevron.up" : "chevron.down"}
         accessibilityRole="button"
-        accessibilityLabel={gt`${{ label }} workflow, ${{ status: statusLabel }}`}
-        accessibilityHint={open ? gt`Collapses the workflow` : gt`Opens the current phase`}
+        accessibilityLabel={`${label} workflow, ${statusLabel}`}
+        accessibilityHint={open ? "Collapses the workflow" : "Opens the current phase"}
         accessibilityState={{ expanded: open !== undefined }}
         stop={stop}
       />
@@ -129,26 +126,8 @@ export function ThreadWorkflowGroup(props: {
                 selected={item.key === selected}
                 accessibilityLabel={
                   count
-                    ? gt`${{ title: item.title }} phase, ${select(
-                        { tone: item.tone },
-                        {
-                          working: "working",
-                          completed: "completed",
-                          failed: "failed",
-                          stopped: "stopped",
-                          other: "queued",
-                        },
-                      )}, ${{ count }} completed`
-                    : gt`${{ title: item.title }} phase, ${select(
-                        { tone: item.tone },
-                        {
-                          working: "working",
-                          completed: "completed",
-                          failed: "failed",
-                          stopped: "stopped",
-                          other: "queued",
-                        },
-                      )}`
+                    ? `${item.title} phase, ${item.tone === "working" ? "working" : item.tone === "completed" ? "completed" : item.tone === "failed" ? "failed" : item.tone === "stopped" ? "stopped" : "queued"}, ${count} completed`
+                    : `${item.title} phase, ${item.tone === "working" ? "working" : item.tone === "completed" ? "completed" : item.tone === "failed" ? "failed" : item.tone === "stopped" ? "stopped" : "queued"}`
                 }
                 onPress={() => setSelected(nextWorkflowSelection(rail, selected, item.key))}
               />
@@ -162,7 +141,7 @@ export function ThreadWorkflowGroup(props: {
           className="border-border py-3 pr-4 text-foreground-muted"
           style={{ borderTopWidth: StyleSheet.hairlineWidth, paddingLeft: TREE_TEXT_INSET }}
         >
-          <T>No agents yet</T>
+          No agents yet
         </Text>
       ) : (
         open.members.map((member) => {
@@ -205,8 +184,6 @@ function WorkflowMemberRow(props: {
   readonly onOpen: (threadId: ThreadId) => void;
 }) {
   const { member } = props;
-  const gt = useGT();
-  const m = useMessages();
   const threadId = member.childThreadId === null ? null : ThreadId.make(member.childThreadId);
   const shell = useThreadShell(
     threadId === null ? null : scopeThreadRef(props.environmentId, threadId),
@@ -220,15 +197,14 @@ function WorkflowMemberRow(props: {
       childThreadId: threadId,
     },
     false,
-    m,
   );
   const { detail, error } = workflowMemberDetail(member);
-  const metadata = workflowMemberMetadata(member, props.provider.provider, m);
+  const metadata = workflowMemberMetadata(member, props.provider.provider);
   const labels = [metadata.model, metadata.effort].filter((value) => value !== null);
   const providerName = props.provider.provider
     ? resolveProviderInstanceDisplayName(props.provider.provider)
     : null;
-  const cached = member.cached ? workflowMemberCachedLabel(m) : null;
+  const cached = member.cached ? workflowMemberCachedLabel() : null;
   return (
     <TreeRow
       level={0}
@@ -308,7 +284,7 @@ function WorkflowMemberRow(props: {
         ...(error === null ? [] : [error]),
       ].join(", ")}
       accessibilityHint={
-        shell !== null ? gt`Opens this agent's thread` : gt`Its thread is not available yet`
+        shell !== null ? "Opens this agent's thread" : "Its thread is not available yet"
       }
     />
   );
@@ -350,11 +326,7 @@ function useElapsedLabel(environmentId: EnvironmentId, timing: ElapsedTiming): s
     environmentId,
     running && timing.startedAt ? Date.parse(timing.startedAt) : null,
   );
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const elapsedMs = deriveSubagentElapsedMs(timing, nowMs);
   if (elapsedMs === null || (!running && elapsedMs === 0)) return null;
-  return running
-    ? formatLiveDuration(elapsedMs, messages, locale)
-    : formatDuration(elapsedMs, messages);
+  return running ? formatLiveDuration(elapsedMs) : formatDuration(elapsedMs);
 }

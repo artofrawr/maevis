@@ -36,17 +36,12 @@ import * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import * as TestClock from "effect/testing/TestClock";
 import { vi } from "vite-plus/test";
 
-import { errorDisplayMessage, errorI18nMessage } from "../../src/errors/translatable.ts";
 import { EnvironmentRpcSubscriptionObserver } from "../../src/rpc/client.ts";
 import { bumpMcpGatewayRevision } from "../../src/state/mcpGatewayRevision.ts";
 import { runAtomCommand } from "../../src/state/runtime.ts";
 import { refreshUsage } from "../../src/state/usage.ts";
 import * as EnvironmentServers from "../../src/state/environmentServers.ts";
-import {
-  createServerEnvironmentAtoms,
-  serverUpdateFailureText,
-  serverUpdateStateAtom,
-} from "../../src/state/server.ts";
+import { createServerEnvironmentAtoms, serverUpdateStateAtom } from "../../src/state/server.ts";
 import { createEnvironmentSessionAtoms } from "../../src/state/session.ts";
 import { makeDefaultServerConfig, type FakeHostOptions } from "../FakeHost.ts";
 import { Client, Host, doStep, expectStep } from "./Actors.ts";
@@ -980,12 +975,7 @@ export const Server = {
           AsyncResult.isFailure(failure) &&
           failedState.status === "failed"
         ) {
-          const cause = Cause.squash(failure.cause);
-          const marked = errorI18nMessage(cause);
-          expect(marked).toHaveLength(2);
-          expect(failedState.i18nMessage).toEqual(marked);
-          expect(errorDisplayMessage(cause)).toBe(options.trackMismatchMessage);
-          expect(serverUpdateFailureText(failedState)).toBe(options.trackMismatchMessage);
+          expect(failedState.message).toBe(options.trackMismatchMessage);
         }
       }),
     );

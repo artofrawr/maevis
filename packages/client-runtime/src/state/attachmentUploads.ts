@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { MarkedText, messageFromError, translatableMessage } from "../errors/translatable.ts";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Effect from "effect/Effect";
 import * as Equal from "effect/Equal";
@@ -16,7 +14,7 @@ import { shouldRetryThreadOutboxDelivery } from "./threadOutbox.ts";
 
 export class AttachmentUploadError extends Schema.TaggedError<AttachmentUploadError>()(
   "AttachmentUploadError",
-  { message: Schema.String, i18nMessage: Schema.optionalKey(MarkedText), cause: Schema.Defect() },
+  { message: Schema.String, cause: Schema.Defect() },
 ) {}
 
 const isAttachmentUploadError = Schema.is(AttachmentUploadError);
@@ -25,8 +23,8 @@ export function attachmentUploadError(cause: unknown): AttachmentUploadError {
   if (isAttachmentUploadError(cause)) return cause;
   return new AttachmentUploadError({
     ...(cause instanceof Error
-      ? messageFromError(cause)
-      : translatableMessage(msg("Upload failed. Tap to retry."))),
+      ? { message: cause.message }
+      : { message: "Upload failed. Tap to retry." }),
     cause,
   });
 }
@@ -35,7 +33,7 @@ export type AttachmentUploadStatus =
   /** `retrying` marks an upload started again after it failed. */
   | { readonly status: "uploading"; readonly progress: number; readonly retrying?: true }
   | { readonly status: "ready" }
-  | { readonly status: "failed"; readonly reason: string; readonly i18nMessage?: MarkedText };
+  | { readonly status: "failed"; readonly reason: string };
 
 const uploading = (progress: number, retry: boolean): AttachmentUploadStatus =>
   retry ? { status: "uploading", progress, retrying: true } : { status: "uploading", progress };
@@ -174,7 +172,6 @@ export function createAttachmentUploadRegistry<Request>(options: {
           setOwnStatus(owner, key.id, {
             status: "failed",
             reason: error.message,
-            ...(error.i18nMessage ? { i18nMessage: error.i18nMessage } : {}),
           });
         }),
       ),

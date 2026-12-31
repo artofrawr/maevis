@@ -1,7 +1,6 @@
 import type { EnvironmentPresentation } from "~/state/environments";
 import type { MachineView, RelayView } from "@maevis/relay-link";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
-import { T, useGT, useMessages } from "gt-react";
 
 import { addRelayComputer } from "~/state/machineRelay";
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -19,7 +18,6 @@ export function ThisComputerRow({
 }: {
   readonly environment: EnvironmentPresentation;
 }) {
-  const m = useMessages();
   return (
     <EnvironmentRow
       kind={resolveEnvironmentMachineKind(environment.serverConfig)}
@@ -28,7 +26,7 @@ export function ThisComputerRow({
         <>
           <EnvironmentTransportLabel environment={environment} />
           {" · "}
-          {savedBackendStatus(environment, m).text}
+          {savedBackendStatus(environment).text}
         </>
       }
     />
@@ -43,7 +41,6 @@ export function MissingComputerRow({
   readonly relay: RelayView;
   readonly machine: MachineView;
 }) {
-  const gt = useGT();
   const removal = useRemoveComputer();
   const adding = useRelayAction();
   const add = useAtomCommand(addRelayComputer, { reportFailure: false });
@@ -53,16 +50,14 @@ export function MissingComputerRow({
       kind="desktop"
       label={machine.name}
       dimmed
-      subtitle={
-        machine.online ? gt`Not in this app` : gt({ context: "connection status" })`Offline`
-      }
+      subtitle={machine.online ? "Not in this app" : "Offline"}
     >
       {relay.approved ? (
         <Button
           size="xs"
           variant="ghost-muted"
           disabled={busy}
-          aria-label={gt`Remove ${{ computer: machine.name }}`}
+          aria-label={`Remove ${machine.name}`}
           onClick={() =>
             void removal.remove({
               name: machine.name,
@@ -70,7 +65,7 @@ export function MissingComputerRow({
             })
           }
         >
-          <T>Remove</T>
+          Remove
         </Button>
       ) : null}
       {machine.online ? (
@@ -78,14 +73,14 @@ export function MissingComputerRow({
           size="xs"
           variant="outline"
           disabled={busy}
-          aria-label={gt`Add ${{ computer: machine.name }}`}
+          aria-label={`Add ${machine.name}`}
           onClick={() =>
-            void adding.run(gt`Could not add the computer`, async () => {
+            void adding.run("Could not add the computer", async () => {
               commandValue(await add({ id: machine.id }));
             })
           }
         >
-          {gt({ context: "verb, put a computer into this app" })`Add`}
+          Add
         </Button>
       ) : null}
     </EnvironmentRow>
@@ -97,10 +92,8 @@ export function NoComputers() {
   return (
     <div className={ITEM_ROW_CLASSNAME}>
       <p className="mb-3 text-sm text-foreground">
-        <T>
-          Run <code className="font-mono">maevis pair</code> on your computer, or choose Add a
-          device in its app. Then paste the link here.
-        </T>
+        Run <code className="font-mono">maevis pair</code> on your computer, or choose Add a device
+        in its app. Then paste the link here.
       </p>
       <PairingLinkForm />
     </div>

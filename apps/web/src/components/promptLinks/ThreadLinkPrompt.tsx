@@ -1,11 +1,9 @@
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { withoutPromptLinkParams } from "@maevis/shared/promptLinks";
-import { parseThreadLinkPrompt } from "@maevis/shared/promptLinksCopy";
+import { parseThreadLinkPrompt } from "@maevis/shared/promptLinks";
 import { useLocation, useNavigate } from "@tanstack/react-router";
-import { useMessages, msg } from "gt-react";
 import { useEffect } from "react";
 
-import { getFormattingLocale } from "../../i18n/runtime";
 import { isThreadRoutePathname } from "../../threadRoutes";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { placeLinkedPrompt } from "./linkedPrompt";
@@ -14,7 +12,6 @@ import { useRawLocationSearch } from "./useRawLocationSearch";
 const handledLinkKeys = new Set<string>();
 
 export function ThreadLinkPrompt({ threadRef }: { readonly threadRef: ScopedThreadRef }) {
-  const m = useMessages();
   const navigate = useNavigate();
   const search = useRawLocationSearch();
   const location = useLocation({
@@ -32,24 +29,24 @@ export function ThreadLinkPrompt({ threadRef }: { readonly threadRef: ScopedThre
     if (!new URLSearchParams(search).has("prompt")) return;
     if (!handledLinkKeys.has(location.key)) {
       handledLinkKeys.add(location.key);
-      const parsed = parseThreadLinkPrompt(search, m, { locale: getFormattingLocale() });
+      const parsed = parseThreadLinkPrompt(search);
       if (!parsed.ok) {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Could not open the linked prompt")),
+            title: "Could not open the linked prompt",
             description: parsed.error,
           }),
         );
       } else if (parsed.value !== null) {
-        placeLinkedPrompt(threadRef, parsed.value, undefined, m);
+        placeLinkedPrompt(threadRef, parsed.value, undefined);
       }
     }
     void navigate({
       href: `${location.pathname}${withoutPromptLinkParams(search)}`,
       replace: true,
     });
-  }, [m, location, navigate, search, threadRef]);
+  }, [location, navigate, search, threadRef]);
 
   return null;
 }

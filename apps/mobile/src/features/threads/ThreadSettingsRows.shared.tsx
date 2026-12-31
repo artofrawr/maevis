@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { ProviderIcon, ProviderInstanceIcon } from "../../components/ProviderIcon";
@@ -29,7 +28,6 @@ export function ModelRowContent(
       readonly subtitleNumberOfLines: number;
     },
 ) {
-  const gt = useGT();
   const badge = props.option.providerBadge;
   const disabled =
     props.option.isUnavailable === true || (props.option.isHidden === true && !props.selected);
@@ -97,27 +95,19 @@ export function ModelRowContent(
             </Text>
             {props.option.isDefault ? (
               <View className="rounded-md bg-foreground/[0.07] px-1.5 py-0.5">
-                <Text className="text-3xs font-maevis-semibold text-foreground-muted">
-                  {gt({ context: "badge on the default model" })`Default`}
-                </Text>
+                <Text className="text-3xs font-maevis-semibold text-foreground-muted">Default</Text>
               </View>
             ) : null}
             {props.option.isLegacy ? (
               <View className="rounded-md bg-foreground/[0.05] px-1.5 py-0.5">
-                <Text className="text-3xs font-maevis-medium text-foreground-muted">
-                  {gt({ context: "badge on an older model" })`Legacy`}
-                </Text>
+                <Text className="text-3xs font-maevis-medium text-foreground-muted">Legacy</Text>
               </View>
             ) : null}
             {props.option.isHidden ? (
-              <Text className="text-xs text-foreground-muted">
-                {gt({ context: "model is hidden from the picker" })`Hidden`}
-              </Text>
+              <Text className="text-xs text-foreground-muted">Hidden</Text>
             ) : null}
             {props.option.isUnavailable ? (
-              <Text className="text-xs text-foreground">
-                {gt({ context: "model cannot be used" })`Unavailable`}
-              </Text>
+              <Text className="text-xs text-foreground">Unavailable</Text>
             ) : null}
           </View>
           {subtitle ? (
@@ -137,8 +127,8 @@ export function ModelRowContent(
       <Pressable
         accessibilityLabel={
           props.isFavorite
-            ? gt`Remove from favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`
-            : gt`Add to favorites: ${{ provider: props.option.providerLabel }}, ${{ model: props.option.label }}`
+            ? `Remove from favorites: ${props.option.providerLabel}, ${props.option.label}`
+            : `Add to favorites: ${props.option.providerLabel}, ${props.option.label}`
         }
         accessibilityRole="button"
         accessibilityState={{ disabled: !props.favoritesLoaded, selected: props.isFavorite }}

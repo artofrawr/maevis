@@ -2,7 +2,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
 import type { ProviderInstanceId, ProviderDriverKind } from "@maevis/contracts/providerInstance";
 import { RegistryContext } from "@effect/atom-react";
-import { T, useGT, plural, part } from "gt-react";
 import {
   createContext,
   memo,
@@ -157,7 +156,6 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   useEffect(() => {
     if (isMenuOpen) refreshModelCatalog();
   }, [isMenuOpen]);
-  const gt = useGT();
   const searchInputRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement | null>(null);
@@ -181,9 +179,9 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
     (activeEntry?.driverKind === "opencode" ? undefined : selectedInstanceOptions[0]);
   const triggerTitle = selectedModel
     ? getTriggerDisplayModelName(selectedModel, activeEntry?.driverKind)
-    : props.model || gt`Choose model`;
+    : props.model || "Choose model";
   const withUnavailable = (model: string, isUnavailable: boolean | undefined) =>
-    isUnavailable ? gt`${{ model }} (Unavailable)` : model;
+    isUnavailable ? `${model} (Unavailable)` : model;
   const triggerLabel = selectedModel
     ? withUnavailable(getDisplayModelName(selectedModel), selectedModel.isUnavailable)
     : triggerTitle;
@@ -267,29 +265,16 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
   });
   const multipleLabel = selectedEntries
     ? selectedEntries.length === 0
-      ? gt`Choose models`
+      ? "Choose models"
       : selectedEntries.length > 2
-        ? gt`${plural(
-            { count: selectedEntries.length - 2 },
-            {
-              one: part`${{
-                models: selectedEntries
-                  .slice(0, 2)
-                  .map((selection) => selection.label)
-                  .join(", "),
-              }}, ${{ count: selectedEntries.length - 2 }} more`,
-              other: part`${{
-                models: selectedEntries
-                  .slice(0, 2)
-                  .map((selection) => selection.label)
-                  .join(", "),
-              }}, ${{ count: selectedEntries.length - 2 }} more`,
-            },
-          )}`
+        ? `${selectedEntries
+            .slice(0, 2)
+            .map((selection) => selection.label)
+            .join(", ")}, ${selectedEntries.length - 2} more`
         : selectedEntries.map((selection) => selection.label).join(", ")
     : undefined;
   const allModelNames = selectedEntries
-    ? selectedEntries.map((selection) => selection.fullLabel).join(", ") || gt`Choose models`
+    ? selectedEntries.map((selection) => selection.fullLabel).join(", ") || "Choose models"
     : undefined;
   const chosenLabel = props.triggerLabel ?? allModelNames ?? triggerLabel;
   const triggerTooltipContent = [chosenLabel, props.triggerDetail, shortcutLabel]
@@ -339,7 +324,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
         : {})}
       getModelDisabledReason={(instanceId, model) =>
         props.disabled
-          ? gt`Model picker is disabled`
+          ? "Model picker is disabled"
           : (props.getModelDisabledReason?.(instanceId, model) ?? null)
       }
       onInstanceModelChange={handleInstanceModelChange}
@@ -376,9 +361,7 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           <ComposerControl
             ref={triggerRef}
             aria-label={[
-              props.settingLabel
-                ? gt`${{ label: props.settingLabel }}: ${{ value: chosenLabel }}`
-                : chosenLabel,
+              props.settingLabel ? `${props.settingLabel}: ${chosenLabel}` : chosenLabel,
               props.triggerDetail,
             ]
               .filter(Boolean)
@@ -470,14 +453,14 @@ export const ProviderModelPicker = memo(function ProviderModelPicker(props: {
           {props.triggerSuffix}
           {selectedModel?.isUnavailable && !selectedEntries && props.triggerLabel === undefined ? (
             <Badge variant="outline" size="sm">
-              <T context="badge on a model that cannot be selected">Unavailable</T>
+              Unavailable
             </Badge>
           ) : null}
         </span>
       </PopoverTrigger>
       <PopoverPopup
         {...(props.isComposerOwned ? composerFloatingLayerProps : {})}
-        aria-label={gt`Choose model`}
+        aria-label="Choose model"
         ref={(popup) => {
           popupRef.current = popup;
           const unlock = lockBackgroundScroll(popup);

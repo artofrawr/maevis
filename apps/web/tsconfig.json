@@ -25,7 +25,6 @@
     "src",
     "vite",
     "vite.config.ts",
-    "gt.config.json",
     "test",
     "scripts/verify-built-boot.ts",
     "scripts/verify-eager-chunks.ts",

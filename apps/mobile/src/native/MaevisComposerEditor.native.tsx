@@ -7,7 +7,6 @@ import { composerContextEditorTokens, composerSkillLabels } from "../lib/compose
 import { DEFAULT_COMPOSER_ENTER_BEHAVIOR } from "../lib/composerEnterBehavior";
 import { useComposerModelTokens } from "./useComposerModelTokens";
 import { requireNativeView } from "expo";
-import { useMessages } from "gt-react-native";
 import { TextInputWrapper } from "expo-paste-input";
 import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import type { NativeSyntheticEvent, ViewProps } from "react-native";
@@ -21,7 +20,7 @@ import {
   contextChipPresentation,
   contextRecordFileName,
 } from "../lib/composerChipPresentation";
-import { useFormattingLocale } from "../i18n/formattingLocale";
+
 import { contextChipIconUri, modelChipIcon, modelChipIconUri } from "../lib/contextChipIconSource";
 import { MOBILE_TYPOGRAPHY } from "../lib/typography";
 import { useNativePaste } from "../lib/useNativePaste";
@@ -133,8 +132,6 @@ export function ComposerEditor({
   contentInsetVertical = 0,
   ...props
 }: ComposerEditorProps) {
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const nativeRef = useRef<NativeComposerEditorRef>(null);
   const mostRecentEventCountRef = useRef(0);
   const [mostRecentEventCount, setMostRecentEventCount] = useState(0);
@@ -199,11 +196,11 @@ export function ComposerEditor({
               : model
                 ? model.label
                 : token.type === "context"
-                  ? contextChipLabel(token.label, record !== undefined, messages)
+                  ? contextChipLabel(token.label, record !== undefined)
                   : token.type === "citation" || token.type === "secret"
                     ? token.value
                     : fileDisplayName(token.value),
-          detail: token.type === "context" ? composerChipSizeSuffix(record, messages, locale) : "",
+          detail: token.type === "context" ? composerChipSizeSuffix(record) : "",
           iconUri: model ? modelChipIconUri(model) : contextChipIconUri(icon),
           tintsIcon: model ? modelChipIcon(model).tintsIcon : icon.kind === "chip",
         };
@@ -218,8 +215,6 @@ export function ComposerEditor({
     modelTokens,
     theme,
     chipTextColor,
-    messages,
-    locale,
   ]);
   // Every render resolves against the snapshot history, so a render whose
   // (value, selection) lags the acknowledged native state is stamped behind

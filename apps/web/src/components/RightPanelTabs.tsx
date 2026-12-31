@@ -1,12 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
-import { mSource, msg, T, useGT, useMessages } from "gt-react";
 import { contextMenuSourceOf } from "../contextMenuSource";
 import {
   preloadPullRequestDetailPanel,
   preloadRightPanelSurface,
   preloadThreadPullRequestsPanel,
 } from "./chat/rightPanelSurfacePreload";
-import type { MessageResolver } from "../i18n/messages";
 import { scopeThreadRef } from "@maevis/client-runtime/environment";
 import {
   threadRuntimeIsActive,
@@ -20,7 +18,7 @@ import type { ContextMenuItem } from "@maevis/contracts/ipc";
 import type { IssueTrackerKind } from "@maevis/contracts/issue";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
 import type { PullRequestState } from "@maevis/contracts/pullRequest";
-import { getTerminalLabel } from "@maevis/shared/terminalLabelsCopy";
+import { getTerminalLabel } from "@maevis/shared/terminalLabels";
 import { formatSubagentDisplayTitle } from "@maevis/client-runtime/state/subagent-display";
 import { closestCenter, DndContext, type DragEndEvent, useSensor, useSensors } from "@dnd-kit/core";
 import { restrictToFirstScrollableAncestor, restrictToHorizontalAxis } from "@dnd-kit/modifiers";
@@ -175,14 +173,14 @@ export interface PullRequestTabStatus {
 export type PullRequestTabStatusSeed = Pick<PullRequestTabStatus, "state" | "isDraft">;
 
 const SURFACE_DISABLED_REASONS = {
-  terminal: msg("Terminal surfaces are only available from a project thread."),
-  files: msg("Files are only available when a project is open."),
-  diff: msg("Diff is only available for server threads in Git repositories."),
-  pullRequest: msg("This thread's branch has no pull request yet."),
-  pullRequests: msg("This thread has no linked items."),
-  device: msg("Devices are only available from a thread."),
-  subagents: msg("This thread has no subagents yet."),
-  sideChat: msg("Side chats start after the first message."),
+  terminal: "Terminal surfaces are only available from a project thread.",
+  files: "Files are only available when a project is open.",
+  diff: "Diff is only available for server threads in Git repositories.",
+  pullRequest: "This thread's branch has no pull request yet.",
+  pullRequests: "This thread has no linked items.",
+  device: "Devices are only available from a thread.",
+  subagents: "This thread has no subagents yet.",
+  sideChat: "Side chats start after the first message.",
 } as const;
 
 // Closed keepMounted popups must stop blocking shortcuts once their exit transition ends.
@@ -202,14 +200,14 @@ const LAUNCHER_SHORTCUT_BLOCKING_LAYERS = [
   .join(",");
 
 const SURFACE_UNAVAILABLE_HINTS = {
-  terminal: msg("Available when a project is open."),
-  files: msg("Available when a project is open."),
-  diff: msg("Available for Git repositories."),
-  pullRequest: msg("No pull request on this branch yet."),
-  pullRequests: msg("No linked items available."),
-  device: msg("Available from a thread."),
-  subagents: msg("No subagents in this thread yet."),
-  sideChat: msg("Available after the first message."),
+  terminal: "Available when a project is open.",
+  files: "Available when a project is open.",
+  diff: "Available for Git repositories.",
+  pullRequest: "No pull request on this branch yet.",
+  pullRequests: "No linked items available.",
+  device: "Available from a thread.",
+  subagents: "No subagents in this thread yet.",
+  sideChat: "Available after the first message.",
 } as const;
 
 type TabContextMenuAction =
@@ -308,71 +306,69 @@ function RightPanelEmptyState(props: {
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const [highlight, setHighlight] = useState(-1);
 
   const actions = [
     {
-      label: msg("Terminal"),
+      label: "Terminal",
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.terminal),
+      disabledReason: SURFACE_UNAVAILABLE_HINTS.terminal,
       onClick: props.onAddTerminal,
     },
     {
-      label: msg("Files"),
+      label: "Files",
       icon: Files,
       shortcut: "F",
       available: props.filesAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.files),
+      disabledReason: SURFACE_UNAVAILABLE_HINTS.files,
       onClick: props.onAddFiles,
     },
     {
-      label: msg("Diff"),
+      label: "Diff",
       icon: FileDiff,
       shortcut: "D",
       available: props.diffAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.diff),
+      disabledReason: SURFACE_UNAVAILABLE_HINTS.diff,
       onClick: props.onAddDiff,
     },
     {
-      label: msg("Pull request"),
+      label: "Pull request",
       icon: PullRequestGlyph.pullRequest,
       shortcut: "P",
       available: props.pullRequestAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequest),
+      disabledReason: SURFACE_UNAVAILABLE_HINTS.pullRequest,
       onPreload: preloadPullRequestDetailPanel,
       onClick: props.onAddPullRequest,
     },
     {
-      label: msg("Linked items"),
+      label: "Linked items",
       icon: PullRequestGlyph.link,
       shortcut: "L",
       available: props.pullRequestsAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequests),
+      disabledReason: SURFACE_UNAVAILABLE_HINTS.pullRequests,
       onPreload: preloadThreadPullRequestsPanel,
       onClick: props.onAddPullRequests,
     },
     {
-      label: msg("Device"),
-      description: msg("Watch an iOS Simulator or Android Emulator."),
+      label: "Device",
+      description: "Watch an iOS Simulator or Android Emulator.",
       icon: Smartphone,
       shortcut: "M",
       available: props.deviceAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.device),
+      disabledReason: SURFACE_UNAVAILABLE_HINTS.device,
       onClick: props.onAddDevice,
     },
     ...(props.onAddSubagents
       ? [
           {
-            label: msg("Subagents"),
-            description: msg("Watch and open subagents running for this thread."),
+            label: "Subagents",
+            description: "Watch and open subagents running for this thread.",
             icon: Bot,
             shortcut: "A",
             available: props.subagentsAvailable,
-            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.subagents),
+            disabledReason: SURFACE_UNAVAILABLE_HINTS.subagents,
             onClick: props.onAddSubagents,
           },
         ]
@@ -380,13 +376,12 @@ function RightPanelEmptyState(props: {
     ...(props.onAddSideChat
       ? [
           {
-            label: msg("Side chat"),
-            description: msg("Ask a side question while this thread keeps working."),
+            label: "Side chat",
+            description: "Ask a side question while this thread keeps working.",
             icon: MessagesSquare,
             shortcut: "S",
             available: props.sideChatAvailable && !props.sideChatDisabledReason,
-            disabledReason:
-              props.sideChatDisabledReason ?? messages(SURFACE_UNAVAILABLE_HINTS.sideChat),
+            disabledReason: props.sideChatDisabledReason ?? SURFACE_UNAVAILABLE_HINTS.sideChat,
             onClick: props.onAddSideChat,
           },
         ]
@@ -463,7 +458,7 @@ function RightPanelEmptyState(props: {
       tabIndex={0}
       onKeyDown={handleKeyDown}
       role="group"
-      aria-label={gt`Open a surface`}
+      aria-label="Open a surface"
       data-surface-launcher-keys={
         props.open ? availableActions.map((action) => action.shortcut).join("") : undefined
       }
@@ -473,9 +468,7 @@ function RightPanelEmptyState(props: {
       )}
     >
       <div className="w-full max-w-xs py-6">
-        <h3 className="mb-3 text-center font-medium text-foreground text-sm">
-          <T>Open a surface</T>
-        </h3>
+        <h3 className="mb-3 text-center font-medium text-foreground text-sm">Open a surface</h3>
         <div className="flex flex-col gap-0.5">
           {actions.map((action) =>
             action.available ? (
@@ -501,7 +494,7 @@ function RightPanelEmptyState(props: {
                   )}
                 >
                   {actionIcon(action, "size-4")}
-                  <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
+                  <span className="min-w-0 flex-1 truncate">{action.label}</span>
                   <Kbd>{action.shortcut}</Kbd>
                 </button>
               </div>
@@ -517,7 +510,7 @@ function RightPanelEmptyState(props: {
                     className="flex h-8 w-full cursor-default items-center gap-2.5 rounded-(--control-radius) px-2.5 text-left text-sm opacity-50"
                   >
                     {actionIcon(action, "size-4")}
-                    <span className="min-w-0 flex-1 truncate">{messages(action.label)}</span>
+                    <span className="min-w-0 flex-1 truncate">{action.label}</span>
                     <Kbd>{action.shortcut}</Kbd>
                   </div>
                 }
@@ -533,13 +526,12 @@ function RightPanelEmptyState(props: {
 function surfaceTitle(
   surface: RightPanelSurface,
   terminalLabelsById: ReadonlyMap<string, string>,
-  resolve: MessageResolver = mSource,
 ): string {
   switch (surface.kind) {
     case "diff":
-      return resolve(msg("Diff"));
+      return "Diff";
     case "files":
-      return resolve(msg("Files"));
+      return "Files";
     case "file":
       return surface.relativePath.slice(
         Math.max(surface.relativePath.lastIndexOf("/"), surface.relativePath.lastIndexOf("\\")) + 1,
@@ -547,26 +539,26 @@ function surfaceTitle(
     case "terminal":
       return (
         terminalLabelsById.get(surface.activeTerminalId) ??
-        getTerminalLabel(surface.activeTerminalId, resolve)
+        getTerminalLabel(surface.activeTerminalId)
       );
     case "pull-request":
       return `#${surface.number}`;
     case "pull-requests":
-      return resolve(msg("Linked items"));
+      return "Linked items";
     case "subagents":
-      return resolve(msg("Subagents"));
+      return "Subagents";
     case "issue":
       // A git host numbers its issues; a tracker with keys of its own, such as Linear, names them.
       return /^\d+$/.test(surface.key) ? `#${surface.key}` : surface.key;
     case "device":
-      return surface.title ?? surface.target?.name ?? resolve(msg("Device"));
+      return surface.title ?? surface.target?.name ?? "Device";
     case "thread":
       // Until the thread's own title loads.
-      return resolve(msg("Thread"));
+      return "Thread";
     case "workflow-run":
       return surface.title;
     case "linked-thread":
-      return linkedThreadTitle(surface, resolve(msg`Thread on ${{ label: surface.label }}`));
+      return linkedThreadTitle(surface, `Thread on ${surface.label}`);
   }
 }
 
@@ -642,12 +634,6 @@ function SurfaceIcon({
       );
   }
 }
-
-const SIDE_CHAT_STATE_LABELS = {
-  "needs approval": msg("needs approval"),
-  "needs input": msg("needs input"),
-  running: msg({ context: "side chat status" })`running`,
-} as const;
 
 /** What a side chat tab's dot shows and its title's accessible name says. */
 function sideChatTabState(shell: EnvironmentThreadShell | null) {
@@ -742,7 +728,6 @@ function PullRequestSurfaceIcon({
   environmentId: EnvironmentId | null;
   seed: PullRequestTabStatusSeed | undefined;
 }) {
-  const m = useMessages();
   const resolvedEnvironmentId =
     (surface.environmentId as EnvironmentId | undefined) ?? environmentId;
   const projects = useProjects();
@@ -788,13 +773,10 @@ function PullRequestSurfaceIcon({
   if (status === null) {
     return <PullRequestGlyph.pullRequest className="size-3 shrink-0 text-muted-foreground" />;
   }
-  const presentation = resolvePullRequestState(
-    {
-      state: status.state,
-      isDraft: status.isDraft ?? seed?.isDraft ?? false,
-    },
-    m,
-  );
+  const presentation = resolvePullRequestState({
+    state: status.state,
+    isDraft: status.isDraft ?? seed?.isDraft ?? false,
+  });
   return <presentation.Icon className={cn("size-3 shrink-0", presentation.toneClassName)} />;
 }
 
@@ -912,8 +894,6 @@ function RightPanelTab(
     ownsDesktopTitleBar: boolean;
   },
 ) {
-  const gt = useGT();
-  const messages = useMessages();
   const {
     surface,
     onActivate,
@@ -965,7 +945,7 @@ function RightPanelTab(
   const tabActivityState = sideChatState ?? subagentsTabState;
   const content = (
     <>
-      <PanelTabCloseButton label={gt`Close ${{ title }}`} onClick={() => onClose(surface)}>
+      <PanelTabCloseButton label={`Close ${title}`} onClick={() => onClose(surface)}>
         <SurfaceIcon
           surface={surface}
           theme={props.theme}
@@ -982,7 +962,7 @@ function RightPanelTab(
       </PanelTabCloseButton>
       {props.renaming ? (
         <input
-          aria-label={gt`Device tab name`}
+          aria-label="Device tab name"
           dir={textDirection(title) ?? "auto"}
           className="w-24 min-w-0 rounded-sm bg-background px-1 outline-none ring-1 ring-inset ring-ring"
           defaultValue={title}
@@ -1019,11 +999,7 @@ function RightPanelTab(
               }}
               className="cursor-pointer flex min-w-0 items-center before:absolute before:inset-0 before:-z-10 before:rounded-md"
               aria-pressed={props.active || props.selected}
-              aria-label={
-                tabActivityState === null
-                  ? undefined
-                  : gt`${{ title }}, ${{ state: messages(SIDE_CHAT_STATE_LABELS[tabActivityState]) }}`
-              }
+              aria-label={tabActivityState === null ? undefined : `${title}, ${tabActivityState}`}
               onPointerEnter={
                 props.active ? undefined : () => preloadRightPanelSurface(surface.kind)
               }
@@ -1095,8 +1071,6 @@ function RightPanelTab(
 }
 
 export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
-  const gt = useGT();
-  const messages = useMessages();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
   const ownsDesktopTitleBar = isElectron && props.mode === "inline";
   const { resolvedTheme } = useTheme();
@@ -1172,63 +1146,63 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
 
   const addSurfaceActions = [
     {
-      label: msg("Terminal"),
+      label: "Terminal",
       icon: TerminalSquare,
       shortcut: "T",
       available: props.terminalAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.terminal),
+      disabledReason: SURFACE_DISABLED_REASONS.terminal,
       onClick: props.onAddTerminal,
     },
     {
-      label: msg("Files"),
+      label: "Files",
       icon: Files,
       shortcut: "F",
       available: props.filesAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.files),
+      disabledReason: SURFACE_DISABLED_REASONS.files,
       onClick: props.onAddFiles,
     },
     {
-      label: msg("Diff"),
+      label: "Diff",
       icon: FileDiff,
       shortcut: "D",
       available: props.diffAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
+      disabledReason: SURFACE_DISABLED_REASONS.diff,
       onClick: props.onAddDiff,
     },
     {
-      label: msg("Pull request"),
+      label: "Pull request",
       icon: PullRequestGlyph.pullRequest,
       shortcut: "P",
       available: props.pullRequestAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequest),
+      disabledReason: SURFACE_DISABLED_REASONS.pullRequest,
       onPreload: preloadPullRequestDetailPanel,
       onClick: props.onAddPullRequest,
     },
     {
-      label: msg("Linked items"),
+      label: "Linked items",
       icon: PullRequestGlyph.link,
       shortcut: "L",
       available: props.pullRequestsAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequests),
+      disabledReason: SURFACE_DISABLED_REASONS.pullRequests,
       onPreload: preloadThreadPullRequestsPanel,
       onClick: props.onAddPullRequests,
     },
     {
-      label: msg("Device"),
+      label: "Device",
       icon: Smartphone,
       shortcut: "M",
       available: props.deviceAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.device),
+      disabledReason: SURFACE_DISABLED_REASONS.device,
       onClick: props.onAddDevice,
     },
     ...(props.onAddSubagents
       ? [
           {
-            label: msg("Subagents"),
+            label: "Subagents",
             icon: Bot,
             shortcut: "A",
             available: props.subagentsAvailable === true,
-            disabledReason: messages(SURFACE_DISABLED_REASONS.subagents),
+            disabledReason: SURFACE_DISABLED_REASONS.subagents,
             onClick: props.onAddSubagents,
           },
         ]
@@ -1236,12 +1210,11 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
     ...(props.onAddSideChat
       ? [
           {
-            label: msg("Side chat"),
+            label: "Side chat",
             icon: MessagesSquare,
             shortcut: "S",
             available: props.sideChatAvailable === true && !props.sideChatDisabledReason,
-            disabledReason:
-              props.sideChatDisabledReason ?? messages(SURFACE_DISABLED_REASONS.sideChat),
+            disabledReason: props.sideChatDisabledReason ?? SURFACE_DISABLED_REASONS.sideChat,
             onClick: props.onAddSideChat,
           },
         ]
@@ -1305,33 +1278,33 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
 
     const items: ContextMenuItem<TabContextMenuAction>[] = [];
     if ((surface.kind === "thread" || surface.kind === "linked-thread") && props.onOpenInMainView) {
-      items.push({ id: "open-in-main-view", label: gt`Open in main view` });
+      items.push({ id: "open-in-main-view", label: "Open in main view" });
     }
     if (isPreviewFileSurface(surface) && props.onKeepFile) {
-      items.push({ id: "keep-open", label: gt`Keep open` });
+      items.push({ id: "keep-open", label: "Keep open" });
     }
     if (surface.kind === "device" && props.onRenameDevice)
-      items.push({ id: "rename", label: gt`Rename` });
+      items.push({ id: "rename", label: "Rename" });
     if (surface.kind === "file" && surface.attachment === undefined) {
-      items.push({ id: "copy-path", label: gt`Copy path` });
+      items.push({ id: "copy-path", label: "Copy path" });
     }
     items.push(
       selectedIds.includes(surface.id)
-        ? { id: "close-selected", label: gt`Close selected tabs` }
-        : { id: "close", label: gt`Close` },
+        ? { id: "close-selected", label: "Close selected tabs" }
+        : { id: "close", label: "Close" },
       {
         id: "close-others",
-        label: gt`Close others`,
+        label: "Close others",
         disabled: props.surfaces.length <= 1,
       },
       {
         id: "close-to-right",
-        label: gt`Close to the right`,
+        label: "Close to the right",
         disabled: surfaceIndex >= props.surfaces.length - 1,
       },
       {
         id: "close-all",
-        label: gt`Close all`,
+        label: "Close all",
         disabled: props.surfaces.length === 0,
       },
     );
@@ -1468,10 +1441,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
       workspaceFocusKey={`panel:${props.environmentId}:${props.activeSurfaceId ?? "empty"}`}
       workspaceLabel={
         focusedSurface
-          ? gt`Workspace panel: ${{
-              title: surfaceTitle(focusedSurface, props.terminalLabelsById, messages),
-            }}`
-          : gt`Workspace panel`
+          ? `Workspace panel: ${surfaceTitle(focusedSurface, props.terminalLabelsById)}`
+          : "Workspace panel"
       }
       mode={props.mode}
       {...(props.maximized !== undefined ? { maximized: props.maximized } : {})}
@@ -1529,7 +1500,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                     selected={selectedIds.includes(surface.id)}
                     tabListRef={tabListRef}
                     pending={props.pendingSurfaceIds.has(surface.id)}
-                    title={surfaceTitle(surface, props.terminalLabelsById, messages)}
+                    title={surfaceTitle(surface, props.terminalLabelsById)}
                     theme={resolvedTheme}
                     environmentId={props.environmentId}
                     pullRequestStatusSeed={props.pullRequestStatusSeeds?.[surface.id]}
@@ -1555,7 +1526,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                         ref={addSurfaceTriggerRef}
                         render={
                           <Button
-                            aria-label={gt`Add panel surface`}
+                            aria-label="Add panel surface"
                             className="shrink-0"
                             size="icon-xs"
                             variant="ghost-muted"
@@ -1565,8 +1536,8 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                     }
                     label={
                       addSurfaceShortcutLabel
-                        ? gt`Add panel surface (${{ shortcut: addSurfaceShortcutLabel }})`
-                        : gt`Add panel surface`
+                        ? `Add panel surface (${addSurfaceShortcutLabel})`
+                        : "Add panel surface"
                     }
                     side="bottom"
                     disabled={addSurfaceMenuOpen}
@@ -1591,7 +1562,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                           onClick={action.onClick}
                         >
                           <Icon />
-                          {messages(action.label)}
+                          {action.label}
                         </SurfaceMenuItem>
                       );
                     })}
@@ -1604,13 +1575,13 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
             <div
               className="flex shrink-0 items-center gap-0.5 [-webkit-app-region:no-drag]"
               role="group"
-              aria-label={gt`Scroll panel tabs`}
+              aria-label="Scroll panel tabs"
             >
               <SharedTooltipTrigger
                 render={
                   <span className="inline-flex">
                     <Button
-                      aria-label={gt`Scroll tabs left`}
+                      aria-label="Scroll tabs left"
                       disabled={!tabScrollState.canScrollLeft}
                       onClick={() => scrollTabs(-1)}
                       size="icon-xs"
@@ -1620,17 +1591,13 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                     </Button>
                   </span>
                 }
-                label={
-                  <>
-                    <T>Scroll tabs left</T>
-                  </>
-                }
+                label={<>Scroll tabs left</>}
               />
               <SharedTooltipTrigger
                 render={
                   <span className="inline-flex">
                     <Button
-                      aria-label={gt`Scroll tabs right`}
+                      aria-label="Scroll tabs right"
                       disabled={!tabScrollState.canScrollRight}
                       onClick={() => scrollTabs(1)}
                       size="icon-xs"
@@ -1640,11 +1607,7 @@ export function RightPanelTabs({ ref, ...props }: RightPanelTabsProps) {
                     </Button>
                   </span>
                 }
-                label={
-                  <>
-                    <T>Scroll tabs right</T>
-                  </>
-                }
+                label={<>Scroll tabs right</>}
               />
             </div>
           ) : null}
@@ -1696,7 +1659,6 @@ function DeviceTabTooltip(props: {
   environmentId: EnvironmentId | null;
   title: string;
 }) {
-  const gt = useGT();
   const target = props.surface.target;
   const { state } = useDeviceState(target ? props.environmentId : null);
   const device = target
@@ -1708,7 +1670,7 @@ function DeviceTabTooltip(props: {
       <span dir={textDirection(props.title)}>{props.title}</span>
       {target ? (
         <span className="text-muted-foreground">
-          {host?.label ?? gt`Device host`} ·{" "}
+          {host?.label ?? "Device host"} ·{" "}
           {device?.version ?? (target.platform === "ios" ? "iOS" : "Android")}
         </span>
       ) : null}

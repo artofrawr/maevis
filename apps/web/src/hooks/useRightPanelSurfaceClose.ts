@@ -1,10 +1,9 @@
 import { AuthOrchestrationOperateScope, AuthTerminalOperateScope } from "@maevis/contracts/auth";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { scopeThreadRef } from "@maevis/client-runtime/environment";
-import { getTerminalLabel } from "@maevis/shared/terminalLabelsCopy";
+import { getTerminalLabel } from "@maevis/shared/terminalLabels";
 import { useClosedViewStore } from "../closedViewStore";
 import { useThreadTerminalActions } from "../components/terminal/useThreadTerminalActions";
-import { useMessages } from "gt-react";
 
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { confirmTerminalClose } from "../lib/terminalCloseConfirm";
@@ -29,7 +28,6 @@ export function useRightPanelSurfaceClose(input: {
   readonly threadRef: ScopedThreadRef | null;
   readonly terminalLabelsById: ReadonlyMap<string, string>;
 }) {
-  const m = useMessages();
   const { threadRef, terminalLabelsById } = input;
   const view = useOwnerWindow();
   const deleteThread = useAtomCommand(threadEnvironment.delete, "side chat delete");
@@ -91,7 +89,7 @@ export function useRightPanelSurfaceClose(input: {
     focusPanelTerminalAfterClose(threadRef, activeSurfaceId);
   };
   const labelFor = (terminalId: string) =>
-    terminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId, m);
+    terminalLabelsById.get(terminalId) ?? getTerminalLabel(terminalId);
   const closeSurfaces = (toClose: readonly RightPanelSurface[]) => {
     if (!threadRef) return;
     const labels = readEnvironmentScope(threadRef.environmentId, AuthTerminalOperateScope)

@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { EditorId } from "@maevis/contracts/editor";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
@@ -239,7 +238,6 @@ function FilePanel(
 
 function SelectedSurface(props: RightPanelSurfaceContentProps) {
   const { surface, threadRef, visible, onCloseSurface } = props;
-  const gt = useGT();
   if (surface === null) return null;
   switch (surface.kind) {
     case "terminal":
@@ -270,8 +268,8 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
       if (!pullRequest.supported) {
         return (
           <PullRequestsUnavailableState
-            title={gt`Pull requests unavailable`}
-            error={gt`Update this environment's maevis server to browse pull requests.`}
+            title="Pull requests unavailable"
+            error="Update this environment's maevis server to browse pull requests."
           />
         );
       }
@@ -333,8 +331,8 @@ function SelectedSurface(props: RightPanelSurfaceContentProps) {
         return (
           <PullRequestsUnavailableState
             icon={<IssueGlyph.issue />}
-            title={gt`Issues unavailable`}
-            error={gt`Update this environment's maevis server to browse issues.`}
+            title="Issues unavailable"
+            error="Update this environment's maevis server to browse issues."
           />
         );
       }

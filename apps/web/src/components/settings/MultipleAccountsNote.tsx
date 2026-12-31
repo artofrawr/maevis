@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { hasSignedInAccount, MULTIPLE_ACCOUNTS_FAQ_URL } from "@maevis/client-runtime/new-provider";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ProviderDriverKind } from "@maevis/contracts/providerInstance";
-import { T, Var } from "gt-react";
 import { ExternalLinkIcon, InfoIcon } from "lucide-react";
 
 import { providersIgnoringCheckedAtAtom } from "../../state/server";
@@ -27,16 +26,14 @@ export function MultipleAccountsNote({
       <InfoIcon aria-hidden />
       <AlertDescription>
         <p>
-          <T>
-            We do not recommend managing multiple{" "}
-            <Var>{providerClients.get(driver)?.label ?? driver}</Var> accounts in maevis.{" "}
-            <InlineButton
-              render={<a href={MULTIPLE_ACCOUNTS_FAQ_URL} target="_blank" rel="noreferrer" />}
-            >
-              More info
-              <ExternalLinkIcon aria-hidden className="size-3" />
-            </InlineButton>
-          </T>
+          We do not recommend managing multiple {providerClients.get(driver)?.label ?? driver}{" "}
+          accounts in maevis.{" "}
+          <InlineButton
+            render={<a href={MULTIPLE_ACCOUNTS_FAQ_URL} target="_blank" rel="noreferrer" />}
+          >
+            More info
+            <ExternalLinkIcon aria-hidden className="size-3" />
+          </InlineButton>
         </p>
       </AlertDescription>
     </Alert>

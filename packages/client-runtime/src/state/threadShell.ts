@@ -1,5 +1,3 @@
-import { mSource, msg, select, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 import type { EnvironmentId, ProjectId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedProjectRef, ScopedThreadRef } from "@maevis/contracts/environment";
 import {
@@ -302,7 +300,6 @@ const sameRequests = (
 
 export function childThreadInputsTitle(
   children: ReadonlyArray<Pick<EnvironmentThreadShell, "hasPendingApprovals" | "lineage">>,
-  resolve: M = mSource,
 ): string {
   const approvals = children.filter((child) => child.hasPendingApprovals).length;
   const need = approvals === 0 ? "input" : approvals === children.length ? "approval" : "you";
@@ -310,61 +307,9 @@ export function childThreadInputsTitle(
   const kind = sideChats === children.length ? "sideChat" : sideChats === 0 ? "subagent" : "thread";
   const count = children.length;
   if (count === 1) {
-    return resolve(
-      msg`${select(
-        { kind },
-        {
-          sideChat: part`${select(
-            { need },
-            {
-              input: "Side chat needs input",
-              approval: "Side chat needs approval",
-              other: "Side chat needs you",
-            },
-          )}`,
-          other: part`${select(
-            { need },
-            {
-              input: "Subagent needs input",
-              approval: "Subagent needs approval",
-              other: "Subagent needs you",
-            },
-          )}`,
-        },
-      )}`,
-    );
+    return `${kind === "sideChat" ? "Side chat" : "Subagent"} needs ${need === "input" ? "input" : need === "approval" ? "approval" : "you"}`;
   }
-  return resolve(
-    msg`${select(
-      { kind },
-      {
-        sideChat: part`${select(
-          { need },
-          {
-            input: part`${{ count: String(count) }} side chats need input`,
-            approval: part`${{ count: String(count) }} side chats need approval`,
-            other: part`${{ count: String(count) }} side chats need you`,
-          },
-        )}`,
-        subagent: part`${select(
-          { need },
-          {
-            input: part`${{ count: String(count) }} subagents need input`,
-            approval: part`${{ count: String(count) }} subagents need approval`,
-            other: part`${{ count: String(count) }} subagents need you`,
-          },
-        )}`,
-        other: part`${select(
-          { need },
-          {
-            input: part`${{ count: String(count) }} threads need input`,
-            approval: part`${{ count: String(count) }} threads need approval`,
-            other: part`${{ count: String(count) }} threads need you`,
-          },
-        )}`,
-      },
-    )}`,
-  );
+  return `${count} ${kind === "sideChat" ? "side chats" : kind === "subagent" ? "subagents" : "threads"} need ${need === "input" ? "input" : need === "approval" ? "approval" : "you"}`;
 }
 
 // Quiet shells hold through recorded opens (which only rank search, read from live

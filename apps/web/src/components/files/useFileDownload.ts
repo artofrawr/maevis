@@ -1,6 +1,5 @@
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { msg, part, plural, useGT, useMessages } from "gt-react";
 
 import { readHostEnvironmentId } from "~/state/primaryEnvironment";
 
@@ -9,8 +8,6 @@ import { toastManager } from "../ui/toast";
 import { useFileUrl } from "./useFileUrl";
 
 export function useFileDownload(environmentId: EnvironmentId | null) {
-  const m = useMessages();
-  const gt = useGT();
   const fileUrl = useFileUrl(environmentId);
   if (fileUrl === null) return null;
   return (cwd: string, filePath: string | Promise<string> | readonly string[]) => {
@@ -23,8 +20,8 @@ export function useFileDownload(environmentId: EnvironmentId | null) {
         type: "loading",
         title:
           count > 1
-            ? gt`${plural({ count }, { one: part`Downloading ${{ count }} file…`, other: part`Downloading ${{ count }} files…` })}`
-            : m(msg("Downloading file…")),
+            ? `Downloading ${count} ${count === 1 ? "file" : "files"}…`
+            : "Downloading file…",
       });
     };
     // A file on this computer is usually done before a toast could be read.
@@ -55,9 +52,9 @@ export function useFileDownload(environmentId: EnvironmentId | null) {
           type: "error",
           title:
             count > 1
-              ? gt`Could not download ${{ name: failed.slice(0, 3).join(", ") + (failed.length > 3 ? "…" : "") }}`
-              : gt`Could not download file`,
-          description: thrownErrorMessage(cause, m) ?? gt`Please try again.`,
+              ? `Could not download ${failed.slice(0, 3).join(", ") + (failed.length > 3 ? "…" : "")}`
+              : "Could not download file",
+          description: thrownErrorMessage(cause) ?? "Please try again.",
         }),
       );
   };

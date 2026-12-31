@@ -1,6 +1,3 @@
-import { translatableMessage } from "@maevis/client-runtime/errors";
-import { msg } from "gt-react-native";
-
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { VoiceTranscriptionDestination } from "@maevis/contracts/settings";
@@ -103,7 +100,7 @@ export function decodeRecording(uri: string) {
   if (!native?.decodeRecording)
     throw new VoiceTranscriptionError({
       code: "unavailable",
-      ...translatableMessage(msg("Update maevis to transcribe on an environment.")),
+      message: "Update maevis to transcribe on an environment.",
     });
   return native.decodeRecording(uri);
 }
@@ -142,7 +139,7 @@ export function runSpeech<A, E>(
             if (signal?.aborted || !canSend())
               throw new VoiceTranscriptionError({
                 code: "cancelled",
-                ...translatableMessage(msg("Your transcription choice changed.")),
+                message: "Your transcription choice changed.",
               });
             const send = machineIdFromUrl(String(url)) === null ? expoFetch : globalThis.fetch;
             return send(url, { ...options, redirect: "error" });
@@ -194,11 +191,8 @@ function environmentTranscriber(
       if (status.state === "missing-model")
         throw new VoiceTranscriptionError({
           code: "unavailable",
-          ...translatableMessage(
-            msg(
-              "Install a transcription model for this environment in Settings → Voice, then try again.",
-            ),
-          ),
+          message:
+            "Install a transcription model for this environment in Settings → Voice, then try again.",
         });
       return status.languages
         ? effectiveSpeechLanguage(

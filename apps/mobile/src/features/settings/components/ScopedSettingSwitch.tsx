@@ -5,12 +5,11 @@ import {
 } from "@maevis/client-runtime/environment-matrix";
 import { scopedSwitch, type SwitchTarget } from "@maevis/client-runtime/scoped-switch";
 import type { AtomCommandResult } from "@maevis/client-runtime/state/runtime";
-import { useMessages } from "gt-react-native";
 import { useState } from "react";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
 import { ScopedSwitchRow } from "../../../components/ui/ScopedSwitchRow";
-import { useReasonAlert } from "./ProblemRow";
+import { showReason } from "./ProblemRow";
 
 /** One switch that saves to every environment in scope, and offers a retry where it failed. */
 export function ScopedSettingSwitch<Environment extends MatrixEnvironment>(props: {
@@ -23,12 +22,10 @@ export function ScopedSettingSwitch<Environment extends MatrixEnvironment>(props
     on: boolean,
   ) => Promise<AtomCommandResult<unknown, unknown>>;
 }) {
-  const m = useMessages();
-  const showReason = useReasonAlert();
   const [pending, setPending] = useState<{ readonly on: boolean; readonly busy: boolean } | null>(
     null,
   );
-  const state = scopedSwitch(props.targets, m);
+  const state = scopedSwitch(props.targets);
   // Keeps showing what was picked until every environment reports it back.
   if (pending !== null && !pending.busy && state.writes(pending.on).length === 0) setPending(null);
   const save = async (environments: ReadonlyArray<Environment>, on: boolean) => {
@@ -36,7 +33,7 @@ export function ScopedSettingSwitch<Environment extends MatrixEnvironment>(props
     const outcome = await writeToEnvironments(environments, (environment) =>
       props.write(environment, on),
     );
-    const failure = environmentWriteFailure(outcome, m);
+    const failure = environmentWriteFailure(outcome);
     setPending(failure === null ? { on, busy: false } : null);
     if (failure === null) return;
     showReason(

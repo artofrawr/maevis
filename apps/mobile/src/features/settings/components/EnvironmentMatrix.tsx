@@ -11,7 +11,6 @@ import {
   matrixStateLabel,
 } from "@maevis/client-runtime/environment-matrix";
 import type { ProviderNote } from "@maevis/client-runtime/providers-matrix";
-import { type Msg, useMessages } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { useWindowDimensions, View } from "react-native";
 
@@ -48,7 +47,7 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
   /** The connected environments; offline ones get no column. */
   readonly environments: ReadonlyArray<MatrixEnvironment>;
   readonly renderIcon: (row: Row) => ReactNode;
-  readonly note: (row: Row) => (Omit<MatrixNote, "text"> & { readonly text: string | Msg }) | null;
+  readonly note: (row: Row) => (Omit<MatrixNote, "text"> & { readonly text: string }) | null;
   readonly aside?: (row: Row) => MatrixAside | null;
   /** Absent for a list that only shows states. */
   readonly onOpen?: (row: Row) => void;
@@ -60,7 +59,6 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
   readonly marks?: boolean;
   readonly children?: ReactNode;
 }) {
-  const m = useMessages();
   const { rows, environments } = props;
   const { fontScale } = useWindowDimensions();
   const { fontSize } = useControlTheme();
@@ -86,7 +84,7 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
           {...(props.footer ? { footer: props.footer } : {})}
         >
           {rows.map((row) => {
-            const label = matrixRowLabel(row, environments, m);
+            const label = matrixRowLabel(row, environments);
             const onPress = props.onOpen && (() => props.onOpen?.(row));
             if (column !== null) {
               return (
@@ -113,9 +111,9 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
                 leading={props.renderIcon(row)}
                 title={row.name}
                 aside={aside}
-                note={note === null ? null : { ...note, text: m(note.text) }}
+                note={note === null ? null : { ...note, text: note.text }}
                 oneLine
-                {...(count === undefined ? {} : { value: m(count) })}
+                {...(count === undefined ? {} : { value: count })}
                 {...(only === undefined
                   ? {}
                   : {
@@ -127,7 +125,7 @@ export function EnvironmentMatrix<Row extends MatrixRow>(props: {
                     })}
                 accessibilityLabel={
                   saysState
-                    ? [row.name, aside?.text, aside?.notice?.text, m(note.text)]
+                    ? [row.name, aside?.text, aside?.notice?.text, note.text]
                         .filter(Boolean)
                         .join(", ")
                     : label
@@ -235,7 +233,6 @@ function GridRow(props: {
 }
 
 function StateMark({ state }: { readonly state: MatrixState }) {
-  const m = useMessages();
   switch (state.kind) {
     case "none":
     case "offline":
@@ -258,7 +255,7 @@ function StateMark({ state }: { readonly state: MatrixState }) {
               : "text-foreground-muted"
           }
         >
-          {m(matrixStateLabel(state))}
+          {matrixStateLabel(state)}
         </Text>
       );
     case "found":

@@ -10,8 +10,6 @@ import {
   type ThreadOpenLedger,
   type ThreadSearchShell,
 } from "./state/threadSearch.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 const COMPOSER_THREAD_RESULT_LIMIT = 5;
 
@@ -70,21 +68,18 @@ export interface ComposerThreadItem {
  * on its own server and on the machines it links to, so candidates stay within those, and a
  * linked machine's threads say which machine they are on.
  */
-export function matchComposerThreadItems(
-  input: {
-    shells: ReadonlyArray<ComposerThreadCandidate>;
-    environmentId: EnvironmentId;
-    /** The machines the composer's environment links to, by name. */
-    linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
-    excludeThreadId: ThreadId | null;
-    query: string;
-    /** Recency is measured against this time. */
-    now: number;
-    /** This client's own opens, which rank like the palette's. */
-    threadOpens: ThreadOpenLedger;
-  },
-  resolve: M = mSource,
-): ComposerThreadItem[] {
+export function matchComposerThreadItems(input: {
+  shells: ReadonlyArray<ComposerThreadCandidate>;
+  environmentId: EnvironmentId;
+  /** The machines the composer's environment links to, by name. */
+  linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
+  excludeThreadId: ThreadId | null;
+  query: string;
+  /** Recency is measured against this time. */
+  now: number;
+  /** This client's own opens, which rank like the palette's. */
+  threadOpens: ThreadOpenLedger;
+}): ComposerThreadItem[] {
   const query = foldSearchQuery(input.query);
   if (query.length === 0) return [];
   // Closing an unused side chat deletes it, so only one with a message is offered.
@@ -121,10 +116,10 @@ export function matchComposerThreadItems(
         thread: { environmentId: shell.environmentId, threadId: shell.id },
         label: shell.title,
         description: isOwnSideChat(shell)
-          ? resolve(msg("Side chat"))
+          ? "Side chat"
           : machine === undefined
-            ? resolve(msg({ context: "noun, search result type" })`Thread`)
-            : resolve(msg`Thread on ${{ machine }}`),
+            ? "Thread"
+            : `Thread on ${machine}`,
         matchedByTypo: score(shell, { typos: false }) === null,
       };
     });
@@ -150,16 +145,13 @@ export interface ComposerEnvironmentItem {
  * machines and those the composer's environment links to. The composer's own environment is
  * left out. Like threads, they need a query: bare `@` stays a file picker.
  */
-export function matchComposerEnvironmentItems(
-  input: {
-    environments: ReadonlyArray<ComposerEnvironmentCandidate>;
-    /** The machines the composer's environment links to, by name. */
-    linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
-    environmentId: EnvironmentId;
-    query: string;
-  },
-  resolve: M = mSource,
-): ComposerEnvironmentItem[] {
+export function matchComposerEnvironmentItems(input: {
+  environments: ReadonlyArray<ComposerEnvironmentCandidate>;
+  /** The machines the composer's environment links to, by name. */
+  linkedEnvironments: ReadonlyMap<EnvironmentId, string>;
+  environmentId: EnvironmentId;
+  query: string;
+}): ComposerEnvironmentItem[] {
   const query = foldSearchQuery(input.query);
   if (query.length === 0) return [];
   const paired = new Set(input.environments.map((environment) => environment.environmentId));
@@ -180,6 +172,6 @@ export function matchComposerEnvironmentItems(
       environmentId: environment.environmentId,
       machine: environment.machine,
       label: environment.label,
-      description: resolve(msg({ context: "noun, search result type" })`Machine`),
+      description: "Machine",
     }));
 }

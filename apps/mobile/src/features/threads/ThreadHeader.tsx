@@ -1,4 +1,3 @@
-import { useGT, useMessages } from "gt-react-native";
 import { useAtomValue } from "@effect/atom-react";
 import { useState } from "react";
 import { View } from "react-native";
@@ -55,13 +54,11 @@ export function ThreadHeader(props: {
   readonly inspectorMode: ThreadInspectorMode | null;
   readonly onOpenFilesInspector: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const goBack = useWorkspaceBackNavigation();
   const { toggleAuxiliaryPane } = useAdaptiveWorkspaceLayout();
   const { panes } = useWorkspacePaneState();
   const gitMenu = useThreadGitMenuDefinition(props.gitControls);
-  const terminalMenu = threadTerminalMenu(props.gitControls, m);
+  const terminalMenu = threadTerminalMenu(props.gitControls);
   const environmentId = EnvironmentId.make(String(props.gitControls.environmentId));
   const serverConfig = useAtomValue(serverEnvironment.configValueAtom(environmentId));
   const denied = useEnvironmentScopeDenied(environmentId, AuthOrchestrationOperateScope);
@@ -80,16 +77,16 @@ export function ThreadHeader(props: {
     titleMenu.push({
       id: pin,
       ...(pin === "pinThread"
-        ? { title: gt({ context: "verb, thread action" })`Pin`, icon: "pin" }
-        : { title: gt({ context: "verb, thread action" })`Unpin`, icon: "pin.slash" }),
+        ? { title: "Pin", icon: "pin" }
+        : { title: "Unpin", icon: "pin.slash" }),
       onPress: () => void triage[pin](thread),
     });
     if (snoozeKey) {
       const date = new Date(now);
-      const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets, m);
+      const choices = threadTitleSnoozes(date, serverConfig.settings.snoozePresets);
       titleMenu.push({
         id: `${snoozeKey}:${date.toDateString()}`,
-        title: gt`Snooze until`,
+        title: "Snooze until",
         icon: "clock",
         items: [
           ...choices.map(({ pick, ...item }) => ({
@@ -99,14 +96,14 @@ export function ThreadHeader(props: {
               if (until) void triage.snoozeThread(thread, until);
               else
                 Dialog.alert(
-                  gt`Could not snooze thread`,
-                  gt`That snooze time has passed. Choose another time.`,
+                  "Could not snooze thread",
+                  "That snooze time has passed. Choose another time.",
                 );
             },
           })),
           {
             id: "custom",
-            title: gt({ context: "custom snooze time" })`Custom…`,
+            title: "Custom…",
             onPress: () => setCustomFor(snoozeKey),
           },
         ],
@@ -115,13 +112,13 @@ export function ThreadHeader(props: {
     const id = menu.primary;
     const action =
       id === "unsnoozeThread"
-        ? { title: gt`Wake thread`, icon: "clock" }
+        ? { title: "Wake thread", icon: "clock" }
         : id === "unsettleThread"
           ? {
-              title: gt({ context: "verb, thread action" })`Un-settle`,
+              title: "Un-settle",
               icon: "arrow.uturn.backward",
             }
-          : { title: gt({ context: "verb, thread action" })`Settle`, icon: "checkmark" };
+          : { title: "Settle", icon: "checkmark" };
     titleMenu.push({ id, ...action, onPress: () => void triage[id](thread) });
   }
   const canOperate = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
@@ -130,7 +127,7 @@ export function ThreadHeader(props: {
   const actions: AppBarAction[] = [];
   if (props.hasThreadCwd) {
     actions.push({
-      accessibilityLabel: filesVisible ? gt`Close files` : gt`Open files`,
+      accessibilityLabel: filesVisible ? "Close files" : "Open files",
       icon: "folder",
       selected: filesVisible,
       disabled: !props.gitControls.canOpenFiles,
@@ -140,7 +137,7 @@ export function ThreadHeader(props: {
   }
   if (props.cwd && serverConfig?.availableEditors.includes("devin")) {
     actions.push({
-      accessibilityLabel: gt`Open in ${{ editor: "Devin" }}`,
+      accessibilityLabel: "Open in Devin",
       icon: "desktopcomputer",
       subtitle: serverConfig.environment.label,
       overflowOnly: true,
@@ -153,7 +150,7 @@ export function ThreadHeader(props: {
           input: { cwd: props.cwd, editor: "devin" },
         });
         if (AsyncResult.isFailure(result)) {
-          Dialog.alert(gt`Open in ${{ editor: "Devin" }}`, atomCommandFailureMessage(result, m));
+          Dialog.alert("Open in Devin", atomCommandFailureMessage(result));
         }
       },
     });
@@ -174,7 +171,7 @@ export function ThreadHeader(props: {
       backInSplitView={
         props.onReturnToThread
           ? {
-              accessibilityLabel: gt`Return to chat`,
+              accessibilityLabel: "Return to chat",
               icon: "chevron.left",
               onPress: props.onReturnToThread,
             }

@@ -1,5 +1,4 @@
-import { T, useGT, useMessages } from "gt-react";
-import { searchMatchHintLabel } from "@maevis/shared/paletteSearchCopy";
+import { searchMatchHintLabel } from "@maevis/shared/paletteSearch";
 import {
   findSearchTokenRanges,
   splitSearchText,
@@ -32,12 +31,10 @@ function HighlightedSearchText(props: {
 
 /** Why a row matched when its title does not show it: the field and its match. */
 export function SearchMatchHintLine(props: { hint: SearchMatchHint }) {
-  const gt = useGT();
-  const messages = useMessages();
   return (
     <span className="flex min-w-0 gap-1 text-xs text-muted-foreground/85">
       <span className="shrink-0 text-muted-foreground/70">
-        {gt`${{ label: searchMatchHintLabel(props.hint.field, messages) }}:`}
+        {`${searchMatchHintLabel(props.hint.field)}:`}
       </span>
       <HighlightedSearchText
         text={props.hint.text}
@@ -59,7 +56,7 @@ export function ThreadSearchMatchExcerpt(props: {
   return (
     <span className="flex min-w-0 gap-1 text-xs text-muted-foreground/85">
       <span className={cn("shrink-0", isUser ? "text-info-foreground" : "text-success-foreground")}>
-        {isUser ? <T>You:</T> : <T>Agent:</T>}
+        {isUser ? "You:" : "Agent:"}
       </span>
       <HighlightedSearchText
         text={props.match.snippet}

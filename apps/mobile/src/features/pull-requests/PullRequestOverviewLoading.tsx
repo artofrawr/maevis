@@ -1,7 +1,6 @@
 import { Chip } from "../../components/ui/Chip";
 import { PullRequestSectionHeading } from "./PullRequestSectionHeading";
 import type { PullRequestListEntry, PullRequestSummary } from "@maevis/contracts/pullRequest";
-import { T, useGT, useMessages } from "gt-react-native";
 import { View } from "react-native";
 import { PullRequestCardGroup, PullRequestCardRow } from "./PullRequestControls";
 import { PullRequestStackCard } from "./PullRequestStackCard";
@@ -19,21 +18,16 @@ export function PullRequestOverviewLoading({
   readonly params: PullRequestParams;
   readonly stack: PullRequestStackState;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const review = pullRequestListReviewStatus(
-    {
-      reviewDecision: summary.reviewDecision ?? undefined,
-      viewerReviewRequested: "viewerReviewRequested" in summary && summary.viewerReviewRequested,
-    },
-    m,
-  );
+  const review = pullRequestListReviewStatus({
+    reviewDecision: summary.reviewDecision ?? undefined,
+    viewerReviewRequested: "viewerReviewRequested" in summary && summary.viewerReviewRequested,
+  });
   const conflicting = summary.mergeability === "conflicting";
   const clean = summary.mergeability === "mergeable";
   return (
     <View
       className="gap-5"
-      accessibilityLabel={gt`Loading pull request details`}
+      accessibilityLabel="Loading pull request details"
       accessibilityState={{ busy: true }}
     >
       <PullRequestStackCard params={params} state={stack} />
@@ -42,12 +36,12 @@ export function PullRequestOverviewLoading({
           compact
           title={
             summary.checksState === "passing"
-              ? gt`Checks completed`
+              ? "Checks completed"
               : summary.checksState === "failing"
-                ? gt`Checks failing`
+                ? "Checks failing"
                 : summary.checksState === "pending"
-                  ? gt`Checks running`
-                  : gt({ context: "CI checks row" })`Checks`
+                  ? "Checks running"
+                  : "Checks"
           }
           icon={
             summary.checksState === "passing"
@@ -68,7 +62,7 @@ export function PullRequestOverviewLoading({
         </PullRequestCardRow>
         <PullRequestCardRow
           compact
-          title={review?.accessibleLabel ?? gt`Reviews`}
+          title={review?.accessibleLabel ?? "Reviews"}
           icon={review?.icon ?? "bubble.left"}
           tint={review?.tint}
         >
@@ -78,10 +72,10 @@ export function PullRequestOverviewLoading({
           compact
           title={
             conflicting
-              ? gt`Conflicts with ${{ branch: summary.baseBranch }}`
+              ? `Conflicts with ${summary.baseBranch}`
               : clean
-                ? gt`No conflicts with ${{ branch: summary.baseBranch }}`
-                : gt({ context: "git branch" })`Branch`
+                ? `No conflicts with ${summary.baseBranch}`
+                : "Branch"
           }
           icon={
             conflicting ? PullRequestGlyph.conflicting : clean ? "checkmark.circle" : "arrow.branch"
@@ -106,9 +100,7 @@ export function PullRequestOverviewLoading({
         </View>
       ) : null}
       <View className="gap-3">
-        <PullRequestSectionHeading>
-          <T>Description</T>
-        </PullRequestSectionHeading>
+        <PullRequestSectionHeading>Description</PullRequestSectionHeading>
         <View className="gap-3 py-1">
           <View className="h-4 w-full rounded bg-subtle-strong" />
           <View className="h-4 w-full rounded bg-subtle-strong" />

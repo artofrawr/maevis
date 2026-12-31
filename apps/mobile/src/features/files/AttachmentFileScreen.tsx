@@ -6,8 +6,7 @@ import {
   clampFileAttachmentUploadBytes,
   formatAttachmentSize,
 } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
-import { msg, useGT, useMessages } from "gt-react-native";
+
 import { useRef, useState } from "react";
 import { View } from "react-native";
 
@@ -53,9 +52,6 @@ type AttachmentFileScreenProps = StaticScreenProps<AttachmentFileRouteParams>;
 
 export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
   const navigation = useNavigation();
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const { appearance, setCodeWordBreak } = useAppearancePreferences();
   const params = props.route.params;
   const environmentId = params.environmentId?.trim()
@@ -108,14 +104,14 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     return uri ? { ...base, uri } : null;
   })();
   const handleNativeOpenError = (error: unknown) => {
-    pendingNativeError.current = nativeViewerErrorMessage(error, messages);
+    pendingNativeError.current = nativeViewerErrorMessage(error);
   };
   const handleNativeClose = () => {
     setNativeOpen(false);
     const message = pendingNativeError.current;
     pendingNativeError.current = null;
     if (nativeViewer === null) {
-      if (message) Dialog.alert(messages(msg("Could not open document")), message);
+      if (message) Dialog.alert("Could not open document", message);
       return;
     }
     if (message) {
@@ -136,10 +132,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     renderedMode
       ? ({
           id: "preview",
-          title:
-            renderedMode === "table"
-              ? gt({ context: "file view mode" })`Table`
-              : gt({ context: "file view mode" })`Preview`,
+          title: renderedMode === "table" ? "Table" : "Preview",
           icon: renderedMode === "table" ? "tablecells" : "eye",
           inline: true,
           onPress: () => setRendered(true),
@@ -148,7 +141,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     renderedMode
       ? ({
           id: "source",
-          title: gt({ context: "file view mode, raw source text" })`Source`,
+          title: "Source",
           icon: "doc.text",
           inline: true,
           onPress: () => setRendered(false),
@@ -157,7 +150,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     content && activeMode === "source"
       ? ({
           id: "word-wrap",
-          title: appearance.codeWordBreak ? gt`Disable word wrap` : gt`Enable word wrap`,
+          title: appearance.codeWordBreak ? "Disable word wrap" : "Enable word wrap",
           icon: "text.alignleft",
           inline: false,
           onPress: () => setCodeWordBreak(!appearance.codeWordBreak),
@@ -166,7 +159,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     content
       ? ({
           id: "copy",
-          title: content.truncated ? gt`Copy preview` : gt`Copy contents`,
+          title: content.truncated ? "Copy preview" : "Copy contents",
           icon: "doc.on.doc",
           inline: false,
           onPress: () => copyTextWithHaptic(content.text),
@@ -175,7 +168,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     uri
       ? ({
           id: "share",
-          title: sharing ? gt`Opening share sheet…` : gt`Save or share`,
+          title: sharing ? "Opening share sheet…" : "Save or share",
           icon: "square.and.arrow.up",
           inline: false,
           onPress: () => void share(),
@@ -184,7 +177,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     uri
       ? ({
           id: "open-viewer",
-          title: gt`Open in file viewer`,
+          title: "Open in file viewer",
           icon: "arrow.up.left.and.arrow.down.right",
           inline: false,
           onPress: () => {
@@ -196,7 +189,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
     draftKey
       ? ({
           id: "remove",
-          title: gt`Remove from draft`,
+          title: "Remove from draft",
           icon: "trash",
           inline: false,
           destructive: true,
@@ -206,7 +199,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
   ].filter((action) => action !== null);
   const selectedAction = activeMode === "source" ? "source" : "preview";
   const fileMenu: AppBarMenu = {
-    title: gt`File actions`,
+    title: "File actions",
     icon: "ellipsis",
     items: [
       ...(renderedMode
@@ -240,11 +233,11 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
   const subtitle =
     sizeBytes > 0
       ? draftKey
-        ? gt`Draft attachment · ${{ size: formatAttachmentSize(sizeBytes, messages, locale) }}`
-        : gt`Attachment · ${{ size: formatAttachmentSize(sizeBytes, messages, locale) }}`
+        ? `Draft attachment · ${formatAttachmentSize(sizeBytes)}`
+        : `Attachment · ${formatAttachmentSize(sizeBytes)}`
       : draftKey
-        ? gt`Draft attachment`
-        : gt`Attachment`;
+        ? "Draft attachment"
+        : "Attachment";
   const refresh = useRefreshAssetUrl(environmentId, resource);
   const capabilities = useEnvironmentServerConfig(environmentId)?.environment.capabilities;
 
@@ -274,7 +267,7 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
   return (
     <View className="flex-1 bg-sheet">
       <AppBar
-        title={voiceMessageDuration({ ...params, sizeBytes }) === null ? params.name : gt`Audio`}
+        title={voiceMessageDuration({ ...params, sizeBytes }) === null ? params.name : "Audio"}
         subtitle={subtitle}
         onBack={handleBack}
         menus={[fileMenu]}
@@ -301,8 +294,8 @@ export function AttachmentFileScreen(props: AttachmentFileScreenProps) {
                 if (inserted) handleBack();
                 else
                   Dialog.alert(
-                    gt`Could not add quote`,
-                    gt`This quote would make the message too long to send. Shorten the draft or select less text.`,
+                    "Could not add quote",
+                    "This quote would make the message too long to send. Shorten the draft or select less text.",
                   );
                 return inserted;
               }

@@ -7,7 +7,6 @@ import {
   type MergedIssueList,
 } from "@maevis/client-runtime/state/issues";
 import { useAtomValue } from "@effect/atom-react";
-import { useMessages } from "gt-react";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { IssueState, ThreadIssueLink } from "@maevis/contracts/issue";
 import * as Atom from "effect/reactivity/Atom";
@@ -70,10 +69,9 @@ export function useIssueList(targets: ReadonlyArray<IssueListTarget>): Omit<
 } {
   const list = mergedIssueLists.atom(targets);
   const { failure, ...view } = useAtomValue(list);
-  const m = useMessages();
   return {
     ...view,
-    error: failure === null ? null : formatEnvironmentQueryError(failure, m),
+    error: failure === null ? null : formatEnvironmentQueryError(failure),
     readAnswers: () => appAtomRegistry.get(list).answers,
     refresh: () => mergedIssueLists.refresh(appAtomRegistry, targets, "manual"),
     reload: () => mergedIssueLists.refresh(appAtomRegistry, targets, "background"),
@@ -91,6 +89,5 @@ const mergedIssueCandidates = createMergedIssueCandidatesAtoms(issueEnvironment.
 /** The labels and people of every scope a list filter covers; no targets reads nothing. */
 export function useIssueFilterCandidates(targets: ReadonlyArray<IssueCandidatesTarget>) {
   const { failure, ...view } = useAtomValue(mergedIssueCandidates.atom(targets));
-  const m = useMessages();
-  return { ...view, error: failure === null ? null : formatEnvironmentQueryError(failure, m) };
+  return { ...view, error: failure === null ? null : formatEnvironmentQueryError(failure) };
 }

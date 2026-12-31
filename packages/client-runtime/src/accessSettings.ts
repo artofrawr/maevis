@@ -8,7 +8,6 @@ import {
 import type { ServerSettingsPatch } from "@maevis/contracts/settings";
 import * as Atom from "effect/reactivity/Atom";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { msg, type Msg } from "gt-i18n";
 
 import type { AccessEnvironment } from "./accessMatrix.ts";
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
@@ -25,13 +24,13 @@ export type AccessSettingId = "preview";
 /** The switches of Sharing & access in their order, with one line that says what each is for. */
 export const ACCESS_SETTINGS: ReadonlyArray<{
   readonly id: AccessSettingId;
-  readonly label: string | Msg;
-  readonly description: string | Msg;
+  readonly label: string;
+  readonly description: string;
 }> = [
   {
     id: "preview",
-    label: msg("Preview tunnel"),
-    description: msg("Open local servers elsewhere"),
+    label: "Preview tunnel",
+    description: "Open local servers elsewhere",
   },
 ];
 
@@ -98,14 +97,14 @@ const policyLock = (
   policy: ManagedPolicySummary | undefined,
   capability: Parameters<typeof managedCapabilityDenial>[1],
   setting?: keyof ServerSettingsPatch,
-): string | Msg | null =>
+): string | null =>
   policy !== undefined &&
   (managedCapabilityDenial(policy, capability) !== undefined ||
     (setting !== undefined && isManagedSettingPath(policy, setting)))
-    ? msg`Managed by ${{ organization: policy.organization }}.`
+    ? `Managed by ${policy.organization}.`
     : null;
 
-const NOT_YOURS = msg("You don't have permission");
+const NOT_YOURS = "You don't have permission";
 
 /**
  * An environment's value for a switch, or null where the switch means nothing: an older server
@@ -170,7 +169,7 @@ export function createAccessSettingWriter(app: {
     on: boolean,
   ): Promise<AtomCommandResult<unknown, unknown> | RefusedWrite> => {
     const current = read(environmentId);
-    if (current === undefined) return { refused: msg`${{ environment: label }} isn't connected.` };
+    if (current === undefined) return { refused: `${label} isn't connected.` };
     const target = accessSettingTarget(id, current);
     const blocked = on ? target?.blocked.on : target?.blocked.off;
     if (blocked != null) return { refused: blocked };

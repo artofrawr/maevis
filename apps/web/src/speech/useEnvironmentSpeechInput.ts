@@ -28,13 +28,11 @@ import { chooseSetupSpeechModel, encodeSpeechWav } from "@maevis/shared/speech";
 import { useNavigate } from "@tanstack/react-router";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
-import { translatableMessage } from "@maevis/client-runtime/errors";
 import {
   type AttachmentAddition,
   beginAttachmentAddition,
   endAttachmentAddition,
 } from "@maevis/client-runtime/state/attachments";
-import { useMessages, msg, useGT } from "gt-react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useStableCallback } from "~/hooks/useStableCallback";
@@ -68,7 +66,6 @@ import {
   type VoiceInputTarget,
 } from "./voiceInputSession";
 
-/** A product name, shown untranslated. */
 export const APPLE_SPEECH_LABEL = "Apple Speech";
 
 const NULL_PRESENTATION_ATOM = Atom.make<BaseEnvironmentPresentation | null>(null);
@@ -164,7 +161,6 @@ type HookInput = {
  * on the device; the latter becomes a grant only on a mic press.
  */
 export function useVoiceTranscriptionDestination() {
-  const gt = useGT();
   const hydrated = useClientSettingsHydrated();
   const choice = useAudioChoice();
   const grant = choice === "off" ? null : choice;
@@ -219,7 +215,7 @@ export function useVoiceTranscriptionDestination() {
     label: device
       ? APPLE_SPEECH_LABEL
       : provider && environmentLabel !== null
-        ? gt`${{ provider: CLOUD_SPEECH_LABELS[provider] }} via ${{ environment: environmentLabel }}`
+        ? `${CLOUD_SPEECH_LABELS[provider]} via ${environmentLabel}`
         : environmentLabel,
     prepared: supported && canDictate ? connection : null,
   };
@@ -229,7 +225,6 @@ const selectPreview = (activity: VoiceInputSessionActivity) => activity.preview;
 const selectLevel = (activity: VoiceInputSessionActivity) => activity.level;
 
 export function useEnvironmentSpeechInput(input: HookInput) {
-  const m = useStableCallback(useMessages());
   const navigate = useNavigate();
   const [rawAudioChoice, setRawAudioChoice] = useRawAudioChoice();
   const destination = useVoiceTranscriptionDestination();
@@ -446,7 +441,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
               if (!live() || current.disabled || !current.attachAudio) {
                 throw new VoiceTranscriptionError({
                   code: "unavailable",
-                  ...translatableMessage(msg("This draft is no longer available.")),
+                  message: "This draft is no longer available.",
                 });
               }
               await current.attachAudio(encodeSpeechWav(samples), addition);
@@ -504,9 +499,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
             open: true,
             inline: false,
             downloading: false,
-            error: m(
-              msg("The model downloaded, but this environment could not select it. Try again."),
-            ),
+            error: "The model downloaded, but this environment could not select it. Try again.",
           }));
           return;
         }
@@ -524,8 +517,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         setSetup(INITIAL_SETUP);
         toastManager.add({
           type: "success",
-          title: m(msg("Voice input is ready")),
-          description: m(msg("Press the microphone to start dictating.")),
+          title: "Voice input is ready",
+          description: "Press the microphone to start dictating.",
         });
         return;
       }
@@ -536,7 +529,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         inline: false,
         downloading: false,
         step: ready ? 1 : current.step,
-        error: ready ? null : m(msg("The model is not ready. Try downloading it again.")),
+        error: ready ? null : "The model is not ready. Try downloading it again.",
       }));
     } catch (error) {
       if (request !== startRequestRef.current) return;
@@ -547,9 +540,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         downloading: false,
         error:
           speechModelDownloadErrorDetail(error) ??
-          m(
-            msg("Could not download the model. Check this environment's connection and try again."),
-          ),
+          "Could not download the model. Check this environment's connection and try again.",
       }));
     }
   });
@@ -600,12 +591,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         error: choice
           ? null
           : catalog
-            ? m(
-                msg(
-                  "No model matches your language. Choose a model or change the language in Voice settings.",
-                ),
-              )
-            : m(msg("Could not load transcription models. Check the connection and try again.")),
+            ? "No model matches your language. Choose a model or change the language in Voice settings."
+            : "Could not load transcription models. Check the connection and try again.",
       }));
       if (inline && choice) await downloadSetupModel(choice.model.id);
     },
@@ -650,10 +637,10 @@ export function useEnvironmentSpeechInput(input: HookInput) {
       setRawAudioChoice(false);
       toastManager.add({
         type: "info",
-        title: m(msg("This model accepts audio. You can turn on raw audio in Voice settings.")),
+        title: "This model accepts audio. You can turn on raw audio in Voice settings.",
         timeout: 8000,
         actionProps: {
-          children: m(msg("Voice settings")),
+          children: "Voice settings",
           onClick: () => void navigate({ to: "/settings/voice", hash: "voice-raw-audio" }),
         },
       });
@@ -678,7 +665,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         destinationSession.cancel();
         toastManager.add({
           type: "error",
-          title: m(msg("Voice input is not available")),
+          title: "Voice input is not available",
           description: latestStatus.reason,
         });
       } else if (latestStatus.state === "missing-model") {
@@ -696,7 +683,7 @@ export function useEnvironmentSpeechInput(input: HookInput) {
         if (probeCurrent()) {
           toastManager.add({
             type: "error",
-            title: m(msg("Could not start voice input")),
+            title: "Could not start voice input",
             description: error instanceof Error ? error.message : String(error),
           });
         }

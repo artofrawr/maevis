@@ -2,7 +2,6 @@ import { useAtom } from "@effect/atom-react";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import type { IssueCandidatesTarget } from "@maevis/client-runtime/state/issues";
 import { foldSearchText } from "@maevis/shared/path";
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 
 import { refreshIssueFilterCandidates, useIssueFilterCandidates } from "../../state/issues";
@@ -25,7 +24,6 @@ export function IssueFilterSearchScreen({
   readonly kind: "labels" | "assignee";
   readonly scopes: ReadonlyArray<IssueCandidatesTarget>;
 }>) {
-  const gt = useGT();
   const navigation = useNavigation();
   const { kind, scopes } = route.params;
   const known = useIssueFilterCandidates(scopes);
@@ -62,7 +60,7 @@ export function IssueFilterSearchScreen({
   const loaded = labels ? known.labels.length > 0 : known.assignees.length > 0;
   return (
     <IssueCandidatesSheet
-      title={labels ? gt`Filter by label` : gt`Filter by assignee`}
+      title={labels ? "Filter by label" : "Filter by assignee"}
       noun={labels ? "labels" : "people"}
       query={query}
       onQueryChange={setQuery}

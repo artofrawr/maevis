@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { type FileTabMode, useRightPanelStore } from "~/rightPanelStore";
 import {
@@ -9,10 +10,8 @@ import {
   QuoteIcon,
   Table2Icon,
 } from "lucide-react";
-import { msg, T, useGT, useMessages, Var, plural, part } from "gt-react";
 import { shortcutLabelForCommand } from "~/keybindings";
-import { type MessageResolver } from "~/i18n/messages";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { namedClipboardTarget, useCopyToClipboard } from "~/hooks/useCopyToClipboard";
 import { Button } from "~/components/ui/button";
 import { Spinner } from "~/components/ui/spinner";
@@ -150,7 +149,7 @@ import { countLineBreaks } from "./fullFileText";
 import { FULL_TEXT_MAX_BYTES } from "./largeTextProtocol";
 import { resolveCenteredFileLineScrollTop } from "./fileLineReveal";
 import { DiffCommentAnnotation } from "../diffs/DiffCommentAnnotation";
-import { useLongLineNotes } from "../diffs/StyledDiffCodeView";
+import { longLineNotes } from "../diffs/StyledDiffCodeView";
 import { projectFileCacheKey } from "./fileContentRevision";
 import {
   filePreviewReadErrorMessage,
@@ -273,7 +272,7 @@ function WorkspaceImagePreview(props: {
     return (
       <MediaActions source={actionsSource}>
         <div className="flex min-h-0 flex-1 items-center justify-center px-6 text-center text-xs leading-relaxed text-destructive">
-          <T>Unable to load workspace image.</T>
+          Unable to load workspace image.
         </div>
       </MediaActions>
     );
@@ -348,7 +347,6 @@ export function WorkspaceBrowserPreview(props: {
   readonly refreshRevision?: number;
   readonly hideSave?: boolean;
 }) {
-  const messages = useMessages();
   const isLocalFile = useAtomValue(clientHostEnvironmentAtom(props.environmentId));
   const pdf = isPdfPreviewFile(props.absolutePath);
   const resource = workspaceAssetResource({
@@ -413,7 +411,7 @@ export function WorkspaceBrowserPreview(props: {
   if (assetUrl._tag === "Failure") {
     return (
       <FileSurfaceFailure
-        message={messages(msg("This file is unavailable."))}
+        message="This file is unavailable."
         onRetry={() => void refreshAssetUrl().catch(() => undefined)}
       />
     );
@@ -457,21 +455,19 @@ function WorkspaceFileSaveAction(props: {
   readonly resource: AssetResource;
   readonly name: string;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const [saving, setSaving] = useState(false);
   const refreshAssetUrl = useAssetUrlRefresh(props.environmentId, props.resource);
   return (
     <FileSurfaceAction
-      label={saving ? gt`Preparing file…` : gt`Save file`}
+      label={saving ? "Preparing file…" : "Save file"}
       disabled={saving}
       onPress={() => {
         setSaving(true);
         void (async () => {
           const url = await refreshAssetUrl();
-          if (!url) throw new Error(gt`Reconnect to the environment and try again.`);
+          if (!url) throw new Error("Reconnect to the environment and try again.");
           const response = await fetch(url);
-          if (!response.ok) throw new Error(gt`The file could not be loaded. Try again.`);
+          if (!response.ok) throw new Error("The file could not be loaded. Try again.");
           // Blob downloads keep desktop's custom app scheme from navigating to an external browser.
           const downloadUrl = URL.createObjectURL(await response.blob());
           setTimeout(() => URL.revokeObjectURL(downloadUrl), 30_000);
@@ -483,8 +479,8 @@ function WorkspaceFileSaveAction(props: {
           .catch((cause: unknown) =>
             toastManager.add({
               type: "error",
-              title: gt`Could not save file`,
-              description: thrownErrorMessage(cause, m) ?? gt`Please try again.`,
+              title: "Could not save file",
+              description: thrownErrorMessage(cause) ?? "Please try again.",
             }),
           )
           .finally(() => setSaving(false));
@@ -561,7 +557,6 @@ function WorkspaceAudioPreview(props: {
   readonly name: string;
   readonly workspaceMutationId: string | null;
 }) {
-  const gt = useGT();
   const resource = workspaceAssetResource({
     kind: "media-file",
     threadRef: props.threadRef,
@@ -586,7 +581,7 @@ function WorkspaceAudioPreview(props: {
   if (assetUrl._tag === "Failure" || (url !== null && failedUrl === url)) {
     return (
       <FileSurfaceFailure
-        message={gt`Unable to load audio.`}
+        message="Unable to load audio."
         onRetry={() => {
           setFailedUrl(null);
           void refreshAssetUrl().catch(() => undefined);
@@ -632,7 +627,6 @@ function WorkspaceDocumentPreview(props: {
           path: props.absolutePath,
           ...(props.document ? {} : { disposition: "attachment" as const }),
         };
-  const gt = useGT();
   // Drafts keep reloading on every workspace mutation, as before.
   const revisioned = resource._tag === "media-file";
   const { assetUrl } = useOpenAssetUrlState(
@@ -662,7 +656,7 @@ function WorkspaceDocumentPreview(props: {
       mimeType="application/octet-stream"
       sizeBytes={0}
       asset={{ environmentId: props.environmentId, resource }}
-      origin={gt({ context: "label for a file opened from the workspace" })`File`}
+      origin="File"
       sourceOnly={props.sourceOnly}
       actionsTarget={props.actionsTarget}
       hideSave={props.hideSave}
@@ -1070,8 +1064,6 @@ function EditableFileSurface({
 }: EditableFileSurfaceProps) {
   const diffThemeName = useDiffThemeName(resolvedTheme);
   const view = useOwnerWindow();
-  const gt = useGT();
-  const messages = useMessages();
   const addReviewComment = useComposerDraftStore((store) => store.addReviewComment);
   const removeReviewComment = useComposerDraftStore((store) => store.removeReviewComment);
   const reviewComments = useComposerDraftStore(
@@ -1388,7 +1380,7 @@ function EditableFileSurface({
     }
   };
 
-  const noteLongLines = useLongLineNotes();
+  const noteLongLines = longLineNotes();
   const handlePostRender: FilePostRender = (fileContainer, instance, phase) => {
     noteLongLines(fileContainer);
     onPostRender(fileContainer, instance, phase);
@@ -1459,7 +1451,7 @@ function EditableFileSurface({
                         entry.id,
                       ])}
                       kind={entry.kind}
-                      rangeLabel={formatFileCommentRange(entry.startLine, entry.endLine, messages)}
+                      rangeLabel={formatFileCommentRange(entry.startLine, entry.endLine)}
                       text={entry.text}
                       onCancel={() => removeAnnotationEntry(entry.id)}
                       onComment={(text) => submitAnnotationEntry(entry.id, text)}
@@ -1467,9 +1459,7 @@ function EditableFileSurface({
                       {...(entry.kind === "draft"
                         ? {
                             secondaryAction: {
-                              label: gt({
-                                context: "verb, quotes selected code into the prompt",
-                              })`Quote`,
+                              label: "Quote",
                               icon: <QuoteIcon className="size-3" aria-hidden="true" />,
                               allowEmpty: true,
                               onAction: (text: string) => quoteAnnotationEntry(entry.id, text),
@@ -1552,14 +1542,11 @@ function RenderedMarkdownSurface({
 function renderedToggleLabel(
   mode: "markdown" | "mermaid" | "html" | "table",
   rendered: boolean,
-  resolve: MessageResolver,
 ): string {
-  if (mode === "mermaid")
-    return rendered ? resolve(msg("Show Mermaid source")) : resolve(msg("Show rendered diagram"));
-  if (mode === "markdown")
-    return rendered ? resolve(msg("Show markdown source")) : resolve(msg("Show rendered markdown"));
-  if (mode === "table") return rendered ? resolve(msg("Show source")) : resolve(msg("Show table"));
-  return rendered ? resolve(msg("Show HTML source")) : resolve(msg("Show rendered page"));
+  if (mode === "mermaid") return rendered ? "Show Mermaid source" : "Show rendered diagram";
+  if (mode === "markdown") return rendered ? "Show markdown source" : "Show rendered markdown";
+  if (mode === "table") return rendered ? "Show source" : "Show table";
+  return rendered ? "Show HTML source" : "Show rendered page";
 }
 
 function initialExplorerOpen(): boolean {
@@ -1633,9 +1620,7 @@ function FilePreviewPanelContent({
       }),
     );
   };
-  const gt = useGT();
-  const sizeFormat = new Intl.NumberFormat(useFormattingLocale());
-  const m = useMessages();
+  const sizeFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
   const { resolvedTheme } = useTheme();
   const defaultWordWrap = useClientSettings((settings) => settings.wordWrap);
   const [wordWrapOverride, setWordWrapOverride] = useState<boolean | null>(null);
@@ -1661,7 +1646,7 @@ function FilePreviewPanelContent({
   const isHtml = relativePath !== null && /\.html?$/i.test(relativePath);
   const isHostFile =
     attachment !== undefined || (relativePath !== null && isHostPath(relativePath));
-  const fileAccess = useFilesystemReadAccess(environmentId, m);
+  const fileAccess = useFilesystemReadAccess(environmentId);
   const { canReadFiles } = fileAccess;
   const canWriteFiles = useEnvironmentScope(environmentId, AuthFilesystemWriteScope);
   const file = useProjectFileQuery(
@@ -1669,7 +1654,6 @@ function FilePreviewPanelContent({
     cwd,
     relativePath,
     attachment === undefined && relativePath !== null,
-    m,
   );
   const [fileRefreshRevision, setFileRefreshRevision] = useState(0);
   const attemptedPath = file.readError?.resolvedPath ?? file.readError?.operationPath;
@@ -1806,8 +1790,8 @@ function FilePreviewPanelContent({
     onError: (error) =>
       toastManager.add({
         type: "error",
-        title: gt`Could not copy file`,
-        description: thrownErrorMessage(error, m) ?? error.message,
+        title: "Could not copy file",
+        description: error.message,
       }),
   });
   const isCopied = hasCopied && copiedPath === previewPath;
@@ -1956,13 +1940,13 @@ function FilePreviewPanelContent({
       return (
         <div className="flex min-h-0 flex-1 items-center justify-center gap-2 text-sm text-muted-foreground">
           <Spinner className="size-4" />
-          <T>Checking file access...</T>
+          Checking file access...
         </div>
       );
     }
     return (
       <div className="p-4 text-sm text-muted-foreground">
-        {fileAccess.error ?? gt`This connection cannot read host files.`}
+        {fileAccess.error ?? "This connection cannot read host files."}
       </div>
     );
   }
@@ -2011,7 +1995,7 @@ function FilePreviewPanelContent({
           ) : null}
           {showsRawText ? (
             <FileSurfaceAction
-              label={wordWrap ? gt`Disable word wrap` : gt`Enable word wrap`}
+              label={wordWrap ? "Disable word wrap" : "Enable word wrap"}
               pressed={wordWrap}
               onPress={() => setWordWrapOverride(!wordWrap)}
             >
@@ -2020,7 +2004,7 @@ function FilePreviewPanelContent({
           ) : null}
           {canToggleRendered && renderedMode ? (
             <FileSurfaceAction
-              label={renderedToggleLabel(renderedMode, rendered, m)}
+              label={renderedToggleLabel(renderedMode, rendered)}
               pressed={rendered}
               onPress={() => {
                 const pressed = !rendered;
@@ -2053,7 +2037,7 @@ function FilePreviewPanelContent({
           ) : null}
           {copyableContents !== null && previewPath !== null ? (
             <FileSurfaceAction
-              label={isCopied ? gt`Copied` : gt`Copy contents`}
+              label={isCopied ? "Copied" : "Copy contents"}
               onPress={() => copyToClipboard(copyableContents, previewPath)}
             >
               {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
@@ -2073,9 +2057,7 @@ function FilePreviewPanelContent({
           {handleSave ? (
             <FileSurfaceAction
               label={
-                savesSelection
-                  ? gt`${plural({ count }, { one: part`Save ${{ count }} file`, other: part`Save ${{ count }} files` })}`
-                  : gt`Save file`
+                savesSelection ? `Save ${count} ${count === 1 ? "file" : "files"}` : "Save file"
               }
               disabled={savesSelection && savingFiles === selectedFiles}
               focusableWhenDisabled
@@ -2093,7 +2075,7 @@ function FilePreviewPanelContent({
           <div ref={setDocumentActionsSlot} className="contents" />
           {!isHostFile && previewPath !== null ? (
             <FileSurfaceAction
-              label={explorerOpen ? gt`Hide file explorer` : gt`Show file explorer`}
+              label={explorerOpen ? "Hide file explorer" : "Show file explorer"}
               pressed={explorerOpen}
               onPress={toggleExplorer}
             >
@@ -2104,7 +2086,7 @@ function FilePreviewPanelContent({
       ) : null}
       {relativePath && !attachment && !isHostFile && !canWriteFiles && !fileAccess.isPending ? (
         <div className="shrink-0 border-b px-3 py-1.5 text-2xs text-muted-foreground">
-          <T>Read-only connection. Unsaved edits are kept until write access returns.</T>
+          Read-only connection. Unsaved edits are kept until write access returns.
         </div>
       ) : null}
       {relativePath && file.changedOnDisk ? (
@@ -2113,7 +2095,7 @@ function FilePreviewPanelContent({
           className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs"
         >
           <span className="min-w-48 flex-1 text-muted-foreground">
-            <T>The file changed on disk while you were editing. Saving replaces that change.</T>
+            The file changed on disk while you were editing. Saving replaces that change.
           </span>
           <Button
             size="xs"
@@ -2123,7 +2105,7 @@ function FilePreviewPanelContent({
               saveOverChangedFile({ environmentId, cwd, relativePath }, handlePendingChange)
             }
           >
-            <T>Save</T>
+            Save
           </Button>
           <Button
             size="xs"
@@ -2135,7 +2117,7 @@ function FilePreviewPanelContent({
               file.refresh();
             }}
           >
-            <T>Load the file and drop my changes</T>
+            Load the file and drop my changes
           </Button>
         </div>
       ) : null}
@@ -2146,13 +2128,7 @@ function FilePreviewPanelContent({
       file.data?.truncated &&
       renderMermaid ? (
         <div className="shrink-0 border-b border-warning/20 bg-warning-surface px-3 py-1.5 text-2xs text-warning-foreground">
-          {gt`${plural(
-            { count: file.data.byteLength },
-            {
-              one: part`Preview limited to the first 1 MB of a ${{ formatted: sizeFormat.format(file.data.byteLength) }} byte file.`,
-              other: part`Preview limited to the first 1 MB of a ${{ formatted: sizeFormat.format(file.data.byteLength) }} byte file.`,
-            },
-          )}`}
+          {`Preview limited to the first 1 MB of a ${sizeFormat.format(file.data.byteLength)} byte file.`}
         </div>
       ) : null}
       <div
@@ -2212,7 +2188,7 @@ function FilePreviewPanelContent({
               tabIndex={-1}
               data-workspace-focus-default
               data-file-content-focus
-              aria-label={gt`File contents`}
+              aria-label="File contents"
               className="sr-only"
               onFocus={() => queueMicrotask(focusEditorFromContent)}
             />
@@ -2322,27 +2298,23 @@ function FilePreviewPanelContent({
             >
               <div className="my-auto flex shrink-0 flex-col gap-3 px-6 py-6 text-center text-xs leading-relaxed">
                 <p className="text-destructive">
-                  {file.readError ? filePreviewReadErrorMessage(file.readError, m) : file.error}
+                  {file.readError ? filePreviewReadErrorMessage(file.readError) : file.error}
                 </p>
                 {attemptedPath ? (
                   <p className="text-muted-foreground">
-                    <T>
-                      Attempted path
-                      <code className="block break-all font-mono text-foreground select-all">
-                        <Var>{attemptedPath}</Var>
-                      </code>
-                    </T>
+                    Attempted path
+                    <code className="block break-all font-mono text-foreground select-all">
+                      {attemptedPath}
+                    </code>
                   </p>
                 ) : null}
                 {!isHostFile ? (
                   <p className="text-muted-foreground">
-                    <T>
-                      Workspace folder:{" "}
-                      <code className="break-all font-mono select-all">
-                        <Var>{file.readError?.cwd ?? cwd}</Var>
-                      </code>
-                      . Check the link's path or locate the file in Files.
-                    </T>
+                    Workspace folder:{" "}
+                    <code className="break-all font-mono select-all">
+                      {file.readError?.cwd ?? cwd}
+                    </code>
+                    . Check the link's path or locate the file in Files.
                   </p>
                 ) : null}
               </div>
@@ -2490,8 +2462,6 @@ function LargeFileActions(props: {
   copyContents: RefObject<(() => Promise<string>) | null>;
   hideSave: boolean;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const [copiedPath, setCopiedPath] = useState<string | null>(null);
   const { copyToClipboard, isCopied: hasCopied } = useCopyToClipboard<string>({
     target: namedClipboardTarget(props.name),
@@ -2499,22 +2469,22 @@ function LargeFileActions(props: {
     onError: (error) =>
       toastManager.add({
         type: "error",
-        title: gt`Could not copy file`,
-        description: thrownErrorMessage(error, m) ?? error.message,
+        title: "Could not copy file",
+        description: error.message,
       }),
   });
   const isCopied = hasCopied && copiedPath === props.absolutePath;
   const showError = (cause: unknown) => {
     toastManager.add({
       type: "error",
-      title: gt`Could not read file`,
-      description: thrownErrorMessage(cause, m) ?? gt`Try again.`,
+      title: "Could not read file",
+      description: thrownErrorMessage(cause) ?? "Try again.",
     });
   };
   return (
     <>
       <FileSurfaceAction
-        label={isCopied ? gt`Copied` : gt`Copy contents`}
+        label={isCopied ? "Copied" : "Copy contents"}
         onPress={() => {
           const copy = props.copyContents.current;
           if (!copy) return;
@@ -2559,16 +2529,14 @@ export function WorkspaceLargeTextPreview(props: {
   wordWrap: boolean;
   onQuoteSelection?: (selection: ReadOnlySourceQuoteSelection) => void;
 }) {
-  const m = useMessages();
   const isLocalFile = useAtomValue(clientHostEnvironmentAtom(props.environmentId));
   const resource = largeFileResource(props.threadRef, props.absolutePath, props.draftCwd);
-  const gt = useGT();
   const [revision, setRevision] = useState(0);
   const showError = (cause: unknown) => {
     toastManager.add({
       type: "error",
-      title: gt`Could not read file`,
-      description: thrownErrorMessage(cause, m) ?? gt`Try again.`,
+      title: "Could not read file",
+      description: thrownErrorMessage(cause) ?? "Try again.",
     });
   };
   // Each workspace mutation or manual refresh re-mints the file's URL and its embedded images' URLs.
@@ -2603,7 +2571,7 @@ export function WorkspaceLargeTextPreview(props: {
   if (assetUrl._tag === "Failure")
     return (
       <FileSurfaceFailure
-        message={gt`Unable to load file preview.`}
+        message="Unable to load file preview."
         onRetry={() => {
           setRevision((value) => value + 1);
           void refreshAssetUrl().catch(showError);

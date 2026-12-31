@@ -1,7 +1,6 @@
 import type * as DateTime from "effect/DateTime";
 import * as Equal from "effect/Equal";
 import * as Option from "effect/Option";
-import { msg } from "gt-react";
 import { delegatedChildIsWorking } from "@maevis/client-runtime/state/models";
 import { useAtomMount, useAtomValue } from "@effect/atom-react";
 import type {
@@ -46,7 +45,6 @@ import {
 } from "./shell";
 import { environmentThreadDetails, environmentThreadShells, threadFamilies } from "./threads";
 import { waitForAtomValue } from "./waitForAtomValue";
-import { translatableError } from "@maevis/client-runtime/errors";
 import {
   hasAnyThreadSubagents,
   hasSettledDelegatedChild,
@@ -492,7 +490,7 @@ export function waitForProject(
     let unsubscribe: (() => void) | null = null;
     const timeout = setTimeout(() => {
       unsubscribe?.();
-      reject(translatableError(msg("The project did not appear in the desktop app.")));
+      reject(new Error("The project did not appear in the desktop app."));
     }, timeoutMs);
     const finish = (project: EnvironmentProject | null) => {
       if (project === null) return;
@@ -888,7 +886,6 @@ export function readResponseSubagents(
           }),
         )
         ?.title.trim() ||
-      // oxlint-disable-next-line maevis/no-untranslated-copy -- subagent title stored in the reply record sent to the agent
       "Agent",
   }));
 }

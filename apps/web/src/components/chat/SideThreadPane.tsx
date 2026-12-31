@@ -18,7 +18,6 @@ import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { isOrchestrationV2WorkActive } from "@maevis/contracts/orchestrationV2";
 import { threadContextRecord } from "@maevis/shared/composerContextReferences";
 import { deriveSubagentElapsedMs } from "@maevis/shared/orchestrationTiming";
-import { T, useGT, useMessages } from "gt-react";
 import { ArrowLeftIcon, ArrowUpRightIcon, SquareIcon, Trash2Icon, XIcon } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -73,7 +72,6 @@ export function SubagentPaneHeader(props: {
   readonly onOpenInMainView?: (() => void) | undefined;
   readonly onClose?: (() => void) | undefined;
 }) {
-  const gt = useGT();
   return (
     <div className="flex h-9 shrink-0 items-center gap-1.5 border-b border-border/60 pr-1.5 pl-2">
       {props.onBackToSubagents ? (
@@ -82,13 +80,13 @@ export function SubagentPaneHeader(props: {
             <Button
               variant="ghost-muted"
               size="icon-xs"
-              aria-label={gt`Back to subagents`}
+              aria-label="Back to subagents"
               onClick={props.onBackToSubagents}
             >
               <ArrowLeftIcon />
             </Button>
           }
-          label={gt`Back to subagents`}
+          label="Back to subagents"
           side="bottom"
         />
       ) : null}
@@ -106,18 +104,18 @@ export function SubagentPaneHeader(props: {
             <Button
               variant="ghost-muted"
               size="icon-xs"
-              aria-label={gt`Open in main view`}
+              aria-label="Open in main view"
               onClick={props.onOpenInMainView}
             >
               <ArrowUpRightIcon />
             </Button>
           }
-          label={gt`Open in main view`}
+          label="Open in main view"
           side="bottom"
         />
       ) : null}
       {props.onClose ? (
-        <Button variant="ghost-muted" size="icon-xs" aria-label={gt`Close`} onClick={props.onClose}>
+        <Button variant="ghost-muted" size="icon-xs" aria-label="Close" onClick={props.onClose}>
           <XIcon />
         </Button>
       ) : null}
@@ -153,8 +151,6 @@ export default function SideThreadPane(props: {
 }) {
   const { parentRef, surface } = props;
   const { threadId } = surface;
-  const gt = useGT();
-  const m = useMessages();
   const threadRef = scopeThreadRef(parentRef.environmentId, threadId);
   const poppedOut = useThreadPopout(threadRef) !== undefined;
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- registers the parent panel as host in the panel store, and closes this side chat's find with its pane
@@ -244,8 +240,8 @@ export default function SideThreadPane(props: {
       const confirmed = await settlePromise(() =>
         api.dialogs.confirm(
           [
-            gt`Delete side chat "${{ title: shell.title }}"?`,
-            gt`This permanently clears its conversation history.`,
+            `Delete side chat "${shell.title}"?`,
+            "This permanently clears its conversation history.",
           ].join("\n"),
           { variant: "destructive" },
         ),
@@ -267,8 +263,8 @@ export default function SideThreadPane(props: {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: gt`Could not delete the side chat`,
-        description: thrownErrorMessage(error, m),
+        title: "Could not delete the side chat",
+        description: thrownErrorMessage(error),
       });
     }
   };
@@ -324,9 +320,7 @@ export default function SideThreadPane(props: {
       toastManager.add({
         type: "error",
         title:
-          stopTarget.kind === "workflow"
-            ? gt`Could not stop workflow`
-            : gt`Could not stop subagent`,
+          stopTarget.kind === "workflow" ? "Could not stop workflow" : "Could not stop subagent",
       });
     }
   };
@@ -352,8 +346,8 @@ export default function SideThreadPane(props: {
   const title =
     thread === null
       ? isSideChat
-        ? gt`Side chat`
-        : gt`Subagent`
+        ? "Side chat"
+        : "Subagent"
       : isSideChat
         ? thread.title
         : formatSubagentDisplayTitle(thread.title);
@@ -386,20 +380,20 @@ export default function SideThreadPane(props: {
                 aria-disabled={!canAddToChat || undefined}
                 onClick={addToChat}
               >
-                <T>Add to chat</T>
+                Add to chat
               </Button>
             }
             label={
               canAddToChat
-                ? gt`Adds this side chat to the main thread's next message.`
-                : gt`Available after the first message.`
+                ? "Adds this side chat to the main thread's next message."
+                : "Available after the first message."
             }
             side="bottom"
           />
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={gt`Delete side chat`}
+            aria-label="Delete side chat"
             disabled={!canOperate || shell === null || deleting}
             onClick={() => void deleteSideChat()}
           >
@@ -408,7 +402,7 @@ export default function SideThreadPane(props: {
           <Button
             variant="ghost"
             size="icon-xs"
-            aria-label={gt`Close side chat`}
+            aria-label="Close side chat"
             onClick={props.onClose}
           >
             <XIcon />
@@ -440,7 +434,7 @@ export default function SideThreadPane(props: {
                           : undefined
                     }
                   >
-                    {threadRelationshipStatusLabel(subagentStatus, m)}
+                    {threadRelationshipStatusLabel(subagentStatus)}
                   </span>
                   {showSubagentElapsed && subagentTiming !== null ? (
                     <>
@@ -461,9 +455,7 @@ export default function SideThreadPane(props: {
                       variant="ghost-muted"
                       size="icon-xs"
                       aria-label={
-                        stopTarget.kind === "workflow"
-                          ? gt`Stop entire workflow`
-                          : gt`Stop subagent`
+                        stopTarget.kind === "workflow" ? "Stop entire workflow" : "Stop subagent"
                       }
                       disabled={stopping}
                       onClick={() => void stopSubagent()}
@@ -475,13 +467,7 @@ export default function SideThreadPane(props: {
                       )}
                     </Button>
                   }
-                  label={
-                    stopTarget.kind === "workflow" ? (
-                      <T>Stop entire workflow</T>
-                    ) : (
-                      <T>Stop subagent</T>
-                    )
-                  }
+                  label={stopTarget.kind === "workflow" ? "Stop entire workflow" : "Stop subagent"}
                   side="bottom"
                 />
               ) : null}
@@ -491,16 +477,10 @@ export default function SideThreadPane(props: {
       )}
       {renderState === "missing" ? (
         <p className="p-3 text-xs text-muted-foreground">
-          {isSideChat ? (
-            <T>This side chat was deleted.</T>
-          ) : (
-            <T>This thread is no longer available.</T>
-          )}
+          {isSideChat ? "This side chat was deleted." : "This thread is no longer available."}
         </p>
       ) : loadFailure !== null && thread === null ? (
-        <p className="p-3 text-xs text-muted-foreground">
-          <T>Could not load this thread</T>
-        </p>
+        <p className="p-3 text-xs text-muted-foreground">Could not load this thread</p>
       ) : (renderState === "loading" || renderState === "failed") &&
         thread === null ? null : poppedOut ? (
         <PoppedOutThreadState threadRef={threadRef} />

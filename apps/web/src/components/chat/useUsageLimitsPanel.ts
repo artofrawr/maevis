@@ -1,6 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, useMessages } from "gt-react";
 
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
@@ -39,7 +38,6 @@ export function useUsageLimitsPanel(input: {
     providers,
     sources,
   } = input;
-  const messages = useMessages();
   const [panel, setPanel] = useState<{
     readonly key: string;
     readonly threadKey: string;
@@ -79,7 +77,6 @@ export function useUsageLimitsPanel(input: {
           report,
           environmentId,
           () => setPanel(null),
-          messages,
         )
       : null;
   // Intercept /usage-limits only when Limits has selected-provider data.
@@ -101,7 +98,7 @@ export function useUsageLimitsPanel(input: {
     setPanel(null);
     toastManager.add({
       type: "info",
-      title: messages(msg("Usage limits are unavailable for this provider")),
+      title: "Usage limits are unavailable for this provider",
     });
     return false;
   });

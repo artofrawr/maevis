@@ -1,7 +1,6 @@
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { Link } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
 import { FolderOpenIcon, FolderPlusIcon, LayersIcon, Trash2Icon } from "lucide-react";
 
 import { openCommandPalette } from "../../commandPaletteBus";
@@ -24,7 +23,6 @@ import {
 import { textDirection } from "~/textDirection";
 
 export function ProjectsSettings() {
-  const gt = useGT();
   const { search: value, scope, selectScope, groups } = useSettingsScope();
   const unavailable =
     scope.kind === "unavailable" ? (
@@ -38,7 +36,7 @@ export function ProjectsSettings() {
               onClick={() => selectScope(selectEnvironmentAxis(value, ALL_ENVIRONMENTS_VALUE))}
             >
               <LayersIcon />
-              <T>Show all environments</T>
+              Show all environments
             </Button>
           ) : null}
         </div>
@@ -67,8 +65,8 @@ export function ProjectsSettings() {
           <div className="flex flex-1 flex-col justify-center gap-4">
             <PageEmptyState
               icon={<FolderOpenIcon />}
-              title={gt`Choose a project`}
-              description={gt`Choose a project to manage its name, icon, checkouts and actions.`}
+              title="Choose a project"
+              description="Choose a project to manage its name, icon, checkouts and actions."
             >
               <Button
                 size="sm"
@@ -76,12 +74,12 @@ export function ProjectsSettings() {
                 onClick={() => openCommandPalette({ open: "add-project" })}
               >
                 <FolderPlusIcon />
-                <T>Add project</T>
+                Add project
               </Button>
             </PageEmptyState>
             <ImportProjectsSection />
             {projectScopeMenuGroups(groups, value).length > 0 ? (
-              <SettingsSection title={gt`Your projects`} variant="plain">
+              <SettingsSection title="Your projects" variant="plain">
                 <ProjectList />
               </SettingsSection>
             ) : null}
@@ -94,7 +92,6 @@ export function ProjectsSettings() {
 }
 
 function ProjectList() {
-  const gt = useGT();
   const { search, groups } = useSettingsScope();
   const removeProjectMembers = useRemoveProjectMembers();
   const editableIds = useEnvironmentsWithScope(
@@ -117,16 +114,14 @@ function ProjectList() {
               <Button
                 size="icon-xs"
                 variant="ghost-destructive"
-                aria-label={gt`Remove ${{ name: scopedGroup.displayName }}`}
+                aria-label={`Remove ${scopedGroup.displayName}`}
                 onClick={() =>
                   void removeProjectMembers(members, scopedGroup, group.memberProjects)
                 }
               />
             }
             label={
-              members.length < group.memberProjects.length
-                ? gt`Remove checkout`
-                : gt`Remove project`
+              members.length < group.memberProjects.length ? "Remove checkout" : "Remove project"
             }
           >
             <Trash2Icon />
@@ -139,10 +134,9 @@ function ProjectList() {
 
 /** Environment-wide, so it follows each page state's own content. */
 function ImportProjectsSection() {
-  const gt = useGT();
   const { environment } = useSettingsScope();
   if (!environment) return null;
-  const title = gt`Import projects and their threads`;
+  const title = "Import projects and their threads";
   return (
     <SettingsSection title={title} hideTitle>
       <SettingsRow
@@ -154,7 +148,7 @@ function ImportProjectsSection() {
             variant="outline"
             render={<Link to="/welcome" hash={`projects:${environment.environmentId}`} />}
           >
-            <T context="verb, opens a page">Open</T>
+            Open
           </Button>
         }
       />

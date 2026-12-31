@@ -3,7 +3,6 @@ import { workflowReferenceThreadId } from "@maevis/client-runtime/workflows";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { WorkflowRunSubject } from "@maevis/contracts/workflow";
 import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
 import { FileCode2Icon } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent } from "react";
 
@@ -63,8 +62,6 @@ export interface WorkflowsSearch extends WorkflowPaneState {
 export function WorkflowsPage() {
   const search = useSearch({ from: "/_chat/workflows" });
   const navigate = useNavigate();
-  const gt = useGT();
-  const m = useMessages();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const connectedIds = useConnectedEnvironmentIds();
   const { environments } = useEnvironments();
@@ -173,8 +170,8 @@ export function WorkflowsPage() {
     void api.contextMenu
       .show(
         [
-          { id: COPY_PATH, label: gt`Copy path` },
-          ...(copyFile ? [{ id: COPY_FILE, label: gt`Copy file` }] : []),
+          { id: COPY_PATH, label: "Copy path" },
+          ...(copyFile ? [{ id: COPY_FILE, label: "Copy file" }] : []),
           ...fileMenu.buildItems(target),
         ],
         { x: event.clientX, y: event.clientY },
@@ -187,8 +184,8 @@ export function WorkflowsPage() {
             toastManager.add(
               stackedThreadToast({
                 type: "error",
-                title: gt`Failed to copy path`,
-                description: thrownErrorMessage(error, m) ?? gt`An error occurred.`,
+                title: "Failed to copy path",
+                description: thrownErrorMessage(error) ?? "An error occurred.",
               }),
             );
           });
@@ -205,7 +202,7 @@ export function WorkflowsPage() {
     }
   };
   const serverLabel = allServers
-    ? gt`All servers`
+    ? "All servers"
     : (away ??
       environments.find((environment) => environment.environmentId === (environmentId ?? asked))
         ?.label ??
@@ -242,7 +239,7 @@ export function WorkflowsPage() {
       <div className="flex min-h-0 min-w-0 flex-1">
         <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-background">
           <WorkspacePageHeader electron={isElectron} className="border-b">
-            <WorkspaceBreadcrumb ariaLabel={gt`Workflows breadcrumb`} className="flex-1">
+            <WorkspaceBreadcrumb ariaLabel="Workflows breadcrumb" className="flex-1">
               <WorkspaceBreadcrumbItem current={!editing}>
                 {editing ? (
                   <button
@@ -250,14 +247,10 @@ export function WorkflowsPage() {
                     onClick={() => go({ ...env, ...run })}
                     className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <WorkspaceBreadcrumbText>
-                      <T>Workflows</T>
-                    </WorkspaceBreadcrumbText>
+                    <WorkspaceBreadcrumbText>Workflows</WorkspaceBreadcrumbText>
                   </button>
                 ) : (
-                  <h1 className="truncate">
-                    <T>Workflows</T>
-                  </h1>
+                  <h1 className="truncate">Workflows</h1>
                 )}
               </WorkspaceBreadcrumbItem>
               {editing ? (
@@ -267,18 +260,14 @@ export function WorkflowsPage() {
                   </WorkspaceBreadcrumbSeparator>
                   <WorkspaceBreadcrumbItem current={search.file === undefined}>
                     {search.file === undefined ? (
-                      <h1 className="truncate">
-                        <T context="workflow definition files">Definitions</T>
-                      </h1>
+                      <h1 className="truncate">Definitions</h1>
                     ) : (
                       <button
                         type="button"
                         onClick={() => openDefinitions(null)}
                         className="inline-flex min-w-0 max-w-full cursor-pointer items-center rounded-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       >
-                        <WorkspaceBreadcrumbText>
-                          <T context="workflow definition files">Definitions</T>
-                        </WorkspaceBreadcrumbText>
+                        <WorkspaceBreadcrumbText>Definitions</WorkspaceBreadcrumbText>
                       </button>
                     )}
                   </WorkspaceBreadcrumbItem>
@@ -314,16 +303,12 @@ export function WorkflowsPage() {
                     );
                 }}
               >
-                <SelectTrigger
-                  size="sm"
-                  className="w-auto max-w-72"
-                  aria-label={gt({ context: "a maevis server to pick" })`Environment`}
-                >
+                <SelectTrigger size="sm" className="w-auto max-w-72" aria-label="Environment">
                   <SelectValue>{serverLabel}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
                   {editing && (allServers || connected.length > 1) ? (
-                    <SelectItem value="">{gt`All servers`}</SelectItem>
+                    <SelectItem value="">All servers</SelectItem>
                   ) : null}
                   {connected.map((environment) => (
                     <SelectItem key={environment.environmentId} value={environment.environmentId}>
@@ -338,34 +323,26 @@ export function WorkflowsPage() {
             )}
             {environmentId === null || editing ? null : (
               <ToggleGroup
-                aria-label={gt`How to show workflows`}
+                aria-label="How to show workflows"
                 size="sm"
                 value={[queue ? "queue" : "all"]}
                 onValueChange={(next) => {
                   if (next[0] === "queue" || next[0] === "all") switchView(next[0]);
                 }}
               >
-                <Toggle value="queue">
-                  <T context="workflow runs that wait on the user, worked through one by one">
-                    Needs you
-                  </T>
-                </Toggle>
-                <Toggle value="all">
-                  <T context="every workflow run">All runs</T>
-                </Toggle>
+                <Toggle value="queue">Needs you</Toggle>
+                <Toggle value="all">All runs</Toggle>
               </ToggleGroup>
             )}
             {environmentId === null || editing ? null : (
               <Button
                 size="sm"
                 variant="outline"
-                aria-label={gt({ context: "workflow definition files" })`Definitions`}
+                aria-label="Definitions"
                 onClick={() => openDefinitions(null)}
               >
                 <FileCode2Icon />
-                <span className="hidden sm:inline">
-                  <T context="workflow definition files">Definitions</T>
-                </span>
+                <span className="hidden sm:inline">Definitions</span>
               </Button>
             )}
           </WorkspacePageHeader>
@@ -373,7 +350,7 @@ export function WorkflowsPage() {
             <Suspense
               fallback={
                 <p className="p-6 text-sm text-muted-foreground" role="status">
-                  <T>Loading the editor…</T>
+                  Loading the editor…
                 </p>
               }
             >
@@ -411,30 +388,30 @@ export function WorkflowsPage() {
             </Suspense>
           ) : starting ? (
             <p className="p-6 text-sm text-muted-foreground" role="status">
-              {editing ? <T>Loading the workflow files…</T> : <T>Loading workflow runs…</T>}
+              {editing ? "Loading the workflow files…" : "Loading workflow runs…"}
             </p>
           ) : away !== null ? (
             <WorkflowsEmpty
-              title={gt`${{ name: away }} is not connected`}
-              description={gt`Its workflows show again when it reconnects. Pick another environment to see its runs.`}
+              title={`${away} is not connected`}
+              description="Its workflows show again when it reconnects. Pick another environment to see its runs."
             />
           ) : turnedOff ? (
             <WorkflowsEmpty
-              title={gt`Workflows are off`}
+              title="Workflows are off"
               description={
-                <T>
+                <>
                   Turn them on for this server in{" "}
                   <Link to="/settings/labs" className="underline underline-offset-2">
                     Settings → Labs
                   </Link>
                   .
-                </T>
+                </>
               }
             />
           ) : environmentId === null ? (
             <WorkflowsEmpty
-              title={gt`No environment connected`}
-              description={gt`Connect an environment to see its workflow runs.`}
+              title="No environment connected"
+              description="Connect an environment to see its workflow runs."
             />
           ) : (
             <WorkflowInbox

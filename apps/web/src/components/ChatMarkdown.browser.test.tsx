@@ -246,7 +246,6 @@ vi.mock(import("../speech/readAloud"), async () => {
           },
         };
       },
-      undefined,
       () => readAloudMath.words,
     ),
   };

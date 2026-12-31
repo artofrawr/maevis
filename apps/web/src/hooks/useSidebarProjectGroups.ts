@@ -12,7 +12,6 @@ import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@maevis/contracts/environment";
 import type { SidebarProjectSortOrder } from "@maevis/contracts/settings";
 import * as Atom from "effect/reactivity/Atom";
-import { useMessages } from "gt-react";
 
 import { orderItemsByPreferredIds } from "../components/Sidebar.logic";
 import { buildSidebarProjectSnapshots } from "../sidebarProjectGrouping";
@@ -174,7 +173,6 @@ export function useSidebarProjectGroups(excludedEnvironmentIds?: ReadonlySet<Env
   const groupingSettings = useClientSettings(selectProjectGroupingSettings);
   const environments = useEnvironmentIdentities();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
-  const resolve = useMessages();
   const orderedProjects = orderItemsByPreferredIds({
     items: projects,
     preferredIds: projectOrder,
@@ -187,16 +185,13 @@ export function useSidebarProjectGroups(excludedEnvironmentIds?: ReadonlySet<Env
   const labels = new Map(
     environments.map((environment) => [environment.environmentId, environment.label] as const),
   );
-  const unsortedGroups = buildSidebarProjectSnapshots(
-    {
-      projects: sortOrder === "manual" ? orderedProjects : projects,
-      excludedEnvironmentIds,
-      groupScratchProjects: true,
-      settings: groupingSettings,
-      primaryEnvironmentId,
-      resolveEnvironmentLabel: (environmentId) => labels.get(environmentId) ?? null,
-    },
-    resolve,
-  );
+  const unsortedGroups = buildSidebarProjectSnapshots({
+    projects: sortOrder === "manual" ? orderedProjects : projects,
+    excludedEnvironmentIds,
+    groupScratchProjects: true,
+    settings: groupingSettings,
+    primaryEnvironmentId,
+    resolveEnvironmentLabel: (environmentId) => labels.get(environmentId) ?? null,
+  });
   return sortLogicalProjectsByRanks(unsortedGroups, ranks);
 }

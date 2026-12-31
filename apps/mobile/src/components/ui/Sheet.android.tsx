@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { FormSheet } from "react-native-screens";
@@ -13,7 +12,6 @@ export type { SheetProps } from "./Sheet.types";
 
 export function Sheet(props: SheetProps) {
   const containerStyle = useResolveClassNames("bg-header");
-  const gt = useGT();
   const [kept, setKept] = useState(true);
   const isOpen = kept && props.open !== false;
   const { confirm, pages = [] } = props;
@@ -56,7 +54,7 @@ export function Sheet(props: SheetProps) {
                 title={props.title}
                 hideBottomBorder
                 {...(confirm
-                  ? { confirm, onClose: close, closeAccessibilityLabel: gt`Cancel` }
+                  ? { confirm, onClose: close, closeAccessibilityLabel: "Cancel" }
                   : { onBack: close })}
               />
             )}

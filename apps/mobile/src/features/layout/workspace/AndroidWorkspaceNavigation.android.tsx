@@ -4,7 +4,6 @@ import {
   visibleNavigationTabs,
 } from "./navigation-tab-order";
 import { requireNativeView } from "expo";
-import { msg, useGT, useMessages } from "gt-react-native";
 import { CommonActions, useNavigation } from "@react-navigation/native";
 import {
   Keyboard,
@@ -69,8 +68,8 @@ interface NativeNavigationProps extends ViewProps {
 
 const TAB_TITLES = {
   ...NAVIGATION_TAB_LABELS,
-  threads: msg({ context: "navigation tab, list of chat threads" })`Chats`,
-  settings: msg("Settings"),
+  threads: "Chats",
+  settings: "Settings",
 };
 
 const NativeNavigation = requireNativeView<NativeNavigationProps>("MaevisWorkspaceNavigation");
@@ -91,8 +90,6 @@ export function AndroidWorkspaceNavigation(props: {
   readonly onOverlayChange?: (overlay: boolean) => void;
 }) {
   const workspace = useWorkspaceTabs()!;
-  const gt = useGT();
-  const m = useMessages();
   const order = useNavigationTabOrder();
   const hidden = useHiddenNavigationTabs();
   const root = useAndroidWorkspaceRoot();
@@ -138,9 +135,9 @@ export function AndroidWorkspaceNavigation(props: {
         rail={rail}
         floating={floating}
         tabs={tabs}
-        tabTitles={Object.fromEntries(tabs.map((tab) => [tab, m(TAB_TITLES[tab])]))}
-        expandedTabTitles={{ pullRequests: gt`Pull requests` }}
-        newThreadTitle={gt`New thread`}
+        tabTitles={Object.fromEntries(tabs.map((tab) => [tab, TAB_TITLES[tab]]))}
+        expandedTabTitles={{ pullRequests: "Pull requests" }}
+        newThreadTitle="New thread"
         selectedTab={selectedTab}
         dark={themeAppearance === "dark"}
         textScale={scale}

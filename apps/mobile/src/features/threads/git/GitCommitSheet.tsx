@@ -4,7 +4,6 @@ import { FitSheet } from "../../../components/ui/FitSheet";
 import { SheetHeader } from "../../../components/ui/SheetHeader";
 import { Button } from "../../../components/ui/Button";
 import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
-import { T, useGT, Var } from "gt-react-native";
 import { useState } from "react";
 import { ActivityIndicator, Pressable, View } from "react-native";
 import { formatDiffCount } from "@maevis/client-runtime/diff-count";
@@ -45,7 +44,6 @@ const retainedCommitDraftAtom = Atom.make<
 
 export function GitCommitSheet(props: GitCommitSheetProps) {
   const repository = gitRepositoryTargetFromRoute(props.route.params);
-  const gt = useGT();
   const navigation = useNavigation();
   const { selectedThread } = useThreadSelection();
   const threadWorktree = useSelectedThreadWorktree();
@@ -194,15 +192,15 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
     <FitSheet
       header={
         <SheetHeader
-          title={gt`Commit changes`}
+          title="Commit changes"
           subtitle={[
             repository?.name,
-            commitStatus !== null ? (commitStatus.refName ?? gt`(detached HEAD)`) : null,
+            commitStatus !== null ? (commitStatus.refName ?? "(detached HEAD)") : null,
           ]
             .filter(Boolean)
             .join(" · ")}
           onCancel={() => navigation.goBack()}
-          accessibilityLabel={gt`Cancel commit`}
+          accessibilityLabel="Cancel commit"
         />
       }
       keyboardShouldPersistTaps="handled"
@@ -212,49 +210,38 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
     >
       {isDefaultRef ? (
         <Text className="text-sm text-warning-foreground">
-          <T>You’re on the default branch. You can create a new branch when committing.</T>
+          You’re on the default branch. You can create a new branch when committing.
         </Text>
       ) : null}
       <View className="gap-2">
-        <Text className="text-sm font-maevis-medium text-foreground">
-          <T>Commit message</T>
-        </Text>
+        <Text className="text-sm font-maevis-medium text-foreground">Commit message</Text>
         <TextInput
           multiline
-          accessibilityLabel={gt`Commit message`}
+          accessibilityLabel="Commit message"
           value={dialogCommitMessage}
           onChangeText={setDialogCommitMessage}
-          placeholder={gt`Describe your changes…`}
+          placeholder="Describe your changes…"
           textAlignVertical="top"
           className="min-h-24 rounded-xl bg-subtle px-4 py-3 text-base"
         />
         <Text className="text-xs text-foreground-muted">
-          <T>Leave empty to generate a message automatically.</T>
+          Leave empty to generate a message automatically.
         </Text>
       </View>
       <View>
         <View className="flex-row items-center justify-between gap-2 pb-2">
           <View className="flex-1 gap-1">
-            <Text className="text-base font-maevis-bold text-foreground">
-              <T>Changed files</T>
-            </Text>
+            <Text className="text-base font-maevis-bold text-foreground">Changed files</Text>
             {hasCurrentFiles ? (
               <Text className="text-xs text-foreground-muted">
-                <T>
-                  <Var>{selectedFiles.length}</Var> of <Var>{allFiles.length}</Var> selected · +
-                  <Var>{formatDiffCount(selectedInsertions)}</Var> −
-                  <Var>{formatDiffCount(selectedDeletions)}</Var>
-                </T>
+                {selectedFiles.length} of {allFiles.length} selected · +
+                {formatDiffCount(selectedInsertions)} −{formatDiffCount(selectedDeletions)}
               </Text>
             ) : null}
           </View>
           {allFiles.length > 0 ? (
             <Button
-              label={
-                allSelected
-                  ? gt`Deselect all`
-                  : gt({ context: "selects every changed file to commit" })`Select all`
-              }
+              label={allSelected ? "Deselect all" : "Select all"}
               tone="text"
               onPress={() =>
                 setExcludedFiles(
@@ -276,7 +263,7 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
               {filesError}
             </Text>
             <Button
-              label={gt`Try again`}
+              label="Try again"
               tone="secondary"
               size="compact"
               onPress={() => {
@@ -286,9 +273,7 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
             />
           </View>
         ) : !hasCurrentFiles || allFiles.length === 0 ? (
-          <Text className="py-4 text-sm text-foreground-muted">
-            <T>No changed files to commit.</T>
-          </Text>
+          <Text className="py-4 text-sm text-foreground-muted">No changed files to commit.</Text>
         ) : (
           allFiles.map((file) => {
             const included = !excludedFiles.has(file.path);
@@ -358,7 +343,7 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
       </View>
       <View className="gap-2">
         <Button
-          label={gt`Commit changes`}
+          label="Commit changes"
           icon="checkmark"
           tone="primary"
           fullWidth
@@ -366,7 +351,7 @@ export function GitCommitSheet(props: GitCommitSheetProps) {
           onPress={() => void runCommitAction(false)}
         />
         <Button
-          label={gt`Commit on a new branch`}
+          label="Commit on a new branch"
           icon="arrow.branch"
           tone="text"
           fullWidth

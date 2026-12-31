@@ -6,14 +6,13 @@ import {
   updateProvidersOn,
 } from "@maevis/client-runtime/provider-update-all";
 import type { ProvidersEnvironment } from "@maevis/client-runtime/providers-matrix";
-import { useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 
 import { AppText as Text } from "../../components/ui/AppText";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { serverEnvironment } from "../../state/server";
 import { useAtomCommand } from "../../state/use-atom-command";
-import { useReasonAlert } from "./components/ProblemRow";
+import { showReason } from "./components/ProblemRow";
 import { SettingsSection } from "./components/SettingsSection";
 
 /** Updates every provider that is behind on the environments the page covers, as web's button does. */
@@ -22,12 +21,9 @@ export function UpdateAllProviders({
 }: {
   readonly environments: ReadonlyArray<ProvidersEnvironment>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const updateProvider = useAtomCommand(serverEnvironment.updateProvider, {
     reportFailure: false,
   });
-  const showReason = useReasonAlert();
   const machines = providerUpdateMachines(environments);
   // What it set out to update, since a provider leaves the list once its update starts.
   const [updating, setUpdating] = useState<string | null>(null);
@@ -36,19 +32,16 @@ export function UpdateAllProviders({
   const updateAll = async () => {
     if (running.current) return;
     running.current = true;
-    setUpdating(providerUpdateSummary(machines, m));
+    setUpdating(providerUpdateSummary(machines));
     setFailure(null);
-    const view = getProviderUpdateRunToastView(
-      await updateProvidersOn(machines, updateProvider),
-      m,
-    );
+    const view = getProviderUpdateRunToastView(await updateProvidersOn(machines, updateProvider));
     running.current = false;
     setUpdating(null);
     if (view?.type === "error") setFailure({ title: view.title, reason: view.description });
   };
   const canUpdate = machines.length > 0;
-  const summary = updating ?? (canUpdate ? providerUpdateSummary(machines, m) : null);
-  const footer = providerUpdateFooter(summary, environments, m);
+  const summary = updating ?? (canUpdate ? providerUpdateSummary(machines) : null);
+  const footer = providerUpdateFooter(summary, environments);
   if (summary === null && failure === null) {
     return footer === null ? null : (
       <Text textRole="footnote" className="px-2 text-foreground-muted">
@@ -64,7 +57,7 @@ export function UpdateAllProviders({
     <SettingsSection footer={footer ?? undefined}>
       <ListActionRow
         icon="arrow.up.circle"
-        label={updating === null ? gt`Update all` : gt`Updating…`}
+        label={updating === null ? "Update all" : "Updating…"}
         problem={failure?.title}
         loading={updating !== null}
         onPress={press}

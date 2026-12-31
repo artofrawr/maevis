@@ -1,75 +1,62 @@
 import { reviewGuideState } from "@maevis/client-runtime/review-guide-tour";
 import type { PullRequestReviewGuideResult } from "@maevis/contracts/pullRequestReviewGuide";
-import { mSource, msg } from "gt-react-native";
 
-import type { MessageResolver } from "../../../i18n/messages";
-
-export function guideNoticeState(
-  state: {
-    readonly data: PullRequestReviewGuideResult | null;
-    readonly isPending: boolean;
-    readonly running: boolean;
-    readonly startError: string | null;
-    readonly error: string | null;
-  },
-  resolve: MessageResolver = mSource,
-) {
+export function guideNoticeState(state: {
+  readonly data: PullRequestReviewGuideResult | null;
+  readonly isPending: boolean;
+  readonly running: boolean;
+  readonly startError: string | null;
+  readonly error: string | null;
+}) {
   const { guide, stale, failure } = reviewGuideState(state.data);
   if (state.running && !state.error) {
     return {
       kind: "writing" as const,
-      title: resolve(msg("Rewriting guide")),
+      title: "Rewriting guide",
       description: guide
-        ? resolve(msg("You can keep reading this guide while the agent writes the update."))
-        : resolve(
-            msg(
-              "An agent is reading the change and writing the tour. You can leave and come back when it’s ready.",
-            ),
-          ),
-      action: guide ? resolve(msg("Rewriting…")) : resolve(msg("Writing guide…")),
+        ? "You can keep reading this guide while the agent writes the update."
+        : "An agent is reading the change and writing the tour. You can leave and come back when it’s ready.",
+      action: guide ? "Rewriting…" : "Writing guide…",
     };
   }
   const error = state.startError ?? failure;
   if (error) {
     return {
       kind: "failed" as const,
-      title: resolve(msg("Could not write guide")),
+      title: "Could not write guide",
       description: error,
-      action: resolve(msg("Try again")),
+      action: "Try again",
     };
   }
   if (state.error) {
     return {
       kind: "unavailable" as const,
-      title: resolve(msg("Could not refresh guide")),
+      title: "Could not refresh guide",
       description: state.error,
-      action: resolve(msg("Try again")),
+      action: "Try again",
     };
   }
   if (!state.data) {
     return {
       kind: "loading" as const,
-      title: resolve(msg("Review guide")),
-      description: resolve(msg("Checking for a saved guide…")),
-      action: resolve(msg("Loading guide…")),
+      title: "Review guide",
+      description: "Checking for a saved guide…",
+      action: "Loading guide…",
     };
   }
   if (stale) {
     return {
       kind: "stale" as const,
-      title: resolve(msg("New changes since this guide")),
-      description: resolve(
-        msg("You can read the previous guide, or rewrite it for the latest changes."),
-      ),
-      action: resolve(msg("Rewrite guide")),
+      title: "New changes since this guide",
+      description: "You can read the previous guide, or rewrite it for the latest changes.",
+      action: "Rewrite guide",
     };
   }
   return {
     kind: guide ? ("ready" as const) : ("empty" as const),
-    title: resolve(msg("Review guide")),
-    description: resolve(
-      msg("Get a tour of the change, with code excerpts and notes on what needs a closer look."),
-    ),
-    action: resolve(msg("Write guide")),
+    title: "Review guide",
+    description:
+      "Get a tour of the change, with code excerpts and notes on what needs a closer look.",
+    action: "Write guide",
   };
 }

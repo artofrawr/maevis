@@ -45,7 +45,6 @@ import type { AcpRegistrySearchAgent } from "@maevis/contracts/acpRegistry";
 import { useAtomValue } from "@effect/atom-react";
 import { useDebouncedValue } from "../../state/queries";
 import { acpAgentSearchAtom } from "./providers";
-import { useGT, useMessages } from "gt-react-native";
 import { Fragment, useState } from "react";
 import { Keyboard, View } from "react-native";
 
@@ -124,8 +123,6 @@ export function AddProviderSheet(props: {
     environmentIds: ReadonlyArray<EnvironmentId>,
   ) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { environments } = props;
   const [form, setForm] = useState(() => newProviderForm(environments));
   const [steps, setSteps] = useState<ReadonlyArray<Step>>([]);
@@ -141,7 +138,7 @@ export function AddProviderSheet(props: {
   const [closing] = useState(sheetClosing);
   const [finished, setFinished] = useState(false);
   const [landedShown, setLandedShown] = useState(false);
-  const view = newProviderView(form, environments, m);
+  const view = newProviderView(form, environments);
   const saving = form.choice.saving.size > 0;
   // A save whose reply was lost completes when its environment reconnects and reports the provider.
   const landed = view !== null && view.targets.complete && view.targets.landed;
@@ -151,7 +148,7 @@ export function AddProviderSheet(props: {
   }
 
   const choose = (option: NewProviderOption) => {
-    setForm((current) => chooseNewProvider(current, option, uuidv4, m));
+    setForm((current) => chooseNewProvider(current, option, uuidv4));
     setLandedShown(false);
     setSteps([environments.length > 1 ? "environments" : option.searches ? "agent" : "details"]);
   };
@@ -169,7 +166,7 @@ export function AddProviderSheet(props: {
       ];
     });
   const reportFailure = (outcome: SaveOutcome, title: string) => {
-    const failure = newProviderLateFailure(outcome, title, m);
+    const failure = newProviderLateFailure(outcome, title);
     if (failure !== null) Dialog.alert(failure.title, failure.message);
   };
   const save = async (current: NewProviderView) => {
@@ -229,16 +226,16 @@ export function AddProviderSheet(props: {
   const opened =
     secret === null || view === null || steps.at(-1) !== "details"
       ? null
-      : newProviderSecret(view, secret.id, m);
+      : newProviderSecret(view, secret.id);
   const environmentsPage: SheetPage | null =
     view === null || !steps.includes("environments")
       ? null
       : {
           key: "environments",
-          title: gt`Where to add it`,
+          title: "Where to add it",
           onBack: back("environments"),
           confirm: {
-            label: gt`Next`,
+            label: "Next",
             forward: true,
             disabled: !view.targets.listed.some(({ picked }) => picked),
             onPress: () => setSteps(["environments", view.option.searches ? "agent" : "details"]),
@@ -254,7 +251,7 @@ export function AddProviderSheet(props: {
       ? null
       : {
           key: "agent",
-          title: gt`Choose an agent`,
+          title: "Choose an agent",
           onBack: back("agent"),
           children: (
             <AgentChoices
@@ -275,9 +272,7 @@ export function AddProviderSheet(props: {
           title: view.title,
           onBack: back("details"),
           confirm: {
-            label: view.targets.complete
-              ? gt`Next`
-              : gt({ context: "verb, adds a provider" })`Add provider`,
+            label: view.targets.complete ? "Next" : "Add provider",
             forward: view.targets.complete,
             disabled: view.targets.stuck,
             loading: saving,
@@ -303,9 +298,9 @@ export function AddProviderSheet(props: {
       ? null
       : {
           key: "sign-in",
-          title: gt`Sign in`,
+          title: "Sign in",
           onBack: back("sign-in"),
-          confirm: { label: gt`Done`, onPress: () => setFinished(true) },
+          confirm: { label: "Done", onPress: () => setFinished(true) },
           children: <SignInPage view={view} />,
         };
   const secretPage: SheetPage | null =
@@ -316,7 +311,7 @@ export function AddProviderSheet(props: {
           title: opened.setting.label,
           onBack: () => setSecret(null),
           confirm: {
-            label: gt`Done`,
+            label: "Done",
             onPress: () =>
               setSecret(opened.problem === undefined ? null : { id: secret.id, checked: true }),
           },
@@ -339,16 +334,16 @@ export function AddProviderSheet(props: {
   const openedVariable =
     variable === null || view === null || steps.at(-1) !== "details"
       ? null
-      : newProviderVariablePage(view, variable.id, m);
+      : newProviderVariablePage(view, variable.id);
   const variablePage: SheetPage | null =
     variable === null || openedVariable === null
       ? null
       : {
           key: "variable",
-          title: gt`Environment variable`,
+          title: "Environment variable",
           onBack: () => setVariable(null),
           confirm: {
-            label: gt`Done`,
+            label: "Done",
             onPress: () =>
               setVariable(
                 openedVariable.problem === undefined ? null : { id: variable.id, checked: true },
@@ -376,7 +371,7 @@ export function AddProviderSheet(props: {
                 <ListActionRow
                   icon="trash"
                   tone="danger"
-                  label={gt`Remove variable`}
+                  label="Remove variable"
                   onPress={() => {
                     setForm((current) => updateNewProviderVariable(current, variable.id, null));
                     setVariable(null);
@@ -393,12 +388,12 @@ export function AddProviderSheet(props: {
       : () => {
           closing.asked();
           Dialog.alert(
-            m(question.title),
-            m(question.message),
+            question.title,
+            question.message,
             [
-              { text: m(question.stay), style: "cancel" },
+              { text: question.stay, style: "cancel" },
               {
-                text: m(question.leave),
+                text: question.leave,
                 style: "destructive",
                 onPress: () => {
                   const missed = closing.close();
@@ -414,7 +409,7 @@ export function AddProviderSheet(props: {
 
   return (
     <Sheet
-      title={gt({ context: "verb, adds a provider" })`Add provider`}
+      title="Add provider"
       fullHeight
       open={!finished && !discarded}
       onCloseRequest={askToClose}
@@ -439,7 +434,7 @@ export function AddProviderSheet(props: {
         <ProviderChoices options={featured} disabled={saving} onChoose={choose} />
         {more.length === 0 ? null : (
           <ProviderChoices
-            title={gt`More providers`}
+            title="More providers"
             options={more}
             disabled={saving}
             onChoose={choose}
@@ -447,7 +442,7 @@ export function AddProviderSheet(props: {
         )}
         {agents.length === 0 ? null : (
           <ProviderChoices
-            title={gt`Other agents`}
+            title="Other agents"
             options={agents}
             disabled={saving}
             onChoose={choose}
@@ -464,15 +459,14 @@ function ProviderChoices(props: {
   readonly disabled: boolean;
   readonly onChoose: (option: NewProviderOption) => void;
 }) {
-  const m = useMessages();
   return (
     <ListSection separated title={props.title}>
       {props.options.map((option) => (
         <MatrixListRow
           key={option.key}
           leading={<ProviderIcon provider={option.driverKind} size={22} />}
-          title={m(option.label)}
-          note={option.note === undefined ? null : { tone: "muted", text: m(option.note) }}
+          title={option.label}
+          note={option.note === undefined ? null : { tone: "muted", text: option.note }}
           {...(option.badgeLabel ? { value: option.badgeLabel } : {})}
           chevron
           disabled={props.disabled}
@@ -489,20 +483,18 @@ function AgentChoices(props: {
   readonly disabled: boolean;
   readonly onChoose: (agent: AcpRegistrySearchAgent) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const [query, setQuery] = useState("");
   const online = props.environments.filter(({ config }) => config !== null);
   const searches = useAtomValue(
     acpAgentSearchAtom(acpAgentSearchKey(online, useDebouncedValue(query, 300))),
   );
-  const { choices, more, pending, problem } = acpAgentChoices(searches, online, m);
+  const { choices, more, pending, problem } = acpAgentChoices(searches, online);
   return (
     <SheetFormScrollView>
       <ListSection>
         <ListInputRow
-          accessibilityLabel={gt`Search ACP Registry`}
-          placeholder={gt`Search agents…`}
+          accessibilityLabel="Search ACP Registry"
+          placeholder="Search agents…"
           value={query}
           keyboard="verbatim"
           onChangeText={setQuery}
@@ -511,15 +503,15 @@ function AgentChoices(props: {
       <ListSection
         separated
         problem={problem ?? undefined}
-        footer={more ? gt`Search to see more agents.` : undefined}
+        footer={more ? "Search to see more agents." : undefined}
       >
         {choices.map(({ agent, note, added }) => (
           <MatrixListRow
             key={agent.id}
             leading={<ProviderIcon provider="acpRegistry" iconUrl={agent.icon} size={22} />}
             title={agent.name}
-            note={{ tone: "muted", text: note === null ? agent.description : m(note) }}
-            {...(added ? { value: gt`Added` } : {})}
+            note={{ tone: "muted", text: note === null ? agent.description : note }}
+            {...(added ? { value: "Added" } : {})}
             disabled={added || props.disabled}
             chevron={!added}
             onPress={() => props.onChoose(agent)}
@@ -531,10 +523,10 @@ function AgentChoices(props: {
             dimmed
             title={
               online.length === 0
-                ? gt`None of these environments is connected. What you entered is kept.`
+                ? "None of these environments is connected. What you entered is kept."
                 : pending
-                  ? gt`Searching the registry...`
-                  : gt`No compatible agents found`
+                  ? "Searching the registry..."
+                  : "No compatible agents found"
             }
           />
         )}
@@ -571,37 +563,35 @@ function ProviderDetails(props: {
   readonly onOpenSecret: (setting: ProviderSecretSetting) => void;
   readonly onOpenVariable: (variable: NewProviderVariable) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { view, form, saving, onChange, scroller } = props;
   const { chatGpt, provider, description, draft, targets, texts, several } = view;
   const { fixed } = targets;
   const problems = new Set<NewProviderProblem>(form.attempted ? view.problems : []);
-  const environmentProblem = environmentFormProblem(targets, form.attempted && !saving, m);
+  const environmentProblem = environmentFormProblem(targets, form.attempted && !saving);
   const color = normalizeProviderAccentColor(draft.accentColor);
   if (description === undefined) {
     return (
       <SheetFormScrollView>
         <Text className="px-2 text-base text-foreground-muted">
           {several
-            ? gt`None of these environments is connected. What you entered is kept.`
-            : gt`The environment is not connected. Reconnect it and try again.`}
+            ? "None of these environments is connected. What you entered is kept."
+            : "The environment is not connected. Reconnect it and try again."}
         </Text>
       </SheetFormScrollView>
     );
   }
   const agentUrl = view.agent?.website || view.agent?.repository || null;
   const notes = [
-    fixed ? undefined : view.programNote === null ? undefined : m(view.programNote),
+    fixed ? undefined : view.programNote === null ? undefined : view.programNote,
     draft.driver === "claudeAgent" && !fixed
-      ? gt`To use an account that is already signed in, enter its config folder below.`
+      ? "To use an account that is already signed in, enter its config folder below."
       : undefined,
-    chatGpt ? gt`maevis downloads and manages Codex for you.` : undefined,
+    chatGpt ? "maevis downloads and manages Codex for you." : undefined,
     !view.downloads || fixed
       ? undefined
       : view.picked.length === 1
-        ? gt`Adding it downloads the agent onto ${{ environment: view.picked[0]!.label }}, which can take a few minutes.`
-        : gt`Adding it downloads the agent onto each environment you chose, which can take a few minutes.`,
+        ? `Adding it downloads the agent onto ${view.picked[0]!.label}, which can take a few minutes.`
+        : "Adding it downloads the agent onto each environment you chose, which can take a few minutes.",
   ].filter((note) => note !== undefined);
   return (
     <SheetFormScrollView ref={(next) => scroller.attach(next)}>
@@ -621,9 +611,9 @@ function ProviderDetails(props: {
           footer={notes.length === 0 ? undefined : notes.join("\n")}
         >
           <ListInputRow
-            label={gt`Name`}
-            accessibilityLabel={gt`Display name`}
-            placeholder={gt`Name, e.g. Work`}
+            label="Name"
+            accessibilityLabel="Display name"
+            placeholder="Name, e.g. Work"
             value={draft.label}
             keyboard="verbatim"
             disabled={fixed}
@@ -631,7 +621,7 @@ function ProviderDetails(props: {
           />
           {chatGpt ? null : (
             <ColorRow
-              label={gt`Accent color`}
+              label="Accent color"
               value={color}
               canClear
               disabled={fixed}
@@ -646,7 +636,7 @@ function ProviderDetails(props: {
         <ListSection>
           <ListActionRow
             icon="globe"
-            label={gt`About ${{ name: view.title }}`}
+            label={`About ${view.title}`}
             onPress={() => void tryOpenExternalUrl(agentUrl, "external-link")}
           />
         </ListSection>
@@ -655,8 +645,8 @@ function ProviderDetails(props: {
         <ListSection>
           <ListActionRow
             icon="globe"
-            label={gt`More info`}
-            description={gt`We do not recommend managing multiple ${{ provider }} accounts in maevis.`}
+            label="More info"
+            description={`We do not recommend managing multiple ${provider} accounts in maevis.`}
             onPress={() => void tryOpenExternalUrl(MULTIPLE_ACCOUNTS_FAQ_URL, "external-link")}
           />
         </ListSection>
@@ -666,10 +656,10 @@ function ProviderDetails(props: {
           <View onLayout={({ nativeEvent }) => scroller.place("id", nativeEvent.layout.y)}>
             <ListSection
               problem={problems.has("id") ? (view.idProblem ?? undefined) : undefined}
-              footer={gt`How settings files refer to this provider. It can't be changed later.`}
+              footer="How settings files refer to this provider. It can't be changed later."
             >
               <ListInputRow
-                label={gt`Instance ID`}
+                label="Instance ID"
                 value={view.instanceId}
                 keyboard="verbatim"
                 disabled={fixed}
@@ -726,17 +716,16 @@ function VariableRows(props: {
   readonly onOpen: (variable: NewProviderVariable) => void;
   readonly onPlace: (id: NewProviderProblem, top: number) => void;
 }) {
-  const gt = useGT();
   const { listedVariables, variableProblems, targets } = props.view;
   const [problem] = props.attempted ? variableProblems.values() : [];
   return (
     <View onLayout={({ nativeEvent }) => props.onPlace("variables", nativeEvent.layout.y)}>
-      <ListSection separated title={gt`Environment variables`} problem={problem}>
+      <ListSection separated title="Environment variables" problem={problem}>
         {listedVariables.map((variable) => (
           <ListRow
             key={variable.id}
-            label={variable.form.name.trim() || gt`Unnamed`}
-            detail={variable.form.sensitive ? gt`Secret` : variable.form.value.text}
+            label={variable.form.name.trim() || "Unnamed"}
+            detail={variable.form.sensitive ? "Secret" : variable.form.value.text}
             tone={props.attempted && variableProblems.has(variable.id) ? "danger" : "default"}
             disabled={targets.fixed}
             onPress={() => props.onOpen(variable)}
@@ -744,7 +733,7 @@ function VariableRows(props: {
         ))}
         <ListActionRow
           icon="plus"
-          label={gt`Add variable`}
+          label="Add variable"
           disabled={targets.fixed}
           onPress={() => props.onOpen(newProviderVariable())}
         />
@@ -755,15 +744,13 @@ function VariableRows(props: {
 
 /** Signing in to the new account on each environment, which can also wait for its own page. */
 function SignInPage({ view }: { readonly view: NewProviderView }) {
-  const gt = useGT();
-  const m = useMessages();
   const { added, sent, several } = view;
   if (sent === null) return null;
   return (
     <SheetFormScrollView>
       {added.map((environment) => {
         const { environmentId, label } = environment;
-        const { account, status } = newProviderSignIn(environment, sent, m);
+        const { account, status } = newProviderSignIn(environment, sent);
         const title = several ? label : undefined;
         return (
           <Fragment key={environmentId}>
@@ -788,7 +775,7 @@ function SignInPage({ view }: { readonly view: NewProviderView }) {
       })}
       {newProviderAwaitsSignIn(added, sent) ? (
         <Text textRole="footnote" className="px-4 text-foreground-muted">
-          {gt`You can also sign in later from the provider's page.`}
+          You can also sign in later from the provider's page.
         </Text>
       ) : null}
     </SheetFormScrollView>

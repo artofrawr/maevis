@@ -1,9 +1,7 @@
-import { T, msg, useGT, useMessages } from "gt-react";
-import { type MessageResolver } from "~/i18n/messages";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { WorktreeSetupSnapshot, WorktreeSetupStage } from "@maevis/contracts/worktreeSetup";
-import { worktreeSetupStageLabel } from "@maevis/client-runtime/contract-labels";
-import { formatDuration } from "@maevis/shared/orchestrationTimingCopy";
+import { worktreeSetupStageLabel } from "@maevis/contracts/worktreeSetup";
+import { formatDuration } from "@maevis/shared/orchestrationTiming";
 import {
   CheckIcon,
   CircleAlertIcon,
@@ -22,7 +20,7 @@ import { Spinner } from "~/components/ui/spinner";
 import { MiddleTruncate } from "../ui/middle-truncate";
 import { observeVisibleAnimation } from "~/lib/visibleAnimation";
 import { cn } from "~/lib/utils";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { tickLiveDuration } from "~/lib/tickTextContent";
 import { WorkLogRow } from "./WorkLog";
 
@@ -47,15 +45,13 @@ function Elapsed({
   endedAt: string | null;
   live: boolean;
 }) {
-  const m = useMessages();
-  const locale = useFormattingLocale();
   const start = Date.parse(startedAt ?? "");
   if (!Number.isFinite(start)) return null;
   if (endedAt) {
     const elapsed = Date.parse(endedAt) - start;
-    return Number.isFinite(elapsed) ? formatDuration(Math.max(0, elapsed), m) : null;
+    return Number.isFinite(elapsed) ? formatDuration(Math.max(0, elapsed)) : null;
   }
-  return live ? <span ref={tickLiveDuration(environmentId, start, m, locale)} /> : null;
+  return live ? <span ref={tickLiveDuration(environmentId, start)} /> : null;
 }
 
 function StageIcon({ status }: { status: WorktreeSetupStage["status"] }) {
@@ -104,18 +100,18 @@ function ShimmerOverlay({ children }: { children: ReactNode }) {
   );
 }
 
-function headerLabel(snapshot: WorktreeSetupSnapshot, resolve: MessageResolver): string {
+function headerLabel(snapshot: WorktreeSetupSnapshot): string {
   switch (snapshot.phase) {
     case "running":
-      return resolve(msg("Setting up worktree…"));
+      return "Setting up worktree…";
     case "done":
       return snapshot.stages.some((stage) => stage.status === "failed")
-        ? resolve(msg("Worktree ready, setup script failed"))
-        : resolve(msg("Worktree ready"));
+        ? "Worktree ready, setup script failed"
+        : "Worktree ready";
     case "failed":
-      return resolve(msg("Worktree setup failed"));
+      return "Worktree setup failed";
     case "cancelled":
-      return resolve(msg("Worktree setup cancelled"));
+      return "Worktree setup cancelled";
   }
 }
 
@@ -126,12 +122,11 @@ function SetupHeaderRow({
   environmentId: EnvironmentId;
   snapshot: WorktreeSetupSnapshot;
 }) {
-  const m = useMessages();
   const running = snapshot.phase === "running";
   const failed = snapshot.phase === "failed";
   const finishedWithFailedStage =
     snapshot.phase === "done" && snapshot.stages.some((stage) => stage.status === "failed");
-  const text = headerLabel(snapshot, m);
+  const text = headerLabel(snapshot);
   const tone = failed
     ? "text-destructive-foreground"
     : finishedWithFailedStage
@@ -178,16 +173,14 @@ function StageRow({
   setupEndedAt: string | null;
   scriptName: string | null;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const label =
-    stage.id === "setup-script" && scriptName ? scriptName : worktreeSetupStageLabel(stage.id, m);
+    stage.id === "setup-script" && scriptName ? scriptName : worktreeSetupStageLabel(stage.id);
   const running = stage.status === "running";
   const trailing =
     stage.status === "pending"
       ? null
       : stage.status === "skipped"
-        ? (stage.detail ?? gt({ context: "worktree setup stage status" })`skipped`)
+        ? (stage.detail ?? "skipped")
         : stage.id === "checkout" && running && stage.percent !== null
           ? `${stage.percent}%`
           : stage.detail;
@@ -270,9 +263,7 @@ function SetupDetails({
     <dl className="mt-1 mb-1.5 ml-8 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
       {projectRoot ? (
         <>
-          <dt className="text-foreground/80">
-            <T>Project</T>
-          </dt>
+          <dt className="text-foreground/80">Project</dt>
           <dd className="min-w-0 font-mono">
             <MiddleTruncate value={projectRoot} className="flex" />
           </dd>
@@ -280,9 +271,7 @@ function SetupDetails({
       ) : null}
       {snapshot.branch ? (
         <>
-          <dt className="text-foreground/80">
-            <T>Branch</T>
-          </dt>
+          <dt className="text-foreground/80">Branch</dt>
           <dd className="min-w-0 font-mono">
             <MiddleTruncate value={snapshot.branch} className="flex" />
           </dd>
@@ -290,9 +279,7 @@ function SetupDetails({
       ) : null}
       {snapshot.baseRef ? (
         <>
-          <dt className="text-foreground/80">
-            <T context="git base branch">Base</T>
-          </dt>
+          <dt className="text-foreground/80">Base</dt>
           <dd className="min-w-0 font-mono">
             <MiddleTruncate value={snapshot.baseRef} className="flex" />
           </dd>
@@ -300,9 +287,7 @@ function SetupDetails({
       ) : null}
       {snapshot.worktreePath ? (
         <>
-          <dt className="text-foreground/80">
-            <T>Path</T>
-          </dt>
+          <dt className="text-foreground/80">Path</dt>
           <dd className="min-w-0 font-mono">
             <MiddleTruncate value={snapshot.worktreePath} className="flex" />
           </dd>
@@ -310,9 +295,7 @@ function SetupDetails({
       ) : null}
       {snapshot.setupScript ? (
         <>
-          <dt className="text-foreground/80">
-            <T context="setup script">Setup</T>
-          </dt>
+          <dt className="text-foreground/80">Setup</dt>
           <dd className="truncate font-mono">{snapshot.setupScript.command}</dd>
         </>
       ) : null}
@@ -327,14 +310,13 @@ function CollapsedSummaryRow({
   environmentId: EnvironmentId;
   snapshot: WorktreeSetupSnapshot;
 }) {
-  const m = useMessages();
   const status: WorktreeSetupStage["status"] =
     snapshot.phase === "failed" || snapshot.phase === "cancelled"
       ? "failed"
       : snapshot.stages.some((stage) => stage.id === "setup-script" && stage.status === "failed")
         ? "failed"
         : "done";
-  const label = headerLabel(snapshot, m);
+  const label = headerLabel(snapshot);
   return (
     <WorkLogRow
       data-worktree-setup-stage="summary"
@@ -370,7 +352,6 @@ export function WorktreeSetupCard({
 }: WorktreeSetupCardProps & {
   embedded?: boolean;
 }) {
-  const gt = useGT();
   const running = snapshot.phase === "running";
   const checkingProject = snapshot.stages.some(
     (stage) => stage.id === "check-project" && stage.status === "running",
@@ -386,7 +367,7 @@ export function WorktreeSetupCard({
       (setupStage.status === "running" && setupStage.tail.length > 0));
 
   return (
-    <section aria-label={gt`Worktree setup`} data-worktree-setup-phase={snapshot.phase}>
+    <section aria-label="Worktree setup" data-worktree-setup-phase={snapshot.phase}>
       {showHeader ? <SetupHeaderRow environmentId={environmentId} snapshot={snapshot} /> : null}
       {collapsed ? (
         <CollapsedSummaryRow environmentId={environmentId} snapshot={snapshot} />
@@ -422,24 +403,24 @@ export function WorktreeSetupCard({
           onClick={() => setDetailsOpen((open) => !open)}
         >
           {detailsOpen ? <ChevronDownIcon aria-hidden /> : <ChevronRightIcon aria-hidden />}
-          <T>Details</T>
+          Details
         </Button>
         {showTerminal ? (
           <Button type="button" size="xs" variant="ghost-muted" onClick={onOpenTerminal}>
             <TerminalIcon aria-hidden />
-            <T>Open terminal</T>
+            Open terminal
           </Button>
         ) : null}
         {onWorkLocally && !checkingProject ? (
           <Button type="button" size="xs" variant="ghost-muted" onClick={onWorkLocally}>
             <LaptopIcon aria-hidden />
-            <T>Work locally</T>
+            Work locally
           </Button>
         ) : null}
         {onCancel && running && !checkingProject ? (
           <Button type="button" size="xs" variant="ghost-muted" onClick={onCancel}>
             <XIcon aria-hidden />
-            <T>Cancel</T>
+            Cancel
           </Button>
         ) : null}
       </div>

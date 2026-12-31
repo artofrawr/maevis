@@ -1,11 +1,9 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
-import { useMessages, msg } from "gt-react";
 import type { KeyboardEvent } from "react";
 
 import { isProjectPinShortcut } from "../components/ProjectPinButton";
@@ -46,7 +44,6 @@ export function handleHighlightedPinKeyDown<T>(
 }
 
 export function useSetEnvironmentPinned() {
-  const m = useMessages();
   const setPinned = useAtomCommand(environmentCatalog.setPinned, { reportFailure: false });
   return (environmentId: EnvironmentId, pinned: boolean) => {
     void setPinned({ environmentId, pinned }).then((result) => {
@@ -55,15 +52,13 @@ export function useSetEnvironmentPinned() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: pinned
-              ? m(msg("Could not pin environment"))
-              : m(msg("Could not unpin environment")),
+            title: pinned ? "Could not pin environment" : "Could not unpin environment",
             description:
               error instanceof Error
-                ? (errorDisplayMessage(error, m) ?? error.message)
+                ? error.message
                 : pinned
-                  ? m(msg("Failed to pin the environment."))
-                  : m(msg("Failed to unpin the environment.")),
+                  ? "Failed to pin the environment."
+                  : "Failed to unpin the environment.",
           }),
         );
       }

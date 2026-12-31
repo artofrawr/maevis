@@ -4,7 +4,6 @@ import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import * as Dialog from "../components/ui/Dialog";
 import type { AttachPreviewFile, MediaActionsSource } from "../lib/mediaActionsSource";
 import { useNavigation } from "@react-navigation/native";
-import { useMessages, msg, useGT } from "gt-react-native";
 
 import {
   formatFilePathForClipboard,
@@ -58,9 +57,7 @@ export function useMediaActions(
     readonly onAttachFile?: AttachPreviewFile | undefined;
   },
 ) {
-  const m = useMessages();
   const navigation = useNavigation();
-  const gt = useGT();
   const hostEnvironmentId =
     source &&
     "resource" in source &&
@@ -108,15 +105,15 @@ export function useMediaActions(
         if (!signal.aborted) {
           Dialog.alert(
             kind === "share"
-              ? m(msg("Could not share file"))
+              ? "Could not share file"
               : kind === "attach-file"
                 ? /^(image|video)\//.test(source?.mimeType ?? "")
-                  ? m(msg("Could not attach photo or video"))
-                  : m(msg("Could not attach file"))
+                  ? "Could not attach photo or video"
+                  : "Could not attach file"
                 : libraryKind === "video"
-                  ? m(msg("Could not save video"))
-                  : m(msg("Could not save image")),
-            errorDisplayMessage(error, m) ?? m(msg("Try again.")),
+                  ? "Could not save video"
+                  : "Could not save image",
+            errorDisplayMessage(error) ?? "Try again.",
           );
         }
       })
@@ -132,7 +129,7 @@ export function useMediaActions(
     const uri = "uri" in source ? normalizeNativeMarkdownUrl(source.uri) : await refresh();
     if (signal.aborted || !canReadHostMedia(hostEnvironmentId)) return null;
     if (uri === null) {
-      throw new Error(m(msg("The file could not be loaded. Reconnect and try again.")));
+      throw new Error("The file could not be loaded. Reconnect and try again.");
     }
     return uri;
   };
@@ -201,9 +198,9 @@ export function useMediaActions(
       // The menu or viewer stays as it was, so Android says where the file went.
       if (Platform.OS === "android") {
         const folder = libraryKind === "video" ? "Movies/maevis" : "Pictures/maevis";
-        ToastAndroid.show(gt`Saved to ${{ folder }}`, ToastAndroid.SHORT);
+        ToastAndroid.show(`Saved to ${folder}`, ToastAndroid.SHORT);
       } else if (Platform.OS === "ios") {
-        AccessibilityInfo.announceForAccessibility(m(msg("Saved to Photos")));
+        AccessibilityInfo.announceForAccessibility("Saved to Photos");
       }
     });
 
@@ -218,7 +215,7 @@ export function useMediaActions(
             ? [
                 {
                   id: "add-to-chat" as const,
-                  title: gt`Add to chat`,
+                  title: "Add to chat",
                   disabled: busy !== null || !canReadMedia,
                   run: () =>
                     run("attach-file", (source) =>
@@ -234,7 +231,7 @@ export function useMediaActions(
             ? [
                 {
                   id: "copy-full-path" as const,
-                  title: gt`Copy full path`,
+                  title: "Copy full path",
                   run: () => copyTextWithHaptic(formatFilePathForClipboard(reference.path)),
                 },
               ]
@@ -243,7 +240,7 @@ export function useMediaActions(
             ? [
                 {
                   id: "copy-relative-path" as const,
-                  title: gt`Copy relative path`,
+                  title: "Copy relative path",
                   run: () =>
                     copyTextWithHaptic(formatFilePathForClipboard(relativePath, reference.path)),
                 },
@@ -253,7 +250,7 @@ export function useMediaActions(
             ? [
                 {
                   id: "copy-url" as const,
-                  title: gt`Copy URL`,
+                  title: "Copy URL",
                   run: () => copyTextWithHaptic(reference.url),
                 },
               ]
@@ -262,7 +259,7 @@ export function useMediaActions(
             ? [
                 {
                   id: "open-file" as const,
-                  title: gt`Open in file viewer`,
+                  title: "Open in file viewer",
                   disabled: !canReadMedia,
                   run: () => {
                     if (!canReadHostMedia(hostEnvironmentId)) return;
@@ -283,11 +280,11 @@ export function useMediaActions(
                   title:
                     libraryKind === "video"
                       ? busy === "save-to-library"
-                        ? gt`Saving video…`
-                        : gt`Save video`
+                        ? "Saving video…"
+                        : "Save video"
                       : busy === "save-to-library"
-                        ? gt`Saving image…`
-                        : gt`Save image`,
+                        ? "Saving image…"
+                        : "Save image",
                   run: saveToLibrary,
                   disabled: busy !== null || !canReadMedia,
                 },
@@ -297,10 +294,10 @@ export function useMediaActions(
             id: "save" as const,
             title:
               busy === "share"
-                ? gt`Opening share sheet…`
+                ? "Opening share sheet…"
                 : libraryKind !== null
-                  ? gt({ context: "verb, opens the system share sheet" })`Share`
-                  : gt`Save or share`,
+                  ? "Share"
+                  : "Save or share",
             run: share,
             disabled: busy !== null || !canReadMedia,
           },

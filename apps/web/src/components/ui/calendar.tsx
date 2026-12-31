@@ -1,26 +1,13 @@
-import { useGT, useLocale } from "gt-react";
 import { DayPicker, type Labels } from "@daypicker/react";
 import { ChevronLeftIcon, ChevronRightIcon, ChevronsUpDownIcon } from "lucide-react";
 import type * as React from "react";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { cn } from "~/lib/utils";
 
 const buttonClassNames =
   "relative flex size-(--cell-size) text-base sm:text-sm items-center justify-center rounded-lg text-foreground not-in-data-selected:hover:bg-accent disabled:pointer-events-none disabled:opacity-64 [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4.5 sm:[&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
 
-function resolvedLocale(locale: string | undefined) {
-  return new Intl.DateTimeFormat(locale).resolvedOptions().locale;
-}
-
-function languageOf(locale: string) {
-  return new Intl.Locale(locale).language;
-}
-
 const defaultComponents = {
-  // The visible month follows the formatting locale, which can differ from the calendar's `lang`.
-  CaptionLabel: (props: React.ComponentProps<"span">): React.ReactElement => (
-    <span {...props} lang={resolvedLocale(useFormattingLocale())} />
-  ),
   Chevron: ({
     className,
     orientation,
@@ -53,25 +40,25 @@ const defaultComponents = {
   },
 };
 
-// DayPicker otherwise formats and labels with date-fns enUS, whatever the app language.
-function localizedFormatters(locale: string | undefined, timeZone: string | undefined) {
-  // DayPicker's grid is always Gregorian, so the month names must be too (fa-IR defaults to Persian).
+// DayPicker otherwise formats and labels with date-fns enUS, whatever the host's region.
+function regionalFormatters(timeZone: string | undefined) {
+  // DayPicker's grid is always Gregorian, so the month names must be too (en-TH defaults to Buddhist).
   const calendar = "gregory";
-  const caption = new Intl.DateTimeFormat(locale, {
+  const caption = new Intl.DateTimeFormat(FORMATTING_LOCALE, {
     month: "long",
     year: "numeric",
     calendar,
     timeZone,
   });
-  const monthDropdown = new Intl.DateTimeFormat(locale, { month: "short", calendar, timeZone });
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone });
-  const formatters = {
+  const monthDropdown = new Intl.DateTimeFormat(FORMATTING_LOCALE, {
+    month: "short",
+    calendar,
+    timeZone,
+  });
+  return {
     formatCaption: (month: Date) => caption.format(month),
     formatMonthDropdown: (month: Date) => monthDropdown.format(month),
   };
-  // Intl has no two-letter weekday, so English keeps DayPicker's own "Mo".
-  if (weekday.resolvedOptions().locale.startsWith("en")) return formatters;
-  return { ...formatters, formatWeekdayName: (day: Date) => weekday.format(day) };
 }
 
 export function Calendar({
@@ -85,27 +72,21 @@ export function Calendar({
   timeZone,
   ...props
 }: React.ComponentProps<typeof DayPicker>): React.ReactElement {
-  const gt = useGT();
-  const lang = useLocale();
-  const locale = useFormattingLocale();
-  const localized = localizedFormatters(locale, timeZone);
-  // "System" formats with the host locale, which packaged desktop pins to en-US whatever the catalog.
-  const hostLocale = resolvedLocale(locale);
-  const labelLocale = languageOf(hostLocale) === languageOf(lang) ? hostLocale : lang;
-  const weekday = new Intl.DateTimeFormat(labelLocale, { weekday: "long", timeZone });
-  const fullDate = new Intl.DateTimeFormat(labelLocale, {
+  const formatters = regionalFormatters(timeZone);
+  const weekday = new Intl.DateTimeFormat(FORMATTING_LOCALE, { weekday: "long", timeZone });
+  const fullDate = new Intl.DateTimeFormat(FORMATTING_LOCALE, {
     dateStyle: "full",
     calendar: "gregory",
     timeZone,
   });
   const labels: Partial<Labels> = {
-    labelGrid: localizedFormatters(labelLocale, timeZone).formatCaption,
-    labelNav: () => gt`Calendar`,
-    labelPrevious: () => gt`Previous month`,
-    labelNext: () => gt`Next month`,
+    labelGrid: formatters.formatCaption,
+    labelNav: () => "Calendar",
+    labelPrevious: () => "Previous month",
+    labelNext: () => "Next month",
     labelWeekday: (day) => weekday.format(day),
     labelDayButton: (day, modifiers) =>
-      [modifiers.today && gt`Today`, fullDate.format(day), modifiers.selected && gt`Selected`]
+      [modifiers.today && "Today", fullDate.format(day), modifiers.selected && "Selected"]
         .filter(Boolean)
         .join(", "),
     ...userLabels,
@@ -165,10 +146,8 @@ export function Calendar({
     classNames: mergedClassNames,
     components: mergedComponents,
     "data-slot": "calendar",
-    formatters: { ...localized, ...userFormatters },
+    formatters: { ...formatters, ...userFormatters },
     labels,
-    // DayPicker otherwise declares its own en-US, so screen readers pick an English voice.
-    lang,
     mode,
     showOutsideDays,
     timeZone,

@@ -9,7 +9,6 @@ import { READ_ALOUD_LABELS, type CloudSpeechSynthesisProvider } from "@maevis/co
 import type { SecretProviderId } from "@maevis/contracts/secretReference";
 import { isSecretReference, type SettingsSecretValue } from "@maevis/contracts/settingsSecretValue";
 import { CloudSpeechApiKey, CLOUD_SPEECH_PROVIDER_NAMES } from "@maevis/contracts/speech";
-import { T, useGT, useMessages, Var } from "gt-react";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -54,8 +53,6 @@ export function ReadAloudKeyDialog({
   const id = environment.environmentId;
   const name = READ_ALOUD_LABELS[provider];
   const company = CLOUD_SPEECH_PROVIDER_NAMES[provider];
-  const gt = useGT();
-  const messages = useMessages();
   const formId = useId();
   const prepared = Option.getOrNull(usePreparedConnection(id));
   const canUse = useEnvironmentScope(id, AuthOrchestrationOperateScope);
@@ -69,7 +66,7 @@ export function ReadAloudKeyDialog({
   const sources =
     hasFeatureFlag(environment.serverConfig, "secretProviders") &&
     environment.serverConfig?.secretReferences
-      ? configuredSecretSources(environment.serverConfig.settings?.secretProviders ?? {}, messages)
+      ? configuredSecretSources(environment.serverConfig.settings?.secretProviders ?? {})
       : [];
   const reference =
     isSecretReference(existing) && sources.some((s) => s.id === existing.provider)
@@ -97,7 +94,7 @@ export function ReadAloudKeyDialog({
       if (thenEnable) onEnable();
       close();
     } catch {
-      setError(gt`Couldn’t save this change. Check your connection and try again.`);
+      setError("Couldn’t save this change. Check your connection and try again.");
     }
     setBusy(false);
   };
@@ -113,47 +110,37 @@ export function ReadAloudKeyDialog({
         <DialogHeader>
           <DialogTitle>
             {remove
-              ? gt`Remove the ${{ company }} key?`
+              ? `Remove the ${company} key?`
               : active
-                ? gt`Manage ${{ company }} key`
-                : gt`Read replies aloud with ${{ name }}?`}
+                ? `Manage ${company} key`
+                : `Read replies aloud with ${name}?`}
           </DialogTitle>
           <DialogDescription>
             {remove ? (
-              <T>
-                Everyone using <Var>{company}</Var> for dictation or read aloud on{" "}
-                <strong className="font-medium text-foreground">
-                  <Var>{environment.label}</Var>
-                </strong>{" "}
-                will lose access.
-              </T>
+              <>
+                Everyone using {company} for dictation or read aloud on{" "}
+                <strong className="font-medium text-foreground">{environment.label}</strong> will
+                lose access.
+              </>
             ) : (
-              <T>
-                Replies you play are sent to <Var>{company}</Var> through{" "}
-                <strong className="font-medium text-foreground">
-                  <Var>{environment.label}</Var>
-                </strong>
-                , which bills its API key. The key is shared with dictation.
-              </T>
+              <>
+                Replies you play are sent to {company} through{" "}
+                <strong className="font-medium text-foreground">{environment.label}</strong>, which
+                bills its API key. The key is shared with dictation.
+              </>
             )}
           </DialogDescription>
         </DialogHeader>
         {!remove && (
           <DialogPanel>
             {!connected ? (
-              <p>
-                <T>
-                  Connect to <Var>{environment.label}</Var> to continue.
-                </T>
-              </p>
+              <p>Connect to {environment.label} to continue.</p>
             ) : AsyncResult.isFailure(presence) && saved === undefined ? (
               <Button size="sm" variant="outline" onClick={refresh}>
-                <T>Retry loading API key</T>
+                Retry loading API key
               </Button>
             ) : saved === undefined ? (
-              <p role="status">
-                <T>Checking for an API key…</T>
-              </p>
+              <p role="status">Checking for an API key…</p>
             ) : editingKey ? (
               <div className="grid gap-4">
                 {provider === "openrouter" && (
@@ -177,16 +164,14 @@ export function ReadAloudKeyDialog({
                 >
                   {/* With sign-in offered, its divider names the key field instead. */}
                   {provider !== "openrouter" && (
-                    <Label htmlFor="read-aloud-cloud-key">
-                      <T>API key</T>
-                    </Label>
+                    <Label htmlFor="read-aloud-cloud-key">API key</Label>
                   )}
                   <div className="flex min-w-0 items-start gap-2">
                     {sources.length > 0 && (
                       <SecretSourceSelect
                         value={sourceId}
                         sources={sources}
-                        label={gt`${{ company }} API key`}
+                        label={`${company} API key`}
                         disabled={busy}
                         onValueChange={(next) => {
                           setSourceId(next);
@@ -200,7 +185,7 @@ export function ReadAloudKeyDialog({
                         <Input
                           key={sourceId}
                           id="read-aloud-cloud-key"
-                          aria-label={gt`${{ company }} API key reference`}
+                          aria-label={`${company} API key reference`}
                           autoFocus
                           placeholder={source?.referencePlaceholder}
                           value={draft}
@@ -212,9 +197,9 @@ export function ReadAloudKeyDialog({
                       ) : (
                         <SecretInput
                           id="read-aloud-cloud-key"
-                          aria-label={gt`${{ company }} API key`}
+                          aria-label={`${company} API key`}
                           autoFocus
-                          placeholder={gt`Enter API key`}
+                          placeholder="Enter API key"
                           value={draft}
                           configured={saved}
                           disabled={busy}
@@ -227,27 +212,21 @@ export function ReadAloudKeyDialog({
                   {draft.trim() && !credential ? (
                     <p className="text-sm text-muted-foreground">
                       {source?.invalidReferenceMessage ??
-                        gt`Enter an API key, not a URL or secret reference.`}
+                        "Enter an API key, not a URL or secret reference."}
                     </p>
                   ) : active ? (
                     <p className="text-sm text-muted-foreground">
-                      {gt`Updating the key keeps read aloud on.`}
+                      Updating the key keeps read aloud on.
                     </p>
                   ) : null}
                 </form>
               </div>
             ) : !saved ? (
-              <p>
-                <T>
-                  Ask an administrator on <Var>{environment.label}</Var> to add an API key.
-                </T>
-              </p>
+              <p>Ask an administrator on {environment.label} to add an API key.</p>
             ) : (
               <p className="text-sm text-muted-foreground">
-                <T>
-                  Uses the API key saved on <Var>{environment.label}</Var>. This choice applies only
-                  to this device.
-                </T>
+                Uses the API key saved on {environment.label}. This choice applies only to this
+                device.
               </p>
             )}
           </DialogPanel>
@@ -267,12 +246,12 @@ export function ReadAloudKeyDialog({
                 disabled={busy}
                 onClick={() => setRemove(true)}
               >
-                <T>Remove key…</T>
+                Remove key…
               </Button>
             </div>
           )}
           <Button type="button" size="sm" variant="outline" disabled={busy} onClick={close}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           {connected &&
             (remove ? (
@@ -283,11 +262,11 @@ export function ReadAloudKeyDialog({
                 disabled={busy}
                 onClick={() => void saveKey(null, false)}
               >
-                <T>Remove key</T>
+                Remove key
               </Button>
             ) : editingKey ? (
               <Button type="submit" form={formId} size="sm" disabled={busy || !credential}>
-                {active ? gt`Save key` : gt`Save and enable`}
+                {active ? "Save key" : "Save and enable"}
               </Button>
             ) : saved && !active ? (
               <Button
@@ -298,9 +277,7 @@ export function ReadAloudKeyDialog({
                   close();
                 }}
               >
-                <T>
-                  Use <Var>{name}</Var>
-                </T>
+                Use {name}
               </Button>
             ) : null)}
         </DialogFooter>

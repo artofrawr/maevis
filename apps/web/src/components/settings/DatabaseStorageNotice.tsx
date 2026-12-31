@@ -1,5 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-
 import { useAtomValue } from "@effect/atom-react";
 import {
   isAtomCommandInterrupted,
@@ -7,7 +5,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { databaseReclaimMinutes, type DatabaseStorageStatus } from "@maevis/contracts/settings";
-import { useMessages, msg, T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
@@ -35,7 +32,6 @@ export function DatabaseStorageNotice({
 }: {
   environments: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly label: string }>;
 }) {
-  const gt = useGT();
   const recommendations = useAtomValue(
     serverEnvironment.databaseCompactionRecommendations(
       JSON.stringify(environments.map((environment) => environment.environmentId)),
@@ -44,19 +40,19 @@ export function DatabaseStorageNotice({
   const { copyToClipboard } = useCopyToClipboard({
     target: {
       target: "command",
-      unavailableMessage: msg("Clipboard API is unavailable while copying command."),
-      failureMessage: msg("Failed to copy command to the clipboard."),
+      unavailableMessage: "Clipboard API is unavailable while copying command.",
+      failureMessage: "Failed to copy command to the clipboard.",
     },
   });
   if (recommendations.length === 0) return null;
   return (
-    <SettingsSection id="storage-database" title={gt`Database`}>
+    <SettingsSection id="storage-database" title="Database">
       <SettingsRow
-        title={gt`Reclaim freed database space`}
+        title="Reclaim freed database space"
         description={
           recommendations.every((recommendation) => recommendation.reclaimable)
-            ? gt`These databases still hold space freed by history cleanup.`
-            : gt`These databases still hold space freed by history cleanup. If a machine shows a command, run it there. It restarts the background service. Quit the desktop app first if it hosts the environment.`
+            ? "These databases still hold space freed by history cleanup."
+            : "These databases still hold space freed by history cleanup. If a machine shows a command, run it there. It restarts the background service. Quit the desktop app first if it hosts the environment."
         }
       />
       {recommendations.map(({ environmentId, status, reclaimable }) => {
@@ -73,7 +69,7 @@ export function DatabaseStorageNotice({
         ) : (
           <SettingsRow
             key={environmentId}
-            title={gt`${{ amount: formatGiB(status.reclaimableBytes) }} on ${{ environment: label }}`}
+            title={`${formatGiB(status.reclaimableBytes)} on ${label}`}
             description={<code className="select-text break-all">{status.compactCommand}</code>}
             control={
               <Button
@@ -81,7 +77,7 @@ export function DatabaseStorageNotice({
                 size="xs"
                 onClick={() => copyToClipboard(status.compactCommand, undefined)}
               >
-                <T>Copy command</T>
+                Copy command
               </Button>
             }
           />
@@ -100,8 +96,6 @@ function ReclaimRow({
   readonly label: string;
   readonly status: DatabaseStorageStatus;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const reclaim = useAtomCommand(serverEnvironment.reclaimDatabaseSpace);
   const [confirming, setConfirming] = useState(false);
   const [requested, setRequested] = useState(false);
@@ -116,8 +110,8 @@ function ReclaimRow({
     if (result._tag === "Success") {
       toastManager.add({
         type: "success",
-        title: gt`Reclaiming ${{ amount }} on ${{ environment: label }}`,
-        description: gt`maevis there restarts and is back in about ${{ minutes }} min.`,
+        title: `Reclaiming ${amount} on ${label}`,
+        description: `maevis there restarts and is back in about ${minutes} min.`,
       });
       return;
     }
@@ -126,22 +120,19 @@ function ReclaimRow({
     const error = squashAtomCommandFailure(result);
     toastManager.add({
       type: "error",
-      title: gt`Could not reclaim space on ${{ environment: label }}`,
-      description:
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : gt`An error occurred.`,
+      title: `Could not reclaim space on ${label}`,
+      description: error instanceof Error ? error.message : "An error occurred.",
     });
   };
   return (
     <SettingsRow
-      title={gt`${{ amount }} on ${{ environment: label }}`}
+      title={`${amount} on ${label}`}
       description={
         status.reclaimFailure !== undefined
-          ? gt`The last attempt failed: ${{ reason: status.reclaimFailure }}`
+          ? `The last attempt failed: ${status.reclaimFailure}`
           : status.incrementalVacuumEnabled
-            ? gt`Shrinks on its own over time. Reclaiming it now restarts maevis there. It will be offline for about ${{ minutes }} min.`
-            : gt`Restarts maevis there. It will be offline for about ${{ minutes }} min.`
+            ? `Shrinks on its own over time. Reclaiming it now restarts maevis there. It will be offline for about ${minutes} min.`
+            : `Restarts maevis there. It will be offline for about ${minutes} min.`
       }
       control={
         <>
@@ -151,31 +142,22 @@ function ReclaimRow({
             disabled={restarting}
             onClick={() => setConfirming(true)}
           >
-            {restarting ? gt`Restarting…` : gt`Reclaim`}
+            {restarting ? "Restarting…" : "Reclaim"}
           </Button>
           <AlertDialog open={confirming} onOpenChange={setConfirming}>
             <AlertDialogPopup>
               <AlertDialogHeader>
                 <AlertDialogTitle>
-                  <T>
-                    Reclaim <Var>{amount}</Var> on <Var>{label}</Var>?
-                  </T>
+                  Reclaim {amount} on {label}?
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  <T>
-                    maevis on <Var>{label}</Var> stops, rebuilds its database, and starts again. It
-                    will be offline for about <Var>{minutes}</Var> min. Running agents stop when it
-                    restarts.
-                  </T>
+                  maevis on {label} stops, rebuilds its database, and starts again. It will be
+                  offline for about {minutes} min. Running agents stop when it restarts.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
-                <AlertDialogClose render={<Button variant="outline" />}>
-                  <T>Cancel</T>
-                </AlertDialogClose>
-                <Button onClick={() => void start()}>
-                  <T>Restart and reclaim</T>
-                </Button>
+                <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
+                <Button onClick={() => void start()}>Restart and reclaim</Button>
               </AlertDialogFooter>
             </AlertDialogPopup>
           </AlertDialog>

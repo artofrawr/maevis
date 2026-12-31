@@ -13,7 +13,6 @@ import {
 } from "@maevis/contracts/pullRequest";
 import type { SourceControlProviderKind } from "@maevis/contracts/sourceControl";
 import { StackActions, type NavigationProp } from "@react-navigation/native";
-import { msg, T, useGT, useMessages, Var } from "gt-react-native";
 import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { parseMarkdownDocument } from "../../lib/markdownDocument";
@@ -30,7 +29,6 @@ import { pullRequestDescriptionContent } from "./pullRequestDescriptionContent";
 import { discussionCommentCountLabel } from "./pullRequestDiffComments";
 import { normalizedReviewState } from "./pullRequestStatus";
 import type { PullRequestParams } from "./usePullRequestDiff";
-import type { MessageResolver } from "../../i18n/messages";
 
 function TimelineEvent(props: {
   icon: AppSymbolName | "commit";
@@ -93,13 +91,11 @@ function TimelineComment({
   const linked =
     target?.kind === "timeline" && pullRequestAnchorMatchesUrl(target.anchor, comment.url);
   const [expanded, setExpanded] = useState(linked);
-  const gt = useGT();
-  const messages = useMessages();
   const { themeVariables: colors } = useAppearancePreferences();
   const long = comment.body.length > 450 || comment.body.split("\n").length > 8;
   const content = useMemo(
-    () => pullRequestDescriptionContent(parseMarkdownDocument(comment.body), [], messages),
-    [comment.body, messages],
+    () => pullRequestDescriptionContent(parseMarkdownDocument(comment.body), []),
+    [comment.body],
   );
   const preview = content.preview;
   const hasBody = Boolean(preview.trim() || content.attachments.length);
@@ -126,40 +122,40 @@ function TimelineComment({
         <View className="min-w-0 flex-1">
           <Text className="text-sm">
             {historical ? (
-              <T>
+              <>
                 <Text className="font-maevis-medium">
-                  <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
+                  {comment.author?.login ?? "Unknown author"}
                 </Text>
                 <Text className="text-foreground-muted"> previously approved</Text>
-              </T>
+              </>
             ) : approved ? (
-              <T>
+              <>
                 <Text className="font-maevis-medium">
-                  <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
+                  {comment.author?.login ?? "Unknown author"}
                 </Text>
                 <Text className="text-foreground-muted"> approved</Text>
-              </T>
+              </>
             ) : isGitLabApprovalWithdrawal(comment, actions.provider) ? (
-              <T>
+              <>
                 <Text className="font-maevis-medium">
-                  <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
+                  {comment.author?.login ?? "Unknown author"}
                 </Text>
                 <Text className="text-foreground-muted"> withdrew approval</Text>
-              </T>
+              </>
             ) : changes ? (
-              <T>
+              <>
                 <Text className="font-maevis-medium">
-                  <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
+                  {comment.author?.login ?? "Unknown author"}
                 </Text>
                 <Text className="text-foreground-muted"> requested changes</Text>
-              </T>
+              </>
             ) : (
-              <T>
+              <>
                 <Text className="font-maevis-medium">
-                  <Var>{comment.author?.login ?? gt`Unknown author`}</Var>
+                  {comment.author?.login ?? "Unknown author"}
                 </Text>
                 <Text className="text-foreground-muted"> commented</Text>
-              </T>
+              </>
             )}
           </Text>
         </View>
@@ -207,7 +203,6 @@ export function pullRequestTimelineRows(
   navigation: Pick<NavigationProp<ReactNavigation.RootParamList>, "navigate" | "dispatch">,
   actions: CommentActions,
   newestFirst: boolean,
-  resolve: MessageResolver,
 ) {
   const linkTarget = parsePullRequestAnchor(params.navigationUrl);
   const threads = pullRequestConversationThreads(activity);
@@ -242,12 +237,10 @@ export function pullRequestTimelineRows(
           <View accessible accessibilityRole="header" className="flex-row items-center gap-2">
             <PullRequestAvatar actor={thread.comments[0]?.author ?? null} size={22} />
             <Text className="flex-1 text-sm">
-              <T>
-                <Text className="font-maevis-medium">
-                  <Var>{thread.comments[0]?.author?.login ?? resolve(msg("Unknown author"))}</Var>
-                </Text>
-                <Text className="text-foreground-muted"> started a discussion</Text>
-              </T>
+              <Text className="font-maevis-medium">
+                {thread.comments[0]?.author?.login ?? "Unknown author"}
+              </Text>
+              <Text className="text-foreground-muted"> started a discussion</Text>
             </Text>
             {thread.comments[0] ? (
               <Text className="text-2xs text-foreground-tertiary">
@@ -260,11 +253,11 @@ export function pullRequestTimelineRows(
             accessibilityLabel={
               thread.path === null
                 ? thread.isResolved
-                  ? resolve(msg("Open resolved discussion in the overview"))
-                  : resolve(msg("Open unresolved discussion in the overview"))
+                  ? "Open resolved discussion in the overview"
+                  : "Open unresolved discussion in the overview"
                 : thread.isResolved
-                  ? resolve(msg`Open resolved discussion in ${{ path: thread.path }}`)
-                  : resolve(msg`Open unresolved discussion in ${{ path: thread.path }}`)
+                  ? `Open resolved discussion in ${thread.path}`
+                  : `Open unresolved discussion in ${thread.path}`
             }
             onPress={() =>
               navigation.navigate("PullRequestDiscussion", { ...params, discussionId: thread.id })
@@ -273,9 +266,7 @@ export function pullRequestTimelineRows(
           >
             <View className="flex-row items-center gap-2">
               {thread.path === null ? (
-                <Text className="flex-1 text-xs">
-                  <T>Overview</T>
-                </Text>
+                <Text className="flex-1 text-xs">Overview</Text>
               ) : (
                 <>
                   <SymbolView name="doc.text" size={14} tintColorClassName="accent-icon-muted" />
@@ -288,14 +279,9 @@ export function pullRequestTimelineRows(
               <SymbolView name="chevron.right" size={12} tintColorClassName="accent-icon-muted" />
             </View>
             <Text className="text-xs text-foreground-muted">
-              {thread.isResolved
-                ? resolve(msg({ context: "review thread state" })`Resolved`)
-                : resolve(msg({ context: "review thread state" })`Unresolved`)}
-              {thread.isOutdated
-                ? ` · ${resolve(msg({ context: "review thread state" })`Outdated`)}`
-                : ""}{" "}
-              ·{" "}
-              {discussionCommentCountLabel(thread.commentCount ?? thread.comments.length, resolve)}
+              {thread.isResolved ? "Resolved" : "Unresolved"}
+              {thread.isOutdated ? " · Outdated" : ""} ·{" "}
+              {discussionCommentCountLabel(thread.commentCount ?? thread.comments.length)}
             </Text>
           </Pressable>
         </TimelineEvent>
@@ -308,9 +294,7 @@ export function pullRequestTimelineRows(
         <TimelineEvent icon="commit">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={resolve(
-              msg`View commit ${{ sha: commit.oid.slice(0, 7) }}, ${{ headline: commit.messageHeadline }}`,
-            )}
+            accessibilityLabel={`View commit ${commit.oid.slice(0, 7)}, ${commit.messageHeadline}`}
             onPress={() =>
               navigation.dispatch(
                 StackActions.push("PullRequestFile", { ...params, commit: commit.oid, path: "" }),
@@ -337,7 +321,7 @@ export function pullRequestTimelineRows(
       date: "",
       content: (
         <Text className="py-3 text-xs text-foreground-muted">
-          <T>More activity is available on the provider.</T>
+          More activity is available on the provider.
         </Text>
       ),
     });

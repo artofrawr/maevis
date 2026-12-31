@@ -1,9 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
-import { managedCapabilityDenial } from "@maevis/client-runtime/contract-labels";
+import { managedCapabilityDenial } from "@maevis/contracts/managedPolicy";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { readRelaySetupInput, relayViewsAtom } from "@maevis/client-runtime/state/relay-setup";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { T, useGT, useMessages } from "gt-react";
 import { useId, useState } from "react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
@@ -16,7 +15,7 @@ import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { ITEM_ROW_CLASSNAME } from "./itemRows";
 import { SettingsRow } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 import { commandValue, useRelayAction } from "./useRelayAction";
 
 const RELAY_GUIDE_URL = "https://maevis.ai/docs/relay/";
@@ -42,17 +41,11 @@ export function ThisComputerRelay({
   readonly environmentId: EnvironmentId;
   readonly computerName: string;
 }) {
-  const gt = useGT();
-  const searchableSetting = useSearchableSetting();
   const { status, refresh } = useOwnRelayStatus();
   const views = useAtomValue(relayViewsAtom);
   const leave = useAtomCommand(machineRelayEnvironment.leave, { reportFailure: false });
   const joinWithThisApp = useJoinWithThisApp(environmentId, computerName);
-  const denial = managedCapabilityDenial(
-    useManagedPolicy(environmentId),
-    "remoteClients",
-    useMessages(),
-  );
+  const denial = managedCapabilityDenial(useManagedPolicy(environmentId), "remoteClients");
   const { busy, run } = useRelayAction();
   if (status === null) return null;
   const search = searchableSetting("relay");
@@ -67,12 +60,8 @@ export function ThisComputerRelay({
     ) : (
       <SettingsRow
         {...search}
-        description={gt`Use this computer from your other devices.`}
-        control={
-          <Button size="xs">
-            <T>Set up</T>
-          </Button>
-        }
+        description="Use this computer from your other devices."
+        control={<Button size="xs">Set up</Button>}
         managed={denial}
       />
     );
@@ -81,9 +70,9 @@ export function ThisComputerRelay({
   const host = status.relayUrl === undefined ? "" : new URL(status.relayUrl).host;
   const view = views?.find(({ url }) => url === status.relayUrl);
   const leaveRelay = () =>
-    run(gt`Could not leave the relay`, async () => {
+    run("Could not leave the relay", async () => {
       const confirmed = await requestConfirmDialog(
-        gt`Take this computer off the relay?
+        `Take this computer off the relay?
 Your other devices cannot reach it until you set it up again. Nothing on it is deleted.`,
         { variant: "destructive" },
       );
@@ -101,29 +90,29 @@ Your other devices cannot reach it until you set it up again. Nothing on it is d
         {...search}
         description={
           status.connected
-            ? gt`Connected to ${{ relay: host }}. Your devices can use this computer from anywhere.`
+            ? `Connected to ${host}. Your devices can use this computer from anywhere.`
             : host
         }
         status={
-          status.connected ? null : <span role="status">{status.problem ?? gt`Connecting…`}</span>
+          status.connected ? null : <span role="status">{status.problem ?? "Connecting…"}</span>
         }
         control={
           <Button size="xs" variant="ghost-muted" disabled={busy} onClick={() => void leaveRelay()}>
-            <T>Leave relay</T>
+            Leave relay
           </Button>
         }
       />
       {views !== null && view === undefined ? (
         <SettingsRow
-          title={gt`Your other computers`}
-          description={gt`This app is not on the relay yet. Connect it to see and use them here.`}
+          title="Your other computers"
+          description="This app is not on the relay yet. Connect it to see and use them here."
           control={
             <Button
               size="xs"
               disabled={busy || !status.connected}
-              onClick={() => void run(gt`Could not connect this app`, joinWithThisApp)}
+              onClick={() => void run("Could not connect this app", joinWithThisApp)}
             >
-              <T>Connect this app</T>
+              Connect this app
             </Button>
           }
         />
@@ -143,8 +132,6 @@ function RelaySetupForm({
   readonly computerName: string;
   readonly onJoined: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const setup = useAtomCommand(machineRelayEnvironment.setup, { reportFailure: false });
   const joinWithThisApp = useJoinWithThisApp(environmentId, computerName);
   const [text, setText] = useState("");
@@ -152,7 +139,7 @@ function RelaySetupForm({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const problemId = useId();
-  const input = readRelaySetupInput(text, m);
+  const input = readRelaySetupInput(text);
   const needsToken = input.kind === "address";
   const shownProblem = problem ?? (input.kind === "invalid" ? input.message : null);
 
@@ -175,7 +162,7 @@ function RelaySetupForm({
       await joinWithThisApp().catch(() => undefined);
       onJoined();
     } catch (error) {
-      setProblem(errorDisplayMessage(error, m) ?? String(error));
+      setProblem(errorDisplayMessage(error) ?? String(error));
     }
     setBusy(false);
   };
@@ -189,24 +176,22 @@ function RelaySetupForm({
         void join();
       }}
     >
-      <h3 className="text-sm font-medium text-foreground">
-        <T>Use maevis from your other devices</T>
-      </h3>
+      <h3 className="text-sm font-medium text-foreground">Use maevis from your other devices</h3>
       <p className="mt-0.5 text-xs text-muted-foreground">
-        <T>They meet this computer at a relay you host. It cannot read what it passes on.</T>{" "}
+        They meet this computer at a relay you host. It cannot read what it passes on.{" "}
         <a
           href={RELAY_GUIDE_URL}
           target="_blank"
           rel="noreferrer noopener"
           className="underline underline-offset-2 hover:text-foreground"
         >
-          <T>How to host a relay</T>
+          How to host a relay
         </a>
       </p>
       <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block min-w-0 flex-1">
           <span className="mb-1.5 block text-xs font-medium text-foreground">
-            <T>Relay address or join link</T>
+            Relay address or join link
           </span>
           <Input
             data-broadcast-field
@@ -226,9 +211,7 @@ function RelaySetupForm({
         </label>
         {needsToken ? (
           <label className="block min-w-0 flex-1">
-            <span className="mb-1.5 block text-xs font-medium text-foreground">
-              <T>Owner token</T>
-            </span>
+            <span className="mb-1.5 block text-xs font-medium text-foreground">Owner token</span>
             <Input
               type="password"
               autoComplete="off"
@@ -247,15 +230,13 @@ function RelaySetupForm({
             busy || (input.kind !== "join-link" && !(needsToken && ownerToken.trim() !== ""))
           }
         >
-          {busy ? gt`Connecting…` : gt({ context: "verb, connect to a relay" })`Connect`}
+          {busy ? "Connecting…" : "Connect"}
         </Button>
       </div>
       {shownProblem === null ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          <T>
-            Already use maevis on another computer? Choose Add a computer there and paste its link
-            here.
-          </T>
+          Already use maevis on another computer? Choose Add a computer there and paste its link
+          here.
         </p>
       ) : (
         <p id={problemId} role="alert" className="mt-2 text-xs text-destructive">

@@ -10,7 +10,6 @@ import type { ServerSettings } from "@maevis/contracts/settings";
 import { mcpServerStartsEagerly } from "@maevis/shared/agentTools";
 import { isWebUrl } from "@maevis/shared/url";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-i18n";
 
 import { type ArgumentRow, commandArgumentsEqual, newArgumentRow } from "./argumentRows.ts";
 import type { AtomCommandResult } from "./state/runtime.ts";
@@ -89,8 +88,8 @@ export const siblingServers = (settings: ServerSettings | null, mode: McpServerF
     ? projectMcpServerConfigs(settings, mode.projectId)
     : (settings?.mcpServers ?? {});
 
-export const EVERY_AGENT_NOTE = msg("Every agent in this environment gets it.");
-export const PROJECT_AGENTS_NOTE = msg("Only agents working in this project get it.");
+export const EVERY_AGENT_NOTE = "Every agent in this environment gets it.";
+export const PROJECT_AGENTS_NOTE = "Only agents working in this project get it.";
 
 export function initialDraft(
   mode: McpServerFormMode,
@@ -124,10 +123,9 @@ export const transportHasStoredSecrets = (transport: McpServerTransport): boolea
   ) ||
   (transport.type === "http" && transport.oauth?.clientSecret?.valueRedacted === true);
 
-export const STARTUP_LABEL = msg("Start with every session");
-export const STARTUP_HINT = msg(
-  "Agents otherwise start it when they first use one of its tools. Turn this on for a server that watches files or opens a port.",
-);
+export const STARTUP_LABEL = "Start with every session";
+export const STARTUP_HINT =
+  "Agents otherwise start it when they first use one of its tools. Turn this on for a server that watches files or opens a port.";
 
 /** The names a draft can't take: every server's on the environment, except the one being edited. */
 export function takenServerNames(
@@ -199,32 +197,33 @@ export function draftProblemCopy(problem: McpServerDraftProblem): string {
   switch (problem.field) {
     case "name":
       return problem.reason === "taken"
-        ? msg("maevis already has a server with this name.")
-        : msg("Use lowercase letters, digits, - and _, starting with a letter.");
+        ? "maevis already has a server with this name."
+        : "Use lowercase letters, digits, - and _, starting with a letter.";
     case "command":
-      return msg("Enter the command that starts the server.");
+      return "Enter the command that starts the server.";
     case "url":
       return problem.reason === "missing"
-        ? msg("Enter the server's URL.")
-        : msg("Enter an http:// or https:// URL.");
+        ? "Enter the server's URL."
+        : "Enter an http:// or https:// URL.";
     case "clientId":
-      return msg("Enter the client ID you registered.");
+      return "Enter the client ID you registered.";
     case "clientSecret":
-      return msg("Enter the client secret again. It stays on the environment that has it.");
+      return "Enter the client secret again. It stays on the environment that has it.";
     case "issuer":
     case "tokenEndpoint":
-      return msg("Enter an http:// or https:// URL.");
+      return "Enter an http:// or https:// URL.";
     case "variable":
       return problem.reason === "name"
-        ? msg("Give it a name without spaces.")
+        ? "Give it a name without spaces."
         : problem.reason === "duplicate"
-          ? msg("This name is already used above.")
-          : msg("Enter a value, or remove it.");
+          ? "This name is already used above."
+          : "Enter a value, or remove it.";
   }
 }
 
 /** Mobile's note under the variables; web sets the reference in code type. */
-export const VARIABLE_REFERENCE_HINT = msg`Write ${{ reference: "${NAME}" }} to read a value from the environment's variables instead of saving it here.`;
+export const VARIABLE_REFERENCE_HINT =
+  "Write ${NAME} to read a value from the environment's variables instead of saving it here.";
 
 /** The form's section that holds the field with the problem. */
 export function draftProblemSection(

@@ -8,11 +8,9 @@ import * as Path from "effect/Path";
 import type * as Scope from "effect/Scope";
 import * as Semaphore from "effect/Semaphore";
 import * as Stream from "effect/Stream";
-import { msg } from "gt-i18n";
 
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import { openDevFrontend, type ProxySource } from "../electron/FrontendServer.ts";
-import { m } from "../i18n/messages.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWindow from "../window/DesktopWindow.ts";
 
@@ -168,13 +166,13 @@ const make = Effect.gen(function* () {
       );
       if (!next) {
         return "server" in input
-          ? m(msg("Enter the root URL of a running Maevis development server on this computer."))
-          : m(msg("Enter the full path to a build folder containing index.html."));
+          ? "Enter the root URL of a running Maevis development server on this computer."
+          : "Enter the full path to a build folder containing index.html.";
       }
       if (!(yield* approve(next.selection))) return;
       return yield* Effect.gen(function* () {
         const saved = yield* settings.setCustomFrontend(next.selection).pipe(Effect.isSuccess);
-        if (!saved) return m(msg("Could not save the frontend preference"));
+        if (!saved) return "Could not save the frontend preference";
         yield* activate(next);
         yield* notify;
         yield* reload;
@@ -197,8 +195,8 @@ const make = Effect.gen(function* () {
       yield* dialog
         .showMessageBox({
           type: "warning",
-          message: m(msg("Could not save the frontend preference")),
-          buttons: [m(msg("OK"))],
+          message: "Could not save the frontend preference",
+          buttons: ["OK"],
         })
         .pipe(Effect.ignore);
     }

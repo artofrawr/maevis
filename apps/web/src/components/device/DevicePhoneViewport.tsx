@@ -1,4 +1,3 @@
-import { useGT } from "gt-react";
 import { useEffect, useRef } from "react";
 import type { PhoneViewer } from "@maevis/client-runtime/device/phone-viewer";
 import type { DeviceAccessorySource, DeviceModelSource } from "@maevis/client-runtime/device/model";
@@ -23,7 +22,6 @@ export function DevicePhoneViewport(props: {
   readonly foldAngle: number | null;
   readonly onUnavailable: () => void;
 }) {
-  const gt = useGT();
   const viewerRef = useRef<PhoneViewer | null>(null);
   const interactionRef = useRef<ReturnType<typeof createPhoneInteraction> | null>(null);
   const pressRef = useRef<{ pointerId: number; pointerType: string } | null>(null);
@@ -102,7 +100,7 @@ export function DevicePhoneViewport(props: {
         />
         <canvas
           ref={mountViewer}
-          aria-label={gt`Interactive 3D device. Drag the screen to interact. Drag outside it or swipe with two fingers to turn.`}
+          aria-label="Interactive 3D device. Drag the screen to interact. Drag outside it or swipe with two fingers to turn."
           className="size-full touch-none"
           onPointerDown={(event) => {
             if (event.button !== 0) return;

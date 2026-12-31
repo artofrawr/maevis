@@ -14,7 +14,6 @@ import {
   PrimaryConnectionTarget,
   type PreparedConnection,
 } from "../connection/model.ts";
-import { errorI18nMessage } from "../errors/translatable.ts";
 import * as RpcHttp from "../rpc/http.ts";
 import {
   downloadSpeechSynthesisModel,
@@ -197,9 +196,9 @@ describe("linkEnvironmentSpeechModels", () => {
           ),
         ),
       );
-      expect(errorI18nMessage(error)).toEqual([
+      expect(error.message).toBe(
         "No file at that path matches a supported model variant that is not installed yet.",
-      ]);
+      );
     }),
   );
 });

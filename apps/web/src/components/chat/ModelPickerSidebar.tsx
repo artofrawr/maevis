@@ -1,47 +1,38 @@
 import { Toolbar } from "@base-ui/react/toolbar";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import { memo, type Dispatch, type SetStateAction, useLayoutEffect, useRef, useState } from "react";
-import { msg, T, useMessages } from "gt-react";
 import { PlusIcon, StarIcon } from "lucide-react";
 import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { cn } from "~/lib/utils";
-import type { MessageResolver } from "../../i18n/messages";
 import {
   isProviderInstancePickerReady,
   shouldShowInstanceBadge,
   type ProviderInstanceEntry,
 } from "../../providerInstances";
 
-function describeUnavailableInstance(
-  entry: ProviderInstanceEntry,
-  resolve: MessageResolver,
-): string {
+function describeUnavailableInstance(entry: ProviderInstanceEntry): string {
   const label = entry.displayName;
   // An unavailable instance (a driver this build lacks or the policy leaves out) says why instead.
   if ((!entry.enabled && entry.isAvailable) || entry.status === "disabled") {
-    return resolve(msg`${{ label }}: Disabled in settings.`);
+    return `${label}: Disabled in settings.`;
   }
   if (entry.status === "ready" && entry.isAvailable) {
     return label;
   }
   const message = entry.snapshot.message?.trim();
   if (message) {
-    return resolve(
-      entry.status === "error"
-        ? msg`${{ label }}: Unavailable. ${{ message }}`
-        : entry.status === "warning"
-          ? msg`${{ label }}: Limited. ${{ message }}`
-          : msg`${{ label }}: Not ready. ${{ message }}`,
-    );
-  }
-  return resolve(
-    entry.status === "error"
-      ? msg`${{ label }}: Unavailable.`
+    return entry.status === "error"
+      ? `${label}: Unavailable. ${message}`
       : entry.status === "warning"
-        ? msg`${{ label }}: Limited.`
-        : msg`${{ label }}: Not ready.`,
-  );
+        ? `${label}: Limited. ${message}`
+        : `${label}: Not ready. ${message}`;
+  }
+  return entry.status === "error"
+    ? `${label}: Unavailable.`
+    : entry.status === "warning"
+      ? `${label}: Limited.`
+      : `${label}: Not ready.`;
 }
 
 const PICKER_TOOLTIP_SIDE = "left" as const;
@@ -58,7 +49,6 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   disabledInstanceIds: ReadonlySet<ProviderInstanceId> | undefined;
   selectableUnavailableInstanceIds: ReadonlySet<ProviderInstanceId> | undefined;
   getDisabledInstanceTooltip: ((entry: ProviderInstanceEntry) => string) | undefined;
-  messageResolver: MessageResolver;
   onSelectInstance: (instanceId: ProviderInstanceId | "favorites") => void;
   setHoveredInstanceId: Dispatch<SetStateAction<ProviderInstanceId | null>>;
 }) {
@@ -69,7 +59,7 @@ const ModelPickerSidebarItem = memo(function ModelPickerSidebarItem(props: {
   const isDisabled = (isUnavailable && !unavailableSelectionIsReachable) || isContextDisabled;
   const showInstanceBadge = shouldShowInstanceBadge(props.entry, props.instanceEntries);
   const tooltip = isUnavailable
-    ? describeUnavailableInstance(props.entry, props.messageResolver)
+    ? describeUnavailableInstance(props.entry)
     : isContextDisabled
       ? (props.getDisabledInstanceTooltip?.(props.entry) ?? props.entry.displayName)
       : props.entry.displayName;
@@ -153,7 +143,6 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
   /** Pins an Add provider action under the scrolling provider list. */
   onAddProvider?: () => void;
 }) {
-  const m = useMessages();
   const showFavorites = props.showFavorites ?? true;
   const [hoveredInstanceId, setHoveredInstanceId] = useState<ProviderInstanceId | null>(null);
   const sidebarContentRef = useRef<HTMLDivElement>(null);
@@ -183,7 +172,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
     <Toolbar.Root
       className="flex w-11 shrink-0 flex-col overflow-hidden bg-muted/30"
       data-model-picker-sidebar="true"
-      aria-label={m(msg("Providers"))}
+      aria-label="Providers"
       orientation="vertical"
       onKeyDown={(event) => {
         if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -213,7 +202,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
                         className={RAIL_BUTTON_CLASS_NAME}
                         onClick={() => props.onSelectInstance("favorites")}
                         type="button"
-                        aria-label={m(msg("Favorites"))}
+                        aria-label="Favorites"
                         aria-pressed={props.selectedInstanceId === "favorites"}
                       >
                         <StarIcon className="size-5 fill-current shrink-0" aria-hidden />
@@ -225,7 +214,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
                     sideOffset={PICKER_TOOLTIP_SIDE_OFFSET}
                     align="center"
                   >
-                    <T>Favorites</T>
+                    Favorites
                   </TooltipPopup>
                 </Tooltip>
               </div>
@@ -244,7 +233,6 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               disabledInstanceIds={props.disabledInstanceIds}
               selectableUnavailableInstanceIds={props.selectableUnavailableInstanceIds}
               getDisabledInstanceTooltip={props.getDisabledInstanceTooltip}
-              messageResolver={m}
               onSelectInstance={props.onSelectInstance}
               setHoveredInstanceId={setHoveredInstanceId}
             />
@@ -263,7 +251,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
                   )}
                   onClick={props.onAddProvider}
                   type="button"
-                  aria-label={m(msg("Add provider"))}
+                  aria-label="Add provider"
                 >
                   <PlusIcon className="size-5 shrink-0" aria-hidden />
                 </Toolbar.Button>
@@ -274,7 +262,7 @@ export const ModelPickerSidebar = memo(function ModelPickerSidebar(props: {
               sideOffset={PICKER_TOOLTIP_SIDE_OFFSET}
               align="center"
             >
-              <T>Add provider</T>
+              Add provider
             </TooltipPopup>
           </Tooltip>
         </div>

@@ -6,12 +6,10 @@ import type { IssueTrackerKind } from "@maevis/contracts/issue";
 import type { ThreadPullRequestLink } from "@maevis/contracts/threadPullRequest";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type M, mSource, useMessages } from "gt-react";
 import { useContext } from "react";
 
 import { webAppOrigin } from "../pageOrigin";
 import { selectThreadDiffPanelSelection, useDiffPanelStore } from "../diffPanelStore";
-import type { MessageResolver } from "../i18n/messages";
 import {
   resolveActiveReferenceCopyTarget,
   type ActiveReferenceCopyTarget,
@@ -66,12 +64,9 @@ function readActiveCopyReferenceTarget(
   input: UseActiveCopyReferenceTargetInput,
   options?: {
     readonly registry?: AtomRegistry.AtomRegistry | undefined;
-    readonly resolve?: MessageResolver | undefined;
   },
-  m: M = mSource,
 ): ActiveReferenceCopyTarget | null {
   const registry = options?.registry ?? appAtomRegistry;
-  const resolve = options?.resolve ?? m;
   const { panelRef, fallbackEnvironmentId, fallbackIssueUrl, workspaceRoot, thread } = input;
   const activeSurface = selectActiveRightPanelSurface(
     useRightPanelStore.getState().byThreadKey,
@@ -131,20 +126,17 @@ function readActiveCopyReferenceTarget(
     return issueDetail?.url ?? activeSurface.url ?? fallbackIssueUrl ?? null;
   })();
 
-  return resolveActiveReferenceCopyTarget(
-    {
-      activeSurface,
-      pullRequestUrl,
-      issueUrl: openPanelIssueUrl,
-      workspaceRoot,
-      diffSelection,
-      sideThreadTitle,
-      panelEnvironmentId,
-      thread,
-      webAppOrigin: webAppOrigin(),
-    },
-    resolve,
-  );
+  return resolveActiveReferenceCopyTarget({
+    activeSurface,
+    pullRequestUrl,
+    issueUrl: openPanelIssueUrl,
+    workspaceRoot,
+    diffSelection,
+    sideThreadTitle,
+    panelEnvironmentId,
+    thread,
+    webAppOrigin: webAppOrigin(),
+  });
 }
 
 /**
@@ -155,8 +147,7 @@ export function useActiveCopyReferenceReader(
   input: UseActiveCopyReferenceTargetInput,
 ): () => ActiveReferenceCopyTarget | null {
   const registry = useContext(RegistryContext);
-  const messages = useMessages();
-  return () => readActiveCopyReferenceTarget(input, { registry, resolve: messages }, messages);
+  return () => readActiveCopyReferenceTarget(input, { registry });
 }
 
 /**
@@ -166,7 +157,6 @@ export function useActiveCopyReferenceReader(
 export function useActiveCopyReferenceTarget(
   input: UseActiveCopyReferenceTargetInput,
 ): ActiveReferenceCopyTarget | null {
-  const messages = useMessages();
   const { panelRef, fallbackEnvironmentId, fallbackIssueUrl, workspaceRoot, thread } = input;
   const activeSurface = useRightPanelStore((state) =>
     selectActiveRightPanelSurface(state.byThreadKey, panelRef),
@@ -219,18 +209,15 @@ export function useActiveCopyReferenceTarget(
       ? (issueDetail?.url ?? activeSurface.url ?? fallbackIssueUrl ?? null)
       : undefined;
 
-  return resolveActiveReferenceCopyTarget(
-    {
-      activeSurface,
-      pullRequestUrl: openPanelPullRequestUrl,
-      issueUrl: openPanelIssueUrl,
-      workspaceRoot,
-      diffSelection,
-      sideThreadTitle: sideThreadShell?.title ?? null,
-      panelEnvironmentId,
-      thread,
-      webAppOrigin: webAppOrigin(),
-    },
-    messages,
-  );
+  return resolveActiveReferenceCopyTarget({
+    activeSurface,
+    pullRequestUrl: openPanelPullRequestUrl,
+    issueUrl: openPanelIssueUrl,
+    workspaceRoot,
+    diffSelection,
+    sideThreadTitle: sideThreadShell?.title ?? null,
+    panelEnvironmentId,
+    thread,
+    webAppOrigin: webAppOrigin(),
+  });
 }

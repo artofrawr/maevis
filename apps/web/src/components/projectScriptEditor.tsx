@@ -16,7 +16,6 @@ import {
   PlayIcon,
   WrenchIcon,
 } from "lucide-react";
-import { msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
 import React, { type FormEvent, type KeyboardEvent, useEffect, useRef, useState } from "react";
 
 import {
@@ -52,13 +51,13 @@ import { Popover, PopoverPopup, PopoverTrigger } from "./ui/popover";
 import { Switch } from "./ui/switch";
 import { Textarea } from "./ui/textarea";
 
-const SCRIPT_ICONS: Array<{ id: ProjectScriptIcon; label: string | Msg }> = [
-  { id: "play", label: msg({ context: "icon name, play symbol" })`Play` },
-  { id: "test", label: msg("Test") },
-  { id: "lint", label: msg("Lint") },
-  { id: "configure", label: msg("Configure") },
-  { id: "build", label: msg("Build") },
-  { id: "debug", label: msg("Debug") },
+const SCRIPT_ICONS: Array<{ id: ProjectScriptIcon; label: string }> = [
+  { id: "play", label: "Play" },
+  { id: "test", label: "Test" },
+  { id: "lint", label: "Lint" },
+  { id: "configure", label: "Configure" },
+  { id: "build", label: "Build" },
+  { id: "debug", label: "Debug" },
 ];
 
 export function ScriptIcon({
@@ -162,7 +161,6 @@ export function ProjectScriptEditorDialog({
   onDelete: (scriptId: string) => void;
   onClose: () => void;
 }) {
-  const gt = useGT();
   const canEditActions = useEnvironmentScope(environmentId, editScope);
   // Scope errors by request so late saves cannot overwrite a newer request's error.
   const [errorState, setErrorState] = useState<{
@@ -228,26 +226,18 @@ export function ProjectScriptEditorDialog({
       <AlertDialog open={deleteConfirmOpen && canEditActions} onOpenChange={setDeleteConfirmOpen}>
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>
-              <T>
-                Delete action "<Var>{deleteName}</Var>"?
-              </T>
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              <T>This action cannot be undone.</T>
-            </AlertDialogDescription>
+            <AlertDialogTitle>Delete action "{deleteName}"?</AlertDialogTitle>
+            <AlertDialogDescription>This action cannot be undone.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              <T>Cancel</T>
-            </AlertDialogClose>
+            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
             <Button
               variant="destructive"
               disabled={!canEditActions}
               onClick={() => {
                 if (!request?.scriptId) return;
                 if (!readEnvironmentScope(environmentId, editScope)) {
-                  setValidationError(gt`This connection cannot change project actions.`);
+                  setValidationError("This connection cannot change project actions.");
                   return;
                 }
                 setDeleteConfirmOpen(false);
@@ -255,7 +245,7 @@ export function ProjectScriptEditorDialog({
                 onDelete(request.scriptId);
               }}
             >
-              <T>Delete action</T>
+              Delete action
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -287,8 +277,6 @@ function ProjectScriptEditorForm({
   onClose: () => void;
   nameInputRef: React.Ref<HTMLInputElement>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const canEditActions = useEnvironmentScope(environmentId, editScope);
   const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
   const formId = React.useId();
@@ -354,29 +342,29 @@ function ProjectScriptEditorForm({
     event.preventDefault();
     if (pendingSubmissionRef.current !== null) return;
     if (!readEnvironmentScope(environmentId, editScope)) {
-      setValidationError(gt`This connection cannot change project actions.`);
+      setValidationError("This connection cannot change project actions.");
       return;
     }
     const changesKeybinding =
       (keybinding.trim() || null) !== (request.initial.keybinding?.trim() || null);
     const canChangeKeybinding = readEnvironmentScope(environmentId, AuthSettingsWriteScope);
     if (changesKeybinding && !canChangeKeybinding) {
-      setValidationError(gt`This connection cannot change keyboard shortcuts.`);
+      setValidationError("This connection cannot change keyboard shortcuts.");
       return;
     }
     const trimmedName = name.trim();
     const trimmedCommand = command.trim();
     if (trimmedName.length === 0) {
-      setValidationError(gt`Name is required.`);
+      setValidationError("Name is required.");
       return;
     }
     if (trimmedCommand.length === 0) {
-      setValidationError(gt`Command is required.`);
+      setValidationError("Command is required.");
       return;
     }
 
     if (removed) {
-      setValidationError(m(msg("Script not found.")));
+      setValidationError("Script not found.");
       return;
     }
     setValidationError(null);
@@ -409,7 +397,7 @@ function ProjectScriptEditorForm({
         autoOpenPreview: request.initial.autoOpenPreview,
       } satisfies NewProjectScriptInput;
     } catch (error) {
-      setValidationError(thrownErrorMessage(error, m) ?? gt`Failed to save action.`);
+      setValidationError(thrownErrorMessage(error) ?? "Failed to save action.");
       return;
     }
 
@@ -432,7 +420,7 @@ function ProjectScriptEditorForm({
         if (result._tag === "Failure") {
           if (!isAtomCommandInterrupted(result)) {
             const error = squashAtomCommandFailure(result);
-            setValidationError(thrownErrorMessage(error, m) ?? gt`Failed to save action.`);
+            setValidationError(thrownErrorMessage(error) ?? "Failed to save action.");
           }
         } else {
           close();
@@ -440,7 +428,7 @@ function ProjectScriptEditorForm({
       }
     } catch (error) {
       if (pendingSubmissionRef.current === submission) {
-        setValidationError(thrownErrorMessage(error, m) ?? gt`Failed to save action.`);
+        setValidationError(thrownErrorMessage(error) ?? "Failed to save action.");
       }
     }
     if (pendingSubmissionRef.current === submission) {
@@ -452,18 +440,16 @@ function ProjectScriptEditorForm({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>{isEditing ? <T>Edit Action</T> : <T>Add Action</T>}</DialogTitle>
+        <DialogTitle>{isEditing ? "Edit Action" : "Add Action"}</DialogTitle>
         <DialogDescription>
-          <T>Actions are project-scoped commands you can run from the top bar or keybindings.</T>
+          Actions are project-scoped commands you can run from the top bar or keybindings.
         </DialogDescription>
       </DialogHeader>
       <DialogPanel>
         <form id={formId} onSubmit={submit}>
           <fieldset className="space-y-4" disabled={isSaving || !canEditActions}>
             <div className="space-y-1.5">
-              <Label htmlFor="script-name">
-                <T>Name</T>
-              </Label>
+              <Label htmlFor="script-name">Name</Label>
               <div className="flex items-center gap-2">
                 <Popover onOpenChange={setIconPickerOpen} open={iconPickerOpen}>
                   <PopoverTrigger
@@ -472,7 +458,7 @@ function ProjectScriptEditorForm({
                         type="button"
                         variant="outline"
                         className="size-9 shrink-0"
-                        aria-label={gt`Choose icon`}
+                        aria-label="Choose icon"
                       />
                     }
                   >
@@ -498,7 +484,7 @@ function ProjectScriptEditorForm({
                             }}
                           >
                             <ScriptIcon icon={entry.id} className="size-4" />
-                            <span>{m(entry.label)}</span>
+                            <span>{entry.label}</span>
                           </button>
                         );
                       })}
@@ -508,50 +494,41 @@ function ProjectScriptEditorForm({
                 <Input
                   id="script-name"
                   ref={nameInputRef}
-                  placeholder={gt({ context: "example action name" })`Test`}
+                  placeholder="Test"
                   value={name}
                   onChange={(event) => setName(event.target.value)}
                 />
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="script-keybinding">
-                <T>Keybinding</T>
-              </Label>
+              <Label htmlFor="script-keybinding">Keybinding</Label>
               <Input
                 data-keybinding-capture=""
                 disabled={!canWriteSettings}
                 id="script-keybinding"
-                placeholder={gt`Press shortcut`}
+                placeholder="Press shortcut"
                 value={keybinding}
                 readOnly
                 onKeyDown={captureKeybinding}
               />
               <p className="text-xs text-muted-foreground">
-                <T>
-                  Press a shortcut. Use <code>Backspace</code> to clear. Shortcuts are
-                  environment-wide. Projects using the same action share its shortcut.
-                </T>
+                Press a shortcut. Use <code>Backspace</code> to clear. Shortcuts are
+                environment-wide. Projects using the same action share its shortcut.
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="script-command">
-                <T>Command</T>
-              </Label>
+              <Label htmlFor="script-command">Command</Label>
               <Textarea
                 dir="ltr"
                 id="script-command"
                 data-script-command-input
-                // oxlint-disable-next-line maevis/no-untranslated-copy -- example shell command
                 placeholder="bun test"
                 value={command}
                 onChange={(event) => setCommand(event.target.value)}
               />
             </div>
             <label className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2 text-sm dark:border-transparent dark:bg-white/[0.035]">
-              <span>
-                <T>Run automatically on worktree creation</T>
-              </span>
+              <span>Run automatically on worktree creation</span>
               <Switch
                 checked={runOnWorktreeCreate}
                 onCheckedChange={(checked) => setRunOnWorktreeCreate(Boolean(checked))}
@@ -562,9 +539,7 @@ function ProjectScriptEditorForm({
                 runOnWorktreeCreate ? "" : "opacity-60"
               }`}
             >
-              <span>
-                <T>Wait for it to finish before the agent starts</T>
-              </span>
+              <span>Wait for it to finish before the agent starts</span>
               <Switch
                 checked={waitForSetup}
                 disabled={!runOnWorktreeCreate}
@@ -572,18 +547,14 @@ function ProjectScriptEditorForm({
               />
             </label>
             <label className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2 text-sm dark:border-transparent dark:bg-white/[0.035]">
-              <span>
-                <T>Run in the thread's worktree when the thread settles</T>
-              </span>
+              <span>Run in the thread's worktree when the thread settles</span>
               <Switch
                 checked={runOnSettle}
                 onCheckedChange={(checked) => setRunOnSettle(Boolean(checked))}
               />
             </label>
             <label className="flex items-center justify-between gap-3 rounded-md border border-border/70 px-3 py-2 text-sm dark:border-transparent dark:bg-white/[0.035]">
-              <span>
-                <T>Stop this action when the thread settles</T>
-              </span>
+              <span>Stop this action when the thread settles</span>
               <Switch
                 checked={stopOnSettle}
                 onCheckedChange={(checked) => setStopOnSettle(Boolean(checked))}
@@ -606,14 +577,14 @@ function ProjectScriptEditorForm({
             disabled={isSaving || !canEditActions}
             onClick={() => onRequestDelete(request.initial.name)}
           >
-            <T context="verb, delete the action">Delete</T>
+            Delete
           </Button>
         )}
         <Button type="button" variant="outline" onClick={close}>
-          <T>Cancel</T>
+          Cancel
         </Button>
         <Button form={formId} type="submit" disabled={isSaving || !canEditActions}>
-          {isSaving ? <T>Saving…</T> : isEditing ? <T>Save changes</T> : <T>Save action</T>}
+          {isSaving ? "Saving…" : isEditing ? "Save changes" : "Save action"}
         </Button>
       </DialogFooter>
     </>

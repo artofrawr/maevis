@@ -11,7 +11,6 @@ import type { OrchestrationV2ThreadFamily } from "@maevis/contracts/orchestratio
 import { linkOptions, useNavigate, useParams, useRouter } from "@tanstack/react-router";
 import * as Effect from "effect/Effect";
 import * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { useMessages, useGT } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { isCommandPaletteOpen } from "../commandPaletteBus";
@@ -98,8 +97,6 @@ const familyRow = (families: OwnerFamilies, ref: ScopedThreadRef) =>
   families.get(scopedThreadKey(ref))?.threads.find((row) => row.id === ref.threadId) ?? null;
 
 export function ReopenClosedViewShortcut() {
-  const m = useMessages();
-  const gt = useGT();
   const navigate = useNavigate();
   const router = useRouter();
   const params = useParams({ strict: false });
@@ -225,7 +222,7 @@ export function ReopenClosedViewShortcut() {
     for (const entry of drop) useClosedViewStore.getState().remove(entry.id);
     if (!restore) {
       if ([...workflowRunIds.values(), ...ownerFamilies.values()].includes(null)) {
-        toastManager.add({ type: "error", title: gt`Could not reopen view` });
+        toastManager.add({ type: "error", title: "Could not reopen view" });
       }
       return;
     }
@@ -339,8 +336,8 @@ export function ReopenClosedViewShortcut() {
       .catch((error: unknown) => {
         toastManager.add({
           type: "error",
-          title: gt`Could not reopen view`,
-          description: thrownErrorMessage(error, m) ?? String(error),
+          title: "Could not reopen view",
+          description: thrownErrorMessage(error) ?? String(error),
         });
       });
   });

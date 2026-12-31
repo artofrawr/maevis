@@ -1,5 +1,4 @@
 import type { DeviceHubAccess } from "@maevis/client-runtime/device/hub-access";
-import { isMarked } from "@maevis/client-runtime/errors";
 import type { DevicePlatform } from "@maevis/contracts/device";
 import type { PlatformOSType } from "react-native";
 
@@ -16,11 +15,6 @@ export interface DeviceStreamConfiguration {
     readonly buttonBackground: string;
     readonly buttonForeground: string;
     readonly buttonBorder: string;
-  };
-  /** Translated in React Native: the WebView cannot load the catalogs. */
-  readonly labels: {
-    readonly screen: string;
-    readonly reconnectingControls: string;
   };
 }
 
@@ -69,12 +63,13 @@ export function deviceStreamMessage(data: string) {
       (message.status === "connecting" ||
         message.status === "streaming" ||
         message.status === "error") &&
-      (!("detail" in message) || isMarked(message.detail))
+      (!("detail" in message) || typeof message.detail === "string")
     ) {
       return {
         type: message.type,
         status: message.status,
-        detail: "detail" in message && isMarked(message.detail) ? message.detail : undefined,
+        detail:
+          "detail" in message && typeof message.detail === "string" ? message.detail : undefined,
       } as const;
     }
   } catch {}

@@ -13,7 +13,6 @@ import {
 } from "@maevis/client-runtime/access-matrix";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { useGT, useMessages } from "gt-react-native";
 import { type ReactNode, useEffectEvent, useLayoutEffect, useState } from "react";
 import { Pressable } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -53,8 +52,6 @@ import {
 export function SettingsAccessRouteScreen({
   route,
 }: StaticScreenProps<{ readonly scope?: EnvironmentId | "all" } | undefined>) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   const menu = useSettingsEnvironmentMenu({ projects: false });
   const { availableTargets, selectedTargets, selectAll, selectOnly } =
@@ -77,7 +74,7 @@ export function SettingsAccessRouteScreen({
   const offline = offlineAccessNote(environments);
   return (
     <AccessPage
-      title={gt`Sharing & access`}
+      title={"Sharing & access"}
       subtitle={
         selectedTargets.length === 1 && availableTargets.length > 1
           ? selectedTargets[0]!.label
@@ -88,10 +85,10 @@ export function SettingsAccessRouteScreen({
       {online.length === 0 ? (
         <Text className="px-2 text-base text-foreground-muted">
           {environments.length === 1 && offline !== null
-            ? messages(offline)
+            ? offline
             : availableTargets.length === 0
-              ? gt`No connected environments.`
-              : gt`Use the filter above to select a connected environment.`}
+              ? "No connected environments."
+              : "Use the filter above to select a connected environment."}
         </Text>
       ) : (
         <>
@@ -100,8 +97,8 @@ export function SettingsAccessRouteScreen({
           <AccessSettingsSection environments={online}>
             <ListRow
               icon="person.crop.circle"
-              label={gt`Your permissions`}
-              {...(summary === null ? {} : { detail: messages(summary) })}
+              label="Your permissions"
+              {...(summary === null ? {} : { detail: summary })}
               onPress={() => pushSettingsPage(navigation, "SettingsAccessPermissions")}
             />
           </AccessSettingsSection>
@@ -114,17 +111,16 @@ export function SettingsAccessRouteScreen({
 
 /** What this phone's own session may do on each environment in view. */
 export function SettingsAccessPermissionsRouteScreen() {
-  const gt = useGT();
   const menu = useSettingsEnvironmentMenu({ projects: false });
   const { availableTargets } = useSettingsEnvironmentFilter();
   const online = useAccessClients().environments.filter((environment) => environment.online);
   return (
-    <AccessPage title={gt`Your permissions`} menus={[menu]}>
+    <AccessPage title="Your permissions" menus={[menu]}>
       {online.length === 0 ? (
         <Text className="px-2 text-base text-foreground-muted">
           {availableTargets.length === 0
-            ? gt`No connected environments.`
-            : gt`Use the filter above to select a connected environment.`}
+            ? "No connected environments."
+            : "Use the filter above to select a connected environment."}
         </Text>
       ) : (
         <PermissionTable environments={online} />
@@ -153,17 +149,15 @@ export function AccessPage(
 }
 
 function Clients({ environments, rows }: ReturnType<typeof useAccessClients>) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   const hidden = hiddenAccessNote(environments);
   const empty = rows.length > 0 ? null : emptyAccessNote(environments);
   const footer = [empty === null ? hidden : null, pairingLinksDeniedNote(environments)].flatMap(
-    (note) => (note === null ? [] : [messages(note)]),
+    (note) => (note === null ? [] : [note]),
   );
   return (
     <EnvironmentMatrix
-      title={gt`Clients`}
+      title="Clients"
       rows={rows}
       environments={accessColumns(environments)}
       renderIcon={(row: AccessClientRow) => (
@@ -186,7 +180,7 @@ function Clients({ environments, rows }: ReturnType<typeof useAccessClients>) {
     >
       {empty === null ? null : (
         <Text textRole="body" className="px-4 py-3 text-foreground-muted">
-          {messages(empty)}
+          {empty}
         </Text>
       )}
       <NewPairingLink
@@ -198,9 +192,8 @@ function Clients({ environments, rows }: ReturnType<typeof useAccessClients>) {
 
 /** Asks which environment the link is for, unless there is only one. */
 function NewPairingLink(props: { readonly environments: ReadonlyArray<AccessEnvironment> }) {
-  const gt = useGT();
   const navigation = useNavigation();
-  const label = gt`New pairing code`;
+  const label = "New pairing code";
   const open = (environmentId: EnvironmentId) =>
     navigation.navigate("SettingsPairingLink", { environmentId });
   const [first, ...rest] = props.environments;
@@ -210,7 +203,7 @@ function NewPairingLink(props: { readonly environments: ReadonlyArray<AccessEnvi
   }
   return (
     <Menu
-      title={gt`Environment`}
+      title="Environment"
       actions={props.environments.map((environment) => ({
         id: environment.environmentId,
         title: environment.label,
@@ -235,8 +228,6 @@ function NewPairingLink(props: { readonly environments: ReadonlyArray<AccessEnvi
 }
 
 function RevokeOthers(props: { readonly environments: ReadonlyArray<AccessEnvironment> }) {
-  const gt = useGT();
-  const messages = useMessages();
   const [busy, setBusy] = useState(false);
   const targets = otherClientsTargets(props.environments);
   if (targets.length === 0 && !busy) return null;
@@ -245,8 +236,8 @@ function RevokeOthers(props: { readonly environments: ReadonlyArray<AccessEnviro
       <ListActionRow
         icon="xmark.circle"
         tone="danger"
-        label={gt`Sign out all other clients`}
-        description={busy ? gt`Signing out…` : messages(otherClientsScope(targets))}
+        label="Sign out all other clients"
+        description={busy ? "Signing out…" : otherClientsScope(targets)}
         oneLine
         loading={busy}
         onPress={() => void confirmRevokeOthers(targets, setBusy)}
@@ -257,8 +248,6 @@ function RevokeOthers(props: { readonly environments: ReadonlyArray<AccessEnviro
 
 /** The environments whose clients couldn't be read; the reason and a retry are behind a tap. */
 function UnreadAccess(props: { readonly environments: ReadonlyArray<AccessEnvironment> }) {
-  const gt = useGT();
-  const messages = useMessages();
   const unread = props.environments.filter(({ failure }) => failure !== null);
   if (unread.length === 0) return null;
   return (
@@ -276,17 +265,17 @@ function UnreadAccess(props: { readonly environments: ReadonlyArray<AccessEnviro
           title={label}
           note={{
             tone: "muted",
-            text: retrying ? gt`Checking…` : gt`Couldn't check who has access`,
+            text: retrying ? "Checking…" : "Couldn't check who has access",
           }}
           chevron
           disabled={retrying}
           onPress={() =>
             Dialog.alert(
-              gt`Couldn't check who has access`,
-              errorDisplayMessage(failure?.error, messages) ?? gt`The environment request failed.`,
+              "Couldn't check who has access",
+              errorDisplayMessage(failure?.error) ?? "The environment request failed.",
               [
-                { text: gt`Close`, style: "cancel" },
-                { text: gt`Try again`, onPress: () => refreshAccess(environmentId) },
+                { text: "Close", style: "cancel" },
+                { text: "Try again", onPress: () => refreshAccess(environmentId) },
               ],
             )
           }

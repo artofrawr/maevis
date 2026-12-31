@@ -1,4 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { AuthSettingsWriteScope, EnvironmentAuthorizationError } from "@maevis/contracts/auth";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ResolvedKeybindingsConfig } from "@maevis/contracts/keybindings";
@@ -15,7 +14,6 @@ import { resolveProjectScripts } from "@maevis/shared/projectScripts";
 import { clearProjectSettingsOverrides } from "@maevis/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { type M, useMessages, msg } from "gt-react";
 import { useRef, useState } from "react";
 
 import {
@@ -34,16 +32,13 @@ import { useAtomCommand } from "../../state/use-atom-command";
 import type { NewProjectScriptInput } from "../projectScriptEditor";
 import { toastManager } from "../ui/toast";
 
-function reportScriptFailure(result: AtomCommandResult<unknown, unknown>, m: M) {
+function reportScriptFailure(result: AtomCommandResult<unknown, unknown>) {
   if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
     const error = squashAtomCommandFailure(result);
     toastManager.add({
       type: "error",
-      title: m(msg("Failed to save project actions")),
-      description:
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : m(msg("An error occurred.")),
+      title: "Failed to save project actions",
+      description: error instanceof Error ? error.message : "An error occurred.",
     });
   }
   return mapAtomCommandResult(result, () => undefined);
@@ -57,7 +52,6 @@ export function useProjectScriptSettings(
     project?: { id: ProjectId; scripts: readonly ProjectScript[] };
   }[],
 ) {
-  const m = useMessages();
   const projects = useProjects();
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -78,10 +72,10 @@ export function useProjectScriptSettings(
     onSettingsSaved?: () => void,
   ): Promise<AtomCommandResult<void, unknown>> {
     if (savingRef.current || targets.length === 0) {
-      const message = m(msg("No available machine, or another action change is saving."));
+      const message = "No available machine, or another action change is saving.";
       toastManager.add({
         type: "error",
-        title: m(msg("Actions not saved")),
+        title: "Actions not saved",
         description: message,
       });
       return AsyncResult.failure(Cause.fail(new Error(message)));
@@ -96,11 +90,10 @@ export function useProjectScriptSettings(
           Cause.fail(
             new EnvironmentAuthorizationError({
               requiredScope: AuthSettingsWriteScope,
-              message: m(msg("This connection cannot change environment settings.")),
+              message: "This connection cannot change environment settings.",
             }),
           ),
         ),
-        m,
       );
     }
     savingRef.current = true;
@@ -145,7 +138,7 @@ export function useProjectScriptSettings(
             : { defaultProjectScripts: nextScripts ?? [] },
         },
       });
-      if (result._tag === "Failure") return reportScriptFailure(result, m);
+      if (result._tag === "Failure") return reportScriptFailure(result);
       settings = result.value;
       savedSettings.set(environmentId, settings);
       onSettingsSaved?.();
@@ -186,7 +179,7 @@ export function useProjectScriptSettings(
           : previous && !retainedElsewhere
             ? await removeKeybinding({ environmentId, input: previous })
             : null;
-        if (bindingResult?._tag === "Failure") return reportScriptFailure(bindingResult, m);
+        if (bindingResult?._tag === "Failure") return reportScriptFailure(bindingResult);
       }
     }
     return AsyncResult.success(undefined);
@@ -224,10 +217,7 @@ export function useProjectScriptSettings(
       );
     if (missing) {
       return Promise.resolve(
-        reportScriptFailure(
-          AsyncResult.failure(Cause.fail(new Error(m(msg("Script not found."))))),
-          m,
-        ),
+        reportScriptFailure(AsyncResult.failure(Cause.fail(new Error("Script not found.")))),
       );
     }
     return persist(

@@ -26,9 +26,7 @@ const EXTRA_OWNERS = [
   [/^apps\/desktop\/gnome-extension\//, ["@maevis/scripts"]],
   [/^native\/kde-snap-shot\//, ["@maevis/desktop"]],
   [/^native\/libghostty-vt\//, ["@maevis/web", "@maevis/mobile-nitro"]],
-  // apps/mobile-nitro imports/bundles/symlinks shared catalogs, assets, browser streams, and native sources from apps/mobile.
-  [/^apps\/mobile\/gt\.config\.json$/, ["@maevis/mobile-nitro"]],
-  [/^apps\/mobile\/src\/i18n\/translations\//, ["@maevis/mobile-nitro"]],
+  // apps/mobile-nitro imports/bundles/symlinks shared assets, browser streams, and native sources from apps/mobile.
   [/^apps\/mobile\/assets\//, ["@maevis/mobile-nitro"]],
   [
     /^apps\/mobile\/src\/features\/(browser\/preview-stream|devices\/device-stream)\.browser\.ts$/,

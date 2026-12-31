@@ -2,7 +2,6 @@ import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { useRouter } from "@tanstack/react-router";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { ScopedProjectRef } from "@maevis/contracts/environment";
-import { useMessages, msg } from "gt-react";
 
 import { useComposerDraftStore } from "../composerDraftStore";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -13,7 +12,6 @@ import { useAtomCommand } from "../state/use-atom-command";
 import { stackedThreadToast, toastManager } from "../components/ui/toast";
 
 export function useRemoveClonedProject() {
-  const m = useMessages();
   const router = useRouter();
   const deleteProject = useAtomCommand(projectEnvironment.delete, { reportFailure: false });
 
@@ -29,8 +27,8 @@ export function useRemoveClonedProject() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Failed to remove project")),
-          description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
+          title: "Failed to remove project",
+          description: thrownErrorMessage(error) ?? "An error occurred.",
         }),
       );
       return false;

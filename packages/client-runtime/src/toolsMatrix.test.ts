@@ -3,7 +3,6 @@ import { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import { DEFAULT_SERVER_SETTINGS, type ServerSettings } from "@maevis/contracts/settings";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
 import { environmentWriteFailure, matrixColumnWidth, matrixCount } from "./environmentMatrix.ts";
@@ -205,7 +204,7 @@ describe("tools matrix", () => {
       () => ({ ...DEFAULT_SERVER_SETTINGS, mcpServers: { docs: saved } }),
     );
     expect(outcome.saved.map(({ label }) => label)).toEqual(["a"]);
-    expect(environmentWriteFailure(outcome, mSource)).toEqual({
+    expect(environmentWriteFailure(outcome)).toEqual({
       title: "Not saved on 1 environment",
       message: "b: disk full\nSaved on: a",
     });

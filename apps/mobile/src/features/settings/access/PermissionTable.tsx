@@ -4,7 +4,6 @@ import {
   permissionRows,
 } from "@maevis/client-runtime/access-matrix";
 import type { MatrixRow } from "@maevis/client-runtime/environment-matrix";
-import { useMessages } from "gt-react-native";
 
 import * as Dialog from "../../../components/ui/Dialog";
 import { EnvironmentMatrix } from "../components/EnvironmentMatrix";
@@ -14,12 +13,11 @@ export function PermissionTable(props: {
   readonly title?: string;
   readonly environments: ReadonlyArray<AccessEnvironment>;
 }) {
-  const m = useMessages();
   const { environments } = props;
   return (
     <EnvironmentMatrix
       {...(props.title === undefined ? {} : { title: props.title })}
-      rows={permissionRows(environments, m)}
+      rows={permissionRows(environments)}
       environments={environments}
       marks
       renderIcon={() => null}
@@ -28,7 +26,7 @@ export function PermissionTable(props: {
         ? {}
         : {
             onOpen: (row: MatrixRow) =>
-              Dialog.alert(row.name, permissionDetails(row, environments, m)),
+              Dialog.alert(row.name, permissionDetails(row, environments)),
           })}
     />
   );

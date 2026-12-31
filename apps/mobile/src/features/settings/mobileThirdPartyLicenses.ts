@@ -3,13 +3,11 @@ import {
   type ThirdPartyLicenseManifest,
 } from "@maevis/shared/thirdPartyLicenses";
 
-import { type M } from "gt-react-native";
-
 let cachedManifest: ThirdPartyLicenseManifest | undefined;
 
-export function getMobileThirdPartyLicenses(m: M): ThirdPartyLicenseManifest {
+export function getMobileThirdPartyLicenses(): ThirdPartyLicenseManifest {
   if (cachedManifest) return cachedManifest;
   const generatedManifest: unknown = require("@maevis/mobile-third-party-licenses");
-  cachedManifest = decodeThirdPartyLicenseManifest(generatedManifest, m);
+  cachedManifest = decodeThirdPartyLicenseManifest(generatedManifest);
   return cachedManifest;
 }

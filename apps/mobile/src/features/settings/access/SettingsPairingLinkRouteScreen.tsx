@@ -25,7 +25,6 @@ import { AuthAccessWriteScope, type AuthGrantScope } from "@maevis/contracts/aut
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { AUTH_SCOPE_OPTIONS } from "@maevis/shared/authScopeOptions";
 import * as DateTime from "effect/DateTime";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Keyboard, type ScrollViewInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -50,7 +49,6 @@ export function SettingsPairingLinkRouteScreen({
   route,
 }: StaticScreenProps<{ readonly environmentId: EnvironmentId }>) {
   const { environmentId } = route.params;
-  const gt = useGT();
   const insets = useSafeAreaInsets();
   const contentTopInset = useContentTopInset();
   const scroll = useRef<ScrollViewInstance | null>(null);
@@ -68,12 +66,12 @@ export function SettingsPairingLinkRouteScreen({
   });
   return (
     <SettingsScreen
-      title={gt`New pairing code`}
+      title="New pairing code"
       confirm={
         created !== null || form.unavailable !== null
           ? undefined
           : {
-              label: gt`Create code`,
+              label: "Create code",
               disabled: form.selected.length === 0,
               loading: form.creating,
               onPress: () => void form.create(),
@@ -112,7 +110,7 @@ export function SettingsPairingLinkRouteScreen({
           <>
             {createdId !== null ? (
               <Text accessibilityLiveRegion="polite" className="px-2 text-sm text-foreground-muted">
-                <T>That code was used, revoked or has expired.</T>
+                That code was used, revoked or has expired.
               </Text>
             ) : null}
             <PairingLinkForm form={form} />
@@ -133,8 +131,6 @@ function usePairingLinkForm({
   readonly onCreated: (id: string) => void;
   readonly onFailed: () => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const access = useEnvironmentAccess(environmentId);
   const createPairingCredential = useAtomCommand(authEnvironment.createPairingCredential, {
     reportFailure: false,
@@ -146,7 +142,7 @@ function usePairingLinkForm({
   const [error, setError] = useState<string | null>(null);
   const delegatable = delegatableScopes(access.session);
   const selected = selectedPairingScopes(picked, delegatable);
-  const unavailable = pairingLinkUnavailableMessage(access, messages);
+  const unavailable = pairingLinkUnavailableMessage(access);
 
   const create = async () => {
     if (
@@ -192,8 +188,7 @@ function usePairingLinkForm({
       onCreated(id);
     } else if (!isAtomCommandInterrupted(result)) {
       setError(
-        errorDisplayMessage(squashAtomCommandFailure(result), messages) ??
-          gt`Could not create a pairing code.`,
+        errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not create a pairing code.",
       );
       onFailed();
     }
@@ -212,8 +207,6 @@ function usePairingLinkForm({
 }
 
 function PairingLinkForm({ form }: { readonly form: ReturnType<typeof usePairingLinkForm> }) {
-  const gt = useGT();
-  const messages = useMessages();
   const { creating, delegatable, selected, setSelected } = form;
   if (form.unavailable !== null) {
     return <Text className="px-2 text-base text-foreground-muted">{form.unavailable}</Text>;
@@ -223,31 +216,27 @@ function PairingLinkForm({ form }: { readonly form: ReturnType<typeof usePairing
     <>
       <SettingsSection
         problem={form.error ?? undefined}
-        footer={gt`For an agent on this computer, or to link another of your computers. Works once.`}
+        footer="For an agent on this computer, or to link another of your computers. Works once."
       >
         <ListInputRow
-          label={gt`Label`}
-          accessibilityLabel={gt`Client label (optional)`}
+          label="Label"
+          accessibilityLabel="Client label (optional)"
           value={form.label}
           onChangeText={form.setLabel}
-          placeholder={gt`Optional`}
+          placeholder="Optional"
           disabled={creating}
           returnKeyType="done"
         />
       </SettingsSection>
-      <SettingsSection
-        title={gt`Permissions`}
-        footer={gt`Limit what the paired client can do.`}
-        separated
-      >
+      <SettingsSection title="Permissions" footer="Limit what the paired client can do." separated>
         <ListChoiceRow
-          label={gt({ context: "standard permission preset" })`Standard`}
+          label="Standard"
           selected={preset === "standard"}
           disabled={creating}
           onPress={() => setSelected(pairingScopePreset("standard", delegatable))}
         />
         <ListChoiceRow
-          label={gt`Read only`}
+          label="Read only"
           selected={preset === "read-only"}
           disabled={creating}
           onPress={() => setSelected(pairingScopePreset("read-only", delegatable))}
@@ -255,7 +244,7 @@ function PairingLinkForm({ form }: { readonly form: ReturnType<typeof usePairing
       </SettingsSection>
       <SettingsSection
         separated
-        problem={selected.length === 0 ? gt`Select at least one permission.` : undefined}
+        problem={selected.length === 0 ? "Select at least one permission." : undefined}
       >
         {AUTH_SCOPE_OPTIONS.filter(({ scope }) => delegatable.includes(scope)).map(
           ({ scope, title }) => {
@@ -263,8 +252,8 @@ function PairingLinkForm({ form }: { readonly form: ReturnType<typeof usePairing
             return (
               <ListToggleRow
                 key={scope}
-                label={messages(title)}
-                description={pairingScopeHint(scope, messages)}
+                label={title}
+                description={pairingScopeHint(scope)}
                 disabled={creating}
                 value={on}
                 onValueChange={(checked) =>

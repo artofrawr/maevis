@@ -42,21 +42,21 @@ let pendingOptionalLoads = 0;
 const optionalChunkErrors = new WeakSet<object>();
 const requiredChunkLoadErrors = new WeakSet<object>();
 
-/** Lets callers with a fallback handle a missing chunk without reloading the app. */
-export async function loadOptionalChunk<T>(load: () => Promise<T>): Promise<T> {
+/** Loads a chunk ahead of use. A missing chunk neither throws nor reloads the app. */
+export function preloadChunk(load: () => Promise<unknown>): void {
+  void trackOptionalChunkLoad(load).catch(() => {});
+}
+
+async function trackOptionalChunkLoad(load: () => Promise<unknown>): Promise<void> {
   pendingOptionalLoads += 1;
   try {
-    return await load();
+    await load();
   } catch (error) {
     if (typeof error === "object" && error !== null) optionalChunkErrors.add(error);
     throw error;
   } finally {
     pendingOptionalLoads -= 1;
   }
-}
-
-export function preloadChunk(load: () => Promise<unknown>): void {
-  void loadOptionalChunk(load).catch(() => {});
 }
 
 /**

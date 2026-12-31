@@ -1,8 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
-import { MarkedText, messageFromError, translatableMessage } from "@maevis/client-runtime/errors";
 import { videoMimeType } from "@maevis/shared/video";
 import * as Effect from "effect/Effect";
-import { getMessages, msg } from "gt-react-native";
 import * as Equal from "effect/Equal";
 import * as Hash from "effect/Hash";
 import * as Option from "effect/Option";
@@ -66,12 +64,9 @@ export async function loadLocalAttachmentPreview(
   } catch (cause) {
     release();
     if (signal.aborted) return null;
-    throw new Error(
-      (await getMessages())(msg("This attachment is no longer available. Attach the file again.")),
-      {
-        cause,
-      },
-    );
+    throw new Error("This attachment is no longer available. Attach the file again.", {
+      cause,
+    });
   }
 }
 
@@ -97,7 +92,6 @@ class LocalAttachmentPreviewLoadError extends Schema.TaggedError<LocalAttachment
   "LocalAttachmentPreviewLoadError",
   {
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.Defect(),
   },
 ) {}
@@ -111,9 +105,7 @@ const localAttachmentPreviewFamily = Atom.family((key: LocalAttachmentPreviewKey
         try: (signal) => loadLocalAttachmentPreview(key.attachment, signal),
         catch: (cause) =>
           new LocalAttachmentPreviewLoadError({
-            ...(cause instanceof Error
-              ? messageFromError(cause)
-              : translatableMessage(msg("The local file is unavailable."))),
+            message: cause instanceof Error ? cause.message : "The local file is unavailable.",
             cause,
           }),
       }).pipe(

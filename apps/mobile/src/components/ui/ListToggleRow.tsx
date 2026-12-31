@@ -1,4 +1,3 @@
-import { T, useGT } from "gt-react-native";
 import { useState } from "react";
 import { Pressable } from "react-native";
 
@@ -16,7 +15,6 @@ export function ListToggleRow(
     readonly onValueChange: (value: boolean) => void;
   },
 ) {
-  const gt = useGT();
   const [picked, setPicked] = useState(false);
   const pick = (value: boolean) => {
     setPicked(value);
@@ -33,8 +31,8 @@ export function ListToggleRow(
           <Pressable
             accessibilityLabel={
               picked
-                ? gt`Set ${{ label: props.label }} off for selected environments`
-                : gt`Set ${{ label: props.label }} on for selected environments`
+                ? `Set ${props.label} off for selected environments`
+                : `Set ${props.label} on for selected environments`
             }
             accessibilityRole="button"
             accessibilityHint={props.description}
@@ -44,7 +42,7 @@ export function ListToggleRow(
             onPress={() => pick(!picked)}
           >
             <AppText className="text-sm font-maevis-medium text-foreground">
-              {picked ? <T>Mixed · Set off</T> : <T>Mixed · Set on</T>}
+              {picked ? "Mixed · Set off" : "Mixed · Set on"}
             </AppText>
           </Pressable>
         ) : (

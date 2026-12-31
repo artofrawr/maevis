@@ -1,8 +1,8 @@
 /* oxlint-disable react/no-array-index-key -- Notebook cells and outputs retain their saved source order. */
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { EXTENSION_TO_FILE_FORMAT } from "@pierre/diffs";
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
-import { T, useGT, useMessages, plural, part } from "gt-react";
+
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import ChatMarkdown from "~/components/ChatMarkdown";
 import { AttachedImagesContext } from "~/components/chat/hostImageUrl";
@@ -82,9 +82,6 @@ export default function NotebookPreview(props: {
   readonly notebook: Extract<OfficeWorkerResult, { type: "notebook" }>;
   readonly sizeBytes?: number | undefined;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const positionKey = useContext(PreviewPositionKey);
   const [saved] = useState(() => savedPositions.get(positionKey));
   const [visible, setVisible] = useState(saved?.visible ?? 20);
@@ -171,21 +168,13 @@ export default function NotebookPreview(props: {
         className="border-b border-border/60 px-3 py-2 text-xs text-muted-foreground tabular-nums"
         role="status"
       >
-        {gt`${plural(
-          { count: props.notebook.cells.length },
-          {
-            one: part`${{ formatted: props.notebook.cells.length.toLocaleString(locale) }} cell`,
-            other: part`${{ formatted: props.notebook.cells.length.toLocaleString(locale) }} cells`,
-          },
-        )}`}{" "}
+        {`${props.notebook.cells.length.toLocaleString(FORMATTING_LOCALE)} ${props.notebook.cells.length === 1 ? "cell" : "cells"}`}{" "}
         · {props.notebook.language}
         {props.sizeBytes !== undefined
-          ? ` · ${props.sizeBytes === 0 ? gt`0 bytes` : formatAttachmentSize(props.sizeBytes, messages, locale)}`
+          ? ` · ${props.sizeBytes === 0 ? "0 bytes" : formatAttachmentSize(props.sizeBytes)}`
           : ""}
       </div>
-      <FileSurfaceNotice>
-        <T>Saved outputs only. Code is never executed.</T>
-      </FileSurfaceNotice>
+      <FileSurfaceNotice>Saved outputs only. Code is never executed.</FileSurfaceNotice>
       <div
         ref={scroll}
         className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto"
@@ -201,7 +190,7 @@ export default function NotebookPreview(props: {
             {props.notebook.cells.slice(0, visible).map((cell, index) => (
               <section
                 key={index}
-                aria-label={gt`Cell ${{ number: String(index + 1) }}`}
+                aria-label={`Cell ${index + 1}`}
                 className="min-w-0 overflow-clip rounded-md border border-border/60"
               >
                 <div className="border-b border-border/60 bg-muted/30 px-3 py-1.5 text-xs text-muted-foreground">
@@ -240,7 +229,7 @@ export default function NotebookPreview(props: {
                         mounted ? (
                           <DocumentPages
                             html={output.text}
-                            name={gt`Cell ${{ number: String(index + 1) }} HTML output`}
+                            name={`Cell ${index + 1} HTML output`}
                             output
                             estimatedOutputHeight={estimatedHeight}
                           />
@@ -248,7 +237,7 @@ export default function NotebookPreview(props: {
                       ) : output.kind === "image" ? (
                         <NotebookImage
                           src={output.text}
-                          alt={gt`Cell ${{ number: String(index + 1) }} output`}
+                          alt={`Cell ${index + 1} output`}
                           fallback={output.fallback}
                         />
                       ) : (
@@ -260,9 +249,7 @@ export default function NotebookPreview(props: {
               </section>
             ))}
             {props.notebook.cells.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
-                <T>This notebook is empty.</T>
-              </p>
+              <p className="text-sm text-muted-foreground">This notebook is empty.</p>
             ) : null}
             {visible < props.notebook.cells.length ? (
               <div className="select-none">
@@ -274,13 +261,7 @@ export default function NotebookPreview(props: {
                     setVisible(visible + 20);
                   }}
                 >
-                  {gt`${plural(
-                    { count: props.notebook.cells.length - visible },
-                    {
-                      one: part`Show more cells (${{ count: props.notebook.cells.length - visible }} remaining)`,
-                      other: part`Show more cells (${{ count: props.notebook.cells.length - visible }} remaining)`,
-                    },
-                  )}`}
+                  {`Show more cells (${props.notebook.cells.length - visible} remaining)`}
                 </Button>
               </div>
             ) : null}

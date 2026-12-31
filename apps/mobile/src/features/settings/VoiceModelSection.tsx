@@ -1,6 +1,5 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { speechLanguageLabel } from "@maevis/client-runtime/speech-model-search";
-import { useMessages, T, useGT, useLocale, Var } from "gt-react-native";
 import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import {
@@ -14,9 +13,8 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EnvironmentSpeechModel, SpeechBenchmarkTier } from "@maevis/contracts/speech";
 import { chooseSetupSpeechModel, speechModelDownloadPercent } from "@maevis/shared/speech";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Platform, Text as NativeText, View } from "react-native";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -41,8 +39,6 @@ const isDownloading = (model: EnvironmentSpeechModel) =>
   model.state === "downloading" || model.state === "verifying";
 
 export function useVoiceModels(environmentId: EnvironmentId, label: string) {
-  const m = useMessages();
-  const gt = useGT();
   const connection = useAtomValue(voiceConnectionAtom(environmentId));
   const statusAtom = voiceSpeechStatusAtom(environmentId);
   const modelsAtom = voiceSpeechModelsAtom(environmentId);
@@ -71,10 +67,7 @@ export function useVoiceModels(environmentId: EnvironmentId, label: string) {
     try {
       await work();
     } catch (error) {
-      Dialog.alert(
-        title,
-        error instanceof Error ? (errorDisplayMessage(error, m) ?? error.message) : String(error),
-      );
+      Dialog.alert(title, error instanceof Error ? error.message : String(error));
     }
     if (downloadId) setRequested(null);
     else setBusy(false);
@@ -99,12 +92,12 @@ export function useVoiceModels(environmentId: EnvironmentId, label: string) {
     download: (model: EnvironmentSpeechModel) => {
       if (!ready) return;
       Dialog.confirm({
-        title: gt`Download ${{ model: model.name }}?`,
-        message: gt`${{ environment: label }} will download ${{ size: formatBytes(model.size) }} and use it as its transcription model.`,
-        confirmText: gt({ context: "verb" })`Download`,
+        title: `Download ${model.name}?`,
+        message: `${label} will download ${formatBytes(model.size)} and use it as its transcription model.`,
+        confirmText: "Download",
         onConfirm: () =>
           void run(
-            gt`Could not download the model`,
+            "Could not download the model",
             () => runSpeech(installEnvironmentSpeechModel(connection, model.id)),
             model.id,
           ),
@@ -112,13 +105,13 @@ export function useVoiceModels(environmentId: EnvironmentId, label: string) {
     },
     select: (model: EnvironmentSpeechModel) => {
       if (!ready || model.active) return;
-      void run(gt`Could not select the model`, () =>
+      void run("Could not select the model", () =>
         runSpeech(selectEnvironmentSpeechModel(connection, model.id)),
       );
     },
     cancel: (model: EnvironmentSpeechModel) => {
       if (!ready) return;
-      void run(gt`Could not cancel the download`, () =>
+      void run("Could not cancel the download", () =>
         runSpeech(cancelEnvironmentSpeechModelDownload(connection, model.id)),
       );
     },
@@ -126,7 +119,7 @@ export function useVoiceModels(environmentId: EnvironmentId, label: string) {
     statusWaiting: statusResult.waiting,
     unload: () => {
       if (!ready) return;
-      void run(gt`Could not unload the model`, () =>
+      void run("Could not unload the model", () =>
         runSpeech(unloadEnvironmentSpeechModel(connection)),
       );
     },
@@ -137,8 +130,7 @@ export type VoiceModels = ReturnType<typeof useVoiceModels>;
 
 function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly language: string }) {
   const { model, language } = props;
-  const locale = useLocale();
-  const decimal = new Intl.NumberFormat(useFormattingLocale(), { maximumFractionDigits: 2 });
+  const decimal = new Intl.NumberFormat(FORMATTING_LOCALE, { maximumFractionDigits: 2 });
   const data = model.benchmark;
   const code = !data
     ? undefined
@@ -151,13 +143,11 @@ function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly la
       ? ([
           [
             "score",
-            <T key="score">
-              <Var>{speechLanguageLabel(code, locale)}</Var>{" "}
-              <Text className="font-maevis-medium text-foreground">
-                <Var>{score.grade}</Var>
-              </Text>{" "}
-              (<Var>{decimal.format(score.errorPercent)}</Var>% error)
-            </T>,
+            <Fragment key="score">
+              {speechLanguageLabel(code)}{" "}
+              <Text className="font-maevis-medium text-foreground">{score.grade}</Text> (
+              {decimal.format(score.errorPercent)}% error)
+            </Fragment>,
           ],
         ] as const)
       : []),
@@ -193,7 +183,7 @@ function ModelStats(props: { readonly model: EnvironmentSpeechModel; readonly la
         ] as const)
       : score
         ? []
-        : ([["languages", speechLanguageLabel(model.languages[0] ?? "", locale)]] as const)),
+        : ([["languages", speechLanguageLabel(model.languages[0] ?? "")]] as const)),
     ["size", formatBytes(model.size)],
   ];
   return (
@@ -239,7 +229,6 @@ export function VoiceModelRow(props: {
   /** The language whose benchmark score to show, when the model has one. */
   readonly language: string;
 }) {
-  const gt = useGT();
   const { model, voice, separated } = props;
   const meta = <ModelStats model={model} language={props.language} />;
   if (model.state === "installed")
@@ -267,8 +256,8 @@ export function VoiceModelRow(props: {
           label={model.name}
           description={
             model.state === "verifying"
-              ? gt`Verifying download…`
-              : gt`${{ percent: percent ?? 0 }}% downloaded · Tap to cancel`
+              ? "Verifying download…"
+              : `${percent ?? 0}% downloaded · Tap to cancel`
           }
           disabled={!voice.canManage || voice.busy}
           onPress={() => voice.cancel(model)}
@@ -276,7 +265,7 @@ export function VoiceModelRow(props: {
         <Progress
           className="bg-grouped-card px-4 pb-3"
           percent={model.state === "verifying" ? undefined : percent}
-          label={gt`${{ model: model.name }} download progress`}
+          label={`${model.name} download progress`}
         />
       </View>
     );
@@ -301,7 +290,6 @@ export function LocalModelChoice(props: {
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const voice = useVoiceModels(props.environmentId, props.label);
   const { status } = voice;
@@ -310,13 +298,13 @@ export function LocalModelChoice(props: {
   if (!voice.connection || !status || !status.supported)
     return (
       <ListChoiceRow
-        label={gt`Local model`}
+        label="Local model"
         description={
           !voice.connection
-            ? gt`Not available on this environment`
+            ? "Not available on this environment"
             : status?.supported === false
               ? status.reason
-              : gt`Checking…`
+              : "Checking…"
         }
         selected={props.selected}
         disabled
@@ -328,17 +316,17 @@ export function LocalModelChoice(props: {
   const pending = voice.models.find(isDownloading);
   return (
     <ListRow
-      label={active?.model ?? gt`Local model`}
+      label={active?.model ?? "Local model"}
       description={
         pending
           ? pending.state === "verifying"
-            ? gt`Verifying ${{ model: pending.name }}…`
-            : gt`Downloading ${{ model: pending.name }} · ${{ percent: speechModelDownloadPercent(pending.downloaded ?? 0, pending.size) }}%`
+            ? `Verifying ${pending.name}…`
+            : `Downloading ${pending.name} · ${speechModelDownloadPercent(pending.downloaded ?? 0, pending.size)}%`
           : active
-            ? gt`Local model · ${{ size: formatBytes(active.size) }}`
+            ? `Local model · ${formatBytes(active.size)}`
             : voice.canManage
-              ? gt`No model installed · Choose one to download`
-              : gt`No model installed · Add one using ${{ product: "maevis" }} on ${{ environment: props.label }}`
+              ? "No model installed · Choose one to download"
+              : `No model installed · Add one using maevis on ${props.label}`
       }
       selected={props.selected}
       onPress={() => {
@@ -355,7 +343,6 @@ export function ModelMemorySection(props: {
   readonly environmentId: EnvironmentId;
   readonly label: string;
 }) {
-  const gt = useGT();
   const voice = useVoiceModels(props.environmentId, props.label);
   const focused = useIsFocused();
   const { status, refreshStatus, statusWaiting } = voice;
@@ -371,16 +358,16 @@ export function ModelMemorySection(props: {
   }, [tracked, disabled, focused, statusWaiting, refreshStatus]);
   if (!voice.connection || !tracked) return null;
   return (
-    <SettingsSection title={gt`Model memory`}>
+    <SettingsSection title="Model memory">
       <ListActionRow
         icon="brain"
-        label={gt`Unload now`}
+        label="Unload now"
         description={
           loadState === "busy"
-            ? gt`The speech engine is busy.`
+            ? "The speech engine is busy."
             : loadState === "unloaded"
-              ? gt`No speech model is loaded.`
-              : gt`The model reloads the next time you transcribe.`
+              ? "No speech model is loaded."
+              : "The model reloads the next time you transcribe."
         }
         loading={voice.busy}
         disabled={disabled || loadState !== "loaded"}
@@ -408,7 +395,6 @@ export function EnvironmentVoiceStatus(props: {
   readonly environmentId: EnvironmentId;
   readonly label: string;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const voice = useVoiceModels(props.environmentId, props.label);
   const { status } = voice;
@@ -418,13 +404,13 @@ export function EnvironmentVoiceStatus(props: {
   if (!voice.connection || !status || !status.supported)
     return (
       <VoiceStatusRow
-        label={gt`Local model`}
+        label="Local model"
         description={
           !voice.connection
-            ? gt`Not available on this environment`
+            ? "Not available on this environment"
             : status?.supported === false
               ? status.reason
-              : gt`Checking…`
+              : "Checking…"
         }
       />
     );
@@ -438,18 +424,12 @@ export function EnvironmentVoiceStatus(props: {
     voice.models.find((model) => model.active && model.state === "installed")?.name ??
     (status.state !== "missing-model" ? status.model : undefined);
   if (active !== undefined)
-    return (
-      <ListRow
-        label={active}
-        description={gt`Ready on ${{ environment: props.label }}`}
-        onPress={openModels}
-      />
-    );
+    return <ListRow label={active} description={`Ready on ${props.label}`} onPress={openModels} />;
   if (!voice.canManage)
     return (
       <VoiceStatusRow
-        label={gt`Local model`}
-        description={gt`No model installed · Add one using ${{ product: "maevis" }} on ${{ environment: props.label }}`}
+        label="Local model"
+        description={`No model installed · Add one using maevis on ${props.label}`}
       />
     );
   return (
@@ -473,8 +453,6 @@ function RecommendedModelRow(props: {
   readonly language: string;
   readonly onChoose: () => void;
 }) {
-  const gt = useGT();
-  const locale = useLocale();
   const catalog = AsyncResult.getOrElse(
     useAtomValue(voiceSpeechBenchmarksAtom(props.environmentId)),
     () => null,
@@ -490,8 +468,8 @@ function RecommendedModelRow(props: {
   if (!choice)
     return (
       <ListRow
-        label={gt`Local model`}
-        description={gt`No model installed · Choose one to download`}
+        label="Local model"
+        description="No model installed · Choose one to download"
         onPress={props.onChoose}
       />
     );
@@ -499,11 +477,9 @@ function RecommendedModelRow(props: {
   return (
     <ListActionRow
       icon="tray.and.arrow.down"
-      label={gt`Download ${{ model: choice.model.name }}`}
+      label={`Download ${choice.model.name}`}
       description={
-        choice.language
-          ? gt`Recommended for ${{ language: speechLanguageLabel(choice.language, locale) }} · ${{ size }}`
-          : size
+        choice.language ? `Recommended for ${speechLanguageLabel(choice.language)} · ${size}` : size
       }
       disabled={props.voice.busy || props.voice.downloading}
       onPress={() => props.voice.download(choice.model)}

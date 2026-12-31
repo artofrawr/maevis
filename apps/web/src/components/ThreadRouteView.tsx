@@ -9,7 +9,6 @@ import {
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import * as Option from "effect/Option";
 import { Link, Navigate, useNavigate, useRouterState } from "@tanstack/react-router";
-import { T, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import ChatView from "./ChatView";
@@ -290,14 +289,11 @@ export function ThreadRouteView({
 }
 
 function ThreadLoadFailedState({ error }: { error: ThreadSyncError }) {
-  const messages = useMessages();
   return (
     <Empty className="flex-1">
       <EmptyHeader>
-        <EmptyTitle>
-          <T>Could not load this thread</T>
-        </EmptyTitle>
-        <EmptyDescription>{threadErrorText(error, messages)}</EmptyDescription>
+        <EmptyTitle>Could not load this thread</EmptyTitle>
+        <EmptyDescription>{threadErrorText(error)}</EmptyDescription>
       </EmptyHeader>
     </Empty>
   );
@@ -307,16 +303,14 @@ function UnreachableEnvironmentState() {
   return (
     <Empty className="flex-1">
       <EmptyHeader>
-        <EmptyTitle>
-          <T>Thread unavailable</T>
-        </EmptyTitle>
+        <EmptyTitle>Thread unavailable</EmptyTitle>
         <EmptyDescription>
-          <T>This thread is on an environment this app is not connected to.</T>
+          This thread is on an environment this app is not connected to.
         </EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <Button render={<Link to="/settings/connections" />} size="sm">
-          <T>Open Environments</T>
+          Open Environments
         </Button>
       </EmptyContent>
     </Empty>

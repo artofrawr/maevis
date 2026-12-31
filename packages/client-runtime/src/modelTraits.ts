@@ -7,8 +7,6 @@ import {
   isClaudeUltrathinkPrompt,
 } from "@maevis/shared/model";
 import { REASONING_EFFORT_OPTION_IDS } from "./state/threadExecution.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export { selectableProviderOptionChoices } from "@maevis/shared/model";
 
@@ -96,7 +94,7 @@ export function getTraitSelectChange(
   };
 }
 
-/** Custom model presets store translated labels. Providers can also give a named tier their own id. */
+/** Custom model presets keep their labels, not a tier id. Providers can also give a named tier their own id. */
 export function serviceTierSpeed(
   option: ProviderOptionChoice | undefined,
 ): "fast" | "ultrafast" | null {
@@ -106,16 +104,13 @@ export function serviceTierSpeed(
   return option.label === "Fast" ? "fast" : option.label === "Ultrafast" ? "ultrafast" : null;
 }
 
-export function buildTraitsTriggerDisplay(
-  input: {
-    descriptors: ReadonlyArray<ProviderOptionDescriptor>;
-    primarySelectDescriptorId: string | null;
-    ultrathinkPromptControlled: boolean;
-    modelSelection?: ModelSelection | null;
-    reportedModelSelection?: ModelSelection | null | undefined;
-  },
-  resolve: M = mSource,
-): {
+export function buildTraitsTriggerDisplay(input: {
+  descriptors: ReadonlyArray<ProviderOptionDescriptor>;
+  primarySelectDescriptorId: string | null;
+  ultrathinkPromptControlled: boolean;
+  modelSelection?: ModelSelection | null;
+  reportedModelSelection?: ModelSelection | null | undefined;
+}): {
   label: string;
   speedIcon: "fast" | "ultrafast" | null;
   ultracode: boolean;
@@ -128,7 +123,7 @@ export function buildTraitsTriggerDisplay(
   for (const descriptor of input.descriptors) {
     if (descriptor.id === "fastMode" && descriptor.type === "boolean") {
       speedIcon = descriptor.currentValue === true ? "fast" : null;
-      speedLabel = speedIcon ? "Fast" : resolve(msg({ context: "model speed tier" })`Normal`);
+      speedLabel = speedIcon ? "Fast" : "Normal";
       continue;
     }
     if (descriptor.id === "ultracode" && descriptor.type === "boolean") {
@@ -144,7 +139,7 @@ export function buildTraitsTriggerDisplay(
       const speed = serviceTierSpeed(choice);
       if (speed || (currentValue === "default" && descriptor.options.some(serviceTierSpeed))) {
         speedIcon = speed;
-        speedLabel = choice?.label ?? resolve(msg({ context: "model speed tier" })`Normal`);
+        speedLabel = choice?.label ?? "Normal";
         continue;
       }
     }
@@ -153,8 +148,8 @@ export function buildTraitsTriggerDisplay(
         ? "Ultrathink"
         : descriptor.type === "boolean"
           ? descriptor.currentValue === true
-            ? resolve(msg`${{ label: descriptor.label }} On`)
-            : resolve(msg`${{ label: descriptor.label }} Off`)
+            ? `${descriptor.label} On`
+            : `${descriptor.label} Off`
           : (getProviderOptionCurrentLabel(
               descriptor,
               input.modelSelection,

@@ -13,7 +13,6 @@ export function formatAppDisplayName(input: {
 
 /** Stage label of a web build. vite.config.ts stamps it into index.html's title too. */
 export function resolveWebAppStageLabel(input: { readonly development: boolean }): string {
-  // oxlint-disable-next-line maevis/no-untranslated-copy -- release channel name, part of the product name
   return input.development ? "Dev" : "Latest";
 }
 
@@ -23,8 +22,7 @@ export function resolveServerBackedAppStageLabel(input: {
 }): string {
   return input.primaryServerVersion &&
     NIGHTLY_SERVER_VERSION_PATTERN.test(input.primaryServerVersion)
-    ? // oxlint-disable-next-line maevis/no-untranslated-copy -- release channel name, part of the product name
-      "Nightly"
+    ? "Nightly"
     : input.fallbackStageLabel;
 }
 

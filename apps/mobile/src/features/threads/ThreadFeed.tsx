@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { htmlRenderCitation } from "@maevis/client-runtime/html-render-citation";
 import { projectPanelPath } from "@maevis/client-runtime/project-entry-path";
 import { useAtomValue } from "@effect/atom-react";
@@ -7,7 +8,6 @@ import {
 } from "@maevis/client-runtime/secret-request";
 import * as Atom from "effect/reactivity/Atom";
 import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
-import { msg, part, plural, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { toServerClock } from "@maevis/client-runtime/clock";
 import { readAloudController } from "../read-aloud/playback";
@@ -20,7 +20,7 @@ import {
 } from "../read-aloud/readAloudFollow";
 import { resolveWorktreeSetupAnchorIndex } from "./worktree-setup-state";
 import { blankCodexQuestionFences } from "@maevis/shared/codexQuestionBlocks";
-import { formatWholeSecondsDuration } from "@maevis/shared/orchestrationTimingCopy";
+import { formatWholeSecondsDuration } from "@maevis/shared/orchestrationTiming";
 import { Sheet } from "../../components/ui/Sheet";
 import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListSection } from "../../components/ui/ListSection";
@@ -135,10 +135,10 @@ import { composerFileLinksToPlainText } from "@maevis/shared/composerInlineToken
 import { ComposerContextSheet } from "../../components/ComposerContextSheet";
 import { writeComposerContextClipboard } from "../../lib/composerContextClipboard";
 import type { CodexArtifactTemplate } from "@maevis/shared/codexArtifactTemplates";
-import { codexArtifactTemplatePresentationLabel } from "@maevis/shared/codexArtifactTemplatesCopy";
+import { codexArtifactTemplatePresentationLabel } from "@maevis/shared/codexArtifactTemplates";
 import { resolveAssetUrl } from "@maevis/client-runtime/state/assets";
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import {
   executeAtomQuery,
   settlePromise,
@@ -268,10 +268,7 @@ import { Menu } from "../../components/ui/Menu";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useBarInset, useContentTopInset } from "../../components/ui/useBarInset";
 import { copyPromptLink } from "../prompt-links/prompt-link-actions";
-import {
-  parseReviewCommentMessageSegments,
-  reviewCommentChipLabel,
-} from "../review/reviewCommentSelection";
+import { parseReviewCommentMessageSegments } from "../review/reviewCommentSelection";
 import {
   ReviewCommentCard,
   useReviewCommentColors,
@@ -552,7 +549,7 @@ export interface ThreadFeedProps {
 }
 
 const USER_MESSAGE_COPY_MENU_ACTIONS = [
-  { id: "copy-prompt-link", title: msg("Copy prompt link"), image: "link" },
+  { id: "copy-prompt-link", title: "Copy prompt link", image: "link" },
 ];
 
 function UserMessageCopyButton(props: {
@@ -561,11 +558,9 @@ function UserMessageCopyButton(props: {
   readonly onCopy: (() => Promise<void>) | undefined;
   readonly tintColor: ColorValue;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const button = (
     <CopyTextButton
-      accessibilityLabel={gt`Copy message`}
+      accessibilityLabel="Copy message"
       text={props.text}
       onBeforeCopy={props.onBeforeCopy}
       onCopy={props.onCopy}
@@ -583,10 +578,7 @@ function UserMessageCopyButton(props: {
   }
   return (
     <Menu
-      actions={USER_MESSAGE_COPY_MENU_ACTIONS.map((action) => ({
-        ...action,
-        title: m(action.title),
-      }))}
+      actions={USER_MESSAGE_COPY_MENU_ACTIONS}
       onPressAction={({ nativeEvent }) => {
         if (nativeEvent.event === "copy-prompt-link") {
           props.onBeforeCopy();
@@ -613,7 +605,6 @@ function AssistantForkButton(props: {
     sourceThreadId: props.projectedItem.sourceThreadId,
     sourceItemId: props.projectedItem.sourceItemId,
   });
-  const gt = useGT();
   const { fork, busy } = useForkFromRun(props.environmentId, props.sourceTitle);
   const canFork = canForkProjectedAssistantItem({
     projectedItem: props.projectedItem,
@@ -626,7 +617,7 @@ function AssistantForkButton(props: {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt`Fork from this response`}
+      accessibilityLabel="Fork from this response"
       disabled={busy}
       onPress={() => {
         fork({ sourceThreadId: props.projectedItem.sourceThreadId, runId });
@@ -658,13 +649,12 @@ function AssistantShareButton(props: {
   readonly buttonSize: number;
   readonly iconSize: number;
 }) {
-  const gt = useGT();
   if (props.text.trim().length === 0) return null;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt`Share response`}
+      accessibilityLabel="Share response"
       onPress={() => {
         void Haptics.selectionAsync();
         Share.share({ message: props.text }).catch((cause: unknown) =>
@@ -761,7 +751,6 @@ function MessageAttachmentImage(props: {
   readonly onImageLoad?: (image: SentImageHandoff) => void;
   readonly onPressPreview: (source: FilePreviewSource) => void;
 }) {
-  const gt = useGT();
   const withGallery = useFilePreviewGallery();
   const previewSource = remoteAttachmentImageSource(props.environmentId, props.attachmentId, props);
   const { resource } = previewSource;
@@ -802,7 +791,7 @@ function MessageAttachmentImage(props: {
         className={props.className}
         maxWidth={props.maxWidth}
         height={props.height}
-        accessibilityLabel={gt`Open ${{ name: props.name }}`}
+        accessibilityLabel={`Open ${props.name}`}
         {...handoffProps(handoff)}
         onPress={() => props.onPressPreview(withGallery({ ...previewSource, sourceIdentifier }))}
         onLoad={(size) => {
@@ -843,9 +832,6 @@ function MessageAttachmentFile(props: {
   readonly standaloneFile?: boolean;
   readonly available?: boolean;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const sourceIdentifier = useId();
   const navigation = useNavigation();
   const { selectedThread } = useThreadSelection();
@@ -859,9 +845,8 @@ function MessageAttachmentFile(props: {
   const isPdf = isPdfFile(attachment);
   const fileTypeLabel = isPdf
     ? "PDF"
-    : (attachment.name.match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toUpperCase() ??
-      gt({ context: "generic file type label" })`File`);
-  const sizeLabel = formatAttachmentSize(attachment.sizeBytes, messages, locale);
+    : (attachment.name.match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toUpperCase() ?? "File");
+  const sizeLabel = formatAttachmentSize(attachment.sizeBytes);
   const httpBaseUrl = Option.isSome(preparedConnection)
     ? preparedConnection.value.httpBaseUrl
     : null;
@@ -886,7 +871,7 @@ function MessageAttachmentFile(props: {
     setOpening(true);
     const finish = (message: string | null) => {
       if (message !== null && !controller.signal.aborted) {
-        Dialog.alert(gt`Could not open attachment`, message);
+        Dialog.alert("Could not open attachment", message);
       }
       if (openingRef.current === controller) {
         openingRef.current = null;
@@ -908,10 +893,10 @@ function MessageAttachmentFile(props: {
       if (controller.signal.aborted) return finish(null);
       if (result._tag === "Failure") {
         const error = squashAtomCommandFailure(result);
-        return finish(errorDisplayMessage(error, messages) ?? gt`The attachment is unavailable.`);
+        return finish(errorDisplayMessage(error) ?? "The attachment is unavailable.");
       }
       const url = resolveAssetUrl(httpBaseUrl, result.value.relativeUrl);
-      if (url === null) return finish(gt`The attachment could not be opened.`);
+      if (url === null) return finish("The attachment could not be opened.");
       const shared = await settlePromise(() =>
         downloadAndShareAttachment({
           url,
@@ -922,7 +907,7 @@ function MessageAttachmentFile(props: {
       );
       if (shared._tag === "Failure") {
         const error = squashAtomCommandFailure(shared);
-        return finish(errorDisplayMessage(error, messages) ?? gt`The attachment is unavailable.`);
+        return finish(errorDisplayMessage(error) ?? "The attachment is unavailable.");
       }
       finish(null);
     })();
@@ -1000,7 +985,7 @@ function MessageAttachmentFile(props: {
       <View className="min-w-0 flex-row items-center overflow-hidden rounded-xl border border-border bg-card">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={gt`Open ${{ name: attachment.name }}`}
+          accessibilityLabel={`Open ${attachment.name}`}
           accessibilityValue={{ text: `${fileTypeLabel}, ${sizeLabel}` }}
           accessibilityState={{ disabled, busy: opening }}
           disabled={disabled}
@@ -1033,7 +1018,7 @@ function MessageAttachmentFile(props: {
         {props.standaloneFile ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt`Download ${{ name: attachment.name }}`}
+            accessibilityLabel={`Download ${attachment.name}`}
             accessibilityState={{ disabled, busy: opening }}
             disabled={disabled}
             className="mr-1 min-h-11 w-11 items-center justify-center rounded-lg active:bg-subtle disabled:opacity-40"
@@ -1202,7 +1187,6 @@ function PendingMessageImage(props: {
   readonly onImageLoad?: (image: SentImageHandoff) => void;
   readonly onPressPreview: (source: FilePreviewSource) => void;
 }) {
-  const gt = useGT();
   const withGallery = useFilePreviewGallery();
   const { attachment, handoff } = props;
   const fileBacked = isFileBackedComposerAttachment(attachment);
@@ -1217,7 +1201,7 @@ function PendingMessageImage(props: {
       className={props.className}
       maxWidth={props.maxWidth}
       height={props.height}
-      accessibilityLabel={gt`Open ${{ name: attachment.name }}`}
+      accessibilityLabel={`Open ${attachment.name}`}
       {...handoffProps(handoff)}
       onLoad={(size) => {
         if (uri) props.onImageLoad?.({ uri, aspectRatio: size.width / size.height });
@@ -1436,8 +1420,6 @@ function ArtifactTemplateCard(props: {
   readonly template: CodexArtifactTemplate;
   readonly onUse?: ((template: CodexArtifactTemplate) => void) | undefined;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const direction = textDirection(props.template.displayName);
   return (
     <View
@@ -1457,14 +1439,14 @@ function ArtifactTemplateCard(props: {
           {props.template.displayName}
         </Text>
         <Text className="text-xs text-foreground-muted">
-          {codexArtifactTemplatePresentationLabel(props.template.artifactKind, messages)}
+          {codexArtifactTemplatePresentationLabel(props.template.artifactKind)}
         </Text>
       </View>
       {props.onUse ? (
         <Button
-          label={gt`Use template`}
+          label="Use template"
           tone="secondary"
-          accessibilityLabel={gt`Use ${{ name: props.template.displayName }} template`}
+          accessibilityLabel={`Use ${props.template.displayName} template`}
           onPress={() => props.onUse?.(props.template)}
         />
       ) : null}
@@ -1512,9 +1494,6 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
   /** The reply is finished, so a selection in it can be read from. */
   readonly readAloudReadable?: boolean;
 }) {
-  const m = useMessages();
-  const gt = useGT();
-  const locale = useFormattingLocale();
   const liveMarkdown = useLiveThreadLinkLabels(
     props.markdown,
     props.environmentId,
@@ -1566,16 +1545,16 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
                 if (!text.trim()) return;
                 if (text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) {
                   Dialog.alert(
-                    gt`Quote is too long`,
-                    gt`Select up to ${{ max: ASSISTANT_CITATION_MAX_TEXT_LENGTH.toLocaleString(locale) }} characters to cite.`,
+                    "Quote is too long",
+                    `Select up to ${ASSISTANT_CITATION_MAX_TEXT_LENGTH.toLocaleString(FORMATTING_LOCALE)} characters to cite.`,
                   );
                   return;
                 }
-                const selectors = collectMobileAssistantTextSelectors(liveMarkdown, path, text, m);
+                const selectors = collectMobileAssistantTextSelectors(liveMarkdown, path, text);
                 if (selectors.length === 0) {
                   Dialog.alert(
-                    gt`Unable to locate quote`,
-                    gt`Select more surrounding text to cite its source accurately.`,
+                    "Unable to locate quote",
+                    "Select more surrounding text to cite its source accurately.",
                   );
                   return;
                 }
@@ -1601,18 +1580,16 @@ const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {
         }
       />
       {quoteChoices.length > 0 && props.onCiteAssistantText ? (
-        <Sheet title={gt`Choose quote source`} onClose={() => setQuoteSelection(null)}>
+        <Sheet title="Choose quote source" onClose={() => setQuoteSelection(null)}>
           <ScrollView
             contentInsetAdjustmentBehavior="automatic"
             contentContainerStyle={{ padding: 20 }}
           >
-            <ListSection
-              title={gt`This text appears more than once. Choose the passage you selected.`}
-            >
+            <ListSection title="This text appears more than once. Choose the passage you selected.">
               {quoteChoices.map((choice) => (
                 <ListActionRow
                   key={choice.selector.start}
-                  label={gt`Occurrence ${{ index: choice.index + 1 }} of ${{ count: choice.count }}`}
+                  label={`Occurrence ${choice.index + 1} of ${choice.count}`}
                   description={`${choice.selector.prefix}${choice.selector.text}${choice.selector.suffix}`}
                   onPress={() => cite(choice)}
                 />
@@ -1643,9 +1620,8 @@ function AssistantMarkdownBlocks(props: {
     | { readonly id: string; readonly markdown: string; readonly readable: boolean }
     | undefined;
 }) {
-  const m = useMessages();
   const { blocks, definitions } = useMemo(() => {
-    const blocks = splitMarkdownDetails(props.markdown, m).map((block) =>
+    const blocks = splitMarkdownDetails(props.markdown).map((block) =>
       block.kind === "details"
         ? block
         : { ...block, segments: splitCodexArtifactTemplateMarkdown(block.markdown) },
@@ -1657,7 +1633,7 @@ function AssistantMarkdownBlocks(props: {
       blocks,
       definitions: props.definitions ?? (whole ? [] : markdownReferenceDefinitions(props.markdown)),
     };
-  }, [m, props.markdown, props.definitions]);
+  }, [props.markdown, props.definitions]);
   return blocks.map((block, blockIndex) => {
     if (block.kind === "details") {
       return (
@@ -1843,14 +1819,13 @@ function AgentMessageFoldHeader(props: {
     props.senderThreadId ? scopeThreadRef(props.environmentId, props.senderThreadId) : null,
     selectShellTitle,
   );
-  const gt = useGT();
-  const label = senderShellTitle || props.senderTitle?.trim() || gt`Agent`;
+  const label = senderShellTitle || props.senderTitle?.trim() || "Agent";
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={gt`${{ label }}: ${{ summary: props.summary }}`}
+      accessibilityLabel={`${label}: ${props.summary}`}
       accessibilityHint={
-        props.expanded ? gt`Double tap to hide the message.` : gt`Double tap to show the message.`
+        props.expanded ? "Double tap to hide the message." : "Double tap to show the message."
       }
       accessibilityState={{ expanded: props.expanded }}
       hitSlop={4}
@@ -1906,9 +1881,7 @@ function OpenSenderThreadButton(props: {
         })
       }
     >
-      <Text className="font-maevis-medium text-xs text-foreground-secondary">
-        <T>Open thread</T>
-      </Text>
+      <Text className="font-maevis-medium text-xs text-foreground-secondary">Open thread</Text>
     </Pressable>
   );
 }
@@ -1916,11 +1889,9 @@ function OpenSenderThreadButton(props: {
 function ThreadHomeWidgetUnsupported() {
   return (
     <View className="mb-3 gap-1 rounded-[20px] border border-border bg-card-alt p-4">
-      <Text className="font-maevis-medium text-sm text-foreground">
-        <T>Home Screen widget</T>
-      </Text>
+      <Text className="font-maevis-medium text-sm text-foreground">Home Screen widget</Text>
       <Text className="text-xs text-foreground-secondary">
-        <T>Home Screen widgets aren't supported in this app.</T>
+        Home Screen widgets aren't supported in this app.
       </Text>
     </View>
   );
@@ -1931,8 +1902,6 @@ function compactionLabel(
   label: string,
   title: string | undefined,
   item: OrchestrationV2ProjectedTurnItem["item"],
-  m: ReturnType<typeof useMessages>,
-  locale: string,
 ) {
   const compacted =
     item.type === "compaction" &&
@@ -1940,12 +1909,12 @@ function compactionLabel(
     item.status !== "cancelled" &&
     item.status !== "interrupted" &&
     !isOrchestrationV2WorkActive(item.status);
-  const tokens = compacted ? contextCompactionTokenCounts(item, locale) : null;
+  const tokens = compacted ? contextCompactionTokenCounts(item) : null;
   const text =
     title === undefined || !compacted
       ? label
       : tokens
-        ? m(msg`${{ title }} ${{ before: tokens.before }} → ${{ after: tokens.after }} tokens`)
+        ? `${title} ${tokens.before} → ${tokens.after} tokens`
         : title;
   // Non-breaking spaces keep "549K → 16.8K tokens" on one line when the label wraps.
   return text.replace(/ (→|tokens)/g, "\u00A0$1").replace(/→ /g, "→\u00A0");
@@ -1957,17 +1926,13 @@ function RunFoldWorking(props: {
   rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
 }) {
   const nowMs = toServerClock(props.environmentId, useVisibleSecondClock(true));
-  const gt = useGT();
-  const messages = useMessages();
   return (
     <Text
       key={props.rowSizing.textSizeKey}
       numberOfLines={1}
       className="shrink font-maevis-medium text-sm tabular-nums text-foreground-muted"
     >
-      {gt`Working for ${{
-        duration: formatWholeSecondsDuration(nowMs - Date.parse(props.startedAt), messages),
-      }}`}
+      {`Working for ${formatWholeSecondsDuration(nowMs - Date.parse(props.startedAt))}`}
     </Text>
   );
 }
@@ -1987,7 +1952,6 @@ function RunFoldButton({
   rowSizing: ReturnType<typeof deriveThreadWorkLogSizing>;
   iconColor: ColorValue;
 }) {
-  const gt = useGT();
   const loadWork = useAtomCommand(threadEnvironment.loadEarlierHistory, { reportFailure: false });
   const anchorsKey = entry.deferredWorkItemIds?.join("\n") ?? "";
   const [failed, setFailed] = useState(false);
@@ -2008,7 +1972,7 @@ function RunFoldButton({
   useEffect(() => {
     if (entry.expanded && anchorsKey && environmentId && threadId) loadOnExpand();
   }, [entry.expanded, anchorsKey, environmentId, threadId]);
-  const error = anchorsKey && failed ? gt`Couldn't load work. Tap to retry.` : null;
+  const error = anchorsKey && failed ? "Couldn't load work. Tap to retry." : null;
   const loading = entry.expanded && anchorsKey !== "" && !failed;
   const toggle = () => {
     setFailed(false);
@@ -2106,7 +2070,6 @@ type AssistantMessageRowProps = {
  * assistant text deltas only re-render this row instead of `ThreadFeed` or its parent screen.
  */
 const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMessageRowProps) {
-  const m = useMessages();
   const parentGallery = useContext(FilePreviewGallery);
   const { message, detailRef, attachments, showAssistantMeta, failedRun, iconSubtleColor } = props;
   const itemId = message.projectedItem?.item.id;
@@ -2161,7 +2124,7 @@ const AssistantMessageRow = memo(function AssistantMessageRow(props: AssistantMe
       {showAssistantMeta ? (
         <View className="mt-1 flex-row items-center gap-1">
           <CopyTextButton
-            accessibilityLabel={m(msg("Copy message"))}
+            accessibilityLabel="Copy message"
             text={renderedText}
             onBeforeCopy={props.onCancelPendingWorkRowCopy}
             tintColor={iconSubtleColor}
@@ -2246,7 +2209,6 @@ function renderFeedEntry(
     readonly unsettledTurnId: RunId | null;
     readonly runlessWorkActive: boolean;
     readonly compactionLabelsByEntryId: ReadonlyMap<string, { title: string; compacting: string }>;
-    readonly locale: string;
     readonly onCancelPendingWorkRowCopy: () => void;
     readonly onCopyWorkRow: (request: WorkRowCopyRequest) => void;
     readonly onToggleWorkGroup: (groupId: string, anchorKey: string) => void;
@@ -2274,11 +2236,10 @@ function renderFeedEntry(
     readonly contentWidth: number;
     readonly threadTitle: string;
     readonly workflowOpening: WorkflowOpening | null;
-    readonly m: ReturnType<typeof useMessages>;
   },
 ) {
   const entry = info.item;
-  const { markdownStyles, iconSubtleColor, userBubbleColor, m } = props;
+  const { markdownStyles, iconSubtleColor, userBubbleColor } = props;
 
   if (entry.type === "pending-fold") {
     return (
@@ -2294,7 +2255,7 @@ function renderFeedEntry(
             numberOfLines={1}
             className="shrink font-maevis-medium text-sm text-foreground-muted"
           >
-            {m(msg({ context: "message not yet sent" })`Pending`)}
+            Pending
           </Text>
         </View>
       </View>
@@ -2309,12 +2270,8 @@ function renderFeedEntry(
       : !count
         ? null
         : active
-          ? m(
-              msg`${plural({ count }, { one: part`${{ count }} active agent`, other: part`${{ count }} active agents` })}`,
-            )
-          : m(
-              msg`${plural({ count }, { one: part`${{ count }} agent`, other: part`${{ count }} agents` })}`,
-            );
+          ? `${count} active ${count === 1 ? "agent" : "agents"}`
+          : `${count} ${count === 1 ? "agent" : "agents"}`;
     return (
       <View className="mb-1 flex-row items-center border-b border-border-subtle px-2">
         {entry.agentsOnly ? null : entry.workingSince && !entry.agents ? (
@@ -2339,8 +2296,8 @@ function renderFeedEntry(
         {agentsLabel ? (
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={m(msg`Open agents, ${{ agents: agentsLabel }}`)}
-            accessibilityHint={m(msg("Opens this turn's subagents"))}
+            accessibilityLabel={`Open agents, ${agentsLabel}`}
+            accessibilityHint="Opens this turn's subagents"
             onPress={props.onOpenAgents}
             className="min-h-[44px] max-w-[52%] flex-row items-center gap-1 pl-2 active:opacity-70"
           >
@@ -2418,7 +2375,7 @@ function renderFeedEntry(
         {entry.text.trim().length > 0 ? (
           <View className="mt-1 flex-row items-center gap-1">
             <CopyTextButton
-              accessibilityLabel={m(msg("Copy message"))}
+              accessibilityLabel="Copy message"
               text={entry.text}
               onBeforeCopy={props.onCancelPendingWorkRowCopy}
               tintColor={iconSubtleColor}
@@ -2563,7 +2520,7 @@ function renderFeedEntry(
             ? `${label} · ${failure}`
             : active && labels
               ? labels.compacting
-              : compactionLabel(label, labels?.title, item, m, props.locale)
+              : compactionLabel(label, labels?.title, item)
         }
         icon={
           item.status === "failed" ? "exclamationmark.circle" : "arrow.down.right.and.arrow.up.left"
@@ -2638,10 +2595,10 @@ function renderFeedEntry(
         <ThreadContextDivider
           label={
             !active
-              ? m(msg("Context compaction"))
+              ? "Context compaction"
               : reason === undefined
-                ? m(msg("Compacting context"))
-                : props.m(IDLE_COMPACTING_LABELS[reason])
+                ? "Compacting context"
+                : IDLE_COMPACTING_LABELS[reason]
           }
           icon="arrow.down.right.and.arrow.up.left"
           iconColor={iconSubtleColor}
@@ -2656,7 +2613,6 @@ function renderFeedEntry(
         status: message.projectedItem?.item.status,
         continuesSteer: entry.userMessageGrouping.continuesSteer,
       }),
-      props.m,
     );
     const deliveryBadge = intentBadge ? (
       <View
@@ -2744,7 +2700,7 @@ function renderFeedEntry(
         >
           {presentation.attribution === "maevis" ? (
             <Text className="mb-1 pr-1 font-maevis-medium text-2xs text-foreground-muted opacity-60">
-              {m(msg("Sent by maevis"))}
+              Sent by maevis
             </Text>
           ) : null}
           {mediaAttachments.length + pendingMedia.length > 0 ? (
@@ -2844,7 +2800,7 @@ function renderFeedEntry(
                       <Pressable
                         key={attachment.id}
                         accessibilityRole="imagebutton"
-                        accessibilityLabel={m(msg`Open ${{ name: attachment.name }}`)}
+                        accessibilityLabel={`Open ${attachment.name}`}
                         onPress={() => {
                           const source = composerImageGallery([attachment])[0];
                           if (source)
@@ -2970,7 +2926,7 @@ function renderFeedEntry(
                 {entry.pendingMessage &&
                 !entry.acknowledged &&
                 entry.id !== props.pendingFoldMessageId
-                  ? m(msg({ context: "message not yet sent" })`Pending`)
+                  ? "Pending"
                   : props.formatMessageTime(message.createdAt)}
               </Text>
               {props.onEditPendingMessage !== null &&
@@ -2980,7 +2936,7 @@ function renderFeedEntry(
               entry.pendingMessage.messageId !== props.dispatchingMessageId ? (
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={m(msg("Edit pending message"))}
+                  accessibilityLabel="Edit pending message"
                   hitSlop={8}
                   className="size-7 items-center justify-center"
                   onPress={() => {
@@ -3125,9 +3081,6 @@ function FileQuotePreview({ record }: { readonly record: ReviewCommentContextRec
 }
 
 function UserMessageContent(props: UserMessageContentProps) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useFormattingLocale();
   const [selected, setSelected] = useState<{ contextId: string; label: string } | null>(null);
   const navigation = useNavigation();
   const openThreadLink = useOpenThreadLink(props.environmentId);
@@ -3142,19 +3095,11 @@ function UserMessageContent(props: UserMessageContentProps) {
   );
   const threadIcons = useThreadChipIcons(props.environmentId, liveText, props.context?.records);
   const checkpoints = useFileLinkCheckpoints(props.text, props.linkHandlers, props.reply);
-  const displayLabel = (label: string, contextId: string) => {
-    const record = props.context?.records.find((item) => item.contextId === contextId);
-    return record?.kind === "review-comment" && "rangeLabel" in record
-      ? reviewCommentChipLabel(label, record.rangeLabel, messages)
-      : label;
-  };
   const body = splitUserMessageFileQuotes(liveText, props.context?.records);
   const { text, secrets } = linkPastedSecretReferences(
     replaceComposerContextReferences(body.text, (ref) => {
       const available = props.context?.records.some((record) => record.contextId === ref.contextId);
-      const label = available
-        ? displayLabel(ref.label, ref.contextId)
-        : gt`${{ label: ref.label }} (unavailable)`;
+      const label = available ? ref.label : `${ref.label} (unavailable)`;
       return `[${label}](maevis-context://v1/${ref.kind}/${ref.contextId})`;
     }),
   );
@@ -3163,8 +3108,7 @@ function UserMessageContent(props: UserMessageContentProps) {
     if (!reference) return props.linkHandlers.onLinkPress?.(href);
     if (reference.kind === "secret") {
       const secret = secrets[Number(reference.contextId)];
-      if (secret)
-        Dialog.alert(secret.name, secretRequestPrivacyNote({ delivery: "file" }, messages));
+      if (secret) Dialog.alert(secret.name, secretRequestPrivacyNote({ delivery: "file" }));
       return;
     }
     const record = props.context?.records.find(
@@ -3192,7 +3136,7 @@ function UserMessageContent(props: UserMessageContentProps) {
     }
     setSelected({
       contextId: reference.contextId,
-      label: record ? displayLabel(record.label, record.contextId) : gt`Context unavailable`,
+      label: record ? record.label : "Context unavailable",
     });
   };
   return (
@@ -3213,10 +3157,10 @@ function UserMessageContent(props: UserMessageContentProps) {
               (item) => item.contextId === reference.contextId,
             );
             return {
-              title: record?.label ?? gt`Context unavailable`,
+              title: record?.label ?? "Context unavailable",
               actions: [
-                { id: "open-context", title: gt`Open context` },
-                { id: "copy-context", title: gt`Copy context`, disabled: !record },
+                { id: "open-context", title: "Open context" },
+                { id: "copy-context", title: "Copy context", disabled: !record },
               ],
             };
           },
@@ -3243,24 +3187,20 @@ function UserMessageContent(props: UserMessageContentProps) {
               )
                 .then(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success))
                 .catch(() => {
-                  Dialog.alert(gt`Could not copy context`, gt`Try copying this context again.`);
+                  Dialog.alert("Could not copy context", "Try copying this context again.");
                 });
             }
           },
           linkCustomization: (href) =>
             withChipIcon(
-              enrichedContextLinkCustomization(
-                href,
-                props.context?.records ?? [],
-                messages,
-                locale,
-              ) ?? props.linkHandlers.linkCustomization?.(href),
+              enrichedContextLinkCustomization(href, props.context?.records ?? []) ??
+                props.linkHandlers.linkCustomization?.(href),
               threadIcons.get(href),
             ),
         }}
       />
       {body.quotes.map(({ record, start }, index) => {
-        const label = displayLabel(record.label, record.contextId);
+        const label = record.label;
         return (
           <Pressable
             key={start}
@@ -3298,8 +3238,7 @@ function UserMessageContent(props: UserMessageContentProps) {
 function UserMessageMarkdownContent(props: UserMessageContentProps) {
   const text = props.text;
   const models = useModelMentions(props.environmentId, text);
-  const messages = useMessages();
-  const segments = parseReviewCommentMessageSegments(text, messages);
+  const segments = parseReviewCommentMessageSegments(text);
   const hasReviewComment = segments.some((segment) => segment.kind === "review-comment");
   const contextClipboardFragment = props.context
     ? (encodeComposerContextFragment({
@@ -3400,8 +3339,6 @@ function useThreadFeedPresentation(
   revealedMessageId: MessageId | null,
 ) {
   const [feedCache] = useState(createThreadFeedCache);
-  const messages = useMessages();
-  const locale = useLocale();
   const presentation = appendPendingThreadMessages(
     deriveThreadFeedPresentation(
       props.feed,
@@ -3425,8 +3362,6 @@ function useThreadFeedPresentation(
         windowsHost: props.windowsHost ?? false,
         cutOffRun: props.cutOffRun,
       },
-      messages,
-      locale,
     ),
     props.feed,
     props.queuedMessages,
@@ -3538,9 +3473,6 @@ function PerfContentMark(props: { readonly probe: PerfProbe; readonly thread: st
 }
 
 export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
-  const gt = useGT();
-  const locale = useLocale();
-  const m = useMessages();
   const formatMessageTime = useMessageTimeFormatter();
   // Reading stops on leaving the thread: when another thread shows, or this one closes. Screens
   // opened over it, such as a file preview, keep it reading.
@@ -3685,15 +3617,15 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     setToast({ message, until: Date.now() + 2_000 }),
   );
   const copyThought = async (text: string) => {
-    if (await tryCopyTextWithHaptic(text)) showToast(gt`Copied`);
-    else Dialog.alert(gt`Could not copy`, gt`Try again.`);
+    if (await tryCopyTextWithHaptic(text)) showToast("Copied");
+    else Dialog.alert("Could not copy", "Try again.");
   };
   const fileShareSourceIdentifier = useId();
   const shareFileChip = useFileChipShare(
     props.environmentId,
     props.threadId,
     fileShareSourceIdentifier,
-    () => showToast(gt`Saved to Photos`),
+    () => showToast("Saved to Photos"),
   );
   const horizontalPadding = splitLayout ? 20 : 16;
   const contentLeftInset = props.contentSideInsets?.left ?? 0;
@@ -4091,10 +4023,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           actions: [
             {
               id: "open-skill",
-              title: gt`View instructions`,
+              title: "View instructions",
               disabled: !enrichedSkillInstructionsPath(skill),
             },
-            { id: "copy-skill", title: gt`Copy skill` },
+            { id: "copy-skill", title: "Copy skill" },
           ],
         };
       }
@@ -4102,11 +4034,10 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       if (thread) {
         return {
           title:
-            appAtomRegistry.get(environmentThreadShells.threadShellAtom(thread))?.title ??
-            gt`Thread`,
+            appAtomRegistry.get(environmentThreadShells.threadShellAtom(thread))?.title ?? "Thread",
           actions: [
-            { id: "open-thread", title: gt`Open thread` },
-            { id: "copy-thread-link", title: gt`Copy link` },
+            { id: "open-thread", title: "Open thread" },
+            { id: "copy-thread-link", title: "Copy link" },
           ],
         };
       }
@@ -4114,7 +4045,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       return target
         ? fileChipMenu(
             target,
-            m,
             mediaLibraryKind,
             latestTurnChangingFile(target, diffThreadRef(reply), checkpoints) !== null,
           )
@@ -4245,12 +4175,11 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
       (media && (media.kind === "pdf" || media.kind === "document" || media.kind === "file")) ||
       (fileLink.kind === "file" && fileLink.line !== undefined)
     ) {
-      const name =
-        media?.source.name ?? (fileLink.kind === "file" ? fileLink.label : gt`Open file`);
+      const name = media?.source.name ?? (fileLink.kind === "file" ? fileLink.label : "Open file");
       return (
         <Text
           accessibilityRole="link"
-          accessibilityLabel={gt`Open ${{ name }}`}
+          accessibilityLabel={`Open ${name}`}
           onPress={() => onMarkdownLinkPress(image.href, true)}
           style={{
             color: markdownStyles.assistant.nativeTextStyle.linkColor,
@@ -4357,8 +4286,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   const unsettledTurnId = threadFeedRunIsUnsettled(props.latestRun) ? props.latestRun.runId : null;
   const runlessWorkActive = props.runlessWorkActive ?? false;
   const compactionLabelsByEntryId = useMemo(
-    () => threadFeedCompactionLabels(props.feed, m),
-    [props.feed, m],
+    () => threadFeedCompactionLabels(props.feed),
+    [props.feed],
   );
   // One sheet for the setup's card, chip, and summary row, so it stays open as setup moves between them.
   const [setupDetailsThreadId, setSetupDetailsThreadId] = useState<string | null>(null);
@@ -4367,8 +4296,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // LegendList caches rows across renderItem changes. Keep their shared inputs current,
   // including turn completion when the last message arrives before the turn settles.
   const listAppearanceData = {
-    // Rows hold translated text, so a language switch has to invalidate them.
-    locale,
     syncing: props.syncing,
     setupDetailsOpen,
     disclosureLayout,
@@ -4492,8 +4419,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   // Keep these derivations separate so React Compiler can reuse extraData. A fresh
   // extraData makes LegendList recheck fixed sizes for every row, including offscreen ones.
   const presentedFeed = useMemo(
-    () => appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }, m),
-    [appendPendingTurn, basePresentedFeed, props.toolCallVisibility, m],
+    () => appendPendingTurn(basePresentedFeed, { zen: props.toolCallVisibility === "zen" }),
+    [appendPendingTurn, basePresentedFeed, props.toolCallVisibility],
   );
   const pendingFoldMessageId =
     presentedFeed.findLast((entry) => entry.type === "pending-fold")?.messageId ?? null;
@@ -5026,7 +4953,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
     }
     void coordinator.copy({
       ...request,
-      resolve: m,
       onCopy: commitCopyWorkRow,
     });
   };
@@ -5242,13 +5168,12 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           info.item.message.projectedItem?.item.type === "user_message" &&
           info.item.message.projectedItem.item.freshContext ? (
             <ThreadContextDivider
-              label={gt`New session`}
+              label="New session"
               icon="arrow.clockwise"
               iconColor={iconSubtleColor}
             />
           ) : null}
           {renderFeedEntry(info, {
-            m,
             onWorkGroupResize: (key, height) => {
               if (gapSeamsByRow.has(key) || info.index === setupAnchorIndex) return;
               listRef.current?.setItemSize(key, { width: 0, height });
@@ -5276,7 +5201,6 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             unsettledTurnId,
             runlessWorkActive,
             compactionLabelsByEntryId,
-            locale,
             onCancelPendingWorkRowCopy: cancelPendingWorkRowCopy,
             onCopyWorkRow,
             onToggleWorkGroup,
@@ -5474,14 +5398,14 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
                       endpoints={props.pendingHandoff}
                       iconColor={iconSubtleColor}
                       surfaceColor={screenColor}
-                      label={gt`Context handoff pending`}
+                      label="Context handoff pending"
                     />
                   ) : null}
                   {props.mergeBackPending ? (
                     <ThreadContextDivider
                       icon={PullRequestGlyph.merged}
                       iconColor={iconSubtleColor}
-                      label={gt`Context merged back. Your next message will include it.`}
+                      label="Context merged back. Your next message will include it."
                     />
                   ) : null}
                   {props.statusLines?.map((line) => (
@@ -5508,8 +5432,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             style={[StyleSheet.absoluteFill, { left: contentLeftInset, right: contentRightInset }]}
           >
             <ThreadFeedPlaceholder
-              title={gt`No conversation yet`}
-              detail={gt`Ask the agent to inspect the repo, run a command, or continue the active thread.`}
+              title="No conversation yet"
+              detail="Ask the agent to inspect the repo, run a command, or continue the active thread."
               topInset={topContentInset}
               bottomInset={bottomContentInset}
               horizontalPadding={horizontalPadding}
@@ -5551,14 +5475,13 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
 });
 
 function ThreadFeedGapControl(props: { loading?: boolean; onLoad: () => Promise<unknown> }) {
-  const gt = useGT();
   const loading = props.loading === true;
   return (
     <View className="mb-3 items-center px-2">
       <Button
-        label={loading ? gt`Loading skipped activity…` : gt`Load skipped activity`}
+        label={loading ? "Loading skipped activity…" : "Load skipped activity"}
         tone="secondary"
-        accessibilityLabel={gt`Load skipped activity`}
+        accessibilityLabel="Load skipped activity"
         disabled={loading}
         onPress={() => {
           void props.onLoad();
@@ -5571,7 +5494,6 @@ function ThreadFeedGapControl(props: { loading?: boolean; onLoad: () => Promise<
 }
 
 function ThreadFeedLoadEarlierControl(props: ThreadFeedHistoryControls) {
-  const gt = useGT();
   const theme = useUniwindTheme();
   const mutedColor = theme["--color-icon-subtle"];
   if (!props.hasMoreHistory && props.error === null) {
@@ -5582,9 +5504,9 @@ function ThreadFeedLoadEarlierControl(props: ThreadFeedHistoryControls) {
       {props.hasMoreHistory ? (
         <View className="self-center">
           <Button
-            label={props.loading ? gt`Loading earlier activity…` : gt`Load earlier activity`}
+            label={props.loading ? "Loading earlier activity…" : "Load earlier activity"}
             tone="secondary"
-            accessibilityLabel={gt`Load earlier activity`}
+            accessibilityLabel="Load earlier activity"
             disabled={props.loading}
             onPress={props.onLoadEarlier}
             icon="chevron.up"

@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Pressable, View, type ColorValue } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -72,7 +71,6 @@ export function ThreadStatusLine(props: {
   readonly iconColor: ColorValue;
   readonly onClose?: () => void;
 }) {
-  const gt = useGT();
   const { line } = props;
   const { action } = line;
   const body = (
@@ -93,7 +91,7 @@ export function ThreadStatusLine(props: {
     >
       {props.onClose ? (
         <Pressable
-          accessibilityLabel={gt`Close`}
+          accessibilityLabel="Close"
           accessibilityRole="button"
           className="size-10 items-center justify-center active:opacity-70"
           onPress={props.onClose}

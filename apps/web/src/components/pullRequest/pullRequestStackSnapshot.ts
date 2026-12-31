@@ -1,7 +1,4 @@
 import type { PullRequestStack } from "@maevis/contracts/pullRequest";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "~/i18n/messages";
 
 export function pullRequestStackView(
   query: {
@@ -11,7 +8,6 @@ export function pullRequestStackView(
     error: string | null;
   },
   saved: PullRequestStack | null,
-  resolve: MessageResolver = mSource,
 ) {
   const data = query.isSuccess ? query.data : (query.data ?? saved);
   return {
@@ -22,9 +18,9 @@ export function pullRequestStackView(
       data === null
         ? null
         : query.error
-          ? resolve(msg("Stack data may be stale. We couldn’t refresh it."))
+          ? "Stack data may be stale. We couldn’t refresh it."
           : !query.isSuccess || query.isPending
-            ? resolve(msg("Refreshing stack… Showing saved data."))
+            ? "Refreshing stack… Showing saved data."
             : null,
   };
 }

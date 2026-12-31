@@ -2,14 +2,12 @@ import { ThreadDetailsControl } from "./ThreadDetailsControl";
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EditorId } from "@maevis/contracts/editor";
-import { T, useGT, useMessages } from "gt-react";
 import { memo, use, useRef, useState } from "react";
 import { BackgroundThreadContext } from "./backgroundThread";
 import type { FileManagerAction } from "./OpenInPicker.logic";
 import { OPEN_FAVORITE_EDITOR_ATTRIBUTE } from "./OpenInPickerShortcut";
 import { usePreferredEditor } from "../../editorPreferences";
 import { editorLabelForPlatform } from "../../editorLabels";
-import type { MessageResolver } from "../../i18n/messages";
 import { ChevronDownIcon, SquareArrowOutUpRightIcon } from "lucide-react";
 
 import { Group, GroupSeparator } from "../ui/group";
@@ -36,7 +34,6 @@ type OpenInOption = EditorIconOption & { label: string };
 const resolveOpenInOptions = (
   platform: string,
   availableEditors: ReadonlyArray<EditorId>,
-  resolve: MessageResolver,
   shiftHeld: boolean,
 ): ReadonlyArray<OpenInOption> => {
   const availableEditorSet = new Set(availableEditors);
@@ -44,7 +41,7 @@ const resolveOpenInOptions = (
     .filter((option) => availableEditorSet.has(option.value))
     .map((option) => ({
       ...option,
-      label: editorLabelForPlatform(option.value, platform, resolve, shiftHeld),
+      label: editorLabelForPlatform(option.value, platform, shiftHeld),
     }));
 };
 
@@ -71,8 +68,6 @@ export const OpenInPicker = memo(function OpenInPicker({
   displayMode?: "toolbar" | "panel";
   fileManagerAction?: FileManagerAction;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const isPanel = displayMode === "panel";
   const ActionGroup = isPanel ? "div" : Group;
   const panelAnchorRef = useRef<HTMLDivElement | null>(null);
@@ -107,21 +102,17 @@ export const OpenInPicker = memo(function OpenInPicker({
   const shiftHeld = useShiftHeld(
     (hovered || keyboardFocused || menuOpen) && availableEditors.includes("cursor"),
   );
-  const options = resolveOpenInOptions(navigator.platform, availableEditors, messages, shiftHeld);
+  const options = resolveOpenInOptions(navigator.platform, availableEditors, shiftHeld);
   const primaryOption = options.find(({ value }) => value === preferredEditor) ?? null;
   const primaryLabel = isPanel
     ? primaryOption
-      ? gt`Open in ${{ editor: primaryOption.label }}`
-      : gt`Open in editor`
-    : gt({ context: "verb, opens the project in the preferred editor" })`Open`;
+      ? `Open in ${primaryOption.label}`
+      : "Open in editor"
+    : "Open";
 
   const editorItems = (
     <>
-      {options.length === 0 && (
-        <MenuItem disabled>
-          <T>No installed editors found</T>
-        </MenuItem>
-      )}
+      {options.length === 0 && <MenuItem disabled>No installed editors found</MenuItem>}
       {options.map(({ label, Icon, value, kind }) => (
         <MenuItem
           disabled={!openInCwd || !canOpenEditor}
@@ -138,7 +129,7 @@ export const OpenInPicker = memo(function OpenInPicker({
     </>
   );
 
-  const primaryControlLabel = compact ? gt`Open file in preferred editor` : primaryLabel;
+  const primaryControlLabel = compact ? "Open file in preferred editor" : primaryLabel;
   const primaryControl = (
     <ThreadDetailsControl
       aria-label={primaryControlLabel}
@@ -155,7 +146,7 @@ export const OpenInPicker = memo(function OpenInPicker({
       onClick={() => {
         if (!primaryOption) return;
         void openInEditor(primaryOption.value).then((opened) => {
-          if (opened) announce(gt`Opened in ${{ editor: primaryOption.label }}`);
+          if (opened) announce(`Opened in ${primaryOption.label}`);
         });
       }}
     >
@@ -188,7 +179,7 @@ export const OpenInPicker = memo(function OpenInPicker({
 
   return (
     <ActionGroup
-      aria-label={gt`Open in editor`}
+      aria-label="Open in editor"
       role="group"
       onPointerEnter={(event) => {
         if (event.pointerType !== "touch") setHovered(true);
@@ -213,7 +204,7 @@ export const OpenInPicker = memo(function OpenInPicker({
               disabled={!canOpenEditor}
               render={
                 <ThreadDetailsControl
-                  aria-label={gt`Choose editor`}
+                  aria-label="Choose editor"
                   data-toolbar-control=""
                   size={isPanel ? "sm" : "icon-xs"}
                   variant={isPanel ? "ghost" : "outline"}
@@ -223,11 +214,7 @@ export const OpenInPicker = memo(function OpenInPicker({
               }
             />
           }
-          label={
-            <>
-              <T>Choose editor</T>
-            </>
-          }
+          label={<>Choose editor</>}
         >
           <ChevronDownIcon
             aria-hidden="true"

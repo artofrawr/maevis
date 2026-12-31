@@ -9,7 +9,6 @@ import {
   type SyntheticEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { T, useGT } from "gt-react";
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Button } from "../ui/button";
 import {
@@ -66,7 +65,6 @@ export function TimelineMinimap({
   stripMap: Map<string, HTMLSpanElement>;
   onSelect: (item: TimelineMinimapItem) => void;
 }) {
-  const gt = useGT();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   // Owned here, not by the timeline, so scroll and streaming re-render only the minimap.
   const [currentIndex, setCurrentIndex] = useState<number | null>(null);
@@ -221,7 +219,7 @@ export function TimelineMinimap({
             }}
           />
           <button
-            aria-label={gt`Jump to message: ${{ text: activeItem?.userText ?? gt`User message` }}`}
+            aria-label={`Jump to message: ${activeItem?.userText ?? "User message"}`}
             className="absolute inset-y-0 left-0 w-full cursor-pointer bg-transparent before:absolute before:inset-x-0 before:-inset-y-1 before:content-[''] focus-visible:outline-none"
             onBlur={() => {
               railControl.onBlur();
@@ -382,7 +380,7 @@ export function TimelineMinimap({
                   dir="auto"
                   className="block max-w-full truncate text-sm font-medium leading-5"
                 >
-                  {activeItem.userText ?? <T>User message</T>}
+                  {activeItem.userText ?? "User message"}
                 </span>
                 {activeItem.assistantText ? (
                   <span
@@ -420,9 +418,8 @@ function TimelineMinimapNavigationButton({
   controlProps: ComponentProps<"span">;
   onClick: () => void;
 }) {
-  const gt = useGT();
   const previous = direction === "previous";
-  const label = previous ? gt`Previous turn` : gt`Next turn`;
+  const label = previous ? "Previous turn" : "Next turn";
 
   return (
     <Tooltip>

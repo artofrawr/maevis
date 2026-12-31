@@ -9,7 +9,6 @@ import type { ServerProviderSkill, ServerProviderSlashCommand } from "@maevis/co
 import type { ComposerTriggerKind } from "@maevis/shared/composerTrigger";
 import { formatProviderSkillDisplayName } from "@maevis/shared/inlineSkills";
 import { LegendList } from "@legendapp/list/react-native";
-import { type M, msg, useMessages } from "gt-react-native";
 import { memo } from "react";
 import { Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 
@@ -20,7 +19,6 @@ import { GlassSurface } from "../../components/ui/GlassSurface";
 import { usePreventHeaderMinimization } from "../../components/ui/useBarInset";
 import { PierreEntryIcon } from "../../components/PierreEntryIcon";
 import { ProviderIcon } from "../../components/ProviderIcon";
-import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/cn";
 import type { ModelOption } from "../../lib/modelOptions";
 import { pullRequestStatus } from "../pull-requests/pullRequestStatus";
@@ -127,10 +125,10 @@ const SKILL_SOURCE_SYMBOL_BY_KIND: Record<ProviderSkillSourceKind, AppSymbolName
   other: "cube",
 };
 
-function itemIcon(item: ComposerCommandItem, m: M): AppSymbolName | null {
+function itemIcon(item: ComposerCommandItem): AppSymbolName | null {
   switch (item.type) {
     case "pull-request":
-      return pullRequestStatus(item.pullRequest, m).icon;
+      return pullRequestStatus(item.pullRequest).icon;
     case "slash-command":
     case "provider-slash-command":
       return "terminal";
@@ -149,43 +147,36 @@ function itemIcon(item: ComposerCommandItem, m: M): AppSymbolName | null {
 function groupLabel(
   triggerKind: ComposerTriggerKind | null,
   items: ReadonlyArray<ComposerCommandItem>,
-  resolve: MessageResolver,
 ): string | null {
   switch (triggerKind) {
     case "pull-request":
-      return resolve(msg("Pull requests"));
+      return "Pull requests";
     case "slash-command":
-      return resolve(msg("Commands"));
+      return "Commands";
     case "skill":
-      return resolve(msg("Skills"));
+      return "Skills";
     case "path":
-      return items.every((item) => item.type === "path")
-        ? resolve(msg("Files"))
-        : resolve(msg("Mentions"));
+      return items.every((item) => item.type === "path") ? "Files" : "Mentions";
     default:
       return null;
   }
 }
 
-function emptyText(
-  triggerKind: ComposerTriggerKind | null,
-  isLoading: boolean,
-  resolve: MessageResolver,
-): string {
+function emptyText(triggerKind: ComposerTriggerKind | null, isLoading: boolean): string {
   if (isLoading) {
-    return triggerKind === "path" ? resolve(msg("Searching files…")) : resolve(msg("Loading…"));
+    return triggerKind === "path" ? "Searching files…" : "Loading…";
   }
   switch (triggerKind) {
     case "pull-request":
-      return resolve(msg("No matching pull requests."));
+      return "No matching pull requests.";
     case "path":
-      return resolve(msg("No matching mentions."));
+      return "No matching mentions.";
     case "skill":
-      return resolve(msg("No skills found."));
+      return "No skills found.";
     case "slash-command":
-      return resolve(msg("No matching commands."));
+      return "No matching commands.";
     default:
-      return resolve(msg("No results."));
+      return "No results.";
   }
 }
 
@@ -195,8 +186,7 @@ const CommandRow = memo(function CommandRow(props: {
   readonly isLast: boolean;
   readonly isSlashSkill: boolean;
 }) {
-  const m = useMessages();
-  const iconName = itemIcon(props.item, m);
+  const iconName = itemIcon(props.item);
 
   return (
     <Pressable
@@ -219,7 +209,7 @@ const CommandRow = memo(function CommandRow(props: {
           size={14}
           tintColorClassName={
             props.item.type === "pull-request"
-              ? pullRequestStatus(props.item.pullRequest, m).tint
+              ? pullRequestStatus(props.item.pullRequest).tint
               : "accent-icon-subtle"
           }
           type="monochrome"
@@ -253,10 +243,9 @@ const CommandRow = memo(function CommandRow(props: {
 export const ComposerCommandPopover = memo(function ComposerCommandPopover(
   props: ComposerCommandPopoverProps,
 ) {
-  const m = useMessages();
   // UIKit can treat the results as the screen's main scroll view and resize the menu mid-swipe.
   usePreventHeaderMinimization();
-  const label = groupLabel(props.triggerKind, props.items, m);
+  const label = groupLabel(props.triggerKind, props.items);
   const renderRow = ({ item, index }: { item: ComposerCommandItem; index: number }) => (
     <CommandRow
       key={item.id}
@@ -302,7 +291,7 @@ export const ComposerCommandPopover = memo(function ComposerCommandPopover(
       ) : (
         <View className="px-3.5 py-2.5">
           <Text className="text-xs text-foreground-tertiary">
-            {props.error ?? emptyText(props.triggerKind, props.isLoading, m)}
+            {props.error ?? emptyText(props.triggerKind, props.isLoading)}
           </Text>
         </View>
       )}

@@ -8,7 +8,6 @@ import { scopedProjectKey } from "@maevis/client-runtime/environment";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ScopedProjectRef } from "@maevis/contracts/environment";
 import type { ProjectCloneSnapshot } from "@maevis/contracts/projectClone";
-import { type M, getMessages, msg, plural, part, type Msg } from "gt-react";
 import { create } from "zustand";
 
 import { appAtomRegistry } from "../rpc/atomRegistry";
@@ -57,9 +56,9 @@ export interface AddProjectToMachineInput {
   readonly base64: boolean;
 }
 
-function failureMessage(result: Parameters<typeof squashAtomCommandFailure>[0], m: M): string {
+function failureMessage(result: Parameters<typeof squashAtomCommandFailure>[0]): string {
   const error = squashAtomCommandFailure(result);
-  return thrownErrorMessage(error, m) ?? m(msg("An error occurred."));
+  return thrownErrorMessage(error) ?? "An error occurred.";
 }
 
 /**
@@ -104,8 +103,7 @@ export type ProjectFileCopy =
   | { readonly phase: "copying" }
   | {
       readonly phase: "failed";
-      /** A `msg()`, resolved where it is shown so it follows the UI language. */
-      readonly title: string | Msg;
+      readonly title: string;
       readonly failures: ReadonlyArray<string>;
     };
 
@@ -150,10 +148,8 @@ export async function addProjectToMachine(
         }),
         { label: "Read file to copy", reportFailure: false, refresh: true },
       );
-      if (result._tag === "Failure")
-        return { relativePath, error: failureMessage(result, await getMessages()) };
-      if (result.value.truncated)
-        return { relativePath, error: (await getMessages())(msg("Too large to copy.")) };
+      if (result._tag === "Failure") return { relativePath, error: failureMessage(result) };
+      if (result.value.truncated) return { relativePath, error: "Too large to copy." };
       return {
         relativePath,
         contents: input.base64 ? result.value.contents : withDecodedBom(result.value),
@@ -186,7 +182,7 @@ export async function addProjectToMachine(
   );
   if (started._tag === "Failure") {
     setFileCopy(requestedKey, null);
-    throw new Error(failureMessage(started, await getMessages()));
+    throw new Error(failureMessage(started));
   }
   // The server clones for the existing project when one already owns the empty destination.
   const { projectId } = started.value;
@@ -211,8 +207,7 @@ export async function addProjectToMachine(
     );
     if (clone?.phase !== "done") {
       setFileCopy(copyKey, null);
-      if (options)
-        throw new Error(clone?.error ?? (await getMessages())(msg("Could not start the clone.")));
+      if (options) throw new Error(clone?.error ?? "Could not start the clone.");
       return;
     }
     const failed: Array<string> = [];
@@ -243,7 +238,7 @@ export async function addProjectToMachine(
         if (atRoot._tag === "Success") written = atRoot;
       }
       if (written._tag === "Failure")
-        failed.push(`${read.relativePath}: ${failureMessage(written, await getMessages())}`);
+        failed.push(`${read.relativePath}: ${failureMessage(written)}`);
     }
     setFileCopy(
       copyKey,
@@ -251,13 +246,7 @@ export async function addProjectToMachine(
         ? null
         : {
             phase: "failed",
-            title: msg`Could not copy ${plural(
-              { count: failed.length },
-              {
-                one: part`${{ count: failed.length }} file`,
-                other: part`${{ count: failed.length }} files`,
-              },
-            )} to ${{ target: input.target.label }}`,
+            title: `Could not copy ${failed.length} ${failed.length === 1 ? "file" : "files"} to ${input.target.label}`,
             failures: failed,
           },
     );

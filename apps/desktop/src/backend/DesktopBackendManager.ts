@@ -16,7 +16,6 @@ import * as Semaphore from "effect/Semaphore";
 import * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 import * as HttpClient from "effect/http/HttpClient";
-import { msg } from "gt-i18n";
 import * as ChildProcess from "effect/process/ChildProcess";
 import * as ChildProcessSpawner from "effect/process/ChildProcessSpawner";
 
@@ -39,8 +38,6 @@ import {
 } from "@maevis/shared/databaseMigrationLog";
 import * as NetService from "@maevis/shared/Net";
 import { waitForHttpReady as waitForHttpReadyShared } from "@maevis/shared/httpReadiness";
-
-import { m } from "../i18n/messages.ts";
 import * as DesktopObservability from "../app/DesktopObservability.ts";
 import * as DesktopTelemetryPublisher from "../telemetry/DesktopTelemetryPublisher.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
@@ -1023,11 +1020,7 @@ export const makeBackendInstance = Effect.fn("makeBackendInstance")(function* (
                     } else {
                       yield* logInstanceError("backend refused incompatible database", { reason });
                       yield* reportStartupFailure(
-                        m(
-                          msg(
-                            "This version of Maevis does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
-                          ),
-                        ),
+                        "This version of Maevis does not support the database’s migration history. Use the build that last wrote to the database or install a compatible update.",
                         "incompatible-database",
                       );
                     }

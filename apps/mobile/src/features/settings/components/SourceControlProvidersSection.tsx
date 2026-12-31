@@ -15,7 +15,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SettingsSecretValue } from "@maevis/contracts/settingsSecretValue";
 import * as Option from "effect/Option";
 import { useNavigation } from "@react-navigation/native";
-import { type M, msg, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
 import { tryOpenExternalUrl } from "../../../lib/openExternalUrl";
@@ -33,9 +32,9 @@ import type { SettingsTarget } from "../settings-environment-filter";
 import { SettingsProviderRow } from "./SettingsProviderRow";
 import { SettingsSection } from "./SettingsSection";
 
-const saveFailure = (result: Parameters<typeof squashAtomCommandFailure>[0], m: M) => {
+const saveFailure = (result: Parameters<typeof squashAtomCommandFailure>[0]) => {
   const error = squashAtomCommandFailure(result);
-  return error instanceof Error ? error.message : m(msg("The settings could not be saved."));
+  return error instanceof Error ? error.message : "The settings could not be saved.";
 };
 
 const hasToken = (token: SettingsSecretValue | undefined) =>
@@ -49,7 +48,6 @@ export function SourceControlProvidersSection(props: {
   readonly environments: readonly SettingsTarget[];
   readonly canWrite: (environmentId: EnvironmentId) => boolean;
 }) {
-  const gt = useGT();
   return (
     <>
       {props.environments.map((environment) => (
@@ -58,8 +56,8 @@ export function SourceControlProvidersSection(props: {
           environment={environment}
           title={
             props.environments.length > 1
-              ? gt`Source control providers · ${{ environment: environment.label }}`
-              : gt`Source control providers`
+              ? `Source control providers · ${environment.label}`
+              : "Source control providers"
           }
           disabled={!props.canWrite(environment.environmentId)}
         />
@@ -73,8 +71,6 @@ function EnvironmentProviders(props: {
   readonly title: string;
   readonly disabled: boolean;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const { environment } = props;
   const { environmentId } = environment;
   const discovery = useEnvironmentQuery(
@@ -92,7 +88,7 @@ function EnvironmentProviders(props: {
     return discovery.error ? (
       <SettingsSection title={props.title} footer={discovery.error}>
         <View className="p-4">
-          <Button label={gt`Scan again`} tone="secondary" onPress={discovery.refresh} />
+          <Button label="Scan again" tone="secondary" onPress={discovery.refresh} />
         </View>
       </SettingsSection>
     ) : null;
@@ -113,7 +109,7 @@ function EnvironmentProviders(props: {
             }
             label={item.label}
             detail={Option.getOrNull(item.version)}
-            description={sourceControlProviderSummary(item, messages)}
+            description={sourceControlProviderSummary(item)}
             ready={sourceControlProviderReady(item)}
             separated={index > 0}
             {...(definition?.credentials || definition?.settings
@@ -126,7 +122,7 @@ function EnvironmentProviders(props: {
                 }
               : {})}
             toggle={{
-              accessibilityLabel: gt`Offer ${{ provider: item.label }} when adding or publishing a project`,
+              accessibilityLabel: `Offer ${item.label} when adding or publishing a project`,
               value: isSourceControlProviderOffered(offered, item.kind),
               disabled,
               onValueChange: (value) =>
@@ -149,15 +145,8 @@ export function SourceControlTokenForm(props: {
   readonly disabled: boolean;
   readonly onSaved: () => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const { definition, credentials } = props;
   const { environmentId } = props.environment;
-  // Translates the GitHub definition's English `tokenAccess`, as the web settings do.
-  const tokenAccess =
-    definition.kind === "github"
-      ? gt`read and write access to pull requests and contents`
-      : credentials.tokenAccess;
   const { tokens } = readHostCredentialSettings(
     props.environment.serverConfig.settings,
     definition.kind,
@@ -191,7 +180,7 @@ export function SourceControlTokenForm(props: {
     });
     setSaving(false);
     if (result._tag !== "Success") {
-      setFailure(saveFailure(result, m));
+      setFailure(saveFailure(result));
       return;
     }
     setDraft("");
@@ -201,10 +190,10 @@ export function SourceControlTokenForm(props: {
   return (
     <View className="gap-3 p-4">
       <Text className="text-xs leading-relaxed text-foreground-muted">
-        {gt`A token saved here is used before ${{ envVar: credentials.tokenEnvVar }} and the ${{ cliName: credentials.cliName }} login, so ${{ provider: definition.label }} works without the ${{ cliLabel: credentials.cliLabel }}. Give it ${{ access: tokenAccess }}.`}
+        {`A token saved here is used before ${credentials.tokenEnvVar} and the ${credentials.cliName} login, so ${definition.label} works without the ${credentials.cliLabel}. Give it ${credentials.tokenAccess}.`}
       </Text>
       <ConnectionFormField
-        label={gt({ context: "source control host name field" })`Host`}
+        label="Host"
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="url"
@@ -214,12 +203,8 @@ export function SourceControlTokenForm(props: {
         onChangeText={setHost}
       />
       <SecretTextInput
-        accessibilityLabel={gt`${{ provider: definition.label }} token`}
-        placeholder={
-          saved
-            ? gt`Saved. Enter a new token to replace it`
-            : gt({ context: "access token field" })`Token`
-        }
+        accessibilityLabel={`${definition.label} token`}
+        placeholder={saved ? "Saved. Enter a new token to replace it" : "Token"}
         value={draft}
         onChangeText={setDraft}
         onSubmitEditing={(value) => {
@@ -229,8 +214,8 @@ export function SourceControlTokenForm(props: {
       />
       <Text className="text-xs text-foreground-muted">
         {savedHosts.length === 0
-          ? gt`No token saved; the server uses ${{ envVar: credentials.tokenEnvVar }} or the ${{ cliName: credentials.cliName }} login.`
-          : gt`Saved for ${{ hosts: savedHosts.join(", ") }}.`}
+          ? `No token saved; the server uses ${credentials.tokenEnvVar} or the ${credentials.cliName} login.`
+          : `Saved for ${savedHosts.join(", ")}.`}
       </Text>
       {failure ? (
         <Text selectable className="text-xs text-danger-foreground">
@@ -240,7 +225,7 @@ export function SourceControlTokenForm(props: {
       <View className="flex-row flex-wrap justify-end gap-2">
         {target || defaultHost ? (
           <Button
-            label={gt`Create a token`}
+            label="Create a token"
             tone="text"
             size="compact"
             onPress={() =>
@@ -253,7 +238,7 @@ export function SourceControlTokenForm(props: {
         ) : null}
         {saved ? (
           <Button
-            label={gt({ context: "verb, removes a saved token" })`Remove`}
+            label="Remove"
             tone="secondary"
             size="compact"
             disabled={locked}
@@ -261,7 +246,7 @@ export function SourceControlTokenForm(props: {
           />
         ) : null}
         <Button
-          label={gt`Save`}
+          label="Save"
           tone="primary"
           size="compact"
           loading={saving}
@@ -281,8 +266,6 @@ export function SourceControlHostFieldsForm(props: {
   readonly disabled: boolean;
   readonly onSaved: () => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const { definition } = props;
   const { environmentId } = props.environment;
   const saved: Readonly<Record<string, unknown>> =
@@ -310,7 +293,7 @@ export function SourceControlHostFieldsForm(props: {
     });
     setSaving(false);
     if (result._tag !== "Success") {
-      setFailure(saveFailure(result, m));
+      setFailure(saveFailure(result));
       return;
     }
     setDrafts({});
@@ -332,7 +315,7 @@ export function SourceControlHostFieldsForm(props: {
               <SecretTextInput
                 accessibilityLabel={field.label}
                 placeholder={
-                  isSet(field.key) ? gt`Saved. Enter a new value to replace it` : field.label
+                  isSet(field.key) ? "Saved. Enter a new value to replace it" : field.label
                 }
                 value={drafts[field.key] ?? ""}
                 onChangeText={(value) => setDrafts({ ...drafts, [field.key]: value })}
@@ -369,7 +352,7 @@ export function SourceControlHostFieldsForm(props: {
       <View className="flex-row flex-wrap justify-end gap-2">
         {fields.some((field) => isSet(field.key)) ? (
           <Button
-            label={gt({ context: "verb, removes saved credentials" })`Remove`}
+            label="Remove"
             tone="secondary"
             size="compact"
             disabled={locked}
@@ -377,7 +360,7 @@ export function SourceControlHostFieldsForm(props: {
           />
         ) : null}
         <Button
-          label={gt`Save`}
+          label="Save"
           tone="primary"
           size="compact"
           loading={saving}

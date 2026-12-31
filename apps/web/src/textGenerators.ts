@@ -15,7 +15,6 @@ import type {
   TextGeneratorConfig,
   TextGeneratorModel,
 } from "@maevis/contracts/settings";
-import { getMessages, useMessages } from "gt-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import {
@@ -23,7 +22,6 @@ import {
   type ProviderInstanceEntry,
   providerInstanceEntriesFor,
 } from "./providerInstances";
-import type { MessageResolver } from "./i18n/messages";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 import { formatEnvironmentQueryError } from "./state/query";
 import { serverEnvironment } from "./state/server";
@@ -53,7 +51,7 @@ export async function refreshTextGeneratorModels(
   rereadTextGeneratorModels(environmentId, id);
   return result._tag === "Success"
     ? { count: result.value.models.length }
-    : { error: formatEnvironmentQueryError(result.cause, await getMessages()) };
+    : { error: formatEnvironmentQueryError(result.cause) };
 }
 
 /** Lists the models unsaved settings reach, to check them before saving. */
@@ -70,7 +68,7 @@ export async function checkTextGeneratorConfig(
   );
   return result._tag === "Success"
     ? { models: result.value.models }
-    : { error: formatEnvironmentQueryError(result.cause, await getMessages()) };
+    : { error: formatEnvironmentQueryError(result.cause) };
 }
 
 /**
@@ -88,9 +86,7 @@ export async function testTextGeneratorModel(
     { environmentId, input: { id, test: true, model } },
     { reportFailure: false },
   );
-  return result._tag === "Success"
-    ? null
-    : formatEnvironmentQueryError(result.cause, await getMessages());
+  return result._tag === "Success" ? null : formatEnvironmentQueryError(result.cause);
 }
 
 /** A saved text generator's model list, shared with the pickers. */
@@ -114,7 +110,6 @@ function textGeneratorSnapshot(
   config: TextGeneratorConfig,
   result: AsyncResult.AsyncResult<ReadonlyArray<TextGeneratorModel>, unknown>,
   selectedModels: ReadonlyArray<string>,
-  resolve: MessageResolver,
 ): ServerProvider {
   const discovered = AsyncResult.isSuccess(result) ? result.value.map(toProviderModel) : [];
   const missing = [...new Set(selectedModels)]
@@ -125,12 +120,11 @@ function textGeneratorSnapshot(
       isCustom: false,
       capabilities: null,
     }));
-  const failure =
-    result._tag === "Failure" ? formatEnvironmentQueryError(result.cause, resolve) : undefined;
+  const failure = result._tag === "Failure" ? formatEnvironmentQueryError(result.cause) : undefined;
   return {
     instanceId: id,
     driver: textGeneratorBrand(config),
-    displayName: textGeneratorDisplayName(config, resolve),
+    displayName: textGeneratorDisplayName(config),
     supportsTextGeneration: true,
     enabled: config.enabled,
     installed: true,
@@ -164,7 +158,6 @@ export function useTextGenerationTargets(input: {
   readonly entries: ReadonlyArray<ProviderInstanceEntry>;
 } {
   const { environmentId, settings } = input;
-  const resolve = useMessages();
   const generators =
     environmentId === null
       ? []
@@ -190,7 +183,6 @@ export function useTextGenerationTargets(input: {
       input.selections.flatMap((selection) =>
         selection?.instanceId === id && selection.model ? [selection.model] : [],
       ),
-      resolve,
     ),
   );
   const providers = input.providers.filter(

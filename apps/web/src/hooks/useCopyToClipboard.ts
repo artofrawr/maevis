@@ -1,31 +1,28 @@
 import * as React from "react";
-import { markedTextEnglish, type MarkedText, Marked } from "@maevis/client-runtime/errors";
 import * as Schema from "effect/Schema";
 import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   encodeComposerContextClipboardHtml,
 } from "@maevis/shared/composerContextClipboard";
-import { msg, type Msg } from "gt-react";
 
 import { useStableCallback } from "./useStableCallback";
 import { focusedClipboard } from "../threadPopoutStore";
 
-/** `msg()` sentences, resolved when the error is shown, so users read whole ones. */
 export interface ClipboardTarget {
   /** An English noun for logs. */
   readonly target: string;
   /** Shown when the clipboard API is missing. */
-  readonly unavailableMessage: string | Msg;
+  readonly unavailableMessage: string;
   /** Shown when the browser rejects the copy or read. */
-  readonly failureMessage: string | Msg;
+  readonly failureMessage: string;
 }
 
 /** Copying something the user named, such as a file: its name goes into the sentences as is. */
 export function namedClipboardTarget(name: string): ClipboardTarget {
   return {
     target: name,
-    unavailableMessage: msg`Clipboard API is unavailable while copying ${{ target: name }}.`,
-    failureMessage: msg`Failed to copy ${{ target: name }} to the clipboard.`,
+    unavailableMessage: `Clipboard API is unavailable while copying ${name}.`,
+    failureMessage: `Failed to copy ${name} to the clipboard.`,
   };
 }
 
@@ -46,15 +43,11 @@ export class ClipboardApiUnavailableError extends Schema.TaggedError<ClipboardAp
   "ClipboardApiUnavailableError",
   {
     target: Schema.String,
-    displayMessage: Schema.optional(Marked),
+    displayMessage: Schema.optional(Schema.String),
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Clipboard API is unavailable while copying text.")];
+    return this.displayMessage ?? "Clipboard API is unavailable while copying text.";
   }
 }
 
@@ -62,16 +55,12 @@ export class ClipboardWriteError extends Schema.TaggedError<ClipboardWriteError>
   "ClipboardWriteError",
   {
     target: Schema.String,
-    displayMessage: Schema.optional(Marked),
+    displayMessage: Schema.optional(Schema.String),
     cause: Schema.Defect(),
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Failed to copy text to the clipboard.")];
+    return this.displayMessage ?? "Failed to copy text to the clipboard.";
   }
 }
 
@@ -79,15 +68,11 @@ export class ClipboardReadUnavailableError extends Schema.TaggedError<ClipboardR
   "ClipboardReadUnavailableError",
   {
     target: Schema.String,
-    displayMessage: Schema.optional(Marked),
+    displayMessage: Schema.optional(Schema.String),
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Clipboard API is unavailable while reading text.")];
+    return this.displayMessage ?? "Clipboard API is unavailable while reading text.";
   }
 }
 
@@ -95,16 +80,12 @@ export class ClipboardReadError extends Schema.TaggedError<ClipboardReadError>()
   "ClipboardReadError",
   {
     target: Schema.String,
-    displayMessage: Schema.optional(Marked),
+    displayMessage: Schema.optional(Schema.String),
     cause: Schema.Defect(),
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [this.displayMessage ?? msg("Failed to read text from the clipboard.")];
+    return this.displayMessage ?? "Failed to read text from the clipboard.";
   }
 }
 

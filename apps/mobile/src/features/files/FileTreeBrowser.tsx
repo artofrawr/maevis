@@ -4,7 +4,6 @@ import { LegendList } from "@legendapp/list/react-native";
 import type { ProjectEntry } from "@maevis/contracts/project";
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { T, useGT } from "gt-react-native";
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { RefreshControl } from "../../components/ui/RefreshControl";
@@ -53,7 +52,6 @@ const FileTreeRow = memo(function FileTreeRow(props: {
   readonly handlers: FileTreeRowHandlers;
 }) {
   const { path, name, kind, handlers } = props;
-  const gt = useGT();
 
   return (
     <Pressable
@@ -103,7 +101,7 @@ const FileTreeRow = memo(function FileTreeRow(props: {
         {name}
       </Text>
       {kind === "directory" && props.expanded && props.loading ? (
-        <AppActivityIndicator size="small" accessibilityLabel={gt`Loading ${{ name }}`} />
+        <AppActivityIndicator size="small" accessibilityLabel={`Loading ${name}`} />
       ) : null}
     </Pressable>
   );
@@ -131,7 +129,6 @@ export function FileTreeBrowser(props: {
   readonly bottomPadding?: number;
 }) {
   const { expandedPaths, setExpandedPaths } = props;
-  const gt = useGT();
   const [pendingSelection, setPendingSelection] = useState<{
     readonly path: string;
     readonly selectedPathAtPress: string | null;
@@ -281,7 +278,7 @@ export function FileTreeBrowser(props: {
           ) : null}
           {props.searchTruncated ? (
             <Text className="mx-4 my-2 text-xs text-foreground-muted">
-              <T>More search results available. Refine your search to see them.</T>
+              More search results available. Refine your search to see them.
             </Text>
           ) : null}
         </>
@@ -290,9 +287,7 @@ export function FileTreeBrowser(props: {
         <View className="px-4 py-5">
           {props.error && props.entries.length === 0 ? (
             <>
-              <Text className="text-sm font-maevis-bold text-foreground">
-                <T>Files unavailable</T>
-              </Text>
+              <Text className="text-sm font-maevis-bold text-foreground">Files unavailable</Text>
               <Text
                 accessibilityRole="alert"
                 className="mt-1 text-xs leading-normal text-foreground-muted"
@@ -301,7 +296,7 @@ export function FileTreeBrowser(props: {
               </Text>
               <View className="mt-3">
                 <Button
-                  label={gt`Try again`}
+                  label="Try again"
                   tone="secondary"
                   onPress={props.onRefresh}
                   disabled={props.isPending}
@@ -312,13 +307,11 @@ export function FileTreeBrowser(props: {
             <AppActivityIndicator size="small" />
           ) : (
             <>
-              <Text className="text-sm font-maevis-bold text-foreground">
-                <T>No files found</T>
-              </Text>
+              <Text className="text-sm font-maevis-bold text-foreground">No files found</Text>
               <Text className="mt-1 text-xs leading-normal text-foreground-muted">
                 {props.searchQuery.trim().length > 0
-                  ? gt`Try a different search.`
-                  : gt`The workspace is empty.`}
+                  ? "Try a different search."
+                  : "The workspace is empty."}
               </Text>
             </>
           )}

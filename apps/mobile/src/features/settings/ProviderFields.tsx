@@ -22,7 +22,6 @@ import {
 } from "@maevis/client-runtime/provider-settings-form";
 import type { ProviderInstanceConfig } from "@maevis/contracts/providerInstance";
 import { isSecretReference } from "@maevis/contracts/settingsSecretValue";
-import { useGT } from "gt-react-native";
 import type { ReactNode } from "react";
 import { View } from "react-native";
 
@@ -54,13 +53,12 @@ function SecretRow(props: {
   readonly disabled: boolean;
   readonly onPress: () => void;
 }) {
-  const gt = useGT();
   const { saved, stored } = props.setting;
   return (
     <ListRow
       label={props.setting.label}
       detail={
-        isSecretReference(saved) ? saved.reference : stored ? HIDDEN_VALUE : saved || gt`Not set`
+        isSecretReference(saved) ? saved.reference : stored ? HIDDEN_VALUE : saved || "Not set"
       }
       disabled={props.disabled || props.setting.managedReason !== undefined}
       onPress={props.onPress}
@@ -116,7 +114,6 @@ export function ProviderConfigSections({
   /** Lets the page scroll to the section when its text cannot be saved. */
   readonly onPlaceSection: (id: ProviderTextId, top: number) => void;
 }) {
-  const gt = useGT();
   const { instance, locks } = description;
   const applyField = (field: ProviderSettingsFieldModel, value: string | boolean) =>
     onApply(
@@ -169,8 +166,8 @@ export function ProviderConfigSections({
         const problem = !problems.has(id)
           ? undefined
           : (draft.texts[id] ?? savedProviderText(instance, id)).trim() === "" && !field.secret
-            ? gt`Enter a value.`
-            : gt`Enter a valid value. It was not saved.`;
+            ? "Enter a value."
+            : "Enter a valid value. It was not saved.";
         if (field.secret) {
           const setting = providerConfigSecret(description, field);
           return (
@@ -227,15 +224,14 @@ export function ProviderEnvironmentSection({
   /** Null adds one. */
   readonly onOpenVariable: (name: string | null) => void;
 }) {
-  const gt = useGT();
   const { environment, locks } = description;
   const disabled = pageDisabled || locks?.wholeEnvironment === true;
   return (
     <SettingsSection
-      title={gt`Environment variables`}
+      title="Environment variables"
       separated
       footer={footerOf(
-        gt`Set each time this provider starts, for example an API key or a base URL.`,
+        "Set each time this provider starts, for example an API key or a base URL.",
         locks !== undefined &&
           (locks.wholeEnvironment ||
             environment.some((variable) => locks.environmentNames.has(variable.name)))
@@ -260,7 +256,7 @@ export function ProviderEnvironmentSection({
       ))}
       <ListActionRow
         icon="plus"
-        label={gt`Add variable`}
+        label="Add variable"
         disabled={disabled}
         onPress={() => onOpenVariable(null)}
       />

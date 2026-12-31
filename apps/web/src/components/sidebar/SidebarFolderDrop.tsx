@@ -4,7 +4,6 @@ import {
 } from "@maevis/contracts/desktopAppActivation";
 import * as Schema from "effect/Schema";
 import { FolderPlusIcon } from "lucide-react";
-import { useGT } from "gt-react";
 import { useState, type DragEvent, type ReactNode } from "react";
 
 import { useOpenLocalWorkspace } from "../../hooks/useOpenLocalWorkspace";
@@ -32,7 +31,6 @@ function isFileDrag(event: DragEvent) {
  * Browsers expose no absolute paths, so only the desktop app can add them.
  */
 export function SidebarFolderDrop(props: { children: ReactNode }) {
-  const gt = useGT();
   const [isActive, setIsActive] = useState(false);
   const openLocalWorkspace = useOpenLocalWorkspace();
   const bridge = window.desktopBridge;
@@ -43,8 +41,8 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
       toastManager.add(
         stackedThreadToast({
           type: "info",
-          title: gt`Dropping folders needs the desktop app`,
-          description: gt`Browsers do not share folder paths. Use Add project to choose a folder.`,
+          title: "Dropping folders needs the desktop app",
+          description: "Browsers do not share folder paths. Use Add project to choose a folder.",
         }),
       );
       return;
@@ -54,8 +52,8 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`This computer's server is not connected yet`,
-          description: gt`Try again when it connects.`,
+          title: "This computer's server is not connected yet",
+          description: "Try again when it connects.",
         }),
       );
       return;
@@ -77,8 +75,8 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not add "${{ name: folder.name }}"`,
-          description: response?.message ?? gt`maevis could not read the folder's path.`,
+          title: `Could not add "${folder.name}"`,
+          description: response?.message ?? "maevis could not read the folder's path.",
         }),
       );
     }
@@ -116,8 +114,8 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
           toastManager.add(
             stackedThreadToast({
               type: "info",
-              title: gt`Only folders can be added as projects`,
-              description: gt`Drop files on a thread to attach them.`,
+              title: "Only folders can be added as projects",
+              description: "Drop files on a thread to attach them.",
             }),
           );
         }
@@ -131,8 +129,8 @@ export function SidebarFolderDrop(props: { children: ReactNode }) {
         >
           <FolderPlusIcon className="size-5 text-sidebar-muted-foreground" />
           {bridge === undefined
-            ? gt`Dropping folders needs the desktop app`
-            : gt`Drop folders to add projects`}
+            ? "Dropping folders needs the desktop app"
+            : "Drop folders to add projects"}
         </div>
       ) : null}
     </div>

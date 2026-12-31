@@ -5,7 +5,6 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
-import { type M, msg } from "gt-react-native";
 
 type RefreshProvidersTarget = {
   readonly environmentId: EnvironmentId;
@@ -28,9 +27,8 @@ export function createProviderCatalogRefreshRunner<Result>(
 
 export function providerCatalogRefreshError(
   result: AtomCommandResult<unknown, unknown>,
-  m: M,
 ): string | null {
   if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return null;
   const error = squashAtomCommandFailure(result);
-  return errorDisplayMessage(error, m) ?? m(msg("Provider discovery failed."));
+  return errorDisplayMessage(error) ?? "Provider discovery failed.";
 }

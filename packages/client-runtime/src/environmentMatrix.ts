@@ -4,7 +4,6 @@ import { isAtomCommandInterrupted, squashAtomCommandFailure } from "./state/runt
 import type { AtomCommandResult } from "./state/runtime.ts";
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import { errorDisplayMessage } from "./errors/index.ts";
-import { msg, part, plural, type M, type Msg } from "gt-i18n";
 
 /**
  * Settings that list one thing per row (an MCP server, a provider account) and its state on every
@@ -19,16 +18,16 @@ export interface MatrixEnvironment {
 
 export type MatrixState =
   /** `text` replaces the usual word for it. */
-  | { readonly kind: "on" | "off" | "none"; readonly text?: string | Msg }
+  | { readonly kind: "on" | "off" | "none"; readonly text?: string }
   | { readonly kind: "offline" | "sign-in" }
   /** When a client last connected; `now` while it is. */
-  | { readonly kind: "time"; readonly text: string | Msg; readonly now: boolean }
+  | { readonly kind: "time"; readonly text: string; readonly now: boolean }
   /** Asks for access there. */
   | { readonly kind: "waiting" }
   /** Not read yet, or the read failed. Never shown as "Not added". */
   | { readonly kind: "unknown"; readonly failed: boolean }
   /** `text` says what failed, when more is known than that it failed to start. */
-  | { readonly kind: "failed"; readonly text?: string | Msg }
+  | { readonly kind: "failed"; readonly text?: string }
   /** Only in these agents' own configs. */
   | {
       readonly kind: "found";
@@ -42,7 +41,7 @@ export interface MatrixRow {
   readonly detail?: string | undefined;
   readonly detailTone?: "warning";
   /** Replaces a plain row's trailing text; null for none. */
-  readonly count?: string | Msg | null;
+  readonly count?: string | null;
   /** The name and second line for the grid, whose first column is narrow, when they differ. */
   readonly grid?: { readonly name: string; readonly detail: string } | undefined;
   readonly states: ReadonlyMap<EnvironmentId, MatrixState>;
@@ -143,28 +142,28 @@ export function sortMatrixEnvironments<Environment extends MatrixEnvironment>(
   return [...environments].sort((left, right) => rank(left) - rank(right));
 }
 
-export function matrixStateLabel(state: MatrixState): string | Msg {
+export function matrixStateLabel(state: MatrixState): string {
   switch (state.kind) {
     case "on":
-      return state.text ?? msg({ context: "state on one environment" })`On`;
+      return state.text ?? "On";
     case "off":
-      return state.text ?? msg({ context: "state on one environment" })`Off`;
+      return state.text ?? "Off";
     case "none":
-      return state.text ?? msg("Not added");
+      return state.text ?? "Not added";
     case "time":
       return state.text;
     case "waiting":
-      return msg("Wants access");
+      return "Wants access";
     case "offline":
-      return msg({ context: "state of an environment" })`Offline`;
+      return "Offline";
     case "sign-in":
-      return msg({ context: "state on one environment" })`Needs sign-in`;
+      return "Needs sign-in";
     case "unknown":
-      return state.failed ? msg("Couldn't check") : msg("Checking…");
+      return state.failed ? "Couldn't check" : "Checking…";
     case "failed":
-      return state.text ?? msg("Failed to start");
+      return state.text ?? "Failed to start";
     case "found":
-      return msg`Found in ${{ agents: state.agents.map(({ label }) => label).join(", ") }}`;
+      return `Found in ${state.agents.map(({ label }) => label).join(", ")}`;
   }
 }
 
@@ -172,13 +171,12 @@ export function matrixStateLabel(state: MatrixState): string | Msg {
 export function matrixRowLabel(
   row: MatrixRow,
   environments: ReadonlyArray<MatrixEnvironment>,
-  resolve: M,
 ): string {
   return [
     row.name,
     ...(row.detail === undefined ? [] : [row.detail]),
     ...environments.map((environment) => {
-      const state = resolve(matrixStateLabel(matrixState(row, environment)));
+      const state = matrixStateLabel(matrixState(row, environment));
       return environments.length === 1 ? state : `${environment.label}: ${state}`;
     }),
   ].join(", ");
@@ -222,7 +220,7 @@ export function matrixColumnLabels(
 export function matrixCount(
   row: MatrixRow,
   environments: ReadonlyArray<MatrixEnvironment>,
-): string | Msg | undefined {
+): string | undefined {
   if (row.count !== undefined) return row.count ?? undefined;
   if (row.detail !== undefined) return row.detail;
   const online = environments.filter((environment) => environment.online);
@@ -239,23 +237,21 @@ export function matrixCount(
     const state = states[0]!;
     return state.kind === "off" || state.kind === "unknown" ? matrixStateLabel(state) : undefined;
   }
-  return added.length === 1
-    ? added[0]!.label
-    : msg`${{ count: added.length }} of ${{ total: online.length }}`;
+  return added.length === 1 ? added[0]!.label : `${added.length} of ${online.length}`;
 }
 
 /** Where a row waits for a sign-in, or null when nowhere does. */
 export function matrixSignInNote(
   row: Pick<MatrixRow, "states">,
   online: ReadonlyArray<MatrixEnvironment>,
-): string | Msg | null {
+): string | null {
   const waiting = online.filter((environment) => matrixState(row, environment).kind === "sign-in");
   if (waiting.length === 0) return null;
   return online.length === 1
     ? matrixStateLabel({ kind: "sign-in" })
     : waiting.length === 1
-      ? msg`Needs sign-in on ${{ environment: waiting[0]!.label }}`
-      : msg`Needs sign-in on ${{ count: waiting.length }} environments`;
+      ? `Needs sign-in on ${waiting[0]!.label}`
+      : `Needs sign-in on ${waiting.length} environments`;
 }
 
 /** What a write to several environments left behind. */
@@ -265,7 +261,7 @@ export interface EnvironmentWriteOutcome<Environment extends MatrixEnvironment> 
     readonly environment: Environment;
     /** Absent for a write that was refused or interrupted. */
     readonly error?: unknown;
-    readonly reason: (resolve: M) => string;
+    readonly reason: () => string;
     /** Nothing was sent. */
     readonly refused?: true;
   }>;
@@ -273,7 +269,7 @@ export interface EnvironmentWriteOutcome<Environment extends MatrixEnvironment> 
 
 /** A write that a check stopped before anything was sent. */
 export interface RefusedWrite {
-  readonly refused: string | Msg;
+  readonly refused: string;
 }
 
 /** One write per environment, all at once; one that fails doesn't stop the others. */
@@ -290,7 +286,7 @@ export async function writeToEnvironments<Environment extends MatrixEnvironment>
     if ("refused" in result) {
       failed.push({
         environment,
-        reason: (resolve) => resolve(result.refused),
+        reason: () => result.refused,
         refused: true,
       });
     } else if (result._tag === "Success") {
@@ -302,11 +298,10 @@ export async function writeToEnvironments<Environment extends MatrixEnvironment>
       failed.push({
         environment,
         ...(interrupted ? {} : { error }),
-        reason: (resolve) =>
+        reason: () =>
           interrupted
-            ? resolve(msg("The connection dropped before this finished."))
-            : (errorDisplayMessage(error, resolve) ??
-              resolve(msg("The environment request failed."))),
+            ? "The connection dropped before this finished."
+            : (errorDisplayMessage(error) ?? "The environment request failed."),
       });
     }
   }
@@ -314,34 +309,25 @@ export async function writeToEnvironments<Environment extends MatrixEnvironment>
 }
 
 /** Which environments took a write and which didn't, or null when all of them did. */
-export function environmentWriteFailure(
-  { saved, failed }: EnvironmentWriteOutcome<MatrixEnvironment>,
-  resolve: M,
-): { readonly title: string; readonly message: string } | null {
+export function environmentWriteFailure({
+  saved,
+  failed,
+}: EnvironmentWriteOutcome<MatrixEnvironment>): {
+  readonly title: string;
+  readonly message: string;
+} | null {
   if (failed.length === 0) return null;
   if (saved.length === 0 && failed.length === 1) {
     return {
-      title: resolve(msg("The settings could not be saved.")),
-      message: failed[0]!.reason(resolve),
+      title: "The settings could not be saved.",
+      message: failed[0]!.reason(),
     };
   }
   return {
-    title: resolve(
-      msg`${plural(
-        { count: failed.length },
-        {
-          one: part`Not saved on ${{ count: failed.length }} environment`,
-          other: part`Not saved on ${{ count: failed.length }} environments`,
-        },
-      )}`,
-    ),
+    title: `Not saved on ${failed.length} ${failed.length === 1 ? "environment" : "environments"}`,
     message: [
-      ...failed.map(({ environment, reason }) => `${environment.label}: ${reason(resolve)}`),
-      ...(saved.length === 0
-        ? []
-        : [
-            resolve(msg`Saved on: ${{ environments: saved.map(({ label }) => label).join(", ") }}`),
-          ]),
+      ...failed.map(({ environment, reason }) => `${environment.label}: ${reason()}`),
+      ...(saved.length === 0 ? [] : [`Saved on: ${saved.map(({ label }) => label).join(", ")}`]),
     ].join("\n"),
   };
 }

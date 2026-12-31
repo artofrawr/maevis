@@ -1,4 +1,3 @@
-import { msg, useGT, useMessages } from "gt-react-native";
 import { Platform, Pressable } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
@@ -12,14 +11,12 @@ import { isSharedSlotTab, type SharedSlotTab } from "./navigation-tab-order";
 import { useSelectWorkspaceTab } from "./useSelectWorkspaceTab";
 
 const TITLES = {
-  pullRequests: msg("Pull requests"),
-  issues: msg({ context: "screen title, list of issues" })`Issues`,
+  pullRequests: "Pull requests",
+  issues: "Issues",
 } as const;
 
 /** The header title of the tab pull requests and issues share: names the list and switches it. */
 export function SharedSlotTitle(props: { readonly tab: SharedSlotTab }) {
-  const gt = useGT();
-  const messages = useMessages();
   const selectTab = useSelectWorkspaceTab();
   const { scale } = useAndroidControlSizing();
   const preferences = useAtomValue(mobilePreferencesAtom);
@@ -34,7 +31,7 @@ export function SharedSlotTitle(props: { readonly tab: SharedSlotTab }) {
       className="font-maevis-bold text-foreground"
       style={{ fontSize: 20 * scale, letterSpacing: -0.4 * scale }}
     >
-      {messages(TITLES[props.tab])}
+      {TITLES[props.tab]}
     </Text>
   );
   if (hidden.includes(props.tab === "issues" ? "pullRequests" : "issues")) return title;
@@ -44,7 +41,7 @@ export function SharedSlotTitle(props: { readonly tab: SharedSlotTab }) {
         .filter(([id]) => !hidden.includes(id))
         .map(([id, title]) => ({
           id,
-          title: messages(title),
+          title: title,
           state: id === props.tab ? ("on" as const) : ("off" as const),
         }))}
       onPressAction={({ nativeEvent }) => {
@@ -54,7 +51,7 @@ export function SharedSlotTitle(props: { readonly tab: SharedSlotTab }) {
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt`${{ list: messages(TITLES[props.tab]) }}, switch list`}
+        accessibilityLabel={`${TITLES[props.tab]}, switch list`}
         hitSlop={8}
         className="flex-row items-center gap-1.5"
       >

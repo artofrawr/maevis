@@ -1,7 +1,5 @@
 import { requireOptionalNativeModule } from "expo";
 import type { RecorderState, RecordingStatus } from "expo-audio";
-import { msg, type Msg } from "gt-react-native";
-import { translatableMessage } from "@maevis/client-runtime/errors";
 import { Platform } from "react-native";
 import type { NativeVoiceRecorder } from "../features/voice-input/lazyVoiceRecorder";
 
@@ -24,20 +22,18 @@ type GoogleTranscriptionModule = {
 
 const native = requireOptionalNativeModule<GoogleTranscriptionModule>("MaevisVoiceTranscription");
 
-const nativeErrorMessages: Readonly<Record<string, string | Msg>> = {
-  unavailable: msg("On-device voice transcription is not available for this device language."),
-  storage: msg("Not enough storage for on-device dictation. Free device storage and retry."),
-  quota: msg("On-device speech quota reached. Let the device rest or charge it, then retry."),
-  "no-speech": msg("No speech was detected. Speak again and retry dictation."),
-  busy: msg("On-device speech is busy. Wait for it to finish, then retry dictation."),
-  "needs-update": msg`Update ${{ platform: "Android" }} and its on-device speech services, then retry dictation.`,
-  "download-failed": msg("Speech model download failed. Check your network connection and retry."),
-  "audio-overflow": msg(
+const nativeErrorMessages: Readonly<Record<string, string>> = {
+  unavailable: "On-device voice transcription is not available for this device language.",
+  storage: "Not enough storage for on-device dictation. Free device storage and retry.",
+  quota: "On-device speech quota reached. Let the device rest or charge it, then retry.",
+  "no-speech": "No speech was detected. Speak again and retry dictation.",
+  busy: "On-device speech is busy. Wait for it to finish, then retry dictation.",
+  "needs-update": "Update Android and its on-device speech services, then retry dictation.",
+  "download-failed": "Speech model download failed. Check your network connection and retry.",
+  "audio-overflow":
     "The speech engine could not process the complete recording. No text was added. Retry dictation.",
-  ),
-  "incomplete-audio": msg(
+  "incomplete-audio":
     "Speech recognition could not process the complete recording. No text was added. Retry dictation.",
-  ),
 };
 
 let nextOperationId = 0;
@@ -99,12 +95,11 @@ async function runOperation<T>(
       typeof error === "object" && error !== null && "code" in error ? error.code : undefined;
     throw new VoiceTranscriptionError({
       code: code === "unavailable" || code === "unsupported-locale" ? code : fallbackCode,
-      ...translatableMessage(
+      message:
         (typeof code === "string" ? nativeErrorMessages[code] : undefined) ??
-          (fallbackCode === "preparation-failed"
-            ? msg`Voice transcription could not prepare this language. Check ${{ service: "Google speech services" }} and try again.`
-            : msg("Voice transcription failed.")),
-      ),
+        (fallbackCode === "preparation-failed"
+          ? "Voice transcription could not prepare this language. Check Google speech services and try again."
+          : "Voice transcription failed."),
       cause: error,
     });
   } finally {

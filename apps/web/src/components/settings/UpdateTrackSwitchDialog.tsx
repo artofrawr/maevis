@@ -1,11 +1,8 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
-
 import { useAtomValue } from "@effect/atom-react";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { DesktopUpdateChannel } from "@maevis/contracts/ipc";
 import { acceptsTrackSwitchRelease, desktopUpdateChannelOf } from "@maevis/shared/cliRelease";
 import { isMacPlatform } from "@maevis/shared/keybindings";
-import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
@@ -46,35 +43,27 @@ export function UpdateTrackSwitchDialog({
   readonly channel: DesktopUpdateChannel;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   // npm dist-tags match the desktop channel names.
   const release = useAtomValue(npmReleaseAtom(channel));
   if (AsyncResult.isSuccess(release) && release.value !== null) {
     return <SwitchPlan release={{ channel, ...release.value }} onClose={onClose} />;
   }
-  const label = channelSwitchLabel(channel, m);
+  const label = channelSwitchLabel(channel);
   return (
     <AlertDialog open onOpenChange={(open) => !open && onClose()}>
       <AlertDialogPopup>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            <T>
-              Switch to <Var>{label}</Var>
-            </T>
-          </AlertDialogTitle>
+          <AlertDialogTitle>Switch to {label}</AlertDialogTitle>
           <AlertDialogDescription>
             {AsyncResult.isFailure(release)
-              ? npmReleaseFailureMessage(release.cause, m)
+              ? npmReleaseFailureMessage(release.cause)
               : AsyncResult.isSuccess(release)
-                ? gt`Could not find the latest ${{ label }} release in this environment's npm registry.`
-                : gt`Checking releases…`}
+                ? `Could not find the latest ${label} release in this environment's npm registry.`
+                : "Checking releases…"}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            <T>Cancel</T>
-          </AlertDialogClose>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
         </AlertDialogFooter>
       </AlertDialogPopup>
     </AlertDialog>
@@ -88,8 +77,6 @@ function SwitchPlan({
   readonly release: ChannelSwitchRelease;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const updateState = useDesktopUpdateState();
   const appVersion = useRunningAppVersion();
   const { environments } = useEnvironments();
@@ -99,19 +86,16 @@ function SwitchPlan({
   const switchesLocal = crossesLocal && !updatesOff;
   const [checking, setChecking] = useState(false);
   const everything = useUpdateEverything(switchesLocal ? release.version : null, release);
-  const label = channelSwitchLabel(release.channel, m);
-  const idle = nothingToMove(
-    {
-      label,
-      channel: release.channel,
-      savedChannel: updateState?.channel ?? null,
-      switchesLocal,
-      crossesLocal,
-      rows: everything.rows,
-      hasTargets: everything.hasUpdates,
-    },
-    m,
-  );
+  const label = channelSwitchLabel(release.channel);
+  const idle = nothingToMove({
+    label,
+    channel: release.channel,
+    savedChannel: updateState?.channel ?? null,
+    switchesLocal,
+    crossesLocal,
+    rows: everything.rows,
+    hasTargets: everything.hasUpdates,
+  });
   // This app's reinstall restarts every server it hosts, so each of their databases must allow it.
   const localBlocked = localSwitchBlockReason(
     appVersion,
@@ -122,7 +106,6 @@ function SwitchPlan({
     })),
     window.desktopBridge?.getLocalEnvironmentBootstraps().length ?? 0,
     !isLocalEnvironmentDisabled(),
-    m,
   );
 
   const run = async () => {
@@ -134,7 +117,7 @@ function SwitchPlan({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not switch to ${{ label }}`,
+          title: `Could not switch to ${label}`,
           description,
         }),
       );
@@ -168,10 +151,10 @@ function SwitchPlan({
                   !acceptsTrackSwitchRelease(downloadedVersion, release.channel, release.version)
                 ) {
                   reportError(
-                    gt`Could not install update`,
+                    "Could not install update",
                     downloadedVersion === null
-                      ? gt`This app downloaded nothing, not ${{ version: release.version }} or newer.`
-                      : gt`This app downloaded ${{ downloaded: downloadedVersion }}, not ${{ version: release.version }} or newer.`,
+                      ? `This app downloaded nothing, not ${release.version} or newer.`
+                      : `This app downloaded ${downloadedVersion}, not ${release.version} or newer.`,
                   );
                   return null;
                 }
@@ -184,11 +167,7 @@ function SwitchPlan({
     );
     if (result._tag === "Failure") {
       const error = squashAtomCommandFailure(result);
-      fail(
-        error instanceof Error
-          ? (thrownErrorMessage(error, m) ?? error.message)
-          : gt`An unexpected error occurred.`,
-      );
+      fail(error instanceof Error ? error.message : "An unexpected error occurred.");
     }
   };
 
@@ -196,21 +175,21 @@ function SwitchPlan({
     <UpdateEverythingDialog
       open
       onOpenChange={(open) => !open && !checking && onClose()}
-      title={gt`Switch to ${{ label }}?`}
+      title={`Switch to ${label}?`}
       version={release.version}
       providerCount={0}
       rows={everything.rows}
       notes={[
         ...(idle.note === null ? [] : [idle.note]),
         ...(crossesLocal && updatesOff
-          ? [gt`This app's updates are off here, so reinstall it yourself to switch.`]
+          ? ["This app's updates are off here, so reinstall it yourself to switch."]
           : []),
         ...(switchesLocal && isMacPlatform(navigator.platform)
-          ? [gt`If maevis does not reopen after it restarts, open it again.`]
+          ? ["If maevis does not reopen after it restarts, open it again."]
           : []),
       ]}
       restarts={everything.restarts}
-      confirmLabel={checking ? gt`Checking…` : gt`Switch to ${{ label }}`}
+      confirmLabel={checking ? "Checking…" : `Switch to ${label}`}
       busy={checking}
       disabledReason={switchesLocal && localBlocked !== null ? localBlocked : idle.disabledReason}
       onConfirm={() => void run()}

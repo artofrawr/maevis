@@ -22,7 +22,6 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@maevis/contracts/settings";
 import * as Haptics from "expo-haptics";
-import { part, plural, useGT, useMessages } from "gt-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 
@@ -102,8 +101,6 @@ export function useThreadListSelection(input: {
   readonly cancelSelection: () => void;
   readonly selectionBar: ReactNode;
 } {
-  const m = useMessages();
-
   const { active, selection, onSelectionChange } = input;
   const visibleKeys = input.visibleThreads.map(threadSelectionKey);
   const visibleKeySet = new Set(visibleKeys);
@@ -203,10 +200,11 @@ export function useThreadListSelection(input: {
     snoozeEnvironmentId === undefined
       ? EMPTY_PRESETS
       : (input.resolvedSnoozePresets.get(snoozeEnvironmentId) ??
-        resolveThreadListSnoozePresets(
-          { secondary: "snooze", now: input.now, presets: snoozePresetSettings },
-          m,
-        ));
+        resolveThreadListSnoozePresets({
+          secondary: "snooze",
+          now: input.now,
+          presets: snoozePresetSettings,
+        }));
 
   const handleSettle = () => {
     if (deleting || plan.settle.length === 0) return;
@@ -323,8 +321,6 @@ function ThreadListSelectionBar(props: {
   readonly onArchive: () => void;
   readonly onDelete: () => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const { colorScheme } = useControlTheme();
   const [customSnoozeOpen, setCustomSnoozeOpen] = useState(false);
   const { plan, selectedCount, busy } = props;
@@ -339,7 +335,7 @@ function ThreadListSelectionBar(props: {
       title: preset.label,
       subtitle: preset.whenLabel,
     })),
-    { id: "snooze:custom", title: gt({ context: "custom snooze time" })`Custom…` },
+    { id: "snooze:custom", title: "Custom…" },
   ];
 
   const handleSnoozeEvent = (event: string) => {
@@ -352,48 +348,32 @@ function ThreadListSelectionBar(props: {
       displayedPresets: props.snoozePresets,
       now: new Date(),
       presets: props.snoozePresetSettings,
-      resolve: m,
     });
     if (selection._tag === "selected") {
       props.onSnooze(selection.preset.snoozedUntil);
     } else if (selection._tag === "expired") {
-      Dialog.alert(
-        gt`Could not snooze thread`,
-        gt`That snooze time has passed. Choose another time.`,
-      );
+      Dialog.alert("Could not snooze thread", "That snooze time has passed. Choose another time.");
     }
   };
 
-  const settleLabel = isSubset(plan.settle.length)
-    ? gt`Settle (${{ count: plan.settle.length }})`
-    : gt({ context: "verb, thread action" })`Settle`;
+  const settleLabel = isSubset(plan.settle.length) ? `Settle (${plan.settle.length})` : "Settle";
   const unsettleLabel = isSubset(plan.unsettle.length)
-    ? gt`Un-settle (${{ count: plan.unsettle.length }})`
-    : gt({ context: "verb, thread action" })`Un-settle`;
+    ? `Un-settle (${plan.unsettle.length})`
+    : "Un-settle";
   const archiveLabel = isSubset(plan.archive.length)
-    ? gt`Archive (${{ count: plan.archive.length }})`
-    : gt({ context: "verb, thread action" })`Archive`;
-  const snoozeLabel = isSubset(plan.snooze.length)
-    ? gt`Snooze (${{ count: plan.snooze.length }})`
-    : gt({ context: "verb, thread action" })`Snooze`;
-  const wakeLabel = isSubset(plan.unsnooze.length)
-    ? gt`Wake (${{ count: plan.unsnooze.length }})`
-    : gt({ context: "verb, thread action" })`Wake`;
-  const pinLabel = isSubset(plan.pin.length)
-    ? gt`Pin (${{ count: plan.pin.length }})`
-    : gt({ context: "verb, thread action" })`Pin`;
-  const unpinLabel = isSubset(plan.unpin.length)
-    ? gt`Unpin (${{ count: plan.unpin.length }})`
-    : gt({ context: "verb, thread action" })`Unpin`;
+    ? `Archive (${plan.archive.length})`
+    : "Archive";
+  const snoozeLabel = isSubset(plan.snooze.length) ? `Snooze (${plan.snooze.length})` : "Snooze";
+  const wakeLabel = isSubset(plan.unsnooze.length) ? `Wake (${plan.unsnooze.length})` : "Wake";
+  const pinLabel = isSubset(plan.pin.length) ? `Pin (${plan.pin.length})` : "Pin";
+  const unpinLabel = isSubset(plan.unpin.length) ? `Unpin (${plan.unpin.length})` : "Unpin";
   const regenerateTitlesLabel = isSubset(plan.regenerateTitle.length)
-    ? gt`Regenerate titles (${{ count: plan.regenerateTitle.length }})`
-    : gt`Regenerate titles`;
+    ? `Regenerate titles (${plan.regenerateTitle.length})`
+    : "Regenerate titles";
   const markUnreadLabel = isSubset(plan.markUnread.length)
-    ? gt`Mark unread (${{ count: plan.markUnread.length }})`
-    : gt`Mark unread`;
-  const deleteLabel = isSubset(plan.delete.length)
-    ? gt`Delete (${{ count: plan.delete.length }})`
-    : gt({ context: "verb, thread action" })`Delete`;
+    ? `Mark unread (${plan.markUnread.length})`
+    : "Mark unread";
+  const deleteLabel = isSubset(plan.delete.length) ? `Delete (${plan.delete.length})` : "Delete";
 
   const primaryMeta: {
     readonly label: string;
@@ -483,16 +463,7 @@ function ThreadListSelectionBar(props: {
     else if (event.startsWith("snooze:")) handleSnoozeEvent(event);
   };
 
-  const countLabel =
-    selectedCount === 0
-      ? gt`Select threads`
-      : gt`${plural(
-          { count: selectedCount },
-          {
-            one: part`${{ count: selectedCount }} selected`,
-            other: part`${{ count: selectedCount }} selected`,
-          },
-        )}`;
+  const countLabel = selectedCount === 0 ? "Select threads" : `${selectedCount} selected`;
 
   const secondaryButtonFace = (enabled: boolean) => (
     <View
@@ -549,7 +520,7 @@ function ThreadListSelectionBar(props: {
         <View className="flex-row items-center gap-2">
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={gt`Cancel selection`}
+            accessibilityLabel="Cancel selection"
             accessibilityState={{ disabled: busy }}
             disabled={busy}
             hitSlop={4}
@@ -576,7 +547,7 @@ function ThreadListSelectionBar(props: {
           </View>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={props.allVisibleSelected ? gt`Deselect all` : gt`Select all`}
+            accessibilityLabel={props.allVisibleSelected ? "Deselect all" : "Select all"}
             accessibilityState={{ disabled: busy || props.visibleCount === 0 }}
             disabled={busy || props.visibleCount === 0}
             hitSlop={4}
@@ -589,7 +560,7 @@ function ThreadListSelectionBar(props: {
               numberOfLines={1}
               className="font-maevis-medium text-primary-text"
             >
-              {props.allVisibleSelected ? gt`Deselect all` : gt`Select all`}
+              {props.allVisibleSelected ? "Deselect all" : "Select all"}
             </AppText>
           </Pressable>
         </View>
@@ -641,7 +612,7 @@ function ThreadListSelectionBar(props: {
           ) : snoozeEnabled ? (
             <Menu
               accessibilityLabel={secondaryLabel}
-              title={gt`Snooze until`}
+              title="Snooze until"
               actions={snoozePresetActions}
               onPressAction={({ nativeEvent }) => handleSnoozeEvent(nativeEvent.event)}
               style={{ flex: 1 }}
@@ -662,7 +633,7 @@ function ThreadListSelectionBar(props: {
 
           {!busy && moreMenuActions.length > 0 ? (
             <Menu
-              accessibilityLabel={gt`More actions`}
+              accessibilityLabel="More actions"
               actions={moreMenuActions}
               onPressAction={handleMoreAction}
             >
@@ -671,7 +642,7 @@ function ThreadListSelectionBar(props: {
           ) : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`More actions`}
+              accessibilityLabel="More actions"
               accessibilityState={{ disabled: true }}
               disabled
             >

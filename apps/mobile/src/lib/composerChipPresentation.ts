@@ -1,9 +1,6 @@
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
 import { imageMimeType } from "@maevis/shared/image";
 import { videoMimeType } from "@maevis/shared/video";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../i18n/messages";
 
 import type { CONTEXT_CHIP_ICON_SOURCES } from "./contextChipIcons.generated";
 import { resolveMarkdownFileIcon, type MarkdownFileIcon } from "./markdownLinks";
@@ -96,29 +93,16 @@ export const UNAVAILABLE_CONTEXT_CHIP_PRESENTATION: ContextChipPresentation = {
   icon: "circle-dashed",
 };
 
-export function contextChipLabel(
-  label: string,
-  available: boolean,
-  resolve: MessageResolver = mSource,
-): string {
-  return available
-    ? label
-    : resolve(
-        msg({
-          context: "composer chip whose attached context is missing",
-        })`${{ label }} · unavailable`,
-      );
+export function contextChipLabel(label: string, available: boolean): string {
+  return available ? label : `${label} · unavailable`;
 }
 
-export function composerChipSizeSuffix(
-  record?: { readonly kind?: string; readonly sizeBytes?: number },
-  resolve: MessageResolver = mSource,
-  locale?: string,
-): string {
+export function composerChipSizeSuffix(record?: {
+  readonly kind?: string;
+  readonly sizeBytes?: number;
+}): string {
   if (record?.kind !== "file" && record?.kind !== "image") return "";
-  return typeof record.sizeBytes === "number"
-    ? formatAttachmentSize(record.sizeBytes, resolve, locale)
-    : "";
+  return typeof record.sizeBytes === "number" ? formatAttachmentSize(record.sizeBytes) : "";
 }
 
 const PULL_REQUEST_CHIP_PRESENTATIONS = {

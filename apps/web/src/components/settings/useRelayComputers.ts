@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { matchRelayComputers, relayViewsAtom } from "@maevis/client-runtime/state/relay-setup";
 import { AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { useGT } from "gt-react";
 
 import { requestConfirmDialog } from "~/confirmDialog";
 import { environmentCatalog } from "~/connection/catalog";
@@ -44,7 +43,6 @@ export function usePairingComputer(): EnvironmentId | null {
  * any other only forgets it here.
  */
 export function useRemoveComputer() {
-  const gt = useGT();
   const { listed } = useRelayComputers();
   const forget = useAtomCommand(environmentCatalog.remove, { reportFailure: false });
   const { busy, run } = useRelayAction();
@@ -67,14 +65,14 @@ export function useRemoveComputer() {
         : { relayUrl: saved.relay.url, id: saved.id, approved: saved.relay.approved });
     const confirmed = await requestConfirmDialog(
       onRelay?.approved
-        ? gt`Remove ${{ computer: name }}?
+        ? `Remove ${name}?
 None of your devices can reach it until you add it again. Nothing on the computer is deleted.`
-        : gt`Remove ${{ computer: name }} from this device?
+        : `Remove ${name} from this device?
 This device forgets it. Nothing on the computer is deleted.`,
       { variant: "destructive" },
     );
     if (confirmed !== true) return;
-    await run(gt`Could not remove the computer`, async () => {
+    await run("Could not remove the computer", async () => {
       if (onRelay !== undefined) await relayClient.removeMachine(onRelay.relayUrl, onRelay.id);
       if (environmentId !== undefined) commandValue(await forget(environmentId));
     });

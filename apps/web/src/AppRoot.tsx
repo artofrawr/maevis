@@ -1,7 +1,6 @@
 import { RouterProvider } from "@tanstack/react-router";
 import { isElectron } from "./env";
 import { startDesktopUpdateLaunchNotice } from "./components/sidebar/updateEverythingRun";
-import { useGT, useMessages } from "gt-react";
 import { useEffect, useState } from "react";
 
 import { startBackgroundThreadAnnouncements } from "./components/BackgroundThreadAnnouncer";
@@ -11,40 +10,36 @@ import { startPermissionUpdateNotices } from "./components/PermissionUpdateNotic
 import { startGuideRunNotifications } from "./components/pullRequest/guide/PullRequestGuideRunCoordinator";
 import { installChatRouteCommands } from "./shortcuts/chatRouteCommands";
 import { installCommandPaletteCommands } from "./shortcuts/commandPaletteCommands";
-import { useStableCallback } from "./hooks/useStableCallback";
 import { appAtomRegistry } from "./rpc/atomRegistry";
 
 import { QuitHoldOverlay } from "./components/QuitHoldOverlay";
 import { Alert, AlertTitle } from "./components/ui/alert";
 import { Kbd } from "./components/ui/kbd";
 import { isMacPlatform } from "./lib/utils";
-import { I18nProvider } from "./i18n/I18nProvider";
 import { AppAtomRegistryProvider } from "./rpc/atomRegistry";
 import type { AppRouter } from "./router";
 
 function AppNotifications({ router }: { readonly router: AppRouter }) {
-  const m = useStableCallback(useMessages());
-  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Keep notification history and shortcut registrations across language changes.
+  // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Start router-bound notifications and shortcuts for the life of the app.
   useEffect(() => {
     const stop = [
-      installChatRouteCommands(router, m),
-      installCommandPaletteCommands(router, { messages: m }),
-      startBackgroundThreadAnnouncements(appAtomRegistry, router, m),
-      startHostFreezeToasts(m),
-      startLegacyThreadMigrationToast(m),
-      startPermissionUpdateNotices(router, m),
-      startGuideRunNotifications(appAtomRegistry, router, m),
+      installChatRouteCommands(router),
+      installCommandPaletteCommands(router),
+      startBackgroundThreadAnnouncements(appAtomRegistry, router),
+      startHostFreezeToasts(),
+      startLegacyThreadMigrationToast(),
+      startPermissionUpdateNotices(router),
+      startGuideRunNotifications(appAtomRegistry, router),
     ];
-    if (isElectron) stop.push(startDesktopUpdateLaunchNotice(m));
+    if (isElectron) stop.push(startDesktopUpdateLaunchNotice());
     return () => {
       for (const unsubscribe of stop) unsubscribe();
     };
-  }, [router, m]);
+  }, [router]);
   return null;
 }
 
 function FullscreenExitHint() {
-  const gt = useGT();
   const [visible, setVisible] = useState(false);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Listen for native window fullscreen transitions.
   useEffect(() => {
@@ -73,7 +68,7 @@ function FullscreenExitHint() {
     >
       <Alert role="status" surface="glass">
         <AlertTitle>
-          {gt`Exit full screen`} <Kbd>F11</Kbd>
+          Exit full screen <Kbd>F11</Kbd>
         </AlertTitle>
       </Alert>
     </div>
@@ -82,13 +77,11 @@ function FullscreenExitHint() {
 
 export function AppRoot({ router }: { readonly router: AppRouter }) {
   return (
-    <I18nProvider>
-      <AppAtomRegistryProvider>
-        <AppNotifications router={router} />
-        <RouterProvider router={router} />
-        <QuitHoldOverlay />
-        {isElectron && !isMacPlatform(navigator.platform) ? <FullscreenExitHint /> : null}
-      </AppAtomRegistryProvider>
-    </I18nProvider>
+    <AppAtomRegistryProvider>
+      <AppNotifications router={router} />
+      <RouterProvider router={router} />
+      <QuitHoldOverlay />
+      {isElectron && !isMacPlatform(navigator.platform) ? <FullscreenExitHint /> : null}
+    </AppAtomRegistryProvider>
   );
 }

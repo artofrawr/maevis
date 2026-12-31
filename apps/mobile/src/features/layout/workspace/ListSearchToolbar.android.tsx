@@ -1,5 +1,4 @@
 import { useNavigation } from "@react-navigation/native";
-import { useGT } from "gt-react-native";
 import { useEffect } from "react";
 import { BackHandler, Keyboard } from "react-native";
 import { AppBar } from "../../../components/ui/AppBar";
@@ -19,7 +18,6 @@ export function ListSearchToolbar(props: {
   readonly filters?: PullRequestFilterMenu | null;
   readonly onRequestVisibility?: () => void;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const { filters, tab: section } = props;
   const workspace = useWorkspaceTabControls()!;
@@ -76,7 +74,7 @@ export function ListSearchToolbar(props: {
           if (section === "pullRequests" && openPullRequestReference(tab.query))
             dispatch({ type: "query", tab: section, query: "" });
         },
-        placeholder: section === "issues" ? gt`Search issues` : gt`Search pull requests`,
+        placeholder: section === "issues" ? "Search issues" : "Search pull requests",
         active: searching,
         onOpen: openSearch,
         onClose: closeSearch,
@@ -85,7 +83,7 @@ export function ListSearchToolbar(props: {
         filters
           ? [
               {
-                title: section === "issues" ? gt`Filter issues` : gt`Filter pull requests`,
+                title: section === "issues" ? "Filter issues" : "Filter pull requests",
                 icon: filters.customized
                   ? "line.3.horizontal.decrease.circle.fill"
                   : "line.3.horizontal.decrease.circle",

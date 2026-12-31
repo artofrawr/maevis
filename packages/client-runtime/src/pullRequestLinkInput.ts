@@ -1,8 +1,6 @@
 import type { RepositoryIdentity } from "@maevis/contracts/environment";
 
 import { sourceControlClients, type ChangeRequestTerminology } from "./sourceControlClients.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 const PULL_REQUEST_NUMBER_PATTERN = /^#?(\d+)$/;
 
@@ -69,19 +67,16 @@ interface ResolvedLink {
   readonly url: string;
 }
 
-export function resolveLinkPullRequestInput(
-  input: {
-    readonly reference: string;
-    readonly project: {
-      readonly host: string;
-      readonly repository: string;
-      readonly terminology: ChangeRequestTerminology;
-      readonly webUrl: (number: number) => string | null;
-    } | null;
-    readonly hasProject: (reference: ResolvedLink) => boolean;
-  },
-  resolve: M = mSource,
-): { link: ResolvedLink } | { error: string } | null {
+export function resolveLinkPullRequestInput(input: {
+  readonly reference: string;
+  readonly project: {
+    readonly host: string;
+    readonly repository: string;
+    readonly terminology: ChangeRequestTerminology;
+    readonly webUrl: (number: number) => string | null;
+  } | null;
+  readonly hasProject: (reference: ResolvedLink) => boolean;
+}): { link: ResolvedLink } | { error: string } | null {
   const parsed =
     sourceControlClients.parseChangeRequestUrl(input.reference.trim()) !== null
       ? input.reference.trim()
@@ -91,9 +86,7 @@ export function resolveLinkPullRequestInput(
   if (url !== undefined) {
     if (!input.hasProject({ ...url, url: parsed })) {
       return {
-        error: resolve(
-          msg`No project in this environment can read ${{ host: url.host }}/${{ repository: url.repository }}.`,
-        ),
+        error: `No project in this environment can read ${url.host}/${url.repository}.`,
       };
     }
     return {
@@ -109,11 +102,8 @@ export function resolveLinkPullRequestInput(
   if (!Number.isSafeInteger(number) || number < 1) return null;
   if (input.project === null) {
     return {
-      error: resolve(
-        msg(
-          "Paste the full pull request URL; this thread has no repository to resolve the number against.",
-        ),
-      ),
+      error:
+        "Paste the full pull request URL; this thread has no repository to resolve the number against.",
     };
   }
   const webUrl = input.project.webUrl(number);
@@ -121,9 +111,7 @@ export function resolveLinkPullRequestInput(
     webUrl === null ? undefined : sourceControlClients.parseChangeRequestUrl(webUrl)?.link;
   if (webUrl === null || webReference === undefined) {
     return {
-      error: resolve(
-        msg`Paste a full URL; this project's host has no known ${{ changeRequest: input.project.terminology.singular }} URL.`,
-      ),
+      error: `Paste a full URL; this project's host has no known ${input.project.terminology.singular} URL.`,
     };
   }
   return {

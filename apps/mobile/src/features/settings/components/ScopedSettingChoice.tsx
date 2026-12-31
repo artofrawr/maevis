@@ -5,14 +5,13 @@ import {
 } from "@maevis/client-runtime/environment-matrix";
 import { type ChoiceTarget, scopedChoice } from "@maevis/client-runtime/scoped-choice";
 import type { AtomCommandResult } from "@maevis/client-runtime/state/runtime";
-import { msg, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable } from "react-native";
 
 import { SymbolView } from "../../../components/ui/AppSymbol";
 import { ListRowLayout } from "../../../components/ui/ListRowLayout";
 import { Menu } from "../../../components/ui/Menu";
-import { useReasonAlert } from "./ProblemRow";
+import { showReason } from "./ProblemRow";
 
 /** One value picked for every environment in scope, "Mixed" while they differ. */
 export function ScopedSettingChoice<
@@ -28,13 +27,10 @@ export function ScopedSettingChoice<
     value: Value,
   ) => Promise<AtomCommandResult<unknown, unknown>>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const showReason = useReasonAlert();
   const [pending, setPending] = useState<{ readonly value: Value; readonly busy: boolean } | null>(
     null,
   );
-  const state = scopedChoice(props.targets, m);
+  const state = scopedChoice(props.targets);
   // Keeps showing what was picked until every environment reports it back.
   if (pending !== null && !pending.busy && state.writes(pending.value).length === 0) {
     setPending(null);
@@ -44,7 +40,7 @@ export function ScopedSettingChoice<
     const outcome = await writeToEnvironments(environments, (environment) =>
       props.write(environment, value),
     );
-    const failure = environmentWriteFailure(outcome, m);
+    const failure = environmentWriteFailure(outcome);
     setPending(failure === null ? { value, busy: false } : null);
     if (failure === null) return;
     showReason(
@@ -58,11 +54,9 @@ export function ScopedSettingChoice<
     );
   };
   const shown = pending?.value ?? state.value;
-  const text =
-    shown === null ? m(msg({ context: "values differ across targets" })`Mixed`) : props.text(shown);
+  const text = shown === null ? "Mixed" : props.text(shown);
   // Under the title: beside it, a label and its value don't both fit on a small phone.
-  const line =
-    pending?.busy === true ? m(msg("Saving…")) : [text, state.note].filter(Boolean).join(" · ");
+  const line = pending?.busy === true ? "Saving…" : [text, state.note].filter(Boolean).join(" · ");
   const disabled = state.disabled || pending?.busy === true;
   const pick = (id: string) => {
     const value = props.options.find((option) => String(option) === id);
@@ -99,7 +93,7 @@ export function ScopedSettingChoice<
     >
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={gt`${{ label: props.label }}, ${{ value: line }}`}
+        accessibilityLabel={`${props.label}, ${line}`}
         className="active:opacity-60"
       >
         {row}

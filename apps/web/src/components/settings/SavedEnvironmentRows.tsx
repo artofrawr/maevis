@@ -1,4 +1,5 @@
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
+import { searchableSetting } from "./settingsSearch";
 import { SessionPermissions } from "./SessionPermissions";
 import { ChevronRightIcon, EllipsisIcon, PencilIcon, PinIcon, PinOffIcon } from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
@@ -6,19 +7,15 @@ import { useState } from "react";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import {
-  connectionErrorText,
   connectionStatusText,
   environmentMcpUrl,
   localEnvironmentMcpUrl,
   type ConnectionCatalogEntry,
 } from "@maevis/client-runtime/connection";
-import { mSource, msg, T, useGT, useMessages } from "gt-react";
-import type { MessageResolver } from "../../i18n/messages";
 
 import { useCopyToClipboard } from "../../hooks/useCopyToClipboard";
 import { cn } from "../../lib/utils";
 import { SettingsRow } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
 import { EnvironmentIconMenu } from "./EnvironmentIconPicker";
 import { RenameEnvironmentDialog } from "./RenameEnvironmentDialog";
 import {
@@ -58,65 +55,58 @@ type SavedBackendListRowProps = {
   onRemove: (environment: EnvironmentPresentation) => void;
 };
 
-export function savedBackendStatus(
-  environment: EnvironmentPresentation,
-  resolve: MessageResolver = mSource,
-): {
+export function savedBackendStatus(environment: EnvironmentPresentation): {
   readonly text: string;
   readonly tone: "muted" | "error";
 } {
   if (!environment.entry.enabled && environment.connection.phase !== "unsupported")
-    return { text: resolve(msg({ context: "environment switched off" })`Off`), tone: "muted" };
+    return { text: "Off", tone: "muted" };
   const { connection } = environment;
-  const error = connectionErrorText(connection, resolve);
+  const error = connection.error;
   switch (connection.phase) {
     case "connected":
-      return { text: resolve(msg("Connected")), tone: "muted" };
+      return { text: "Connected", tone: "muted" };
     case "connecting":
-      return { text: resolve(msg("Connecting")), tone: "muted" };
+      return { text: "Connecting", tone: "muted" };
     case "reconnecting":
       return {
-        text: error ? resolve(msg`Reconnecting: ${{ error }}`) : resolve(msg("Reconnecting")),
+        text: error ? `Reconnecting: ${error}` : "Reconnecting",
         tone: "error",
       };
     case "unsupported":
-      return { text: resolve(msg("Client not supported")), tone: "muted" };
+      return { text: "Client not supported", tone: "muted" };
     case "error":
       return {
-        text: error
-          ? resolve(msg`Connection failed: ${{ error }}`)
-          : resolve(msg("Connection failed")),
+        text: error ? `Connection failed: ${error}` : "Connection failed",
         tone: "error",
       };
     case "offline":
-      return { text: resolve(msg("Offline")), tone: "muted" };
+      return { text: "Offline", tone: "muted" };
     case "available":
-      return { text: resolve(msg("Not connected")), tone: "muted" };
+      return { text: "Not connected", tone: "muted" };
   }
 }
 
 function useCopyMcpUrl() {
-  const messages = useMessages();
-  const gt = useGT();
   return useCopyToClipboard<{ url: string }>({
     target: {
       target: "MCP URL",
-      unavailableMessage: msg("Clipboard API is unavailable while copying MCP URL."),
-      failureMessage: msg("Failed to copy MCP URL to the clipboard."),
+      unavailableMessage: "Clipboard API is unavailable while copying MCP URL.",
+      failureMessage: "Failed to copy MCP URL to the clipboard.",
     },
     onCopy: ({ url }) => {
       toastManager.add({
         type: "success",
-        title: gt`MCP URL copied`,
-        description: gt`Add it to an agent, e.g. claude mcp add --transport http maevis ${{ url }}`,
+        title: "MCP URL copied",
+        description: `Add it to an agent, e.g. claude mcp add --transport http maevis ${url}`,
       });
     },
     onError: (error) => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not copy MCP URL`,
-          description: thrownErrorMessage(error, messages),
+          title: "Could not copy MCP URL",
+          description: thrownErrorMessage(error),
         }),
       );
     },
@@ -130,8 +120,6 @@ export function SavedBackendListRow({
   onSetPinned,
   onRemove,
 }: SavedBackendListRowProps) {
-  const messages = useMessages();
-  const gt = useGT();
   const [permissionsOpen, setPermissionsOpen] = useState(false);
   const [diagnosisOpen, setDiagnosisOpen] = useState(false);
   const [renameOpen, setRenameOpen] = useState(false);
@@ -144,15 +132,15 @@ export function SavedBackendListRow({
   const { copyToClipboard: copyTraceIdToClipboard } = useCopyToClipboard<{ traceId: string }>({
     target: {
       target: "trace ID",
-      unavailableMessage: msg("Clipboard API is unavailable while copying trace ID."),
-      failureMessage: msg("Failed to copy trace ID to the clipboard."),
+      unavailableMessage: "Clipboard API is unavailable while copying trace ID.",
+      failureMessage: "Failed to copy trace ID to the clipboard.",
     },
     onError: (error) => {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not copy trace ID`,
-          description: thrownErrorMessage(error, messages),
+          title: "Could not copy trace ID",
+          description: thrownErrorMessage(error),
         }),
       );
     },
@@ -161,11 +149,11 @@ export function SavedBackendListRow({
     copyTraceIdToClipboard(traceId, { traceId });
   };
   const { copyToClipboard: copyMcpUrl } = useCopyMcpUrl();
-  const versionMismatch = resolveServerConfigVersionMismatch(environment.serverConfig, messages);
+  const versionMismatch = resolveServerConfigVersionMismatch(environment.serverConfig);
   const serverUpdateState = useAtomValue(serverEnvironment.updateStateAtom(environmentId));
   const resumingServerUpdate =
     serverUpdateState.status === "running" && serverUpdateState.stage === "resuming";
-  const status = savedBackendStatus(environment, messages);
+  const status = savedBackendStatus(environment);
   const serverVersion = environment.serverConfig?.environment.serverVersion ?? null;
   const retryNow = useAtomCommand(environmentCatalog.retryNow);
   const { diagnosis: currentDiagnosis, state: connectionState } =
@@ -176,13 +164,13 @@ export function SavedBackendListRow({
   const mcpUrl = environmentMcpUrl({ entry: environment.entry });
   const machineKind = resolveEnvironmentMachineKind(environment.serverConfig);
   const lastKnownVersion =
-    serverVersion === null ? null : gt`Last known host version ${{ version: serverVersion }}`;
+    serverVersion === null ? null : `Last known host version ${serverVersion}`;
   const subtitleText = [
     // The headline below names the failure in full.
     diagnosis
-      ? environmentTransportLabel(environment, connectedTarget, messages)
+      ? environmentTransportLabel(environment, connectedTarget)
       : resumingServerUpdate
-        ? gt`Restarting`
+        ? "Restarting"
         : status.text,
     enabled && versionMismatch ? (isConnected ? serverVersion : lastKnownVersion) : null,
   ]
@@ -197,14 +185,13 @@ export function SavedBackendListRow({
 
   const statusTooltip = `${
     unsupported
-      ? (connectionErrorText(environment.connection, messages) ??
-        connectionStatusText(environment.connection, messages))
+      ? (environment.connection.error ?? connectionStatusText(environment.connection))
       : enabled
-        ? connectionStatusText(environment.connection, messages)
-        : gt`Switched off`
+        ? connectionStatusText(environment.connection)
+        : "Switched off"
   }${
     versionMismatch
-      ? `\n${isConnected ? gt`Update available: ${{ serverVersion: versionMismatch.serverVersion }} → ${{ clientVersion: versionMismatch.clientVersion }}` : lastKnownVersion}`
+      ? `\n${isConnected ? `Update available: ${versionMismatch.serverVersion} → ${versionMismatch.clientVersion}` : lastKnownVersion}`
       : ""
   }`;
 
@@ -249,7 +236,7 @@ export function SavedBackendListRow({
             onClick={() => setPermissionsOpen((open) => !open)}
             className="inline-flex shrink-0 items-center gap-0.5 rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           >
-            <T>Permissions</T>
+            Permissions
             <ChevronRightIcon
               aria-hidden
               className={cn(
@@ -307,25 +294,21 @@ export function SavedBackendListRow({
       serverUpdateState.status !== "running" ? (
         <OutdatedServerUpdateAction
           environmentId={environmentId}
-          serverLabel={gt({
-            context: "names a maevis server inside sentences such as {serverLabel} updated",
-          })`${{ label: environment.label }} server`}
+          serverLabel={`${environment.label} server`}
           targetVersion={APP_VERSION}
           switchedOn={environment.entry.enabled}
-          label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
+          label={serverUpdateState.status === "failed" ? "Retry update" : "Update"}
         />
       ) : null}
       {showUpdateAction ? (
         <ServerUpdateAction
           environmentId={environmentId}
-          serverLabel={gt({
-            context: "names a maevis server inside sentences such as {serverLabel} updated",
-          })`${{ label: environment.label }} server`}
+          serverLabel={`${environment.label} server`}
           selfUpdate={resolveServerSelfUpdateCapability(environment.serverConfig)}
           installation={environment.serverConfig?.environment.capabilities.serverInstallation}
           desktopAppUpdate={supportsDesktopAppUpdate(environment.serverConfig)}
           targetVersion={versionMismatch.clientVersion}
-          label={serverUpdateState.status === "failed" ? gt`Retry update` : gt`Update`}
+          label={serverUpdateState.status === "failed" ? "Retry update" : "Update"}
           appearance="icon"
         />
       ) : null}
@@ -339,18 +322,12 @@ export function SavedBackendListRow({
               disabled={isRemoving}
               aria-pressed={environment.pinned}
               aria-label={
-                environment.pinned
-                  ? gt`Unpin ${{ label: environment.label }}`
-                  : gt`Pin ${{ label: environment.label }}`
+                environment.pinned ? `Unpin ${environment.label}` : `Pin ${environment.label}`
               }
               onClick={() => onSetPinned(environmentId, !environment.pinned)}
             />
           }
-          label={
-            environment.pinned
-              ? gt({ context: "verb, unpin an environment" })`Unpin`
-              : gt({ context: "verb, pin an environment" })`Pin`
-          }
+          label={environment.pinned ? "Unpin" : "Pin"}
         >
           {environment.pinned ? (
             <>
@@ -369,14 +346,12 @@ export function SavedBackendListRow({
             checked={enabled}
             disabled={isRemoving}
             aria-label={
-              enabled
-                ? gt`Switch off ${{ label: environment.label }}`
-                : gt`Switch on ${{ label: environment.label }}`
+              enabled ? `Switch off ${environment.label}` : `Switch on ${environment.label}`
             }
             onCheckedChange={(checked) => onSetEnabled(environmentId, checked)}
           />
         }
-        label={enabled ? gt`Switch off` : gt`Switch on`}
+        label={enabled ? "Switch off" : "Switch on"}
       />
       <Menu>
         <MenuTrigger
@@ -386,7 +361,7 @@ export function SavedBackendListRow({
               variant="ghost-muted"
               size="icon-xs"
               disabled={isRemoving}
-              aria-label={gt`More actions for ${{ label: environment.label }}`}
+              aria-label={`More actions for ${environment.label}`}
             />
           }
         >
@@ -395,9 +370,7 @@ export function SavedBackendListRow({
         <MenuPopup align="end">
           <MenuItem onClick={() => onSetPinned(environmentId, !environment.pinned)}>
             {environment.pinned ? <PinOffIcon /> : <PinIcon />}
-            {environment.pinned
-              ? gt({ context: "verb, unpin an environment" })`Unpin`
-              : gt({ context: "verb, pin an environment" })`Pin`}
+            {environment.pinned ? "Unpin" : "Pin"}
           </MenuItem>
           <EnvironmentIconMenu
             environmentId={environmentId}
@@ -405,21 +378,17 @@ export function SavedBackendListRow({
           />
           <MenuItem onClick={() => setRenameOpen(true)}>
             <PencilIcon />
-            <T>Rename…</T>
+            Rename…
           </MenuItem>
           {mcpUrl ? (
-            <MenuItem onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
-              <T>Copy MCP URL</T>
-            </MenuItem>
+            <MenuItem onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>Copy MCP URL</MenuItem>
           ) : null}
           {errorTraceId ? (
-            <MenuItem onClick={() => copyTraceId(errorTraceId)}>
-              <T>Copy trace ID</T>
-            </MenuItem>
+            <MenuItem onClick={() => copyTraceId(errorTraceId)}>Copy trace ID</MenuItem>
           ) : null}
           <MenuSeparator />
           <MenuItem variant="destructive" onClick={() => onRemove(environment)}>
-            {isRemoving ? gt`Removing…` : gt`Remove…`}
+            {isRemoving ? "Removing…" : "Remove…"}
           </MenuItem>
         </MenuPopup>
       </Menu>
@@ -438,18 +407,16 @@ export function SavedBackendListRow({
 
 /** Copying the host's own MCP address, for agents on this computer. */
 export function LocalEnvironmentMcpUrlRow({ entry }: { readonly entry: ConnectionCatalogEntry }) {
-  const setting = useSearchableSetting();
-  const gt = useGT();
   const { copyToClipboard: copyMcpUrl } = useCopyMcpUrl();
   const mcpUrl = localEnvironmentMcpUrl({ entry });
   if (mcpUrl === null) return null;
   return (
     <SettingsRow
-      {...setting("mcp-url")}
-      description={gt`Give this URL to an agent running on this computer: ${{ url: mcpUrl }}`}
+      {...searchableSetting("mcp-url")}
+      description={`Give this URL to an agent running on this computer: ${mcpUrl}`}
       control={
         <Button size="sm" variant="outline" onClick={() => copyMcpUrl(mcpUrl, { url: mcpUrl })}>
-          <T>Copy</T>
+          Copy
         </Button>
       }
     />

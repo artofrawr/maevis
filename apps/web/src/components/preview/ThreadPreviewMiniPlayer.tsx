@@ -10,7 +10,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { T, useGT } from "gt-react";
 
 import { useChatCanvas } from "../chat/ChatCanvasContext";
 import { Button } from "~/components/ui/button";
@@ -86,7 +85,6 @@ function DeviceMiniPlayer({
   source,
   miniPlayer,
 }: Props & { readonly source: PreviewMiniPlayerSource }) {
-  const gt = useGT();
   const { state: deviceState } = useDeviceState(threadRef.environmentId);
   const viewId = miniPlayerDeviceViewId(threadRef, source);
   const screen = useAtomValue(deviceStreamScreenAtom(viewId));
@@ -95,7 +93,7 @@ function DeviceMiniPlayer({
     (entry) => entry.hostId === source.hostId && entry.id === source.deviceId,
   );
   const host = deviceState.hosts.find((entry) => entry.id === source.hostId);
-  const hostLabel = host?.label ?? gt`Device host`;
+  const hostLabel = host?.label ?? "Device host";
   const cornerRadius = (player: PreviewMiniPlayerSize) =>
     resolveDeviceMiniPlayerCornerRadius(source.platform, player);
 
@@ -114,7 +112,7 @@ function DeviceMiniPlayer({
       threadRef={threadRef}
       miniPlayer={miniPlayer}
       sourceSize={sourceSize}
-      label={gt`Floating device preview`}
+      label="Floating device preview"
       onOpenInPanel={openInPanel}
       cornerRadius={cornerRadius}
     >
@@ -158,7 +156,6 @@ function MiniPlayerShell({
   readonly cornerRadius?: (frame: PreviewMiniPlayerSize) => number;
   readonly children: (frame: PreviewMiniPlayerFrame) => ReactNode;
 }) {
-  const gt = useGT();
   const canvas = useChatCanvas();
   const gestureRef = useRef<PreviewMiniPlayerGesture | null>(null);
   const captureRef = useRef<HTMLElement | null>(null);
@@ -338,16 +335,12 @@ function MiniPlayerShell({
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={gt`Open preview in right panel`}
+                    aria-label="Open preview in right panel"
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={onOpenInPanel}
                   />
                 }
-                label={
-                  <>
-                    <T>Open in right panel</T>
-                  </>
-                }
+                label={<>Open in right panel</>}
               >
                 <PanelRightIcon />
               </SharedTooltipTrigger>
@@ -356,16 +349,12 @@ function MiniPlayerShell({
                   <Button
                     variant="ghost"
                     size="icon-xs"
-                    aria-label={gt`Close floating preview`}
+                    aria-label="Close floating preview"
                     onPointerDown={(event) => event.stopPropagation()}
                     onClick={close}
                   />
                 }
-                label={
-                  <>
-                    <T>Close floating preview</T>
-                  </>
-                }
+                label={<>Close floating preview</>}
               >
                 <XIcon />
               </SharedTooltipTrigger>

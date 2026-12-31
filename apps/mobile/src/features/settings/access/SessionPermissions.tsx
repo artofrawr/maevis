@@ -6,7 +6,6 @@ import {
   sessionPermissionsUnavailableMessage,
 } from "@maevis/shared/authScopeOptions";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -22,8 +21,6 @@ export function SessionPermissions({
   readonly environmentId: EnvironmentId;
   readonly connected: boolean;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const sessionResult = useAtomValue(environmentSession.sessionStateAtom(environmentId));
   const session = AsyncResult.getOrElse(sessionResult, () => null);
   const failed = sessionResult._tag === "Failure";
@@ -32,7 +29,7 @@ export function SessionPermissions({
     <>
       <ListActionRow
         icon="checkmark.circle"
-        label={gt`Your permissions`}
+        label="Your permissions"
         onPress={() => setOpen((value) => !value)}
       />
       {open ? (
@@ -42,21 +39,18 @@ export function SessionPermissions({
               {AUTH_SCOPE_OPTIONS.map(({ scope, title }) => (
                 <Text key={scope} className="text-sm text-foreground">
                   {sessionGrantsScope(session, scope)
-                    ? gt`${{ scope: messages(title) }}: Allowed`
-                    : gt`${{ scope: messages(title) }}: Not granted`}
+                    ? `${title}: Allowed`
+                    : `${title}: Not granted`}
                 </Text>
               ))}
             </>
           ) : (
             <Text className="text-sm text-foreground-muted">
-              {sessionPermissionsUnavailableMessage(
-                {
-                  connected,
-                  failed,
-                  rejected: !failed && !sessionResult.waiting && session?.authenticated === false,
-                },
-                messages,
-              )}
+              {sessionPermissionsUnavailableMessage({
+                connected,
+                failed,
+                rejected: !failed && !sessionResult.waiting && session?.authenticated === false,
+              })}
             </Text>
           )}
         </View>

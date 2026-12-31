@@ -31,7 +31,6 @@ jobs:
         with: { node-version: 26.15.1, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vp run check
-      - run: pnpm run i18n:check
 
   test:
     runs-on: ubuntu-latest

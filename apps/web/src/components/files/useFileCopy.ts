@@ -2,7 +2,6 @@ import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { DesktopCopyFileInput } from "@maevis/contracts/ipc";
 import { fileBasename, resolveWorkspaceFilePath } from "@maevis/shared/path";
-import { type M, msg, useMessages } from "gt-react";
 
 import { readHostEnvironmentId } from "~/state/primaryEnvironment";
 
@@ -19,7 +18,6 @@ let latestCopy = 0;
 
 /** Copies the file and reports it in a toast, at once for a file that has to download first. */
 export async function copyFileToClipboard(
-  m: M,
   environmentId: EnvironmentId | null,
   source: () => Promise<Omit<DesktopCopyFileInput, "environmentId">>,
 ): Promise<void> {
@@ -29,13 +27,13 @@ export async function copyFileToClipboard(
   if (environmentId === null || environmentId !== readHostEnvironmentId()) {
     toast = toastManager.add({
       type: "loading",
-      title: m(msg("Downloading file…")),
-      description: m(msg("You can paste it when the download finishes.")),
+      title: "Downloading file…",
+      description: "You can paste it when the download finishes.",
     });
   } else {
     timer = setTimeout(() => {
       if (copy !== latestCopy) return;
-      toast = toastManager.add({ type: "loading", title: m(msg("Copying file…")) });
+      toast = toastManager.add({ type: "loading", title: "Copying file…" });
     }, 300);
   }
   try {
@@ -52,18 +50,18 @@ export async function copyFileToClipboard(
     if (result !== "copied") {
       throw new Error(
         result === "web-page"
-          ? m(msg("This link returned a web page instead of media. Open the original URL."))
+          ? "This link returned a web page instead of media. Open the original URL."
           : result === "write-failed"
-            ? m(msg("The file could not be saved on this computer. Check its free disk space."))
+            ? "The file could not be saved on this computer. Check its free disk space."
             : result === "fetch-failed"
-              ? m(msg("The file could not be fetched. Check the connection and try again."))
-              : m(msg("Please try again.")),
+              ? "The file could not be fetched. Check the connection and try again."
+              : "Please try again.",
       );
     }
     toastManager.add({
       id: toast,
       type: "success",
-      title: m(msg("File copied")),
+      title: "File copied",
       description: file.name,
     });
   } catch (cause) {
@@ -75,19 +73,18 @@ export async function copyFileToClipboard(
     toastManager.add({
       id: toast,
       type: "error",
-      title: m(msg("Could not copy file")),
-      description: errorDisplayMessage(cause, m) ?? m(msg("Please try again.")),
+      title: "Could not copy file",
+      description: errorDisplayMessage(cause) ?? "Please try again.",
     });
   }
 }
 
 /** Null where copying cannot work, so callers hide the action. */
 export function useFileCopy(environmentId: EnvironmentId | null) {
-  const m = useMessages();
   const fileUrl = useFileUrl(environmentId);
   if (fileUrl === null || !canCopyFiles()) return null;
   return (cwd: string, filePath: string | Promise<string>) =>
-    void copyFileToClipboard(m, environmentId, async () => {
+    void copyFileToClipboard(environmentId, async () => {
       const requested = await filePath;
       const path = resolveWorkspaceFilePath(requested, cwd);
       const url = await fileUrl(cwd, requested);

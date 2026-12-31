@@ -1,6 +1,5 @@
 import type { ScopedSwitch } from "@maevis/client-runtime/scoped-switch";
 import type { MatrixEnvironment } from "@maevis/client-runtime/environment-matrix";
-import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 
 import { useDelayedStatus } from "../../lib/useDelayedStatus";
@@ -27,7 +26,6 @@ export function ScopedSwitchRow(props: {
   readonly saving: boolean;
   readonly onChange: (on: boolean) => void;
 }) {
-  const gt = useGT();
   const { label, state, saving } = props;
   const { details } = state;
   const description = state.note ?? props.description;
@@ -45,7 +43,7 @@ export function ScopedSwitchRow(props: {
           {details === null ? null : (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={gt`Details for ${{ setting: label }}`}
+              accessibilityLabel={`Details for ${label}`}
               hitSlop={11}
               onPress={() => Dialog.alert(label, details)}
               className="active:opacity-60"

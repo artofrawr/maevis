@@ -1,9 +1,4 @@
-import {
-  gitCommandErrorDetail,
-  markedTextEnglish,
-  type MarkedText,
-  thrownErrorMessage,
-} from "@maevis/client-runtime/errors";
+import { gitCommandErrorDetail, thrownErrorMessage } from "@maevis/client-runtime/errors";
 import {
   parseScopedThreadKey,
   scopeProjectRef,
@@ -25,7 +20,6 @@ import { resolveWorktreeCleanup } from "@maevis/shared/projectSettings";
 import * as Cause from "effect/Cause";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { type M, getMessages, useMessages, msg, part, plural } from "gt-react";
 import { useRouter } from "@tanstack/react-router";
 
 import { getFallbackThreadIdAfterDelete, pinOrderKeyBetween } from "../components/Sidebar.logic";
@@ -85,11 +79,7 @@ export class ThreadArchiveBlockedError extends Schema.TaggedError<ThreadArchiveB
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Cannot archive while the provider is active.")];
+    return "Cannot archive while the provider is active.";
   }
 }
 
@@ -101,15 +91,7 @@ export class ThreadSettlementUnsupportedError extends Schema.TaggedError<ThreadS
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg(
-        "This environment's server does not support settling yet. Update the server to use Settle.",
-      ),
-    ];
+    return "This environment's server does not support settling yet. Update the server to use Settle.";
   }
 }
 
@@ -121,15 +103,7 @@ export class ThreadSnoozeUnsupportedError extends Schema.TaggedError<ThreadSnooz
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg(
-        "This environment's server does not support snoozing yet. Update the server to use Snooze.",
-      ),
-    ];
+    return "This environment's server does not support snoozing yet. Update the server to use Snooze.";
   }
 }
 
@@ -141,13 +115,7 @@ export class ThreadSnoozeBlockedError extends Schema.TaggedError<ThreadSnoozeBlo
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg("This thread is waiting on you. Respond to the pending request before snoozing it."),
-    ];
+    return "This thread is waiting on you. Respond to the pending request before snoozing it.";
   }
 }
 
@@ -168,15 +136,7 @@ export class ThreadAutoSettleOptOutUnsupportedError extends Schema.TaggedError<T
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg(
-        "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.",
-      ),
-    ];
+    return "This environment's server does not support turning auto-settle off per thread yet. Update the server to use it.";
   }
 }
 
@@ -188,13 +148,7 @@ export class ThreadPinningUnsupportedError extends Schema.TaggedError<ThreadPinn
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg("This environment's server does not support pinning yet. Update the server to use Pin."),
-    ];
+    return "This environment's server does not support pinning yet. Update the server to use Pin.";
   }
 }
 
@@ -206,15 +160,7 @@ export class ThreadPinReorderUnsupportedError extends Schema.TaggedError<ThreadP
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg(
-        "This environment's server does not support reordering pinned threads yet. Update the server to reorder pins.",
-      ),
-    ];
+    return "This environment's server does not support reordering pinned threads yet. Update the server to reorder pins.";
   }
 }
 
@@ -226,11 +172,7 @@ export class ThreadActiveReorderUnsupportedError extends Schema.TaggedError<Thre
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Update this environment's server to reorder active threads.")];
+    return "Update this environment's server to reorder active threads.";
   }
 }
 
@@ -248,22 +190,20 @@ async function requestThreadUnpinConfirmation(input: {
 }
 
 export async function navigateAfterThreadDeletion(navigate: () => Promise<void>) {
-  const m = await getMessages();
   const result = await settlePromise(navigate);
   if (result._tag === "Failure") {
     const error = squashAtomCommandFailure(result);
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: m(msg("Thread deleted, but navigation failed")),
-        description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
+        title: "Thread deleted, but navigation failed",
+        description: thrownErrorMessage(error) ?? "An error occurred.",
       }),
     );
   }
 }
 
 function useMarkThreadUnread() {
-  const m = useMessages();
   const markThreadUnreadMutation = useAtomCommand(threadEnvironment.markUnread, {
     reportFailure: false,
   });
@@ -284,10 +224,9 @@ function useMarkThreadUnread() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Could not mark thread unread")),
+            title: "Could not mark thread unread",
             description:
-              thrownErrorMessage(squashAtomCommandFailure(result), m) ??
-              m(msg("An error occurred.")),
+              thrownErrorMessage(squashAtomCommandFailure(result)) ?? "An error occurred.",
           }),
         );
       });
@@ -347,13 +286,13 @@ export function canTurnThreadIntoProject(threadRef: ScopedThreadRef): boolean {
   return project !== null && isScratchProject(project, config.scratchWorkspaceRoot);
 }
 
-function threadOperationFailure(target: ScopedThreadRef, m: M) {
+function threadOperationFailure(target: ScopedThreadRef) {
   return readEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope)
     ? null
     : AsyncResult.failure(
         Cause.fail(
           new EnvironmentAuthorizationError({
-            message: m(msg("This connection cannot change threads.")),
+            message: "This connection cannot change threads.",
             requiredScope: AuthOrchestrationOperateScope,
           }),
         ),
@@ -361,7 +300,6 @@ function threadOperationFailure(target: ScopedThreadRef, m: M) {
 }
 
 export function useThreadActions() {
-  const m = useMessages();
   const archiveThreadMutation = useOrchestrationCommand(threadEnvironment.archive, {
     reportFailure: false,
   });
@@ -532,7 +470,7 @@ export function useThreadActions() {
       action: "Archived",
       claim: action,
       undo: () => unarchiveThread(threadRef, { navigate: shouldNavigateToDraft }),
-      failureTitle: msg("Failed to undo archive"),
+      failureTitle: "Failed to undo archive",
     });
 
     if (shouldNavigateToDraft && !navigatedDuringArchive) {
@@ -554,7 +492,7 @@ export function useThreadActions() {
     target: ScopedThreadRef,
     opts: { deletedThreadKeys?: ReadonlySet<string> } = {},
   ) => {
-    const permissionFailure = threadOperationFailure(target, m);
+    const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
     const liveResolved = resolveThreadTarget(target);
     const archivedThread = liveResolved === null ? readArchivedThreadShell(target) : null;
@@ -734,7 +672,7 @@ export function useThreadActions() {
       localApi
     ) {
       const sessionResult = await loadSessionState(threadRef.environmentId);
-      const permissionFailure = threadOperationFailure(threadRef, m);
+      const permissionFailure = threadOperationFailure(threadRef);
       if (permissionFailure) return permissionFailure;
       canDeleteWorktree =
         sessionResult._tag === "Success" &&
@@ -749,10 +687,10 @@ export function useThreadActions() {
       const confirmationResult = await settlePromise(() =>
         localApi.dialogs.confirm(
           [
-            m(msg("This thread is the only one linked to this worktree:")),
+            "This thread is the only one linked to this worktree:",
             displayWorktreePath ?? orphanedWorktreePath,
             "",
-            m(msg("Delete the worktree too?")),
+            "Delete the worktree too?",
           ].join("\n"),
           { variant: "destructive" },
         ),
@@ -873,7 +811,7 @@ export function useThreadActions() {
       : AsyncResult.failure(
           Cause.fail(
             new EnvironmentAuthorizationError({
-              message: m(msg("This connection can no longer remove worktrees.")),
+              message: "This connection can no longer remove worktrees.",
               requiredScope: AuthSourceControlWriteScope,
             }),
           ),
@@ -895,9 +833,7 @@ export function useThreadActions() {
       const removalFailed = removeResult._tag === "Failure";
       const error = squashAtomCommandFailure(cleanupFailure);
       const message =
-        gitCommandErrorDetail(error) ??
-        thrownErrorMessage(error, m) ??
-        m(msg("An error occurred."));
+        gitCommandErrorDetail(error) ?? thrownErrorMessage(error) ?? "An error occurred.";
       console.error("Worktree cleanup failed after thread deletion", {
         threadId: threadRef.threadId,
         projectCwd: threadProject.workspaceRoot,
@@ -908,12 +844,10 @@ export function useThreadActions() {
         stackedThreadToast({
           type: "error",
           title: removalFailed
-            ? m(msg("Failed to delete worktree"))
-            : m(msg("Worktree deleted, but Git status refresh failed")),
+            ? "Failed to delete worktree"
+            : "Worktree deleted, but Git status refresh failed",
           description: removalFailed
-            ? m(
-                msg`Could not remove ${{ path: displayWorktreePath ?? orphanedWorktreePath }}. ${{ message }}`,
-              )
+            ? `Could not remove ${displayWorktreePath ?? orphanedWorktreePath}. ${message}`
             : message,
         }),
       );
@@ -990,7 +924,7 @@ export function useThreadActions() {
 
   const pinThread = async (target: ScopedThreadRef, opts: { orderKey?: string } = {}) => {
     const result = await sendPin(target, opts);
-    if (result._tag === "Success") announce(m(msg("Pinned 1 thread")));
+    if (result._tag === "Success") announce("Pinned 1 thread");
     return result;
   };
 
@@ -1017,7 +951,7 @@ export function useThreadActions() {
         action: "Unpinned",
         claim: action,
         undo: () => runUndoPlan(target, undoPlan),
-        failureTitle: msg("Failed to undo unpin"),
+        failureTitle: "Failed to undo unpin",
       });
     } else {
       action.finish();
@@ -1060,7 +994,7 @@ export function useThreadActions() {
       action: "Settled",
       claim: action,
       undo: () => runUndoPlan(target, undoPlan),
-      failureTitle: msg("Failed to undo settle"),
+      failureTitle: "Failed to undo settle",
     });
     return result;
   };
@@ -1078,21 +1012,16 @@ export function useThreadActions() {
   const requestThreadGroupUnpinConfirmation = (groupName: string) =>
     requestUnpinConfirmation(
       [
-        m(msg`Unpin group "${{ name: groupName }}"?`),
-        m(msg("This will move the group's threads out of your pinned section.")),
+        `Unpin group "${groupName}"?`,
+        "This will move the group's threads out of your pinned section.",
       ].join("\n"),
     );
 
   const requestThreadsUnpinConfirmation = (count: number) =>
     requestUnpinConfirmation(
       [
-        m(
-          msg`${plural(
-            { count },
-            { one: part`Unpin ${{ count }} thread?`, other: part`Unpin ${{ count }} threads?` },
-          )}`,
-        ),
-        m(msg("This will move these threads out of your pinned section.")),
+        `Unpin ${count} ${count === 1 ? "thread" : "threads"}?`,
+        "This will move these threads out of your pinned section.",
       ].join("\n"),
     );
 
@@ -1100,16 +1029,14 @@ export function useThreadActions() {
     target: ScopedThreadRef,
     confirmation?: ReturnType<typeof requestUnpinConfirmation>,
   ) => {
-    const permissionFailure = threadOperationFailure(target, m);
+    const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
     const title = resolveThreadTarget(target)?.thread.title;
     const confirmationResult = await (confirmation ??
       requestUnpinConfirmation(
         [
-          title === undefined
-            ? m(msg('Unpin thread "this thread"?'))
-            : m(msg`Unpin thread "${{ title }}"?`),
-          m(msg("This will move the thread out of your pinned section.")),
+          title === undefined ? 'Unpin thread "this thread"?' : `Unpin thread "${title}"?`,
+          "This will move the thread out of your pinned section.",
         ].join("\n"),
       ));
     if (confirmationResult._tag === "Failure") {
@@ -1212,9 +1139,7 @@ export function useThreadActions() {
       claim: action,
       undo: () => runUndoPlan(target, undoPlan),
       failureTitle:
-        undoPlan[0].action === "snooze"
-          ? msg("Failed to undo snooze")
-          : msg("Failed to wake thread"),
+        undoPlan[0].action === "snooze" ? "Failed to undo snooze" : "Failed to wake thread",
     });
     return result;
   };
@@ -1260,7 +1185,7 @@ export function useThreadActions() {
   };
 
   const confirmAndDeleteThread = async (target: ScopedThreadRef, knownTitle?: string) => {
-    const permissionFailure = threadOperationFailure(target, m);
+    const permissionFailure = threadOperationFailure(target);
     if (permissionFailure) return permissionFailure;
     const localApi = readLocalApi();
     const resolved = resolveThreadTarget(target);
@@ -1271,10 +1196,8 @@ export function useThreadActions() {
       const confirmationResult = await settlePromise(() =>
         localApi.dialogs.confirm(
           [
-            title === null
-              ? m(msg('Delete thread "this thread"?'))
-              : m(msg`Delete thread "${{ title }}"?`),
-            m(msg("This permanently clears conversation history for this thread.")),
+            title === null ? 'Delete thread "this thread"?' : `Delete thread "${title}"?`,
+            "This permanently clears conversation history for this thread.",
           ].join("\n"),
           { variant: "destructive" },
         ),

@@ -21,7 +21,6 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import { AuthAccessWriteScope } from "@maevis/contracts/auth";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 
 import { EnvironmentMachineSymbol } from "../../../components/EnvironmentMachineSymbol";
@@ -49,7 +48,6 @@ export function SettingsAccessClientRouteScreen({
   /** Shows it past the Settings filter, such as from an alert. */
   readonly everywhere?: boolean;
 }>) {
-  const gt = useGT();
   const navigation = useNavigation();
   const access = useAccessClients(route.params.everywhere);
   const listed = access.rows.find(({ key }) => key === route.params.clientKey);
@@ -61,14 +59,14 @@ export function SettingsAccessClientRouteScreen({
   if (row !== undefined && row.name !== name) setName(row.name);
   return (
     <AccessPage
-      title={row?.kind === "link" ? gt`Pairing code` : (name ?? gt`Client`)}
-      subtitle={row != null && row.machine !== null ? gt`Linked machine` : null}
+      title={row?.kind === "link" ? "Pairing code" : (name ?? "Client")}
+      subtitle={row != null && row.machine !== null ? "Linked machine" : null}
     >
       {row === undefined ? (
         <Text className="px-2 text-base text-foreground-muted">
           {route.params.clientKey.startsWith("link:")
-            ? gt`This pairing code has been used, revoked, or has expired.`
-            : gt`This client isn't listed by any connected environment.`}
+            ? "This pairing code has been used, revoked, or has expired."
+            : "This client isn't listed by any connected environment."}
         </Text>
       ) : (
         <>
@@ -98,8 +96,6 @@ function Client({
   deviceKey,
   nowMs,
 }: Omit<ReturnType<typeof useAccessClients>, "rows"> & { readonly row: AccessClientRow }) {
-  const gt = useGT();
-  const messages = useMessages();
   const navigation = useNavigation();
   /** The place being revoked, or "all". */
   const [busy, setBusy] = useState<string | null>(null);
@@ -116,7 +112,7 @@ function Client({
   const revokeOn = (device: DeviceRevocation, targets: ReadonlyArray<AccessEnvironment>) => {
     // What the confirmation names is what gets written, whatever arrives while it is open.
     const confirmed = { ...device, targets };
-    const copy = deviceRevocationCopy(confirmed, messages);
+    const copy = deviceRevocationCopy(confirmed);
     void Dialog.confirm({
       title: copy.title,
       message: copy.message,
@@ -134,8 +130,8 @@ function Client({
     const session = place.sessions[0]!;
     const { environmentId } = place.environment;
     void Dialog.confirm({
-      ...sessionRevocationCopy(place, deviceKey, formatDate, messages),
-      confirmText: gt`Revoke`,
+      ...sessionRevocationCopy(place, deviceKey, formatDate),
+      confirmText: "Revoke",
       destructive: true,
       onConfirm: () =>
         void run(session.sessionId, async () => {
@@ -150,18 +146,15 @@ function Client({
             if (row.places.length === 1) leave();
           } else if (!isAtomCommandInterrupted(result)) {
             Dialog.alert(
-              gt`Could not revoke client access`,
-              accessFailureMessage(
-                squashAtomCommandFailure(result),
-                place.environment.label,
-                messages,
-              ) ?? gt`The action could not be completed. Try again.`,
+              "Could not revoke client access",
+              accessFailureMessage(squashAtomCommandFailure(result), place.environment.label) ??
+                "The action could not be completed. Try again.",
             );
           }
         }),
     });
   };
-  const footer = clientPageNote(row, revocation, messages);
+  const footer = clientPageNote(row, revocation);
   const permissions = clientPermissions(row);
 
   return (
@@ -170,8 +163,8 @@ function Client({
         separated
         title={
           row.kind === "sessions" && row.machine === null && row.places.length > 1
-            ? gt`Sessions`
-            : gt`Has access to`
+            ? "Sessions"
+            : "Has access to"
         }
         {...(footer === null ? {} : { footer })}
       >
@@ -189,8 +182,8 @@ function Client({
             <PlaceRow
               key={sessions[0]?.sessionId ?? environment.environmentId}
               environment={environment}
-              details={accessPlaceSummary(place, row.kind, formatDate, messages)}
-              value={accessPlaceLabel(place, nowMs, messages)}
+              details={accessPlaceSummary(place, row.kind, formatDate)}
+              value={accessPlaceLabel(place, nowMs)}
               revoking={busy === environment.environmentId || busy === sessions[0]?.sessionId}
               disabled={busy !== null}
               onRevoke={revoke}
@@ -199,7 +192,7 @@ function Client({
         })}
       </SettingsSection>
       {permissions.length === 0 ? null : (
-        <PermissionTable title={gt`Permissions`} environments={permissions} />
+        <PermissionTable title="Permissions" environments={permissions} />
       )}
       {revocation !== null && revocation.targets.length > 1 ? (
         <SettingsSection>
@@ -207,9 +200,7 @@ function Client({
             icon="xmark.circle"
             tone="danger"
             label={
-              busy === "all"
-                ? gt`Revoking…`
-                : gt`Revoke on ${{ count: revocation.targets.length }} environments`
+              busy === "all" ? "Revoking…" : `Revoke on ${revocation.targets.length} environments`
             }
             loading={busy === "all"}
             disabled={busy !== null}
@@ -229,7 +220,6 @@ function PlaceRow(props: {
   readonly disabled?: boolean;
   readonly onRevoke: (() => void) | undefined;
 }) {
-  const gt = useGT();
   const { environment, details, value, onRevoke } = props;
   return (
     <MatrixListRow
@@ -246,7 +236,7 @@ function PlaceRow(props: {
         ? { note: details === null ? null : { tone: "muted" as const, text: details }, value }
         : {
             note: { tone: "muted" as const, text: [value, details].filter(Boolean).join(" · ") },
-            action: props.revoking ? gt`Revoking…` : gt`Revoke`,
+            action: props.revoking ? "Revoking…" : "Revoke",
             actionTone: "danger" as const,
             disabled: props.disabled === true,
             onPress: onRevoke,

@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
 import type { PullRequestReviewGuide } from "@maevis/contracts/pullRequestReviewGuide";
-import { T, Var } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 
 import { resolveShortcutCommand, type ShortcutMatchContext } from "~/keybindings";
@@ -141,15 +140,11 @@ export function GuideTour({
           {banner}
           {diff.error !== null ? (
             <p className="text-xs text-muted-foreground">
-              <T>
-                The diff could not be loaded, so excerpts are missing: <Var>{diff.error}</Var>
-              </T>
+              The diff could not be loaded, so excerpts are missing: {diff.error}
             </p>
           ) : null}
           {stop === null ? (
-            <p className="text-sm text-muted-foreground">
-              <T>This change has no files to tour.</T>
-            </p>
+            <p className="text-sm text-muted-foreground">This change has no files to tour.</p>
           ) : (
             <GuideStop
               key={position}

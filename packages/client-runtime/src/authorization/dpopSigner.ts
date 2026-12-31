@@ -2,9 +2,6 @@ import * as Context from "effect/Context";
 import type * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type * as HttpMethod from "effect/http/HttpMethod";
-import { msg } from "gt-i18n";
-
-import { type MarkedText, markedTextEnglish } from "../errors/translatable.ts";
 
 export interface DpopProofInput {
   readonly method: HttpMethod.HttpMethod;
@@ -17,11 +14,7 @@ export class DpopKeyLoadError extends Schema.TaggedError<DpopKeyLoadError>()("Dp
   cause: Schema.Defect(),
 }) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Could not load relay DPoP proof key.")];
+    return "Could not load relay DPoP proof key.";
   }
 }
 

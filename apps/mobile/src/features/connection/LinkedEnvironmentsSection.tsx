@@ -1,4 +1,3 @@
-import { useGT, plural, part } from "gt-react-native";
 import { RegistryContext } from "@effect/atom-react";
 import { offersLinkedEnvironments } from "@maevis/client-runtime/link-request";
 import { peerLinkHealth } from "@maevis/client-runtime/state/peerLinks";
@@ -20,7 +19,6 @@ export function LinkedEnvironmentsSection(props: {
   readonly environmentId: EnvironmentId;
   readonly environmentLabel: string;
 }) {
-  const gt = useGT();
   const config = useEnvironmentServerConfig(props.environmentId);
   const canRead = useEnvironmentScope(props.environmentId, AuthAccessReadScope);
   const supported = canRead && offersLinkedEnvironments(config);
@@ -65,25 +63,19 @@ export function LinkedEnvironmentsSection(props: {
   const now = DateTime.makeUnsafe(nowMs);
   return (
     <View>
-      <SettingsSection title={gt`Linked from ${{ environment: props.environmentLabel }}`}>
+      <SettingsSection title={`Linked from ${props.environmentLabel}`}>
         {links.data.links.map((link) => {
           const health = peerLinkHealth(link, now);
           const status =
             health.kind === "expired"
-              ? gt`Expired. Link it again with a new pairing code.`
+              ? "Expired. Link it again with a new pairing code."
               : health.kind === "unreachable"
-                ? (health.detail ?? gt`Not answering right now.`)
+                ? (health.detail ?? "Not answering right now.")
                 : health.kind === "failing"
                   ? health.detail
                   : health.expiresInDays !== null
-                    ? gt`${plural(
-                        { count: health.expiresInDays },
-                        {
-                          one: part`Expires in ${{ count: health.expiresInDays }} day`,
-                          other: part`Expires in ${{ count: health.expiresInDays }} days`,
-                        },
-                      )}`
-                    : gt`Reachable`;
+                    ? `Expires in ${health.expiresInDays} ${health.expiresInDays === 1 ? "day" : "days"}`
+                    : "Reachable";
           return (
             <View key={link.environmentId} className="gap-0.5 p-4">
               <Text className="text-base font-maevis-bold text-foreground">{link.label}</Text>

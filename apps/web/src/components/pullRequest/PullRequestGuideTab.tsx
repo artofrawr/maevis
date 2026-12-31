@@ -2,7 +2,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
 import type { PullRequestReviewGuideStop } from "@maevis/contracts/pullRequestReviewGuide";
 import { Link } from "@tanstack/react-router";
-import { T, useGT } from "gt-react";
 import { ScrollTextIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useEffectEvent } from "react";
 
@@ -57,7 +56,6 @@ export function PullRequestGuideTab({
   onOpenFile: (path: string) => void;
   onTourShown?: (() => void) | undefined;
 }) {
-  const gt = useGT();
   const { query, data, running, canWrite, write } = useReviewGuideWriter({
     environmentId,
     reference,
@@ -109,7 +107,7 @@ export function PullRequestGuideTab({
     canWrite ? (
       <Button size={size} variant="outline" disabled={running} onClick={() => void write()}>
         {running ? <Spinner /> : <ScrollTextIcon aria-hidden className="size-3.5" />}
-        {running ? gt`Reading the change...` : label}
+        {running ? "Reading the change..." : label}
       </Button>
     ) : null;
 
@@ -133,26 +131,26 @@ export function PullRequestGuideTab({
       >
         <p className="text-sm font-medium text-foreground">
           {running
-            ? gt`Writing a review guide`
+            ? "Writing a review guide"
             : failure === null
-              ? gt`No review guide yet`
-              : gt`Could not write a review guide`}
+              ? "No review guide yet"
+              : "Could not write a review guide"}
         </p>
         <p className="max-w-md text-xs text-muted-foreground">
           {running ? (
             (query.error ??
-            gt`An agent is reading the change. A large one takes a few minutes. You can leave; you will be told when it is ready.`)
+            "An agent is reading the change. A large one takes a few minutes. You can leave; you will be told when it is ready.")
           ) : failure === null ? (
             (query.error ??
-            gt`A guide is a tour of the change: stops through the code in reading order, with the calls only a maintainer can make.`)
+            "A guide is a tour of the change: stops through the code in reading order, with the calls only a maintainer can make.")
           ) : (
-            <T>
+            <>
               Check the review guide model in{" "}
               <Link {...guideSettings}>Settings → Source control & issues</Link>.
-            </T>
+            </>
           )}
         </p>
-        {writeButton(failure === null ? gt`Write guide` : gt`Try again`, "sm")}
+        {writeButton(failure === null ? "Write guide" : "Try again", "sm")}
         {failure === null || running ? null : <FailureDetails detail={failure} />}
       </div>
     );
@@ -164,22 +162,20 @@ export function PullRequestGuideTab({
         {running ? <Spinner /> : <TriangleAlertIcon />}
         <AlertDescription>
           {running ? (
-            gt`Rewriting this guide. You will be told when the new one is ready.`
+            "Rewriting this guide. You will be told when the new one is ready."
           ) : failure === null ? (
-            gt`Written before the latest push.`
+            "Written before the latest push."
           ) : (
             <>
               <p>
-                <T>
-                  Could not rewrite this guide. Check the review guide model in{" "}
-                  <Link {...guideSettings}>Settings → Source control & issues</Link>.
-                </T>
+                Could not rewrite this guide. Check the review guide model in{" "}
+                <Link {...guideSettings}>Settings → Source control & issues</Link>.
               </p>
               <FailureDetails detail={failure} />
             </>
           )}
         </AlertDescription>
-        {!running && canWrite ? <AlertAction>{writeButton(gt`Rewrite`, "xs")}</AlertAction> : null}
+        {!running && canWrite ? <AlertAction>{writeButton("Rewrite", "xs")}</AlertAction> : null}
       </Alert>
     ) : null;
 
@@ -212,7 +208,7 @@ function FailureDetails({ detail }: { detail: string }) {
   return (
     <details className="w-full max-w-lg text-xs text-muted-foreground">
       <summary className="cursor-pointer rounded-sm -outline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
-        <T>Technical details</T>
+        Technical details
       </summary>
       <pre className="scrollbar-gutter-both mt-2 max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-lg border border-border bg-muted/40 p-3 text-left font-mono text-xs">
         {detail}

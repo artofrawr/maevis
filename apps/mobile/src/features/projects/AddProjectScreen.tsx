@@ -1,4 +1,3 @@
-import { errorDisplayMessage, type MarkedText } from "@maevis/client-runtime/errors";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useSelectWorkspaceDetail } from "../layout/workspace/useSelectWorkspaceDetail";
 import { openSettings } from "../settings/settings-navigation";
@@ -77,7 +76,6 @@ import {
   type ParamListBase,
 } from "@react-navigation/native";
 import { SymbolView } from "../../components/ui/AppSymbol";
-import { type M, msg, useGT, useMessages } from "gt-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Platform, Pressable, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -130,7 +128,6 @@ interface EnvironmentOption {
   readonly newProjectsRoot: string | null;
   readonly connectionState: EnvironmentConnectionPhase;
   readonly connectionError: string | null;
-  readonly i18nConnectionError?: MarkedText;
   readonly connectionErrorTraceId: string | null;
   readonly ghqCloneLayout: boolean;
   readonly offeredSourceControlProviders: OfferedSourceControlProviders | undefined;
@@ -168,10 +165,10 @@ function platformFromOs(os: string | null | undefined): string {
   return "";
 }
 
-function errorMessage(error: unknown, m: M): string {
-  return error instanceof Error && errorDisplayMessage(error, m) !== null
-    ? (errorDisplayMessage(error, m) ?? error.message)
-    : m(msg("An error occurred."));
+function errorMessage(error: unknown): string {
+  return error instanceof Error && error.message.trim() !== ""
+    ? error.message
+    : "An error occurred.";
 }
 
 function stringParam(value: string | string[] | undefined): string | null {
@@ -239,24 +236,17 @@ function EnvironmentOptionRow(
   },
 ) {
   const { environment, ...row } = props;
-  const messages = useMessages();
   return (
     <ListRow
       {...row}
       subtitle={
         canCreateProjectInEnvironment(environment.connectionState)
           ? undefined
-          : connectionStatusText(
-              {
-                phase: environment.connectionState,
-                error: environment.connectionError,
-                ...(environment.i18nConnectionError === undefined
-                  ? {}
-                  : { i18nError: environment.i18nConnectionError }),
-                traceId: environment.connectionErrorTraceId,
-              },
-              messages,
-            )
+          : connectionStatusText({
+              phase: environment.connectionState,
+              error: environment.connectionError,
+              traceId: environment.connectionErrorTraceId,
+            })
       }
     />
   );
@@ -344,10 +334,9 @@ function ProjectPathInput(props: {
   readonly onChangeText: (value: string) => void;
   readonly onSubmit: () => void;
 }) {
-  const gt = useGT();
   return (
     <TextInput
-      accessibilityLabel={gt`Folder path`}
+      accessibilityLabel="Folder path"
       className="rounded-[24px] px-4 py-0 text-base leading-snug"
       value={props.value}
       onChangeText={(text) => props.onChangeText(resolvePastedPath(props.value, text))}
@@ -496,9 +485,6 @@ function useEnvironmentOptions(
         newProjectsRoot: config?.newProjectsRoot ?? null,
         connectionState: runtime?.connectionState ?? "available",
         connectionError: runtime?.connectionError ?? null,
-        ...(runtime?.i18nConnectionError === undefined
-          ? {}
-          : { i18nConnectionError: runtime.i18nConnectionError }),
         connectionErrorTraceId: runtime?.connectionErrorTraceId ?? null,
         ghqCloneLayout: config?.settings.ghqCloneLayout === true,
         offeredSourceControlProviders: config?.settings.offeredSourceControlProviders,
@@ -547,17 +533,16 @@ function useSelectedEnvironment(requestedEnvironmentId: EnvironmentId | null): {
 
 function EmptyEnvironmentState() {
   const navigation = useNavigation();
-  const gt = useGT();
 
   return (
     <View className="items-center gap-3 rounded-2xl bg-grouped-card px-5 py-8">
-      <Text className="text-center text-lg font-maevis-bold">{gt`Environment unavailable`}</Text>
+      <Text className="text-center text-lg font-maevis-bold">Environment unavailable</Text>
       <Text className="text-center text-sm leading-normal text-foreground-muted">
-        {gt`Start or reconnect an environment before adding a project.`}
+        Start or reconnect an environment before adding a project.
       </Text>
       <View className="mt-1">
         <Button
-          label={gt`Show computers`}
+          label="Show computers"
           tone="primary"
           onPress={() => openSettings(navigation, "SettingsEnvironments")}
         />
@@ -574,16 +559,12 @@ function SourceControlRow(props: {
   readonly isFirst: boolean;
 }) {
   const navigation = useNavigation();
-  const gt = useGT();
-  const messages = useMessages();
   const title =
-    props.source === "url"
-      ? gt`Git URL`
-      : gt`${{ provider: addProjectRemoteSourceLabel(props.source, messages) }} repository`;
+    props.source === "url" ? "Git URL" : `${addProjectRemoteSourceLabel(props.source)} repository`;
   const subtitle =
     props.source === "url"
-      ? gt`Clone from a remote URL`
-      : gt`Clone ${{ provider: addProjectRemoteSourceLabel(props.source, messages) }} ${{ hint: props.hint }}`;
+      ? "Clone from a remote URL"
+      : `Clone ${addProjectRemoteSourceLabel(props.source)} ${props.hint}`;
   const icon =
     props.source === "url" ? (
       <SymbolView
@@ -646,17 +627,15 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
           input: {},
         }),
   );
-  const messages = useMessages();
-  const readiness = buildAddProjectRemoteSourceReadiness(discoveryState.data, messages);
-  const gt = useGT();
+  const readiness = buildAddProjectRemoteSourceReadiness(discoveryState.data);
 
   return (
-    <AddProjectShell title={gt`Add project`}>
+    <AddProjectShell title="Add project">
       {selectedEnvironment === null ? <EmptyEnvironmentState /> : null}
 
       {environmentOptions.length > 1 || (selectedEnvironment !== null && !isConnected) ? (
         <>
-          <SectionTitle>{gt`Environments`}</SectionTitle>
+          <SectionTitle>Environments</SectionTitle>
           <ListSection>
             {environmentOptions.map((environment, index) => (
               <EnvironmentOptionRow
@@ -695,8 +674,8 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
           <ListSection>
             {selectedEnvironment.newProjectsRoot !== null ? (
               <ListRow
-                title={gt`New project`}
-                subtitle={gt`Start a new Git repository from a name`}
+                title="New project"
+                subtitle="Start a new Git repository from a name"
                 disabled={!isConnected}
                 icon={
                   <SymbolView
@@ -717,11 +696,11 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
               />
             ) : null}
             <ListRow
-              title={gt`Local folder`}
+              title="Local folder"
               subtitle={
                 canCreateProject
-                  ? gt`Browse a folder on disk`
-                  : gt`This connection cannot add projects.`
+                  ? "Browse a folder on disk"
+                  : "This connection cannot add projects."
               }
               icon={
                 <SymbolView
@@ -757,9 +736,9 @@ export function AddProjectSourceScreen(props: { readonly environmentId?: string 
                 ready={canCloneProject && readiness(candidate).ready}
                 hint={
                   !canCloneProject
-                    ? gt`This connection cannot clone projects.`
+                    ? "This connection cannot clone projects."
                     : readiness(candidate).ready
-                      ? addProjectRemoteSourcePathHint(candidate, messages)
+                      ? addProjectRemoteSourcePathHint(candidate)
                       : (readiness(candidate).hint ?? "")
                 }
                 isFirst={false}
@@ -843,7 +822,6 @@ async function draftWithPrompt(
 }
 
 function useOpenExistingProject(environment: EnvironmentOption | null) {
-  const m = useMessages();
   const openNewTaskDraft = useOpenNewTaskDraft();
   const updateProject = useAtomCommand(projectEnvironment.update, {
     label: "project unarchive",
@@ -881,10 +859,8 @@ function useOpenExistingProject(environment: EnvironmentOption | null) {
         })
       )._tag === "Success";
     Dialog.alert(
-      m(msg("Project already exists")),
-      unarchived
-        ? existing.title
-        : m(msg`${{ title: existing.title }} is still archived. Try again later.`),
+      "Project already exists",
+      unarchived ? existing.title : `${existing.title} is still archived. Try again later.`,
     );
     void openNewTaskDraft(
       {
@@ -905,7 +881,6 @@ function useOpenExistingProject(environment: EnvironmentOption | null) {
 }
 
 function useCreateProject(environment: EnvironmentOption | null) {
-  const m = useMessages();
   const openNewTaskDraft = useOpenNewTaskDraft();
   const navigation = useNavigation();
   const createProject = useAtomCommand(projectEnvironment.create, { reportFailure: false });
@@ -922,10 +897,8 @@ function useCreateProject(environment: EnvironmentOption | null) {
       !readEnvironmentScope(environment.environmentId, AuthOrchestrationOperateScope)
     ) {
       Dialog.alert(
-        m(msg("Project not added")),
-        m(
-          msg`This connection cannot add projects right now. Any existing files remain at ${{ path: workspaceRoot }}.`,
-        ),
+        "Project not added",
+        `This connection cannot add projects right now. Any existing files remain at ${workspaceRoot}.`,
       );
       return;
     }
@@ -955,12 +928,8 @@ function useCreateProject(environment: EnvironmentOption | null) {
     );
     if (project === null) {
       Dialog.alert(
-        m(msg("Project added")),
-        m(
-          msg(
-            "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
-          ),
-        ),
+        "Project added",
+        "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
       );
       return result;
     }
@@ -1009,8 +978,6 @@ export function AddProjectRepositoryScreen(props: {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const pendingLookup = useRef<AbortController | null>(null);
-  const gt = useGT();
-  const messages = useMessages();
 
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- cancels the repository lookup when its screen unmounts
   useEffect(() => () => pendingLookup.current?.abort(), []);
@@ -1024,14 +991,9 @@ export function AddProjectRepositoryScreen(props: {
   };
 
   const lookupRepository = async () => {
-    const m = messages;
     if (!environment || repositoryInput.trim().length === 0 || pendingLookup.current) return;
     if (!isActiveRoute(navigation, originRoute)) return;
-    const incompleteOwnerMessage = githubIncompleteOwnerRepositoryMessage(
-      source,
-      repositoryInput,
-      messages,
-    );
+    const incompleteOwnerMessage = githubIncompleteOwnerRepositoryMessage(source, repositoryInput);
     if (incompleteOwnerMessage) {
       setError(incompleteOwnerMessage);
       return;
@@ -1075,7 +1037,7 @@ export function AddProjectRepositoryScreen(props: {
     setIsSubmitting(false);
     if (!isActiveRoute(navigation, originRoute)) return;
     if (AsyncResult.isFailure(result)) {
-      setError(errorMessage(Cause.squash(result.cause), m));
+      setError(errorMessage(Cause.squash(result.cause)));
     } else {
       const repository = result.value;
       navigation.dispatch(
@@ -1091,9 +1053,7 @@ export function AddProjectRepositoryScreen(props: {
   };
 
   return (
-    <AddProjectShell
-      title={source === "url" ? gt`Git URL` : addProjectRemoteSourceLabel(source, messages)}
-    >
+    <AddProjectShell title={source === "url" ? "Git URL" : addProjectRemoteSourceLabel(source)}>
       {error ? <ErrorBanner message={error} /> : null}
       {environment ? (
         <>
@@ -1106,13 +1066,13 @@ export function AddProjectRepositoryScreen(props: {
             placeholder={
               source === "url"
                 ? (defaultHostCloneUrl("org/repo") ?? "https://example.com/org/repo.git")
-                : addProjectRemoteSourcePathHint(source, messages)
+                : addProjectRemoteSourcePathHint(source)
             }
             returnKeyType="next"
             onSubmitEditing={() => void lookupRepository()}
           />
           <PrimaryActionButton
-            label={source === "url" ? gt`Continue` : gt`Lookup repository`}
+            label={source === "url" ? "Continue" : "Lookup repository"}
             disabled={isSubmitting || repositoryInput.trim().length === 0}
             onPress={() => void lookupRepository()}
             loading={isSubmitting}
@@ -1136,7 +1096,6 @@ function FolderBrowser(props: {
   readonly pinnedDirectoryName?: string;
   readonly cloning?: boolean;
 }) {
-  const messages = useMessages();
   const browsePath = getFilesystemBrowsePath(props.pathInput, props.environment.platform);
   const browseInput =
     browsePath.directoryPath.length > 0 ? { partialPath: browsePath.directoryPath } : null;
@@ -1144,15 +1103,12 @@ function FolderBrowser(props: {
     environmentSession.sessionStateAtom(props.environment.environmentId),
   );
   const fileEnvironment = useEnvironmentConnection(props.environment.environmentId);
-  const fileAccess = resolveFilesystemReadAccess(
-    {
-      isCatalogReady: fileEnvironment.isReady,
-      connection: fileEnvironment.connection,
-      session: fileAccessSession.data,
-      sessionError: fileAccessSession.error,
-    },
-    messages,
-  );
+  const fileAccess = resolveFilesystemReadAccess({
+    isCatalogReady: fileEnvironment.isReady,
+    connection: fileEnvironment.connection,
+    session: fileAccessSession.data,
+    sessionError: fileAccessSession.error,
+  });
   const { canReadFiles } = fileAccess;
   const browseState = useEnvironmentQuery(
     !canReadFiles || browseInput === null
@@ -1171,22 +1127,19 @@ function FolderBrowser(props: {
     browseState.data?.entries ?? [],
     browseFilterQuery,
   );
-  const gt = useGT();
 
   return (
     <>
-      <SectionTitle>{gt`Browse folders`}</SectionTitle>
+      <SectionTitle>Browse folders</SectionTitle>
       {!canReadFiles && !fileAccess.isPending ? (
-        <ErrorBanner
-          message={fileAccess.error ?? gt`This connection cannot browse host folders.`}
-        />
+        <ErrorBanner message={fileAccess.error ?? "This connection cannot browse host folders."} />
       ) : null}
       {browseState.error === null ? null : isMissingCloneParentBrowseFailure({
           cloning: props.cloning === true,
           failure: browseState.failure,
         }) ? (
         <Text className="text-sm text-foreground-muted">
-          {gt`This folder does not exist yet. Cloning creates it.`}
+          This folder does not exist yet. Cloning creates it.
         </Text>
       ) : (
         <ErrorBanner message={browseState.error} />
@@ -1283,8 +1236,6 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trimmedName = name.trim();
-  const gt = useGT();
-  const m = useMessages();
   const pathPreview =
     environment?.newProjectsRoot != null
       ? getNewProjectPathPreview(environment.newProjectsRoot, trimmedName)
@@ -1342,12 +1293,12 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
     if (AsyncResult.isFailure(result)) {
       submittingRef.current = false;
       setIsSubmitting(false);
-      setError(errorMessage(Cause.squash(result.cause), m));
+      setError(errorMessage(Cause.squash(result.cause)));
       return;
     }
     const { projectId, workspaceRoot, commitError } = result.value;
     if (commitError !== undefined) {
-      Dialog.alert(m(msg("Created without a first commit")), commitError);
+      Dialog.alert("Created without a first commit", commitError);
     }
     if (publishes && publishTarget !== null) {
       void publishRepository({
@@ -1361,8 +1312,8 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
       }).then((publishResult) => {
         if (AsyncResult.isFailure(publishResult)) {
           Dialog.alert(
-            m(msg`Could not create the ${{ provider: publishTarget.definition.label }} repository`),
-            errorMessage(Cause.squash(publishResult.cause), m),
+            `Could not create the ${publishTarget.definition.label} repository`,
+            errorMessage(Cause.squash(publishResult.cause)),
           );
         } else {
           void suggestAppAccessForRemote(
@@ -1384,11 +1335,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
     if (project === null) {
       setName("");
       setError(
-        m(
-          msg(
-            "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
-          ),
-        ),
+        "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
       );
       return;
     }
@@ -1403,7 +1350,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
   };
 
   return (
-    <AddProjectShell title={gt`New project`}>
+    <AddProjectShell title="New project">
       {error ? <ErrorBanner message={error} /> : null}
       {environment ? (
         <>
@@ -1413,7 +1360,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
             onChangeText={setName}
             autoCorrect={false}
             autoFocus
-            placeholder={gt`Project name`}
+            placeholder="Project name"
             returnKeyType="done"
             onSubmitEditing={() => void submit()}
           />
@@ -1421,18 +1368,18 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
             <Text className="px-1 text-sm leading-snug text-foreground-muted" numberOfLines={2}>
               {trimmedName.length > 0
                 ? showMachines
-                  ? gt`Creates ${{ path: pathPreview }} on ${{ environment: environment.label }}`
-                  : gt`Creates ${{ path: pathPreview }}`
+                  ? `Creates ${pathPreview} on ${environment.label}`
+                  : `Creates ${pathPreview}`
                 : showMachines
-                  ? gt`Goes in ${{ path: environment.newProjectsRoot }} on ${{ environment: environment.label }}`
-                  : gt`Goes in ${{ path: environment.newProjectsRoot }}`}
+                  ? `Goes in ${environment.newProjectsRoot ?? ""} on ${environment.label}`
+                  : `Goes in ${environment.newProjectsRoot ?? ""}`}
             </Text>
           ) : null}
           {machineRows}
           {publishTarget !== null ? (
             <ListSection>
               <ListRow
-                title={gt`Create private repository on ${{ provider: publishTarget.definition.label }}`}
+                title={`Create private repository on ${publishTarget.definition.label}`}
                 subtitle={
                   trimmedName.length > 0 && pathPreview !== null
                     ? getNewProjectRepository(publishTarget, pathPreview)
@@ -1448,7 +1395,7 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
                 isFirst
                 right={
                   <ThemedSwitch
-                    accessibilityLabel={gt`Create private repository on ${{ provider: publishTarget.definition.label }}`}
+                    accessibilityLabel={`Create private repository on ${publishTarget.definition.label}`}
                     value={publishes}
                     onValueChange={setPublishes}
                   />
@@ -1489,15 +1436,15 @@ export function AddProjectNewScreen(props: { readonly environmentId?: string | s
             </ListSection>
           ) : null}
           <PrimaryActionButton
-            label={gt`Create project`}
+            label="Create project"
             disabled={isSubmitting || trimmedName.length === 0}
             onPress={() => void submit()}
             loading={isSubmitting}
           />
           <ListSection>
             <ListRow
-              title={gt`Add existing project`}
-              subtitle={gt`Open a folder or clone a repository`}
+              title="Add existing project"
+              subtitle="Open a folder or clone a repository"
               icon={
                 <SymbolView
                   name="folder.badge.plus"
@@ -1547,21 +1494,16 @@ export function AddProjectLocalFolderScreen(props: {
     useBrowsePathInput(environment);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const gt = useGT();
-  const m = useMessages();
 
   const submitPath = async () => {
     if (!environment || !canCreateProject || isBrowseNavigating || isSubmitting) return;
     if (workspace && !canCreateProjectInEnvironment(environment.connectionState)) return;
     setError(null);
-    const resolved = resolveAddProjectPath(
-      {
-        rawPath: pathInput,
-        currentProjectCwd: null,
-        platform: environment.platform,
-      },
-      m,
-    );
+    const resolved = resolveAddProjectPath({
+      rawPath: pathInput,
+      currentProjectCwd: null,
+      platform: environment.platform,
+    });
     if (!resolved.ok) {
       setError(resolved.error);
       return;
@@ -1578,7 +1520,7 @@ export function AddProjectLocalFolderScreen(props: {
       });
       setIsSubmitting(false);
       if (AsyncResult.isFailure(result)) {
-        setError(errorMessage(Cause.squash(result.cause), m));
+        setError(errorMessage(Cause.squash(result.cause)));
       } else if (navigation.isFocused()) {
         navigation.goBack();
       }
@@ -1590,7 +1532,7 @@ export function AddProjectLocalFolderScreen(props: {
       : resolved.path;
     const result = await createProject(resolved.path, originRoute, lookupPath);
     if (result && AsyncResult.isFailure(result)) {
-      setError(errorMessage(Cause.squash(result.cause), m));
+      setError(errorMessage(Cause.squash(result.cause)));
     }
     setIsSubmitting(false);
   };
@@ -1599,10 +1541,10 @@ export function AddProjectLocalFolderScreen(props: {
     <AddProjectShell
       title={
         workspace?.mode === "project-directory"
-          ? gt`Change project folder`
+          ? "Change project folder"
           : workspace?.mode === "directory"
-            ? gt`Choose a workspace folder`
-            : gt`Local folder`
+            ? "Choose a workspace folder"
+            : "Local folder"
       }
     >
       {error ? <ErrorBanner message={error} /> : null}
@@ -1612,8 +1554,8 @@ export function AddProjectLocalFolderScreen(props: {
             <ErrorBanner
               message={
                 workspace
-                  ? gt`This connection cannot change threads.`
-                  : gt`This connection cannot add projects.`
+                  ? "This connection cannot change threads."
+                  : "This connection cannot add projects."
               }
             />
           ) : null}
@@ -1622,7 +1564,7 @@ export function AddProjectLocalFolderScreen(props: {
           ) : null}
           <ProjectPathInput value={pathInput} onChangeText={setPathInput} onSubmit={submitPath} />
           <PrimaryActionButton
-            label={workspace ? gt`Use folder` : gt`Add project`}
+            label={workspace ? "Use folder" : "Add project"}
             disabled={
               !canCreateProject ||
               isBrowseNavigating ||
@@ -1692,8 +1634,6 @@ export function AddProjectDestinationScreen(props: {
   const openExistingProject = useOpenExistingProject(environment);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const gt = useGT();
-  const m = useMessages();
 
   const submitPath = async () => {
     if (
@@ -1712,9 +1652,7 @@ export function AddProjectDestinationScreen(props: {
     const move = async (projectId: ProjectId) => {
       if (!handoff || !navigation.isFocused()) return;
       if (threadHasQueuedMessages(scopedThreadKey(handoff.environmentId, handoff.threadId))) {
-        setError(
-          gt`A message is still waiting to send from this device. Send or discard it first.`,
-        );
+        setError("A message is still waiting to send from this device. Send or discard it first.");
         return;
       }
       const result = await startHandoff({
@@ -1726,7 +1664,7 @@ export function AddProjectDestinationScreen(props: {
           ...(handoff.turnItemId === undefined ? {} : { turnItemId: handoff.turnItemId }),
         },
       });
-      if (AsyncResult.isFailure(result)) setError(errorMessage(Cause.squash(result.cause), m));
+      if (AsyncResult.isFailure(result)) setError(errorMessage(Cause.squash(result.cause)));
       else if (navigation.isFocused()) {
         navigation.dispatch(StackActions.pop(handoff.turnItemId === undefined ? 2 : 1));
       }
@@ -1737,14 +1675,11 @@ export function AddProjectDestinationScreen(props: {
       setIsSubmitting(false);
       return;
     }
-    const resolved = resolveAddProjectPath(
-      {
-        rawPath: pathInput,
-        currentProjectCwd: null,
-        platform: environment.platform,
-      },
-      m,
-    );
+    const resolved = resolveAddProjectPath({
+      rawPath: pathInput,
+      currentProjectCwd: null,
+      platform: environment.platform,
+    });
     if (!resolved.ok) {
       setError(resolved.error);
       return;
@@ -1775,7 +1710,7 @@ export function AddProjectDestinationScreen(props: {
       },
     });
     if (AsyncResult.isFailure(startResult)) {
-      setError(errorMessage(Cause.squash(startResult.cause), m));
+      setError(errorMessage(Cause.squash(startResult.cause)));
     } else {
       void suggestAppAccessForRemote(checkAppAccess, environment.environmentId, remoteUrl);
       const { projectId } = startResult.value;
@@ -1785,7 +1720,7 @@ export function AddProjectDestinationScreen(props: {
           setClonedProject(projectId);
           await move(projectId);
         } else {
-          setError(clone?.error ?? gt`Could not start the clone.`);
+          setError(clone?.error ?? "Could not start the clone.");
         }
         setIsSubmitting(false);
         return;
@@ -1797,11 +1732,7 @@ export function AddProjectDestinationScreen(props: {
       );
       if (project === null) {
         setError(
-          m(
-            msg(
-              "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
-            ),
-          ),
+          "The project was created but has not reached this device yet. It will appear in the project list once the connection catches up.",
         );
       } else {
         void openNewTaskDraft(
@@ -1825,7 +1756,7 @@ export function AddProjectDestinationScreen(props: {
   };
 
   return (
-    <AddProjectShell title={gt`Clone destination`}>
+    <AddProjectShell title="Clone destination">
       {error ? <ErrorBanner message={error} /> : null}
       {repositoryTitle ? (
         <View className="rounded-[24px] bg-grouped-card px-4 py-3">
@@ -1840,11 +1771,7 @@ export function AddProjectDestinationScreen(props: {
           <ProjectPathInput value={pathInput} onChangeText={setPathInput} onSubmit={submitPath} />
           <PrimaryActionButton
             label={
-              clonedProject
-                ? gt`Move`
-                : props.handoff
-                  ? gt`Add project and move`
-                  : gt`Clone project`
+              clonedProject ? "Move" : props.handoff ? "Add project and move" : "Clone project"
             }
             disabled={!canCloneProject || isBrowseNavigating || isSubmitting || !remoteUrl}
             onPress={submitPath}
@@ -1852,7 +1779,7 @@ export function AddProjectDestinationScreen(props: {
           />
           {!canCloneProject ? (
             <Text className="text-sm text-foreground-muted">
-              {gt`This connection cannot clone projects.`}
+              This connection cannot clone projects.
             </Text>
           ) : null}
           <FolderBrowser

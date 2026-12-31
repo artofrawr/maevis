@@ -3,7 +3,6 @@ import { formatCount } from "@maevis/shared/usageFormat";
 import { MessageSquareIcon } from "lucide-react";
 import { memo } from "react";
 
-import { useFormattingLocale } from "~/i18n/I18nProvider";
 import { cn } from "~/lib/utils";
 
 import {
@@ -45,7 +44,6 @@ function IssueRowImpl({
   onSelect: (entry: IssueRowTarget) => void;
   onIntent?: (entry: IssueRowTarget | null) => void;
 }) {
-  const locale = useFormattingLocale();
   const tracker = issueTrackerPresentation(entry.tracker);
   return (
     <div
@@ -96,7 +94,7 @@ function IssueRowImpl({
               {entry.commentCount > 0 ? (
                 <span className="inline-flex items-center gap-0.5 tabular-nums">
                   <MessageSquareIcon aria-hidden className="size-3" />
-                  {formatCount(entry.commentCount, locale)}
+                  {formatCount(entry.commentCount)}
                 </span>
               ) : null}
             </>

@@ -1,5 +1,3 @@
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 import type { MaevisMcpToolSummaryAction } from "@maevis/shared/maevisMcpToolPresentation";
 
 export interface MaevisToolSummaryCall {
@@ -74,7 +72,6 @@ export function maevisToolResultIndicatesFailure(output: unknown): boolean {
 export function maevisToolOutcomeLabel(
   action: MaevisMcpToolSummaryAction,
   call: MaevisToolSummaryCall,
-  resolve: M = mSource,
   changeRequest?: { readonly label: string; readonly number: number },
 ): string | undefined {
   if (
@@ -91,10 +88,10 @@ export function maevisToolOutcomeLabel(
     const { label } = changeRequest;
     const number = String(changeRequest.number);
     if (output.state === "merged") {
-      return resolve(msg`${{ changeRequest: label }} #${{ number }} already merged`);
+      return `${label} #${number} already merged`;
     }
     if (output.state === "closed") {
-      return resolve(msg`${{ changeRequest: label }} #${{ number }} already closed`);
+      return `${label} #${number} already closed`;
     }
   }
   const contradicted =
@@ -112,7 +109,7 @@ export function maevisToolOutcomeLabel(
             : Array.isArray(output?.checks) &&
               (output.checks.length === 0 ||
                 output.checks.some((check) => asRecord(check)?.rerun !== true));
-  return contradicted ? summarizeMaevisToolCalls(action, [call], resolve).label : undefined;
+  return contradicted ? summarizeMaevisToolCalls(action, [call]).label : undefined;
 }
 
 function countEntities(ids: ReadonlyArray<string | undefined>): number {
@@ -144,7 +141,6 @@ function pullRequestCount(
 export function summarizeMaevisToolCalls(
   action: MaevisMcpToolSummaryAction,
   calls: ReadonlyArray<MaevisToolSummaryCall>,
-  resolve: M = mSource,
 ): { label: string; failedCount: number } {
   const results = calls.map((call) => {
     const result = readResult(call.output);
@@ -181,576 +177,176 @@ export function summarizeMaevisToolCalls(
     case "delegate": {
       const count = countEntities(entityIds("taskId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Delegated ${{ count }} task`,
-                other: part`Delegated ${{ count }} tasks`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to delegate ${{ count }} task`,
-                other: part`Tried to delegate ${{ count }} tasks`,
-              },
-            )}`,
-          );
+        ? `Delegated ${count} ${count === 1 ? "task" : "tasks"}`
+        : `Tried to delegate ${count} ${count === 1 ? "task" : "tasks"}`;
       break;
     }
     case "thread-interrupt": {
       const count = countEntities(threadIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested interrupts for ${{ count }} thread`,
-                other: part`Requested interrupts for ${{ count }} threads`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to interrupt ${{ count }} thread`,
-                other: part`Tried to interrupt ${{ count }} threads`,
-              },
-            )}`,
-          );
+        ? `Requested interrupts for ${count} ${count === 1 ? "thread" : "threads"}`
+        : `Tried to interrupt ${count} ${count === 1 ? "thread" : "threads"}`;
       break;
     }
     case "workflow-stop": {
       const count = countEntities(entityIds("subagentId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested stops for ${{ count }} workflow`,
-                other: part`Requested stops for ${{ count }} workflows`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to stop ${{ count }} workflow`,
-                other: part`Tried to stop ${{ count }} workflows`,
-              },
-            )}`,
-          );
+        ? `Requested stops for ${count} ${count === 1 ? "workflow" : "workflows"}`
+        : `Tried to stop ${count} ${count === 1 ? "workflow" : "workflows"}`;
       break;
     }
     case "task-cancel": {
       const count = countEntities(entityIds("taskId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested cancellation of ${{ count }} task`,
-                other: part`Requested cancellation of ${{ count }} tasks`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to cancel ${{ count }} task`,
-                other: part`Tried to cancel ${{ count }} tasks`,
-              },
-            )}`,
-          );
+        ? `Requested cancellation of ${count} ${count === 1 ? "task" : "tasks"}`
+        : `Tried to cancel ${count} ${count === 1 ? "task" : "tasks"}`;
       break;
     }
     case "thread-fork": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested ${{ count }} thread fork`,
-                other: part`Requested ${{ count }} thread forks`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to request ${{ count }} thread fork`,
-                other: part`Tried to request ${{ count }} thread forks`,
-              },
-            )}`,
-          );
+        ? `Requested ${count} thread ${count === 1 ? "fork" : "forks"}`
+        : `Tried to request ${count} thread ${count === 1 ? "fork" : "forks"}`;
       break;
     }
     case "thread-merge": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested ${{ count }} context merge`,
-                other: part`Requested ${{ count }} context merges`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to request ${{ count }} context merge`,
-                other: part`Tried to request ${{ count }} context merges`,
-              },
-            )}`,
-          );
+        ? `Requested ${count} context ${count === 1 ? "merge" : "merges"}`
+        : `Tried to request ${count} context ${count === 1 ? "merge" : "merges"}`;
       break;
     }
     case "thread-update": {
       const count = countEntities(threadIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Updated ${{ count }} thread`,
-                other: part`Updated ${{ count }} threads`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to update ${{ count }} thread`,
-                other: part`Tried to update ${{ count }} threads`,
-              },
-            )}`,
-          );
+        ? `Updated ${count} ${count === 1 ? "thread" : "threads"}`
+        : `Tried to update ${count} ${count === 1 ? "thread" : "threads"}`;
       break;
     }
     case "queue-read": {
       const count = countEntities(entityIds("queuedRunId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read ${{ count }} queued message`,
-                other: part`Read ${{ count }} queued messages`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read ${{ count }} queued message`,
-                other: part`Tried to read ${{ count }} queued messages`,
-              },
-            )}`,
-          );
+        ? `Read ${count} queued ${count === 1 ? "message" : "messages"}`
+        : `Tried to read ${count} queued ${count === 1 ? "message" : "messages"}`;
       break;
     }
     case "queue-edit": {
       const count = countEntities(entityIds("queuedRunId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Edited ${{ count }} queued message`,
-                other: part`Edited ${{ count }} queued messages`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to edit ${{ count }} queued message`,
-                other: part`Tried to edit ${{ count }} queued messages`,
-              },
-            )}`,
-          );
+        ? `Edited ${count} queued ${count === 1 ? "message" : "messages"}`
+        : `Tried to edit ${count} queued ${count === 1 ? "message" : "messages"}`;
       break;
     }
     case "queue-cancel": {
       const count = countEntities(entityIds("queuedRunId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested cancellation of ${{ count }} queued run`,
-                other: part`Requested cancellation of ${{ count }} queued runs`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to cancel ${{ count }} queued run`,
-                other: part`Tried to cancel ${{ count }} queued runs`,
-              },
-            )}`,
-          );
+        ? `Requested cancellation of ${count} queued ${count === 1 ? "run" : "runs"}`
+        : `Tried to cancel ${count} queued ${count === 1 ? "run" : "runs"}`;
       break;
     }
     case "queue-reorder": {
       const count = countEntities(entityIds("queuedRunId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Reordered ${{ count }} queued run`,
-                other: part`Reordered ${{ count }} queued runs`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to reorder ${{ count }} queued run`,
-                other: part`Tried to reorder ${{ count }} queued runs`,
-              },
-            )}`,
-          );
+        ? `Reordered ${count} queued ${count === 1 ? "run" : "runs"}`
+        : `Tried to reorder ${count} queued ${count === 1 ? "run" : "runs"}`;
       break;
     }
     case "queue-steer": {
       const count = countEntities(entityIds("queuedRunId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Requested steering with ${{ count }} queued message`,
-                other: part`Requested steering with ${{ count }} queued messages`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to steer with ${{ count }} queued message`,
-                other: part`Tried to steer with ${{ count }} queued messages`,
-              },
-            )}`,
-          );
+        ? `Requested steering with ${count} queued ${count === 1 ? "message" : "messages"}`
+        : `Tried to steer with ${count} queued ${count === 1 ? "message" : "messages"}`;
       break;
     }
     case "question-read": {
       const count = countEntities(entityIds("requestId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read ${{ count }} pending question request`,
-                other: part`Read ${{ count }} pending question requests`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read ${{ count }} pending question request`,
-                other: part`Tried to read ${{ count }} pending question requests`,
-              },
-            )}`,
-          );
+        ? `Read ${count} pending question ${count === 1 ? "request" : "requests"}`
+        : `Tried to read ${count} pending question ${count === 1 ? "request" : "requests"}`;
       break;
     }
     case "question-respond": {
       const count = countEntities(entityIds("requestId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Answered ${{ count }} pending question request`,
-                other: part`Answered ${{ count }} pending question requests`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to answer ${{ count }} pending question request`,
-                other: part`Tried to answer ${{ count }} pending question requests`,
-              },
-            )}`,
-          );
+        ? `Answered ${count} pending question ${count === 1 ? "request" : "requests"}`
+        : `Tried to answer ${count} pending question ${count === 1 ? "request" : "requests"}`;
       break;
     }
     case "secret-request": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Asked for ${{ count }} secret`,
-                other: part`Asked for ${{ count }} secrets`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to ask for ${{ count }} secret`,
-                other: part`Tried to ask for ${{ count }} secrets`,
-              },
-            )}`,
-          );
+        ? `Asked for ${count} ${count === 1 ? "secret" : "secrets"}`
+        : `Tried to ask for ${count} ${count === 1 ? "secret" : "secrets"}`;
       break;
     }
     case "worktree-handoff": {
       const count = countEntities(entityIds("worktreePath"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Handed off to ${{ count }} worktree`,
-                other: part`Handed off to ${{ count }} worktrees`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to hand off to ${{ count }} worktree`,
-                other: part`Tried to hand off to ${{ count }} worktrees`,
-              },
-            )}`,
-          );
+        ? `Handed off to ${count} ${count === 1 ? "worktree" : "worktrees"}`
+        : `Tried to hand off to ${count} ${count === 1 ? "worktree" : "worktrees"}`;
       break;
     }
     case "project-read": {
       const count = countEntities(projectIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read ${{ count }} project`,
-                other: part`Read ${{ count }} projects`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read ${{ count }} project`,
-                other: part`Tried to read ${{ count }} projects`,
-              },
-            )}`,
-          );
+        ? `Read ${count} ${count === 1 ? "project" : "projects"}`
+        : `Tried to read ${count} ${count === 1 ? "project" : "projects"}`;
       break;
     }
     case "project-create": {
       const count = countEntities(projectIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Registered ${{ count }} project`,
-                other: part`Registered ${{ count }} projects`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to register ${{ count }} project`,
-                other: part`Tried to register ${{ count }} projects`,
-              },
-            )}`,
-          );
+        ? `Registered ${count} ${count === 1 ? "project" : "projects"}`
+        : `Tried to register ${count} ${count === 1 ? "project" : "projects"}`;
       break;
     }
     case "project-update": {
       const count = countEntities(projectIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Updated ${{ count }} project`,
-                other: part`Updated ${{ count }} projects`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to update ${{ count }} project`,
-                other: part`Tried to update ${{ count }} projects`,
-              },
-            )}`,
-          );
+        ? `Updated ${count} ${count === 1 ? "project" : "projects"}`
+        : `Tried to update ${count} ${count === 1 ? "project" : "projects"}`;
       break;
     }
     case "project-delete": {
       const count = countEntities(projectIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Deleted ${{ count }} project`,
-                other: part`Deleted ${{ count }} projects`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to delete ${{ count }} project`,
-                other: part`Tried to delete ${{ count }} projects`,
-              },
-            )}`,
-          );
+        ? `Deleted ${count} ${count === 1 ? "project" : "projects"}`
+        : `Tried to delete ${count} ${count === 1 ? "project" : "projects"}`;
       break;
     }
     case "project-clone": {
       const count = countEntities(entityIds("cwd"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Cloned ${{ count }} repository`,
-                other: part`Cloned ${{ count }} repositories`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to clone ${{ count }} repository`,
-                other: part`Tried to clone ${{ count }} repositories`,
-              },
-            )}`,
-          );
+        ? `Cloned ${count} ${count === 1 ? "repository" : "repositories"}`
+        : `Tried to clone ${count} ${count === 1 ? "repository" : "repositories"}`;
       break;
     }
     case "environment-link": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Asked to link ${{ count }} environment`,
-                other: part`Asked to link ${{ count }} environments`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to ask to link ${{ count }} environment`,
-                other: part`Tried to ask to link ${{ count }} environments`,
-              },
-            )}`,
-          );
+        ? `Asked to link ${count} ${count === 1 ? "environment" : "environments"}`
+        : `Tried to ask to link ${count} ${count === 1 ? "environment" : "environments"}`;
       break;
     }
     case "environment-unlink": {
       const count = countEntities(entityIds("environmentId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Forgot ${{ count }} linked environment`,
-                other: part`Forgot ${{ count }} linked environments`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to forget ${{ count }} linked environment`,
-                other: part`Tried to forget ${{ count }} linked environments`,
-              },
-            )}`,
-          );
+        ? `Forgot ${count} linked ${count === 1 ? "environment" : "environments"}`
+        : `Tried to forget ${count} linked ${count === 1 ? "environment" : "environments"}`;
       break;
     }
     case "attachment-prepare": {
       const count = countEntities(entityIds("attachmentId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Prepared ${{ count }} attachment upload`,
-                other: part`Prepared ${{ count }} attachment uploads`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to prepare ${{ count }} attachment upload`,
-                other: part`Tried to prepare ${{ count }} attachment uploads`,
-              },
-            )}`,
-          );
+        ? `Prepared ${count} attachment ${count === 1 ? "upload" : "uploads"}`
+        : `Tried to prepare ${count} attachment ${count === 1 ? "upload" : "uploads"}`;
       break;
     }
     case "attachment-discard": {
       const count = countEntities(entityIds("attachmentId"));
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Discarded ${{ count }} pending attachment`,
-                other: part`Discarded ${{ count }} pending attachments`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to discard ${{ count }} pending attachment`,
-                other: part`Tried to discard ${{ count }} pending attachments`,
-              },
-            )}`,
-          );
+        ? `Discarded ${count} pending ${count === 1 ? "attachment" : "attachments"}`
+        : `Tried to discard ${count} pending ${count === 1 ? "attachment" : "attachments"}`;
       break;
     }
     case "watch-pr": {
@@ -758,1062 +354,324 @@ export function summarizeMaevisToolCalls(
       const unwatched = selected.filter((call) => call.output?.watching === false).length;
       const watching = selected.length - unwatched;
       label = !done
-        ? resolve(
-            msg`${plural(
-              { count: selected.length },
-              {
-                one: part`Tried to watch ${{ count: selected.length }} pull request`,
-                other: part`Tried to watch ${{ count: selected.length }} pull requests`,
-              },
-            )}`,
-          )
+        ? `Tried to watch ${selected.length} pull ${selected.length === 1 ? "request" : "requests"}`
         : watching === 0
-          ? resolve(
-              msg`${plural(
-                { count: unwatched },
-                {
-                  one: part`Did not watch ${{ count: unwatched }} pull request`,
-                  other: part`Did not watch ${{ count: unwatched }} pull requests`,
-                },
-              )}`,
-            )
+          ? `Did not watch ${unwatched} pull ${unwatched === 1 ? "request" : "requests"}`
           : unwatched === 0
-            ? resolve(
-                msg`${plural(
-                  { count: watching },
-                  {
-                    one: part`Watching ${{ count: watching }} pull request`,
-                    other: part`Watching ${{ count: watching }} pull requests`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { watching },
-                  {
-                    one: part`Watching ${{ watching }} pull request, ${{ unwatched }} not watched`,
-                    other: part`Watching ${{ watching }} pull requests, ${{ unwatched }} not watched`,
-                  },
-                )}`,
-              );
+            ? `Watching ${watching} pull ${watching === 1 ? "request" : "requests"}`
+            : `Watching ${watching} pull ${watching === 1 ? "request" : "requests"}, ${unwatched} not watched`;
       break;
     }
     case "unwatch-pr": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Stopped watching ${{ count }} pull request`,
-                other: part`Stopped watching ${{ count }} pull requests`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to stop watching ${{ count }} pull request`,
-                other: part`Tried to stop watching ${{ count }} pull requests`,
-              },
-            )}`,
-          );
+        ? `Stopped watching ${count} pull ${count === 1 ? "request" : "requests"}`
+        : `Tried to stop watching ${count} pull ${count === 1 ? "request" : "requests"}`;
       break;
     }
     case "read-pr-guide": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read ${{ count }} review guide`,
-                other: part`Read ${{ count }} review guides`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read ${{ count }} review guide`,
-                other: part`Tried to read ${{ count }} review guides`,
-              },
-            )}`,
-          );
+        ? `Read ${count} review ${count === 1 ? "guide" : "guides"}`
+        : `Tried to read ${count} review ${count === 1 ? "guide" : "guides"}`;
       break;
     }
     case "list-issues": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed issues ${{ count }} time`,
-                other: part`Listed issues ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list issues ${{ count }} time`,
-                other: part`Tried to list issues ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed issues ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list issues ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "read-issue": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read ${{ count }} issue`,
-                other: part`Read ${{ count }} issues`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read ${{ count }} issue`,
-                other: part`Tried to read ${{ count }} issues`,
-              },
-            )}`,
-          );
+        ? `Read ${count} ${count === 1 ? "issue" : "issues"}`
+        : `Tried to read ${count} ${count === 1 ? "issue" : "issues"}`;
       break;
     }
     case "create-issue": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Filed ${{ count }} issue`,
-                other: part`Filed ${{ count }} issues`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to file ${{ count }} issue`,
-                other: part`Tried to file ${{ count }} issues`,
-              },
-            )}`,
-          );
+        ? `Filed ${count} ${count === 1 ? "issue" : "issues"}`
+        : `Tried to file ${count} ${count === 1 ? "issue" : "issues"}`;
       break;
     }
     case "comment-issue": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Commented on ${{ count }} issue`,
-                other: part`Commented on ${{ count }} issues`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to comment on ${{ count }} issue`,
-                other: part`Tried to comment on ${{ count }} issues`,
-              },
-            )}`,
-          );
+        ? `Commented on ${count} ${count === 1 ? "issue" : "issues"}`
+        : `Tried to comment on ${count} ${count === 1 ? "issue" : "issues"}`;
       break;
     }
     case "set-issue-state": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Changed the state of ${{ count }} issue`,
-                other: part`Changed the state of ${{ count }} issues`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to change the state of ${{ count }} issue`,
-                other: part`Tried to change the state of ${{ count }} issues`,
-              },
-            )}`,
-          );
+        ? `Changed the state of ${count} ${count === 1 ? "issue" : "issues"}`
+        : `Tried to change the state of ${count} ${count === 1 ? "issue" : "issues"}`;
       break;
     }
     case "link-issue": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Linked ${{ count }} issue`,
-                other: part`Linked ${{ count }} issues`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to link ${{ count }} issue`,
-                other: part`Tried to link ${{ count }} issues`,
-              },
-            )}`,
-          );
+        ? `Linked ${count} ${count === 1 ? "issue" : "issues"}`
+        : `Tried to link ${count} ${count === 1 ? "issue" : "issues"}`;
       break;
     }
     case "unlink-issue": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Unlinked ${{ count }} issue`,
-                other: part`Unlinked ${{ count }} issues`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to unlink ${{ count }} issue`,
-                other: part`Tried to unlink ${{ count }} issues`,
-              },
-            )}`,
-          );
+        ? `Unlinked ${count} ${count === 1 ? "issue" : "issues"}`
+        : `Tried to unlink ${count} ${count === 1 ? "issue" : "issues"}`;
       break;
     }
     case "list-thread-issues": {
       const count = selected.length;
       if (count === 1) {
-        label = done
-          ? resolve(msg("Checked linked issues"))
-          : resolve(msg("Tried to check linked issues"));
+        label = done ? "Checked linked issues" : "Tried to check linked issues";
       } else {
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Checked linked issues ${{ count }} time`,
-                  other: part`Checked linked issues ${{ count }} times`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to check linked issues ${{ count }} time`,
-                  other: part`Tried to check linked issues ${{ count }} times`,
-                },
-              )}`,
-            );
+          ? `Checked linked issues ${count} ${count === 1 ? "time" : "times"}`
+          : `Tried to check linked issues ${count} ${count === 1 ? "time" : "times"}`;
       }
       break;
     }
     case "html-preview": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Previewed ${{ count }} HTML page`,
-                other: part`Previewed ${{ count }} HTML pages`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to preview ${{ count }} HTML page`,
-                other: part`Tried to preview ${{ count }} HTML pages`,
-              },
-            )}`,
-          );
+        ? `Previewed ${count} HTML ${count === 1 ? "page" : "pages"}`
+        : `Tried to preview ${count} HTML ${count === 1 ? "page" : "pages"}`;
       break;
     }
     case "html-render": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Rendered ${{ count }} HTML page`,
-                other: part`Rendered ${{ count }} HTML pages`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to render ${{ count }} HTML page`,
-                other: part`Tried to render ${{ count }} HTML pages`,
-              },
-            )}`,
-          );
+        ? `Rendered ${count} HTML ${count === 1 ? "page" : "pages"}`
+        : `Tried to render ${count} HTML ${count === 1 ? "page" : "pages"}`;
       break;
     }
     case "send-to-user": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Sent ${{ count }} message`,
-                other: part`Sent ${{ count }} messages`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to send ${{ count }} message`,
-                other: part`Tried to send ${{ count }} messages`,
-              },
-            )}`,
-          );
+        ? `Sent ${count} ${count === 1 ? "message" : "messages"}`
+        : `Tried to send ${count} ${count === 1 ? "message" : "messages"}`;
       break;
     }
     // In on-request mode the user still decides whether to send, so this says "wrote", not "sent".
     case "feedback": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Wrote ${{ count }} maevis feedback report`,
-                other: part`Wrote ${{ count }} maevis feedback reports`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to write ${{ count }} maevis feedback report`,
-                other: part`Tried to write ${{ count }} maevis feedback reports`,
-              },
-            )}`,
-          );
+        ? `Wrote ${count} maevis feedback ${count === 1 ? "report" : "reports"}`
+        : `Tried to write ${count} maevis feedback ${count === 1 ? "report" : "reports"}`;
       break;
     }
     case "tool-search": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Searched maevis tools ${{ count }} time`,
-                other: part`Searched maevis tools ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to search maevis tools ${{ count }} time`,
-                other: part`Tried to search maevis tools ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Searched maevis tools ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to search maevis tools ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed threads ${{ count }} time`,
-                other: part`Listed threads ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list threads ${{ count }} time`,
-                other: part`Tried to list threads ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed threads ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list threads ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "task-status": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked task status ${{ count }} time`,
-                other: part`Checked task status ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check task status ${{ count }} time`,
-                other: part`Tried to check task status ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked task status ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check task status ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "background-wait": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Updated background waits ${{ count }} time`,
-                other: part`Updated background waits ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to update background waits ${{ count }} time`,
-                other: part`Tried to update background waits ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Updated background waits ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to update background waits ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-configuration": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked thread configuration ${{ count }} time`,
-                other: part`Checked thread configuration ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check thread configuration ${{ count }} time`,
-                other: part`Tried to check thread configuration ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked thread configuration ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check thread configuration ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-configure": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Set thread model ${{ count }} time`,
-                other: part`Set thread model ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to set thread model ${{ count }} time`,
-                other: part`Tried to set thread model ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Set thread model ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to set thread model ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-search": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Searched threads ${{ count }} time`,
-                other: part`Searched threads ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to search threads ${{ count }} time`,
-                other: part`Tried to search threads ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Searched threads ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to search threads ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-transfers": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked thread transfers ${{ count }} time`,
-                other: part`Checked thread transfers ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check thread transfers ${{ count }} time`,
-                other: part`Tried to check thread transfers ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked thread transfers ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check thread transfers ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-organize": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Organized threads ${{ count }} time`,
-                other: part`Organized threads ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to organize threads ${{ count }} time`,
-                other: part`Tried to organize threads ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Organized threads ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to organize threads ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "queue-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed queued messages ${{ count }} time`,
-                other: part`Listed queued messages ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list queued messages ${{ count }} time`,
-                other: part`Tried to list queued messages ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed queued messages ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list queued messages ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "question-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed pending questions ${{ count }} time`,
-                other: part`Listed pending questions ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list pending questions ${{ count }} time`,
-                other: part`Tried to list pending questions ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed pending questions ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list pending questions ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "worktree-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed workspace branches ${{ count }} time`,
-                other: part`Listed workspace branches ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list workspace branches ${{ count }} time`,
-                other: part`Tried to list workspace branches ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed workspace branches ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list workspace branches ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "worktree-status": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked worktree status ${{ count }} time`,
-                other: part`Checked worktree status ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check worktree status ${{ count }} time`,
-                other: part`Tried to check worktree status ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked worktree status ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check worktree status ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "project-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed projects ${{ count }} time`,
-                other: part`Listed projects ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list projects ${{ count }} time`,
-                other: part`Tried to list projects ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed projects ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list projects ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "environment-read": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked environment preferences ${{ count }} time`,
-                other: part`Checked environment preferences ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check environment preferences ${{ count }} time`,
-                other: part`Tried to check environment preferences ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked environment preferences ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check environment preferences ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "environment-update": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Updated environment preferences ${{ count }} time`,
-                other: part`Updated environment preferences ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to update environment preferences ${{ count }} time`,
-                other: part`Tried to update environment preferences ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Updated environment preferences ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to update environment preferences ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "theme-read": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked themes ${{ count }} time`,
-                other: part`Checked themes ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check themes ${{ count }} time`,
-                other: part`Tried to check themes ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked themes ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check themes ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "widget-set": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Set a Home Screen widget ${{ count }} time`,
-                other: part`Set Home Screen widgets ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to set a Home Screen widget ${{ count }} time`,
-                other: part`Tried to set Home Screen widgets ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Set ${count === 1 ? `a Home Screen widget ${count} time` : `Home Screen widgets ${count} times`}`
+        : `Tried to set ${count === 1 ? `a Home Screen widget ${count} time` : `Home Screen widgets ${count} times`}`;
       break;
     }
     case "widget-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed Home Screen widgets ${{ count }} time`,
-                other: part`Listed Home Screen widgets ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list Home Screen widgets ${{ count }} time`,
-                other: part`Tried to list Home Screen widgets ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed Home Screen widgets ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list Home Screen widgets ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "widget-delete": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Deleted a Home Screen widget ${{ count }} time`,
-                other: part`Deleted Home Screen widgets ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to delete a Home Screen widget ${{ count }} time`,
-                other: part`Tried to delete Home Screen widgets ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Deleted ${count === 1 ? `a Home Screen widget ${count} time` : `Home Screen widgets ${count} times`}`
+        : `Tried to delete ${count === 1 ? `a Home Screen widget ${count} time` : `Home Screen widgets ${count} times`}`;
       break;
     }
     case "theme-set": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Set the theme ${{ count }} time`,
-                other: part`Set the theme ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to set the theme ${{ count }} time`,
-                other: part`Tried to set the theme ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Set the theme ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to set the theme ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "mcp-server-list": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked MCP servers ${{ count }} time`,
-                other: part`Checked MCP servers ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check MCP servers ${{ count }} time`,
-                other: part`Tried to check MCP servers ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked MCP servers ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check MCP servers ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "mcp-server-update": {
       const count = countEntities(mcpServerIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Set up ${{ count }} MCP server`,
-                other: part`Set up ${{ count }} MCP servers`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to set up ${{ count }} MCP server`,
-                other: part`Tried to set up ${{ count }} MCP servers`,
-              },
-            )}`,
-          );
+        ? `Set up ${count} MCP ${count === 1 ? "server" : "servers"}`
+        : `Tried to set up ${count} MCP ${count === 1 ? "server" : "servers"}`;
       break;
     }
     case "mcp-server-remove": {
       const count = countEntities(mcpServerIds);
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Removed ${{ count }} MCP server`,
-                other: part`Removed ${{ count }} MCP servers`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to remove ${{ count }} MCP server`,
-                other: part`Tried to remove ${{ count }} MCP servers`,
-              },
-            )}`,
-          );
+        ? `Removed ${count} MCP ${count === 1 ? "server" : "servers"}`
+        : `Tried to remove ${count} MCP ${count === 1 ? "server" : "servers"}`;
       break;
     }
     case "environment-links": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed linked environments ${{ count }} time`,
-                other: part`Listed linked environments ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list linked environments ${{ count }} time`,
-                other: part`Tried to list linked environments ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed linked environments ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list linked environments ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "browser": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Used browser ${{ count }} time`,
-                other: part`Used browser ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to use browser ${{ count }} time`,
-                other: part`Tried to use browser ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Used browser ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to use browser ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "device": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Used device controls ${{ count }} time`,
-                other: part`Used device controls ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to use device controls ${{ count }} time`,
-                other: part`Tried to use device controls ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Used device controls ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to use device controls ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "capabilities": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Checked orchestration capabilities ${{ count }} time`,
-                other: part`Checked orchestration capabilities ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to check orchestration capabilities ${{ count }} time`,
-                other: part`Tried to check orchestration capabilities ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Checked orchestration capabilities ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to check orchestration capabilities ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "thread-read": {
       if (threadIds.every((value) => value !== undefined)) {
         const count = new Set(threadIds).size;
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Read ${{ count }} thread`,
-                  other: part`Read ${{ count }} threads`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to read ${{ count }} thread`,
-                  other: part`Tried to read ${{ count }} threads`,
-                },
-              )}`,
-            );
+          ? `Read ${count} ${count === 1 ? "thread" : "threads"}`
+          : `Tried to read ${count} ${count === 1 ? "thread" : "threads"}`;
       } else {
         const count = selected.length;
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Read threads ${{ count }} time`,
-                  other: part`Read threads ${{ count }} times`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to read threads ${{ count }} time`,
-                  other: part`Tried to read threads ${{ count }} times`,
-                },
-              )}`,
-            );
+          ? `Read threads ${count} ${count === 1 ? "time" : "times"}`
+          : `Tried to read threads ${count} ${count === 1 ? "time" : "times"}`;
       }
       break;
     }
@@ -1821,45 +679,13 @@ export function summarizeMaevisToolCalls(
       if (threadIds.every((value) => value !== undefined)) {
         const count = new Set(threadIds).size;
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Waited on ${{ count }} thread`,
-                  other: part`Waited on ${{ count }} threads`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to wait on ${{ count }} thread`,
-                  other: part`Tried to wait on ${{ count }} threads`,
-                },
-              )}`,
-            );
+          ? `Waited on ${count} ${count === 1 ? "thread" : "threads"}`
+          : `Tried to wait on ${count} ${count === 1 ? "thread" : "threads"}`;
       } else {
         const count = selected.length;
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Waited on threads ${{ count }} time`,
-                  other: part`Waited on threads ${{ count }} times`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to wait on threads ${{ count }} time`,
-                  other: part`Tried to wait on threads ${{ count }} times`,
-                },
-              )}`,
-            );
+          ? `Waited on threads ${count} ${count === 1 ? "time" : "times"}`
+          : `Tried to wait on threads ${count} ${count === 1 ? "time" : "times"}`;
       }
       break;
     }
@@ -1869,88 +695,16 @@ export function summarizeMaevisToolCalls(
       if (!threadIds.every((value) => value !== undefined)) {
         const count = messages;
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Sent ${{ count }} message`,
-                  other: part`Sent ${{ count }} messages`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to send ${{ count }} message`,
-                  other: part`Tried to send ${{ count }} messages`,
-                },
-              )}`,
-            );
+          ? `Sent ${count} ${count === 1 ? "message" : "messages"}`
+          : `Tried to send ${count} ${count === 1 ? "message" : "messages"}`;
       } else if (messages === threads && messages > 1) {
         label = done
-          ? resolve(
-              msg`${plural(
-                { threads },
-                {
-                  one: part`Sent messages to ${{ threads }} thread`,
-                  other: part`Sent messages to ${{ threads }} threads`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { threads },
-                {
-                  one: part`Tried to send messages to ${{ threads }} thread`,
-                  other: part`Tried to send messages to ${{ threads }} threads`,
-                },
-              )}`,
-            );
+          ? `Sent messages to ${threads} ${threads === 1 ? "thread" : "threads"}`
+          : `Tried to send messages to ${threads} ${threads === 1 ? "thread" : "threads"}`;
       } else {
         label = done
-          ? resolve(
-              msg`${plural(
-                { messages },
-                {
-                  one: part`Sent ${{ messages }} message to ${plural(
-                    { threads },
-                    {
-                      one: part`${{ threads }} thread`,
-                      other: part`${{ threads }} threads`,
-                    },
-                  )}`,
-                  other: part`Sent ${{ messages }} messages to ${plural(
-                    { threads },
-                    {
-                      one: part`${{ threads }} thread`,
-                      other: part`${{ threads }} threads`,
-                    },
-                  )}`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { messages },
-                {
-                  one: part`Tried to send ${{ messages }} message to ${plural(
-                    { threads },
-                    {
-                      one: part`${{ threads }} thread`,
-                      other: part`${{ threads }} threads`,
-                    },
-                  )}`,
-                  other: part`Tried to send ${{ messages }} messages to ${plural(
-                    { threads },
-                    {
-                      one: part`${{ threads }} thread`,
-                      other: part`${{ threads }} threads`,
-                    },
-                  )}`,
-                },
-              )}`,
-            );
+          ? `Sent ${messages} ${messages === 1 ? "message" : "messages"} to ${threads} ${threads === 1 ? "thread" : "threads"}`
+          : `Tried to send ${messages} ${messages === 1 ? "message" : "messages"} to ${threads} ${threads === 1 ? "thread" : "threads"}`;
       }
       break;
     }
@@ -1971,26 +725,10 @@ export function summarizeMaevisToolCalls(
         });
       if (resultsKnown) {
         const count = new Set(createdIds).size;
-        label = resolve(
-          msg`${plural(
-            { count },
-            {
-              one: part`Created ${{ count }} thread`,
-              other: part`Created ${{ count }} threads`,
-            },
-          )}`,
-        );
+        label = `Created ${count} ${count === 1 ? "thread" : "threads"}`;
       } else {
         const count = selected.length;
-        label = resolve(
-          msg`${plural(
-            { count },
-            {
-              one: part`Requested thread creation ${{ count }} time`,
-              other: part`Requested thread creation ${{ count }} times`,
-            },
-          )}`,
-        );
+        label = `Requested thread creation ${count} ${count === 1 ? "time" : "times"}`;
       }
       break;
     }
@@ -2012,218 +750,52 @@ export function summarizeMaevisToolCalls(
       if (threadIds.every((value) => value !== undefined)) {
         label = countsKnown
           ? done
-            ? resolve(
-                msg`${plural(
-                  { attachments },
-                  {
-                    one: part`Sent ${{ attachments }} attachment to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )}`,
-                    other: part`Sent ${{ attachments }} attachments to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )}`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { attachments },
-                  {
-                    one: part`Tried to send ${{ attachments }} attachment to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )}`,
-                    other: part`Tried to send ${{ attachments }} attachments to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )}`,
-                  },
-                )}`,
-              )
+            ? `Sent ${attachments} ${attachments === 1 ? "attachment" : "attachments"} to ${threads} ${threads === 1 ? "thread" : "threads"}`
+            : `Tried to send ${attachments} ${attachments === 1 ? "attachment" : "attachments"} to ${threads} ${threads === 1 ? "thread" : "threads"}`
           : done
-            ? resolve(
-                msg`${plural(
-                  { count },
-                  {
-                    one: part`Sent attachments to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )} ${{ count }} time`,
-                    other: part`Sent attachments to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )} ${{ count }} times`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { count },
-                  {
-                    one: part`Tried to send attachments to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )} ${{ count }} time`,
-                    other: part`Tried to send attachments to ${plural(
-                      { threads },
-                      {
-                        one: part`${{ threads }} thread`,
-                        other: part`${{ threads }} threads`,
-                      },
-                    )} ${{ count }} times`,
-                  },
-                )}`,
-              );
+            ? `Sent attachments to ${threads} ${threads === 1 ? "thread" : "threads"} ${count} ${count === 1 ? "time" : "times"}`
+            : `Tried to send attachments to ${threads} ${threads === 1 ? "thread" : "threads"} ${count} ${count === 1 ? "time" : "times"}`;
       } else {
         label = countsKnown
           ? done
-            ? resolve(
-                msg`${plural(
-                  { attachments },
-                  {
-                    one: part`Sent ${{ attachments }} attachment`,
-                    other: part`Sent ${{ attachments }} attachments`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { attachments },
-                  {
-                    one: part`Tried to send ${{ attachments }} attachment`,
-                    other: part`Tried to send ${{ attachments }} attachments`,
-                  },
-                )}`,
-              )
+            ? `Sent ${attachments} ${attachments === 1 ? "attachment" : "attachments"}`
+            : `Tried to send ${attachments} ${attachments === 1 ? "attachment" : "attachments"}`
           : done
-            ? resolve(
-                msg`${plural(
-                  { count },
-                  {
-                    one: part`Sent attachments ${{ count }} time`,
-                    other: part`Sent attachments ${{ count }} times`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { count },
-                  {
-                    one: part`Tried to send attachments ${{ count }} time`,
-                    other: part`Tried to send attachments ${{ count }} times`,
-                  },
-                )}`,
-              );
+            ? `Sent attachments ${count} ${count === 1 ? "time" : "times"}`
+            : `Tried to send attachments ${count} ${count === 1 ? "time" : "times"}`;
       }
       break;
     }
     case "link-pr": {
       const count = pullRequestCount(selected, "linkedCount");
       if (count === null) {
-        label = done
-          ? resolve(msg("Linked pull requests"))
-          : resolve(msg("Tried to link pull requests"));
+        label = done ? "Linked pull requests" : "Tried to link pull requests";
       } else {
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Linked ${{ count }} pull request`,
-                  other: part`Linked ${{ count }} pull requests`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to link ${{ count }} pull request`,
-                  other: part`Tried to link ${{ count }} pull requests`,
-                },
-              )}`,
-            );
+          ? `Linked ${count} pull ${count === 1 ? "request" : "requests"}`
+          : `Tried to link ${count} pull ${count === 1 ? "request" : "requests"}`;
       }
       break;
     }
     case "unlink-pr": {
       const count = pullRequestCount(selected, "unlinkedCount");
       if (count === null) {
-        label = done
-          ? resolve(msg("Unlinked pull requests"))
-          : resolve(msg("Tried to unlink pull requests"));
+        label = done ? "Unlinked pull requests" : "Tried to unlink pull requests";
       } else {
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Unlinked ${{ count }} pull request`,
-                  other: part`Unlinked ${{ count }} pull requests`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to unlink ${{ count }} pull request`,
-                  other: part`Tried to unlink ${{ count }} pull requests`,
-                },
-              )}`,
-            );
+          ? `Unlinked ${count} pull ${count === 1 ? "request" : "requests"}`
+          : `Tried to unlink ${count} pull ${count === 1 ? "request" : "requests"}`;
       }
       break;
     }
     case "list-prs": {
       const count = selected.length;
       if (count === 1) {
-        label = done
-          ? resolve(msg("Checked linked pull requests"))
-          : resolve(msg("Tried to check linked pull requests"));
+        label = done ? "Checked linked pull requests" : "Tried to check linked pull requests";
       } else {
         label = done
-          ? resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Checked linked pull requests ${{ count }} time`,
-                  other: part`Checked linked pull requests ${{ count }} times`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`Tried to check linked pull requests ${{ count }} time`,
-                  other: part`Tried to check linked pull requests ${{ count }} times`,
-                },
-              )}`,
-            );
+          ? `Checked linked pull requests ${count} ${count === 1 ? "time" : "times"}`
+          : `Tried to check linked pull requests ${count} ${count === 1 ? "time" : "times"}`;
       }
       break;
     }
@@ -2242,147 +814,43 @@ export function summarizeMaevisToolCalls(
         label =
           count === 1
             ? done
-              ? resolve(msg("Started writing review guides"))
-              : resolve(msg("Tried to start writing review guides"))
+              ? "Started writing review guides"
+              : "Tried to start writing review guides"
             : done
-              ? resolve(
-                  msg`${plural(
-                    { count },
-                    {
-                      one: part`Started writing review guides ${{ count }} time`,
-                      other: part`Started writing review guides ${{ count }} times`,
-                    },
-                  )}`,
-                )
-              : resolve(
-                  msg`${plural(
-                    { count },
-                    {
-                      one: part`Tried to start writing review guides ${{ count }} time`,
-                      other: part`Tried to start writing review guides ${{ count }} times`,
-                    },
-                  )}`,
-                );
+              ? `Started writing review guides ${count} ${count === 1 ? "time" : "times"}`
+              : `Tried to start writing review guides ${count} ${count === 1 ? "time" : "times"}`;
       } else if (started === 0) {
-        label = resolve(
-          msg`${plural(
-            { failed },
-            {
-              one: part`Could not start ${{ failed }} review guide`,
-              other: part`Could not start ${{ failed }} review guides`,
-            },
-          )}`,
-        );
+        label = `Could not start ${failed} review ${failed === 1 ? "guide" : "guides"}`;
       } else if (failed > 0) {
         label = done
-          ? resolve(
-              msg`${plural(
-                { started },
-                {
-                  one: part`Started ${{ started }} review guide, ${{ failed }} failed`,
-                  other: part`Started ${{ started }} review guides, ${{ failed }} failed`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { started },
-                {
-                  one: part`Tried to start ${{ started }} review guide, ${{ failed }} failed`,
-                  other: part`Tried to start ${{ started }} review guides, ${{ failed }} failed`,
-                },
-              )}`,
-            );
+          ? `Started ${started} review ${started === 1 ? "guide" : "guides"}, ${failed} failed`
+          : `Tried to start ${started} review ${started === 1 ? "guide" : "guides"}, ${failed} failed`;
       } else {
         label = done
-          ? resolve(
-              msg`${plural(
-                { started },
-                {
-                  one: part`Started ${{ started }} review guide`,
-                  other: part`Started ${{ started }} review guides`,
-                },
-              )}`,
-            )
-          : resolve(
-              msg`${plural(
-                { started },
-                {
-                  one: part`Tried to start ${{ started }} review guide`,
-                  other: part`Tried to start ${{ started }} review guides`,
-                },
-              )}`,
-            );
+          ? `Started ${started} review ${started === 1 ? "guide" : "guides"}`
+          : `Tried to start ${started} review ${started === 1 ? "guide" : "guides"}`;
       }
       break;
     }
     case "read-pr": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read ${{ count }} pull request`,
-                other: part`Read ${{ count }} pull requests`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read ${{ count }} pull request`,
-                other: part`Tried to read ${{ count }} pull requests`,
-              },
-            )}`,
-          );
+        ? `Read ${count} pull ${count === 1 ? "request" : "requests"}`
+        : `Tried to read ${count} pull ${count === 1 ? "request" : "requests"}`;
       break;
     }
     case "list-repo-prs": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Listed pull requests ${{ count }} time`,
-                other: part`Listed pull requests ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to list pull requests ${{ count }} time`,
-                other: part`Tried to list pull requests ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Listed pull requests ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to list pull requests ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "search-repo-prs": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                "=1": "Searched pull requests",
-                other: part`Searched pull requests ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                "=1": "Tried to search pull requests",
-                other: part`Tried to search pull requests ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Searched pull requests${count === 1 ? "" : ` ${count} times`}`
+        : `Tried to search pull requests${count === 1 ? "" : ` ${count} times`}`;
       break;
     }
     case "create-pr": {
@@ -2390,90 +858,26 @@ export function summarizeMaevisToolCalls(
       const existing = selected.filter((call) => call.output?.created === false).length;
       const opened = selected.length - existing;
       label = !done
-        ? resolve(
-            msg`${plural(
-              { count: selected.length },
-              {
-                one: part`Tried to open ${{ count: selected.length }} pull request`,
-                other: part`Tried to open ${{ count: selected.length }} pull requests`,
-              },
-            )}`,
-          )
+        ? `Tried to open ${selected.length} pull ${selected.length === 1 ? "request" : "requests"}`
         : opened === 0
-          ? resolve(
-              msg`${plural(
-                { count: existing },
-                {
-                  one: part`Found ${{ count: existing }} open pull request`,
-                  other: part`Found ${{ count: existing }} open pull requests`,
-                },
-              )}`,
-            )
+          ? `Found ${existing} open pull ${existing === 1 ? "request" : "requests"}`
           : existing === 0
-            ? resolve(
-                msg`${plural(
-                  { count: opened },
-                  {
-                    one: part`Opened ${{ count: opened }} pull request`,
-                    other: part`Opened ${{ count: opened }} pull requests`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { opened },
-                  {
-                    one: part`Opened ${{ opened }} pull request, found ${{ existing }} open`,
-                    other: part`Opened ${{ opened }} pull requests, found ${{ existing }} open`,
-                  },
-                )}`,
-              );
+            ? `Opened ${opened} pull ${opened === 1 ? "request" : "requests"}`
+            : `Opened ${opened} pull ${opened === 1 ? "request" : "requests"}, found ${existing} open`;
       break;
     }
     case "update-pr": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Updated ${{ count }} pull request`,
-                other: part`Updated ${{ count }} pull requests`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to update ${{ count }} pull request`,
-                other: part`Tried to update ${{ count }} pull requests`,
-              },
-            )}`,
-          );
+        ? `Updated ${count} pull ${count === 1 ? "request" : "requests"}`
+        : `Tried to update ${count} pull ${count === 1 ? "request" : "requests"}`;
       break;
     }
     case "respond-pr": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Responded on pull requests ${{ count }} time`,
-                other: part`Responded on pull requests ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to respond on pull requests ${{ count }} time`,
-                other: part`Tried to respond on pull requests ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Responded on pull requests ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to respond on pull requests ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "merge-pr": {
@@ -2485,67 +889,19 @@ export function summarizeMaevisToolCalls(
       ).length;
       const merged = selected.length - queued;
       label = !done
-        ? resolve(
-            msg`${plural(
-              { count: selected.length },
-              {
-                one: part`Tried to merge ${{ count: selected.length }} pull request`,
-                other: part`Tried to merge ${{ count: selected.length }} pull requests`,
-              },
-            )}`,
-          )
+        ? `Tried to merge ${selected.length} pull ${selected.length === 1 ? "request" : "requests"}`
         : merged === 0
-          ? resolve(
-              msg`${plural(
-                { count: queued },
-                {
-                  one: part`Queued ${{ count: queued }} pull request to merge`,
-                  other: part`Queued ${{ count: queued }} pull requests to merge`,
-                },
-              )}`,
-            )
+          ? `Queued ${queued} pull ${queued === 1 ? "request" : "requests"} to merge`
           : queued === 0
-            ? resolve(
-                msg`${plural(
-                  { count: merged },
-                  {
-                    one: part`Merged ${{ count: merged }} pull request`,
-                    other: part`Merged ${{ count: merged }} pull requests`,
-                  },
-                )}`,
-              )
-            : resolve(
-                msg`${plural(
-                  { merged },
-                  {
-                    one: part`Merged ${{ merged }} pull request, queued ${{ queued }}`,
-                    other: part`Merged ${{ merged }} pull requests, queued ${{ queued }}`,
-                  },
-                )}`,
-              );
+            ? `Merged ${merged} pull ${merged === 1 ? "request" : "requests"}`
+            : `Merged ${merged} pull ${merged === 1 ? "request" : "requests"}, queued ${queued}`;
       break;
     }
     case "ci-logs": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Read CI logs ${{ count }} time`,
-                other: part`Read CI logs ${{ count }} times`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to read CI logs ${{ count }} time`,
-                other: part`Tried to read CI logs ${{ count }} times`,
-              },
-            )}`,
-          );
+        ? `Read CI logs ${count} ${count === 1 ? "time" : "times"}`
+        : `Tried to read CI logs ${count} ${count === 1 ? "time" : "times"}`;
       break;
     }
     case "ci-rerun": {
@@ -2559,82 +915,26 @@ export function summarizeMaevisToolCalls(
       const refused = outcomes.length - rerun;
       failedCount += refused;
       if (!done) {
-        label = resolve(
-          msg`${plural(
-            { count: selected.length },
-            {
-              one: part`Tried to re-run CI ${{ count: selected.length }} time`,
-              other: part`Tried to re-run CI ${{ count: selected.length }} times`,
-            },
-          )}`,
-        );
+        label = `Tried to re-run CI ${selected.length} ${selected.length === 1 ? "time" : "times"}`;
       } else if (outcomes.length === 0) {
         // An empty list means no check had failed, so nothing was asked of the host.
         label = selected.some((call) => Array.isArray(call.output?.checks))
-          ? resolve(msg("Found no failed checks to re-run"))
-          : resolve(
-              msg`${plural(
-                { count: selected.length },
-                {
-                  one: part`Re-ran CI ${{ count: selected.length }} time`,
-                  other: part`Re-ran CI ${{ count: selected.length }} times`,
-                },
-              )}`,
-            );
+          ? "Found no failed checks to re-run"
+          : `Re-ran CI ${selected.length} ${selected.length === 1 ? "time" : "times"}`;
       } else if (rerun === 0) {
-        label = resolve(
-          msg`${plural(
-            { count: refused },
-            {
-              one: part`Could not re-run ${{ count: refused }} check`,
-              other: part`Could not re-run ${{ count: refused }} checks`,
-            },
-          )}`,
-        );
+        label = `Could not re-run ${refused} ${refused === 1 ? "check" : "checks"}`;
       } else if (refused === 0) {
-        label = resolve(
-          msg`${plural(
-            { count: rerun },
-            {
-              one: part`Re-ran ${{ count: rerun }} check`,
-              other: part`Re-ran ${{ count: rerun }} checks`,
-            },
-          )}`,
-        );
+        label = `Re-ran ${rerun} ${rerun === 1 ? "check" : "checks"}`;
       } else {
-        label = resolve(
-          msg`${plural(
-            { rerun },
-            {
-              one: part`Re-ran ${{ rerun }} check, ${{ refused }} refused`,
-              other: part`Re-ran ${{ rerun }} checks, ${{ refused }} refused`,
-            },
-          )}`,
-        );
+        label = `Re-ran ${rerun} ${rerun === 1 ? "check" : "checks"}, ${refused} refused`;
       }
       break;
     }
     case "review-pr": {
       const count = selected.length;
       label = done
-        ? resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Reviewed ${{ count }} pull request`,
-                other: part`Reviewed ${{ count }} pull requests`,
-              },
-            )}`,
-          )
-        : resolve(
-            msg`${plural(
-              { count },
-              {
-                one: part`Tried to review ${{ count }} pull request`,
-                other: part`Tried to review ${{ count }} pull requests`,
-              },
-            )}`,
-          );
+        ? `Reviewed ${count} pull ${count === 1 ? "request" : "requests"}`
+        : `Tried to review ${count} pull ${count === 1 ? "request" : "requests"}`;
       break;
     }
   }

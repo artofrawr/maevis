@@ -36,9 +36,7 @@ import {
 import { OrchestrationV2ThreadShell } from "@maevis/contracts/orchestrationV2";
 import { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { MenuAction } from "@react-native-menu/menu";
-import { mSource } from "gt-react-native";
 import { describe, expect, it, vi } from "vite-plus/test";
-import type { MessageResolver } from "../../i18n/messages";
 import type { PendingNewTask } from "../../state/use-pending-new-tasks";
 import { makeRawThreadShell, makeThreadShellFixture } from "../../test-fixtures";
 import { threadJumpTarget } from "../keyboard/threadKeyboardShortcuts";
@@ -792,7 +790,7 @@ describe("buildThreadListRowItems", () => {
     ).toEqual([true, true, true, false, null, false]);
   });
 
-  it("translates each elapsed time once per build and parses unchanged rows once", () => {
+  it("parses unchanged rows once", () => {
     vi.useFakeTimers({ now: Date.parse(NOW) });
     try {
       const items = Array.from({ length: 30 }, (_, index) => ({
@@ -809,13 +807,8 @@ describe("buildThreadListRowItems", () => {
         wokeAt: null,
         isLast: false,
       }));
-      let resolutions = 0;
-      const resolve: MessageResolver = (message) => {
-        resolutions += 1;
-        return mSource(message);
-      };
       const build = () =>
-        buildThreadListRowItems({ items, pendingTasks: [], resolve }).flatMap((row) =>
+        buildThreadListRowItems({ items, pendingTasks: [] }).flatMap((row) =>
           row.type === "list-thread" ? [row.timeLabel] : [],
         );
 
@@ -824,10 +817,6 @@ describe("buildThreadListRowItems", () => {
       const parse = vi.spyOn(Date, "parse");
       vi.setSystemTime(anHourLater);
       expect(build()).toEqual(Array(30).fill("4h"));
-      expect(
-        resolutions,
-        "redundant elapsed time translations: one per distinct label per build",
-      ).toBe(2);
       expect(parse, "unchanged rows reparsed their timestamps").not.toHaveBeenCalled();
     } finally {
       vi.restoreAllMocks();

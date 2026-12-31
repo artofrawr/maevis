@@ -16,7 +16,6 @@ import { type ThreadIssueLink, threadIssueKeysEqual } from "@maevis/contracts/is
 import type { ThreadPullRequestLink } from "@maevis/contracts/threadPullRequest";
 import * as Atom from "effect/reactivity/Atom";
 import { CheckIcon, MessageSquareIcon } from "lucide-react";
-import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { useProjects } from "~/state/entities";
@@ -108,11 +107,10 @@ export function ThreadLinkPicker({
   isLinked: (thread: EnvironmentThreadShell) => boolean;
   onSelect: (threadId: ThreadId) => void;
 }) {
-  const gt = useGT();
   const threads = useAtomValue(threadLinkPickerThreadsAtomFamily(environmentId));
   const projects = useProjects();
   const otherEnvironmentIds = useConnectedEnvironmentIds().filter((id) => id !== environmentId);
-  const environmentLabel = useEnvironmentLabel(environmentId) ?? gt`this environment`;
+  const environmentLabel = useEnvironmentLabel(environmentId) ?? "this environment";
   const [query, setQuery] = useState("");
   // Mounts older settled threads matching the query, which shells may leave out.
   const localSearch = useThreadSearch([environmentId], query, { titlesOnly: true });
@@ -136,29 +134,29 @@ export function ThreadLinkPicker({
     matchesElsewhere,
   });
   return (
-    <Command mode="none" value={query} onValueChange={setQuery} aria-label={gt`Choose a thread`}>
-      <CommandInput placeholder={gt`Search threads or projects...`} disabled={pending} />
+    <Command mode="none" value={query} onValueChange={setQuery} aria-label="Choose a thread">
+      <CommandInput placeholder="Search threads or projects..." disabled={pending} />
       <CommandList className="max-h-80 overflow-y-auto">
         {candidates.length === 0 ? (
           <div role="status" className="px-3 py-6 text-center text-sm text-muted-foreground">
             {notice === "searching" ? (
-              gt`Searching…`
+              "Searching…"
             ) : notice === "failed" ? (
-              gt`Search failed`
+              "Search failed"
             ) : notice === "elsewhere" ? (
               query.trim() === "" ? (
-                <T>
-                  No active threads on <Var>{environmentLabel}</Var>. Threads on other environments
-                  can't be linked here.
-                </T>
+                <>
+                  No active threads on {environmentLabel}. Threads on other environments can't be
+                  linked here.
+                </>
               ) : (
-                <T>
-                  No matching active threads on <Var>{environmentLabel}</Var>. Threads on other
-                  environments can't be linked here.
-                </T>
+                <>
+                  No matching active threads on {environmentLabel}. Threads on other environments
+                  can't be linked here.
+                </>
               )
             ) : (
-              <T>No active threads found.</T>
+              "No active threads found."
             )}
           </div>
         ) : (
@@ -176,7 +174,7 @@ export function ThreadLinkPicker({
                   icon={<MessageSquareIcon aria-hidden className="size-4 shrink-0" />}
                   title={
                     <span className="truncate" dir={textDirection(thread.title)}>
-                      {thread.title || gt`Untitled thread`}
+                      {thread.title || "Untitled thread"}
                     </span>
                   }
                   description={
@@ -193,9 +191,7 @@ export function ThreadLinkPicker({
                 {linked ? (
                   <>
                     <CheckIcon aria-hidden className="size-3.5" />
-                    <span className="text-xs text-muted-foreground">
-                      <T context="thread is linked">Linked</T>
-                    </span>
+                    <span className="text-xs text-muted-foreground">Linked</span>
                   </>
                 ) : null}
               </CommandItem>

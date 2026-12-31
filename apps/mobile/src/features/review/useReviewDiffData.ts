@@ -1,4 +1,3 @@
-import { msg, useLocale, useMessages } from "gt-react-native";
 import { useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { formatDiffCount } from "@maevis/client-runtime/diff-count";
 
@@ -28,7 +27,6 @@ import * as Atom from "effect/reactivity/Atom";
 import { reviewFileGroupSize, reviewFilePatchQueries } from "@maevis/client-runtime/state/review";
 import { useEnvironmentServerConfig } from "../../state/entities";
 import { reviewEnvironment } from "../../state/review";
-import type { MessageResolver } from "../../i18n/messages";
 import {
   filterPullRequestTestFiles,
   shownPatchIndices,
@@ -44,7 +42,6 @@ type ParsedFilePatch = AsyncResult.AsyncResult<
 interface CachedReviewFile {
   stat: ReviewDiffFileStat;
   diffHash: string;
-  locale: string;
   file: ReviewRenderableFile;
 }
 const normalizedFiles = new WeakMap<ParsedFilePatch, CachedReviewFile>();
@@ -55,12 +52,9 @@ function getCachedReviewFile(
   stat: ReviewDiffFileStat,
   diffHash: string,
   patch: ParsedFilePatch | null | undefined,
-  resolve: MessageResolver,
-  locale: string,
 ): ReviewRenderableFile {
   const cached = patch ? normalizedFiles.get(patch) : unrequestedFiles.get(stat);
-  if (cached && cached.stat === stat && cached.diffHash === diffHash && cached.locale === locale)
-    return cached.file;
+  if (cached && cached.stat === stat && cached.diffHash === diffHash) return cached.file;
   const parsed = patch?._tag === "Success" ? patch.value.parsed : null;
   const sourceFiles = patch?._tag === "Success" ? patch.value.source.files : undefined;
   const loaded =
@@ -91,21 +85,19 @@ function getCachedReviewFile(
     ...(patch?._tag === "Success"
       ? patch.value.source.truncated
         ? {
-            notice: resolve(
-              msg("File preview exceeds the size limit. Counts include all changes."),
-            ),
+            notice: "File preview exceeds the size limit. Counts include all changes.",
           }
         : loaded
           ? {}
-          : { notice: resolve(msg("Could not display file preview.")) }
+          : { notice: "Could not display file preview." }
       : {
           notice:
             patch?._tag === "Failure"
-              ? resolve(msg("Could not load diff. Select the file to retry."))
-              : resolve(msg("Loading diff…")),
+              ? "Could not load diff. Select the file to retry."
+              : "Loading diff…",
         }),
   };
-  const entry = { stat, diffHash, locale, file };
+  const entry = { stat, diffHash, file };
   if (patch) normalizedFiles.set(patch, entry);
   else unrequestedFiles.set(stat, entry);
   return file;
@@ -163,8 +155,6 @@ export function useReviewDiffData(input: {
   readonly includePath?: string | undefined;
 }) {
   const { draftMessage, draftContext, selectedSection, threadKey } = input;
-  const messages = useMessages();
-  const locale = useLocale();
   const selectedSectionId = selectedSection?.id ?? null;
   const source = selectedSection?.source;
   const lazySource = source?.truncated && source.files ? source : null;
@@ -174,8 +164,6 @@ export function useReviewDiffData(input: {
         threadKey,
         sectionId: selectedSection?.id ?? null,
         diff: selectedSection?.diff,
-        resolve: messages,
-        locale,
       });
   const repositoryFolder = input.repositoryFilter?.folder ?? null;
   const repositoryFolders = input.repositoryFilter?.folders ?? "";
@@ -245,11 +233,11 @@ export function useReviewDiffData(input: {
         Atom.map(query, (result) =>
           AsyncResult.map(result, (source) => ({
             source,
-            parsed: buildReviewParsedDiff(source.diff, source.diffHash, messages),
+            parsed: buildReviewParsedDiff(source.diff, source.diffHash),
           })),
         ),
       ),
-    [messages],
+    [],
   );
   const patches = useAtomValue(
     useMemo(
@@ -297,9 +285,9 @@ export function useReviewDiffData(input: {
     ],
   );
   const parsedDiff = useMemo<ReviewParsedDiff>(() => {
-    if (!lazySource?.files) return applyReviewDiffMetadata(previewDiff, selectedSection, messages);
+    if (!lazySource?.files) return applyReviewDiffMetadata(previewDiff, selectedSection);
     const files = lazySource.files.map((stat, index) =>
-      getCachedReviewFile(stat, lazySource.diffHash, patches[index], messages, locale),
+      getCachedReviewFile(stat, lazySource.diffHash, patches[index]),
     );
     return {
       kind: "files",
@@ -309,7 +297,7 @@ export function useReviewDiffData(input: {
       deletions: files.reduce((total, file) => total + file.deletions, 0),
       notice: null,
     };
-  }, [lazySource, previewDiff, selectedSection, patches, messages, locale]);
+  }, [lazySource, previewDiff, selectedSection, patches]);
   const headerDiffSummary = useMemo(
     () => formatHeaderDiffSummary(parsedDiff, selectedSection?.files),
     [parsedDiff, selectedSection?.files],
@@ -327,7 +315,7 @@ export function useReviewDiffData(input: {
     setComposerDraftContext(threadKey, moved.context);
     setComposerDraftText(threadKey, moved.text);
   }, [draftContext, draftMessage, parsedDiff, selectedSectionId, threadKey]);
-  const inlineReviewComments = parseReviewInlineComments(draftMessage, draftContext, messages);
+  const inlineReviewComments = parseReviewInlineComments(draftMessage, draftContext);
   const selectedSectionInlineComments = useMemo(() => {
     if (!selectedSectionId || inlineReviewComments.length === 0) {
       return EMPTY_INLINE_REVIEW_COMMENTS;
@@ -352,8 +340,6 @@ export function useReviewDiffData(input: {
   const nativeReviewDiffData = getCachedNativeReviewDiffData({
     parsedDiff: fileFilter.parsed,
     comments: selectedSectionInlineComments,
-    locale,
-    resolve: messages,
   });
   const pendingReviewCommentCount = inlineReviewComments.length;
 

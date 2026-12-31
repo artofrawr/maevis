@@ -2,7 +2,6 @@ import {
   commandHighlightLanguage,
   withVisibleControlCharacters,
 } from "@maevis/client-runtime/work-log/command-label";
-import { msg, useGT, useMessages } from "gt-react";
 import { Suspense, use, useId, useState, type ReactNode } from "react";
 
 import { useRenderedAppearance } from "../../hooks/useTheme";
@@ -54,7 +53,6 @@ function HighlightedCommand({ code, theme }: { code: string; theme: "light" | "d
 function CollapsibleCommand({ code }: { code: string }) {
   const resolvedTheme = useRenderedAppearance();
   const plain = <PlainWords code={code} />;
-  const gt = useGT();
   const id = useId();
   const [expanded, setExpanded] = useState(false);
   const [clipped, setClipped] = useState(false);
@@ -88,7 +86,7 @@ function CollapsibleCommand({ code }: { code: string }) {
           aria-controls={id}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? gt`Show less` : gt`Show more`}
+          {expanded ? "Show less" : "Show more"}
         </InlineButton>
       ) : null}
     </div>
@@ -104,7 +102,6 @@ export function ShellCommandBlock({
   status?: ReactNode;
   children: ReactNode;
 }) {
-  const m = useMessages();
   const code = withVisibleControlCharacters(command?.trim() ?? "");
   return (
     <div className="overflow-hidden rounded-lg border border-border bg-code text-(length:--font-size-code,var(--text-xs)) select-text">
@@ -123,7 +120,7 @@ export function ShellCommandBlock({
       ) : null}
       <div
         role="region"
-        aria-label={m(msg("Output"))}
+        aria-label="Output"
         className="border-t border-border px-3 py-1.5 font-mono whitespace-pre-wrap wrap-anywhere first:border-t-0 empty:hidden"
       >
         {children}

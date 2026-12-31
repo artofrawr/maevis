@@ -4,7 +4,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { ChevronDownIcon, PlusIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, T, useGT, useLocale, useMessages, Var, plural, part } from "gt-react";
 import { useRef, useState } from "react";
 
 import { cn } from "../../lib/utils";
@@ -70,13 +69,13 @@ const priceTargetsAtom = Atom.make((get): readonly UsagePriceTarget[] =>
           : null,
       unavailable:
         environment.connection.phase !== "connected"
-          ? msg("Offline")
+          ? "Offline"
           : settings === null
-            ? msg("Prices not loaded")
+            ? "Prices not loaded"
             : access === "pending"
-              ? msg("Checking permissions…")
+              ? "Checking permissions…"
               : access === "denied"
-                ? msg("Read-only access")
+                ? "Read-only access"
                 : null,
     };
   }),
@@ -117,11 +116,8 @@ export function UsagePriceOverrides({
   readonly initialModel?: string | undefined;
   readonly onOpenChange: (open: boolean) => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const locale = useLocale();
   const environments = useAtomValue(priceTargetsAtom).map((target) =>
-    target.unavailable === null ? target : { ...target, unavailable: messages(target.unavailable) },
+    target.unavailable === null ? target : target,
   );
   const [selectedIds, setSelectedIds] = useState(initialSelectedEnvironmentIds);
   const selected = environments.filter(
@@ -174,20 +170,20 @@ export function UsagePriceOverrides({
     ...drafts.filter((draft) => draft.isNew),
   ];
   const stagedDrafts = drafts.filter((draft) => !isEmptyUsagePriceDraft(draft));
-  const errors = usagePriceTableErrors(selected, stagedDrafts, locale, messages);
+  const errors = usagePriceTableErrors(selected, stagedDrafts);
   // New rows still block Save, but show a price error only once a price or mapping is typed.
   const awaitingPrice = new Set<string>();
   for (const draft of stagedDrafts) {
     if (!draft.isNew) continue;
     if (draft.model.trim() === "")
-      errors.set(draft.id, { message: gt`Enter a model ID.`, incomplete: false });
+      errors.set(draft.id, { message: "Enter a model ID.", incomplete: false });
     else if (
       attempt === null &&
       (customModels.includes(draft.model.trim()) ||
         drafts.some((other) => other.id !== draft.id && other.model.trim() === draft.model.trim()))
     )
       errors.set(draft.id, {
-        message: gt`This model already has a row. Edit its prices there.`,
+        message: "This model already has a row. Edit its prices there.",
         incomplete: false,
       });
     else if (isModelOnlyDraft(draft)) awaitingPrice.add(draft.id);
@@ -200,16 +196,8 @@ export function UsagePriceOverrides({
   const hasChanges = stagedDrafts.length > 0;
   const destinationLocked = stagedDrafts.some((draft) => !isModelOnlyDraft(draft));
   const destinationLabel =
-    selected.length === 1
-      ? selected[0]!.label
-      : gt`${plural(
-          { count: selected.length },
-          {
-            one: part`${{ count: selected.length }} environments`,
-            other: part`${{ count: selected.length }} environments`,
-          },
-        )}`;
-  const selectionLabel = selectedIds === null ? gt`All environments` : destinationLabel;
+    selected.length === 1 ? selected[0]!.label : `${selected.length} environments`;
+  const selectionLabel = selectedIds === null ? "All environments" : destinationLabel;
   const discard = () => {
     setDrafts([]);
     setAttempt(null);
@@ -238,8 +226,8 @@ export function UsagePriceOverrides({
     value: string,
   ) =>
     !row.isNew &&
-    cell.placeholder !== gt`Mixed` &&
-    cell.placeholder !== gt`Unavailable` &&
+    cell.placeholder !== "Mixed" &&
+    cell.placeholder !== "Unavailable" &&
     value === cell.value;
   const updateOrDropDraft = (draft: UsagePriceDraft) => {
     if (!draft.isNew && Object.keys(draft.values).length === 0 && draft.alias === undefined)
@@ -248,13 +236,13 @@ export function UsagePriceOverrides({
   };
   const editCell = (row: UsagePriceDraft, field: UsagePriceField, value: string) => {
     const values = { ...row.values, [field]: value };
-    const original = usagePriceCell(selected, row.model, field, messages);
+    const original = usagePriceCell(selected, row.model, field);
     if (matchesSaved(row, original, value)) delete values[field];
     updateOrDropDraft({ ...row, values });
   };
   const editAlias = (row: UsagePriceDraft, value: string) => {
     const { alias: _alias, ...rest } = row;
-    const original = usageAliasCell(selected, row.model, messages);
+    const original = usageAliasCell(selected, row.model);
     updateOrDropDraft(
       matchesSaved(row, original, value)
         ? // A restored mapping hides the price inputs, so their typed values go too.
@@ -275,7 +263,7 @@ export function UsagePriceOverrides({
           ...destination,
           prices: null,
           aliases: null,
-          unavailable: gt`Environment removed`,
+          unavailable: "Environment removed",
         },
     );
     const changes = new Map(
@@ -297,8 +285,7 @@ export function UsagePriceOverrides({
         return {
           ...target,
           unavailable:
-            target.unavailable ??
-            (issue ? usagePriceIssueMessage(issue, [target.label], locale, messages) : null),
+            target.unavailable ?? (issue ? usagePriceIssueMessage(issue, [target.label]) : null),
         };
       }),
       changes: new Map([...changes].map(([id, plan]) => [id, plan.changes])),
@@ -328,20 +315,16 @@ export function UsagePriceOverrides({
     >
       <DialogPopup className="max-w-4xl">
         <DialogHeader>
-          <DialogTitle>
-            <T>Custom model prices</T>
-          </DialogTitle>
+          <DialogTitle>Custom model prices</DialogTitle>
           <DialogDescription>
-            <T>
-              Prices and mappings apply to all past and future usage on the environments you select.
-            </T>
+            Prices and mappings apply to all past and future usage on the environments you select.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
               <Label id="usage-prices-apply-label" className="shrink-0">
-                <T>Apply to</T>
+                Apply to
               </Label>
               <Menu>
                 <MenuTrigger
@@ -360,7 +343,7 @@ export function UsagePriceOverrides({
                     closeOnClick={false}
                     onCheckedChange={(checked) => selectEnvironments(checked ? null : new Set())}
                   >
-                    <T>All environments</T>
+                    All environments
                   </MenuCheckboxItem>
                   <MenuSeparator />
                   {environments.map((environment) => (
@@ -390,20 +373,18 @@ export function UsagePriceOverrides({
                 </MenuPopup>
               </Menu>
             </div>
-            <span className="text-xs text-muted-foreground">
-              <T>USD / million tokens</T>
-            </span>
+            <span className="text-xs text-muted-foreground">USD / million tokens</span>
           </div>
           {selected.length === 0 ? (
             <p className="text-sm text-muted-foreground">
               {environments.length === 0
-                ? gt`Connect an environment to set model prices.`
-                : gt`Select an environment to see and change its model prices.`}
+                ? "Connect an environment to set model prices."
+                : "Select an environment to see and change its model prices."}
             </p>
           ) : (
             <>
               <div className="min-w-0 overflow-hidden rounded-lg border border-border [--table-min-width:45rem]">
-                <Table layout="fixed" aria-label={gt`Custom model prices`}>
+                <Table layout="fixed" aria-label="Custom model prices">
                   <colgroup>
                     <col className="w-[22%]" />
                     <col className="w-[18%]" />
@@ -414,20 +395,16 @@ export function UsagePriceOverrides({
                   </colgroup>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>
-                        <T>Model ID</T>
-                      </TableHead>
-                      <TableHead>
-                        <T>Map to</T>
-                      </TableHead>
+                      <TableHead>Model ID</TableHead>
+                      <TableHead>Map to</TableHead>
                       {USAGE_PRICE_FIELDS.map((field) => (
-                        <TableHead key={field.key}>{messages(field.label)}</TableHead>
+                        <TableHead key={field.key}>{field.label}</TableHead>
                       ))}
                       <TableHead>
                         <Button
                           size="icon-xs"
                           variant="ghost"
-                          aria-label={gt`Add model price`}
+                          aria-label="Add model price"
                           disabled={locked}
                           onClick={() => {
                             const id = `new:${nextRowId.current++}`;
@@ -446,14 +423,14 @@ export function UsagePriceOverrides({
                         <TableCell colSpan={7} className="text-center whitespace-normal">
                           <p className="py-6 text-muted-foreground">
                             {selected.some((environment) => environment.prices === null)
-                              ? gt`Some environment prices are unavailable.`
-                              : gt`No custom prices or mappings. Add a row to set one.`}
+                              ? "Some environment prices are unavailable."
+                              : "No custom prices or mappings. Add a row to set one."}
                           </p>
                         </TableCell>
                       </TableRow>
                     ) : (
                       rows.map((row) => {
-                        const aliasCell = usageAliasCell(selected, row.model, messages);
+                        const aliasCell = usageAliasCell(selected, row.model);
                         const alias = (row.alias ?? aliasCell.value).trim();
                         const rowError = errors.get(row.id);
                         // A missing price waits until focus leaves the row, so Input → Output is not flagged.
@@ -483,10 +460,10 @@ export function UsagePriceOverrides({
                                       focusRowRef.current = null;
                                     }
                                   }}
-                                  aria-label={gt`New model ID`}
+                                  aria-label="New model ID"
                                   aria-invalid={error !== undefined || undefined}
                                   list="usage-price-models"
-                                  placeholder={gt`Model ID`}
+                                  placeholder="Model ID"
                                   autoComplete="off"
                                   spellCheck={false}
                                   disabled={locked}
@@ -513,7 +490,7 @@ export function UsagePriceOverrides({
                             {row.removed ? (
                               <TableCell colSpan={5}>
                                 <span className="text-muted-foreground">
-                                  <T>Automatic pricing after saving</T>
+                                  Automatic pricing after saving
                                 </span>
                               </TableCell>
                             ) : (
@@ -521,9 +498,9 @@ export function UsagePriceOverrides({
                                 <Input
                                   size="compact"
                                   value={row.alias ?? aliasCell.value}
-                                  aria-label={gt`Map ${{ model: row.model || gt`new model` }} to model`}
+                                  aria-label={`Map ${row.model || "new model"} to model`}
                                   list="usage-alias-models"
-                                  placeholder={row.isNew ? gt`Optional` : aliasCell.placeholder}
+                                  placeholder={row.isNew ? "Optional" : aliasCell.placeholder}
                                   autoComplete="off"
                                   spellCheck={false}
                                   disabled={locked}
@@ -534,19 +511,12 @@ export function UsagePriceOverrides({
                             {row.removed ? null : alias !== "" ? (
                               <TableCell colSpan={4} className="whitespace-normal">
                                 <span className="break-all text-muted-foreground">
-                                  <T>
-                                    Counted as <Var>{alias}</Var>
-                                  </T>
+                                  Counted as {alias}
                                 </span>
                               </TableCell>
                             ) : (
                               USAGE_PRICE_FIELDS.map((field) => {
-                                const cell = usagePriceCell(
-                                  selected,
-                                  row.model,
-                                  field.key,
-                                  messages,
-                                );
+                                const cell = usagePriceCell(selected, row.model, field.key);
                                 const value =
                                   row.values[field.key] ?? (row.isNew ? "" : cell.value);
                                 return (
@@ -554,12 +524,12 @@ export function UsagePriceOverrides({
                                     <Input
                                       size="compact"
                                       inputMode="decimal"
-                                      aria-label={gt`${{ field: messages(field.label) }} price for ${{ model: row.model || gt`new model` }}`}
+                                      aria-label={`${field.label} price for ${row.model || "new model"}`}
                                       value={value}
                                       placeholder={
                                         row.isNew
                                           ? field.optional
-                                            ? gt`Input rate`
+                                            ? "Input rate"
                                             : "0.00"
                                           : cell.placeholder
                                       }
@@ -582,10 +552,10 @@ export function UsagePriceOverrides({
                                   disabled={locked}
                                   aria-label={
                                     row.removed
-                                      ? gt`Undo reset for ${{ model: row.model }}`
+                                      ? `Undo reset for ${row.model}`
                                       : row.isNew
-                                        ? gt`Remove new model`
-                                        : gt`Reset price for ${{ model: row.model }} to automatic`
+                                        ? "Remove new model"
+                                        : `Reset price for ${row.model} to automatic`
                                   }
                                   onClick={() => {
                                     if (row.isNew)
@@ -605,10 +575,10 @@ export function UsagePriceOverrides({
                                 </TooltipTrigger>
                                 <TooltipPopup>
                                   {row.removed
-                                    ? gt`Undo reset`
+                                    ? "Undo reset"
                                     : row.isNew
-                                      ? gt`Remove row`
-                                      : gt`Reset to automatic`}
+                                      ? "Remove row"
+                                      : "Reset to automatic"}
                                 </TooltipPopup>
                               </Tooltip>
                             </TableCell>
@@ -638,9 +608,10 @@ export function UsagePriceOverrides({
                   ))}
               </datalist>
               <p className="text-xs text-muted-foreground">
-                {gt`Blank cache rates use the input price. Enter 0 for free tokens. A mapped model’s usage counts as the model it maps to.`}
+                Blank cache rates use the input price. Enter 0 for free tokens. A mapped model’s
+                usage counts as the model it maps to.
                 {selected.length > 1
-                  ? ` ${gt`Mixed cells keep each environment’s rate until you edit them.`}`
+                  ? ` Mixed cells keep each environment’s rate until you edit them.`
                   : ""}
               </p>
             </>
@@ -662,10 +633,10 @@ export function UsagePriceOverrides({
                       }
                     >
                       {result?.status === "failed"
-                        ? gt`Not saved · ${{ error: result.error }}`
+                        ? `Not saved · ${result.error}`
                         : result?.status === "saved"
-                          ? gt`Saved`
-                          : gt`Saving…`}
+                          ? "Saved"
+                          : "Saving…"}
                     </span>
                   </div>
                 );
@@ -675,12 +646,12 @@ export function UsagePriceOverrides({
         </DialogPanel>
         <DialogFooter variant="bare" className="items-center sm:justify-between">
           <span className="text-xs text-muted-foreground sm:flex-1">
-            {hasChanges ? gt`Changes apply to ${{ destination: destinationLabel }}` : ""}
+            {hasChanges ? `Changes apply to ${destinationLabel}` : ""}
           </span>
           <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto">
             {hasChanges ? (
               <Button variant="ghost" disabled={pending} onClick={discard}>
-                {failedDestinations.length > 0 ? gt`Discard pending changes` : gt`Discard changes`}
+                {failedDestinations.length > 0 ? "Discard pending changes" : "Discard changes"}
               </Button>
             ) : null}
             <Button
@@ -692,10 +663,10 @@ export function UsagePriceOverrides({
               onClick={() => void save(failedDestinations.length > 0)}
             >
               {pending
-                ? gt`Saving…`
+                ? "Saving…"
                 : failedDestinations.length > 0
-                  ? gt`Retry failed saves`
-                  : gt`Save changes`}
+                  ? "Retry failed saves"
+                  : "Save changes"}
             </Button>
           </div>
         </DialogFooter>

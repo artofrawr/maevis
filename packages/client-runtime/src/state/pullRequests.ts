@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { MarkedText, translatableMessage } from "../errors/translatable.ts";
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { VcsStatusResult } from "@maevis/contracts/git";
 import {
@@ -91,7 +89,7 @@ export * as PullRequestRefreshes from "./pullRequestRefreshes.ts";
 /** @public Required to name the error in consumers' inferred pull request results. */
 export class EnvironmentHttpConnectionNotReadyError extends Schema.TaggedError<EnvironmentHttpConnectionNotReadyError>()(
   "EnvironmentHttpConnectionNotReadyError",
-  { message: Schema.String, i18nMessage: Schema.optionalKey(MarkedText) },
+  { message: Schema.String },
 ) {}
 
 const LINKED_PULL_REQUEST_IDLE_TTL_MS = 5_000;
@@ -1816,7 +1814,7 @@ export function createPullRequestEnvironmentAtoms<R, E>(
     const prepared = yield* SubscriptionRef.get(supervisor.prepared);
     if (Option.isNone(prepared)) {
       return yield* new EnvironmentHttpConnectionNotReadyError({
-        ...translatableMessage(msg("The environment HTTP connection is not ready.")),
+        message: "The environment HTTP connection is not ready.",
       });
     }
     return yield* loader.load(prepared.value, input);

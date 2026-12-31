@@ -1,5 +1,4 @@
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@maevis/contracts/chatAttachment";
-import { getMessages, msg } from "gt-react-native";
 
 import { scopedThreadKey } from "../lib/scopedEntities";
 import { appAtomRegistry } from "./atom-registry";
@@ -47,11 +46,7 @@ export async function editPendingThreadMessage(message: QueuedThreadMessage): Pr
     const attachmentIds = new Set(snapshot.attachments.map((attachment) => attachment.id));
     for (const attachment of message.attachments) attachmentIds.add(attachment.id);
     if (attachmentIds.size > PROVIDER_SEND_TURN_MAX_ATTACHMENTS) {
-      throw new Error(
-        (await getMessages())(
-          msg("Remove attachments from the composer before editing this message."),
-        ),
-      );
+      throw new Error("Remove attachments from the composer before editing this message.");
     }
     try {
       await mergeComposerDraftContent(draftKey, message);

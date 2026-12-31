@@ -1,31 +1,22 @@
-const formats = new Map<string, Intl.NumberFormat>();
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 
-function formatNumber(value: number, locale: string | undefined): string {
-  const key = locale ?? "";
-  let format = formats.get(key);
-  if (!format) {
-    format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, useGrouping: false });
-    formats.set(key, format);
-  }
-  return format.format(value);
-}
+const tokenFormat = new Intl.NumberFormat(FORMATTING_LOCALE, {
+  maximumFractionDigits: 1,
+  useGrouping: false,
+});
 
-// Callers pass `useFormattingLocale()` so the React Compiler re-formats on a language switch.
-export function formatContextWindowTokens(
-  value: number | null,
-  locale: string | undefined,
-): string {
+export function formatContextWindowTokens(value: number | null): string {
   if (value === null || !Number.isFinite(value)) {
-    return formatNumber(0, locale);
+    return tokenFormat.format(0);
   }
   if (value < 1_000) {
-    return formatNumber(Math.round(value), locale);
+    return tokenFormat.format(Math.round(value));
   }
   if (value < 10_000) {
-    return `${formatNumber(Math.round(value / 100) / 10, locale)}k`;
+    return `${tokenFormat.format(Math.round(value / 100) / 10)}k`;
   }
   if (value < 999_500) {
-    return `${formatNumber(Math.round(value / 1_000), locale)}k`;
+    return `${tokenFormat.format(Math.round(value / 1_000))}k`;
   }
-  return `${formatNumber(Math.round(value / 100_000) / 10, locale)}m`;
+  return `${tokenFormat.format(Math.round(value / 100_000) / 10)}m`;
 }

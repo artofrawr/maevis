@@ -1,4 +1,3 @@
-import { T } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
 
@@ -102,9 +101,7 @@ export function CommandPaletteContent({
               <Kbd>
                 <ArrowDownIcon />
               </Kbd>
-              <span>
-                <T>Navigate</T>
-              </span>
+              <span>Navigate</span>
             </KbdGroup>
             {footerActionLabel !== undefined ? (
               <KbdGroup>
@@ -115,14 +112,12 @@ export function CommandPaletteContent({
             {showBackHint ? (
               <KbdGroup>
                 <Kbd>Backspace</Kbd>
-                <span>
-                  <T>Back</T>
-                </span>
+                <span>Back</span>
               </KbdGroup>
             ) : null}
             <KbdGroup>
               <Kbd>Esc</Kbd>
-              <span>{escapeLabel ?? <T>Close</T>}</span>
+              <span>{escapeLabel ?? "Close"}</span>
             </KbdGroup>
           </div>
           {footerTrailing}

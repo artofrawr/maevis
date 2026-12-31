@@ -27,12 +27,11 @@ import {
   type CustomSnoozeInput,
 } from "@maevis/client-runtime/state/thread-settled";
 import { requireNativeModule } from "expo";
-import { msg, useGT, useMessages } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { AppState, useWindowDimensions } from "react-native";
 
 import { OverlayPortal } from "../../components/ui/OverlayPortal";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { useAppearancePreferences } from "../settings/appearance/AppearancePreferencesProvider";
 import { useScaledTextRole } from "../settings/appearance/useScaledTextRole";
 import {
@@ -50,13 +49,13 @@ type Props = {
 const roundedCorner = Shape.RoundedCorner;
 
 const modes = [
-  { value: "date", label: msg("Date and time") },
-  { value: "duration", label: msg("Duration") },
+  { value: "date", label: "Date and time" },
+  { value: "duration", label: "Duration" },
 ] as const;
 const units = [
-  { value: "minutes", label: msg("Minutes") },
-  { value: "hours", label: msg("Hours") },
-  { value: "days", label: msg("Days") },
+  { value: "minutes", label: "Minutes" },
+  { value: "hours", label: "Hours" },
+  { value: "days", label: "Days" },
 ] as const;
 
 function systemUses24HourClock() {
@@ -66,9 +65,6 @@ function systemUses24HourClock() {
 }
 
 export function CustomSnoozeSheet(props: Props) {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useFormattingLocale();
   const { themeAppearance, themeVariables: colors } = useAppearancePreferences();
   const [is24Hour, setIs24Hour] = useState(systemUses24HourClock);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- subscribes to AppState to re-read the native 24-hour clock setting when the app resumes
@@ -87,7 +83,7 @@ export function CustomSnoozeSheet(props: Props) {
   const [amount, setAmount] = useState(2);
   const [unit, setUnit] = useState<"minutes" | "hours" | "days">("hours");
   const [error, setError] = useState<string | null>(null);
-  const pickerLabels = snoozePickerLabels(date, locale, is24Hour);
+  const pickerLabels = snoozePickerLabels(date, is24Hour);
   const submit = () => {
     const input: CustomSnoozeInput =
       mode === "date"
@@ -96,9 +92,7 @@ export function CustomSnoozeSheet(props: Props) {
     const snoozedUntil = resolveCustomSnooze(input, new Date());
     if (!snoozedUntil) {
       setError(
-        mode === "date"
-          ? gt`Choose a date and time in the future.`
-          : gt`Enter a positive duration.`,
+        mode === "date" ? "Choose a date and time in the future." : "Enter a positive duration.",
       );
       return;
     }
@@ -155,11 +149,11 @@ export function CustomSnoozeSheet(props: Props) {
                 verticalArrangement={{ spacedBy: 16 }}
                 modifiers={[fillMaxWidth(), padding(24, 24, 24, 16)]}
               >
-                <Text style={titleTypography}>{gt`Custom snooze`}</Text>
+                <Text style={titleTypography}>Custom snooze</Text>
                 <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
                   <SegmentedControl
                     variant="card"
-                    options={modes.map((option) => ({ ...option, label: m(option.label) }))}
+                    options={modes}
                     selected={mode}
                     onSelect={(value) => {
                       setMode(value);
@@ -238,7 +232,7 @@ export function CustomSnoozeSheet(props: Props) {
                   <RNHostView matchContents={{ vertical: true }} modifiers={[fillMaxWidth()]}>
                     <SegmentedControl
                       variant="card"
-                      options={units.map((option) => ({ ...option, label: m(option.label) }))}
+                      options={units}
                       selected={unit}
                       onSelect={setUnit}
                     />
@@ -259,15 +253,13 @@ export function CustomSnoozeSheet(props: Props) {
                     onClick={props.onClose}
                     colors={{ contentColor: colors["--color-foreground"] }}
                   >
-                    <Text style={bodyTypography}>{gt`Cancel`}</Text>
+                    <Text style={bodyTypography}>Cancel</Text>
                   </TextButton>
                   <TextButton
                     onClick={submit}
                     colors={{ contentColor: colors["--color-foreground"] }}
                   >
-                    <Text style={bodyTypography}>
-                      {gt({ context: "verb, confirm button" })`Snooze`}
-                    </Text>
+                    <Text style={bodyTypography}>Snooze</Text>
                   </TextButton>
                 </Row>
               </Column>

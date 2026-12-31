@@ -1,7 +1,6 @@
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { composerRequiresModifier } from "@maevis/client-runtime/composer-shortcut-context";
 import { useAtomValue } from "@effect/atom-react";
-import { mSource, useMessages } from "gt-react";
 import { SettingsIcon } from "lucide-react";
 
 import { useClientSettings } from "../hooks/useSettings";
@@ -25,7 +24,6 @@ const NO_SETTINGS_ITEMS: ReadonlyArray<CommandPaletteActionItem> = [];
 export function useCommandPaletteSettingsItems(
   searching: boolean,
 ): ReadonlyArray<CommandPaletteActionItem> {
-  const messages = useMessages();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const availableSettingsSearchItems = useAvailableSettingsSearchItems();
@@ -43,10 +41,10 @@ export function useCommandPaletteSettingsItems(
       SETTINGS_SECTION_LABELS[item.to],
       SETTINGS_NAV_LABELS[item.to],
       ...(item.searchTerms ?? []),
-    ].flatMap((term) => [messages(term), mSource(term)]),
-    title: messages(item.title),
+    ].flatMap((term) => [term, term]),
+    title: item.title,
     // The group is already headed "Settings"; the row names only its section.
-    description: messages(SETTINGS_SECTION_LABELS[item.to]),
+    description: SETTINGS_SECTION_LABELS[item.to],
     ...(item.secondary ? { secondary: true } : {}),
     ...(item.keybindingCommand
       ? {

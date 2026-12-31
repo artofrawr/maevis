@@ -1,4 +1,3 @@
-import { mSource } from "gt-react";
 import type { AnyRouter } from "@tanstack/react-router";
 import { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
@@ -50,11 +49,7 @@ function setup() {
     refresh.mock.calls.flatMap(([atom]) =>
       [1, 2].filter((number) => atom === guideAtom(`${environmentId}:${number}`)).map(String),
     );
-  const stop = startGuideRunNotifications(
-    registry,
-    { navigate: vi.fn() } as unknown as AnyRouter,
-    mSource,
-  );
+  const stop = startGuideRunNotifications(registry, { navigate: vi.fn() } as unknown as AnyRouter);
   const watch = (number: number, since = 0) =>
     useGuideRunStore.getState().watch({
       environmentId,

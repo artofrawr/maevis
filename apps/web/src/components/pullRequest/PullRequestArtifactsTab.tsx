@@ -2,7 +2,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { PullRequestArtifactsInput, PullRequestRef } from "@maevis/contracts/pullRequest";
 import { pullRequestArtifactDocument } from "@maevis/shared/pullRequestArtifact";
-import { T, useGT } from "gt-react";
 import {
   ChevronRightIcon,
   CodeXmlIcon,
@@ -32,7 +31,6 @@ function HtmlArtifact({
   environmentId: EnvironmentId;
   input: PullRequestArtifactsInput;
 }) {
-  const gt = useGT();
   const { data, error } = useEnvironmentQuery(
     pullRequestEnvironment.artifacts({ environmentId, input }),
   );
@@ -41,7 +39,7 @@ function HtmlArtifact({
   if (html === undefined) {
     return (
       <div className="p-3 text-sm text-muted-foreground">
-        {error ?? (data ? gt`Preview unavailable` : <Spinner tone="muted" size="sm" />)}
+        {error ?? (data ? "Preview unavailable" : <Spinner tone="muted" size="sm" />)}
       </div>
     );
   }
@@ -58,11 +56,11 @@ function HtmlArtifact({
         >
           <Toggle value="source">
             <CodeXmlIcon />
-            <T>Source</T>
+            Source
           </Toggle>
           <Toggle value="preview">
             <EyeIcon />
-            <T>Preview</T>
+            Preview
           </Toggle>
         </ToggleGroup>
         <span className="px-2 font-mono text-xs text-muted-foreground">HTML</span>
@@ -101,7 +99,6 @@ export default function PullRequestArtifactsTab({
   cwd: string;
   host: { url: string; openLabel: string; threadRef: ScopedThreadRef | null };
 }) {
-  const gt = useGT();
   const openLink = useOpenLink(host.threadRef);
   const [page, setPage] = useState(1);
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -125,9 +122,7 @@ export default function PullRequestArtifactsTab({
           <PackageOpenIcon />
         </EmptyMedia>
         <EmptyHeader>
-          <EmptyTitle>
-            <T>No artifacts for this revision</T>
-          </EmptyTitle>
+          <EmptyTitle>No artifacts for this revision</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
@@ -141,7 +136,7 @@ export default function PullRequestArtifactsTab({
     >
       {error ? (
         <PullRequestsUnavailableState
-          title={gt`Could not load artifacts`}
+          title="Could not load artifacts"
           error={error}
           host={host}
           refreshing={isPending}
@@ -228,13 +223,17 @@ export default function PullRequestArtifactsTab({
             variant="outline"
             disabled={page === 1}
             onClick={() => setPage(page - 1)}
-          >{gt`Previous`}</Button>
+          >
+            Previous
+          </Button>
           <Button
             size="xs"
             variant="outline"
             disabled={!data?.hasNextPage}
             onClick={() => setPage(page + 1)}
-          >{gt`Next`}</Button>
+          >
+            Next
+          </Button>
         </div>
       ) : null}
     </div>

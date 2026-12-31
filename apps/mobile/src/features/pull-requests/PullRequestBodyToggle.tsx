@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import { Pressable, View } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -10,7 +9,6 @@ export function PullRequestBodyToggle(props: {
   readonly accessibilityLabel?: string;
   readonly onPress: () => void;
 }) {
-  const gt = useGT();
   const { expanded, fadeColor } = props;
   return (
     <>
@@ -42,7 +40,7 @@ export function PullRequestBodyToggle(props: {
             tintColorClassName="accent-foreground"
           />
           <Text className="text-sm font-maevis-medium text-foreground">
-            {expanded ? gt`Show less` : gt`Show more`}
+            {expanded ? "Show less" : "Show more"}
           </Text>
         </View>
       </Pressable>

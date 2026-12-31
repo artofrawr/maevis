@@ -7,9 +7,6 @@ import type { PullRequestChangeBreakdown } from "@maevis/contracts/pullRequest";
 import type { ReviewDiffPreviewSource } from "@maevis/contracts/review";
 import { summarizeChangedFiles } from "@maevis/shared/changedFileKind";
 import { isTemporaryWorktreeBranch } from "@maevis/shared/git";
-import { mSource, msg, select } from "gt-react";
-import type { MessageResolver } from "../i18n/messages";
-import { changeRequestTermKind } from "./pullRequest/changeRequestTerm";
 import type { ChangeRequestTerminology } from "@maevis/client-runtime/source-control-clients";
 import {
   changeRequestTerminologyFor,
@@ -17,7 +14,6 @@ import {
   type DefaultBranchConfirmableAction,
   type GitActionIconName,
   type GitDialogAction,
-  vcsActionLabelText,
 } from "@maevis/client-runtime/state/vcs";
 
 export {
@@ -65,18 +61,15 @@ export function resolveGitActionResultToastTiming(
   };
 }
 
-export function resolveGitActionProgressPresentation(
-  input: {
-    readonly isRunning: boolean;
-    readonly operation: string | null;
-    readonly currentLabel: string | null;
-    readonly hookName?: string | null;
-    readonly lastOutputLine: string | null;
-    readonly phaseStartedAtMs: number | null;
-    readonly hookStartedAtMs: number | null;
-  },
-  resolve: MessageResolver = mSource,
-): GitActionProgressPresentation | null {
+export function resolveGitActionProgressPresentation(input: {
+  readonly isRunning: boolean;
+  readonly operation: string | null;
+  readonly currentLabel: string | null;
+  readonly hookName?: string | null;
+  readonly lastOutputLine: string | null;
+  readonly phaseStartedAtMs: number | null;
+  readonly hookStartedAtMs: number | null;
+}): GitActionProgressPresentation | null {
   if (
     !input.isRunning ||
     (input.operation !== "run_change_request" && input.operation !== "pull")
@@ -90,11 +83,10 @@ export function resolveGitActionProgressPresentation(
   return {
     status:
       currentLabel && currentLabel !== "Running source control action"
-        ? (vcsActionLabelText({ currentLabel, hookName: input.hookName ?? null }, resolve) ??
-          currentLabel)
+        ? currentLabel
         : isPull
-          ? resolve(msg("Pulling latest changes..."))
-          : resolve(msg("Starting source control action...")),
+          ? "Pulling latest changes..."
+          : "Starting source control action...",
     output: !isPull && output ? output : null,
     startedAtMs: isPull
       ? input.phaseStartedAtMs
@@ -102,30 +94,25 @@ export function resolveGitActionProgressPresentation(
   };
 }
 
-export function formatGitActionElapsed(
-  startedAtMs: number | null,
-  nowMs: number,
-  resolve: MessageResolver = mSource,
-): string | null {
+export function formatGitActionElapsed(startedAtMs: number | null, nowMs: number): string | null {
   if (startedAtMs === null) {
     return null;
   }
 
   const elapsedSeconds = Math.max(0, Math.floor((nowMs - startedAtMs) / 1_000));
   if (elapsedSeconds < 60) {
-    return resolve(msg`${{ seconds: elapsedSeconds }}s`);
+    return `${elapsedSeconds}s`;
   }
 
   const minutes = Math.floor(elapsedSeconds / 60);
   const seconds = elapsedSeconds % 60;
-  return resolve(msg`${{ minutes }}m ${{ seconds }}s`);
+  return `${minutes}m ${seconds}s`;
 }
 
 export function buildMenuItems(
   gitStatus: VcsStatusResult | null,
   isBusy: boolean,
   hasPrimaryRemote = true,
-  resolve: MessageResolver = mSource,
 ): GitActionMenuItem[] {
   if (!gitStatus) return [];
   const terminology = changeRequestTerminologyFor(gitStatus);
@@ -142,7 +129,7 @@ export function buildMenuItems(
 
   const commitItem: GitActionMenuItem = {
     id: "commit",
-    label: resolve(msg({ context: "verb, git action" })`Commit`),
+    label: "Commit",
     disabled: !canCommit,
     icon: "commit",
     kind: "open_dialog",
@@ -155,7 +142,7 @@ export function buildMenuItems(
 
   const pushItem: GitActionMenuItem = {
     id: "push",
-    label: resolve(msg({ context: "verb, git action" })`Push`),
+    label: "Push",
     disabled: !canPush,
     icon: "push",
     kind: "open_dialog",
@@ -171,16 +158,7 @@ export function buildMenuItems(
     pushItem,
     {
       id: "pr",
-      label: resolve(
-        msg`Create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: `Create ${terminology.shortLabel}`,
       disabled: !canCreatePr,
       icon: "pr",
       kind: "open_dialog",
@@ -189,23 +167,20 @@ export function buildMenuItems(
   ];
 }
 
-export function getMenuActionDisabledReason(
-  {
-    item,
-    gitStatus,
-    isBusy,
-    hasPrimaryRemote,
-  }: {
-    item: GitActionMenuItem;
-    gitStatus: VcsStatusResult | null;
-    isBusy: boolean;
-    hasPrimaryRemote: boolean;
-  },
-  resolve: MessageResolver = mSource,
-): string | null {
+export function getMenuActionDisabledReason({
+  item,
+  gitStatus,
+  isBusy,
+  hasPrimaryRemote,
+}: {
+  item: GitActionMenuItem;
+  gitStatus: VcsStatusResult | null;
+  isBusy: boolean;
+  hasPrimaryRemote: boolean;
+}): string | null {
   if (!item.disabled) return null;
-  if (isBusy) return resolve(msg("Git action in progress."));
-  if (!gitStatus) return resolve(msg("Git status is unavailable."));
+  if (isBusy) return "Git action in progress.";
+  if (!gitStatus) return "Git status is unavailable.";
 
   const hasBranch = gitStatus.refName !== null;
   const hasChanges = gitStatus.hasWorkingTreeChanges;
@@ -215,85 +190,40 @@ export function getMenuActionDisabledReason(
 
   if (item.id === "commit") {
     if (!hasChanges) {
-      return resolve(msg("Worktree is clean. Make changes before committing."));
+      return "Worktree is clean. Make changes before committing.";
     }
-    return resolve(msg("Commit is currently unavailable."));
+    return "Commit is currently unavailable.";
   }
 
   if (item.id === "push") {
     if (!hasBranch) {
-      return resolve(msg("Detached HEAD: check out a branch before pushing."));
+      return "Detached HEAD: check out a branch before pushing.";
     }
     if (isBehind) {
-      return resolve(msg("Branch is behind upstream. Pull/rebase before pushing."));
+      return "Branch is behind upstream. Pull/rebase before pushing.";
     }
     if (!hasPrimaryRemote) {
-      return resolve(msg('Add an "origin" remote before pushing.'));
+      return 'Add an "origin" remote before pushing.';
     }
     if (!isAhead) {
-      return resolve(msg("No local commits to push."));
+      return "No local commits to push.";
     }
-    return resolve(msg("Push is currently unavailable."));
+    return "Push is currently unavailable.";
   }
 
   if (!hasBranch) {
-    return resolve(
-      msg`Detached HEAD: check out a branch before creating a ${select(
-        { term: changeRequestTermKind(terminology) },
-        {
-          mr: "merge request",
-          cr: "change request",
-          other: "pull request",
-        },
-      )}.`,
-    );
+    return `Detached HEAD: check out a branch before creating a ${terminology.singular}.`;
   }
   if (!hasPrimaryRemote) {
-    return resolve(
-      msg`Add an "origin" remote before creating a ${select(
-        { term: changeRequestTermKind(terminology) },
-        {
-          mr: "merge request",
-          cr: "change request",
-          other: "pull request",
-        },
-      )}.`,
-    );
+    return `Add an "origin" remote before creating a ${terminology.singular}.`;
   }
   if ((gitStatus.aheadOfDefaultCount ?? gitStatus.aheadCount) <= 0) {
-    return resolve(
-      msg`No local commits to include in a ${select(
-        { term: changeRequestTermKind(terminology) },
-        {
-          mr: "merge request",
-          cr: "change request",
-          other: "pull request",
-        },
-      )}.`,
-    );
+    return `No local commits to include in a ${terminology.singular}.`;
   }
   if (isBehind) {
-    return resolve(
-      msg`Branch is behind upstream. Pull/rebase before creating a ${select(
-        { term: changeRequestTermKind(terminology) },
-        {
-          mr: "merge request",
-          cr: "change request",
-          other: "pull request",
-        },
-      )}.`,
-    );
+    return `Branch is behind upstream. Pull/rebase before creating a ${terminology.singular}.`;
   }
-  return resolve(
-    msg`Create ${select(
-      { term: changeRequestTermKind(terminology) },
-      {
-        mr: "merge request",
-        cr: "change request",
-        other: "pull request",
-      },
-    )} is currently unavailable.`,
-  );
+  return `Create ${terminology.singular} is currently unavailable.`;
 }
 
 export function hasUsableGitMenuContent(input: {
@@ -314,23 +244,22 @@ export function resolveQuickAction(
   isBusy: boolean,
   isDefaultRef = false,
   hasPrimaryRemote = true,
-  resolve: MessageResolver = mSource,
 ): GitQuickAction {
   if (isBusy) {
     return {
-      label: resolve(msg({ context: "verb, git action" })`Commit`),
+      label: "Commit",
       disabled: true,
       kind: "show_hint",
-      hint: resolve(msg("Git action in progress.")),
+      hint: "Git action in progress.",
     };
   }
 
   if (!gitStatus) {
     return {
-      label: resolve(msg({ context: "verb, git action" })`Commit`),
+      label: "Commit",
       disabled: true,
       kind: "show_hint",
-      hint: resolve(msg("Git status is unavailable.")),
+      hint: "Git status is unavailable.",
     };
   }
 
@@ -345,26 +274,17 @@ export function resolveQuickAction(
 
   if (!hasBranch) {
     return {
-      label: resolve(msg({ context: "verb, git action" })`Commit`),
+      label: "Commit",
       disabled: true,
       kind: "show_hint",
-      hint: resolve(
-        msg`Create and checkout a ref before pushing or opening a ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )}.`,
-      ),
+      hint: `Create and checkout a ref before pushing or opening a ${terminology.singular}.`,
     };
   }
 
   if (hasChanges) {
     if (isBehind || !hasPrimaryRemote) {
       return {
-        label: resolve(msg({ context: "verb, git action" })`Commit`),
+        label: "Commit",
         disabled: false,
         kind: "run_action",
         action: "commit",
@@ -372,23 +292,14 @@ export function resolveQuickAction(
     }
     if (hasOpenPr || isDefaultRef) {
       return {
-        label: resolve(msg("Commit & push")),
+        label: "Commit & push",
         disabled: false,
         kind: "run_action",
         action: "commit_push",
       };
     }
     return {
-      label: resolve(
-        msg`Commit, push & ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: `Commit, push & ${terminology.shortLabel}`,
       disabled: false,
       kind: "run_action",
       action: "commit_push_pr",
@@ -396,7 +307,7 @@ export function resolveQuickAction(
   }
 
   const openPublishAction = (): GitQuickAction => ({
-    label: resolve(msg("Publish repository")),
+    label: "Publish repository",
     disabled: false,
     kind: "open_publish",
   });
@@ -408,38 +319,29 @@ export function resolveQuickAction(
     if (!isAhead) {
       if (hasOpenPr) {
         return {
-          label: resolve(msg({ context: "verb, git action" })`Commit`),
+          label: "Commit",
           disabled: true,
           kind: "show_hint",
-          hint: resolve(msg("Branch is up to date. No action needed.")),
+          hint: "Branch is up to date. No action needed.",
         };
       }
       return {
-        label: resolve(msg({ context: "verb, git action" })`Push`),
+        label: "Push",
         disabled: true,
         kind: "show_hint",
-        hint: resolve(msg("No local commits to push.")),
+        hint: "No local commits to push.",
       };
     }
     if (hasOpenPr || isDefaultRef) {
       return {
-        label: resolve(msg({ context: "verb, git action" })`Push`),
+        label: "Push",
         disabled: false,
         kind: "run_action",
         action: "push",
       };
     }
     return {
-      label: resolve(
-        msg`Push & create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: `Push & create ${terminology.shortLabel}`,
       disabled: false,
       kind: "run_action",
       action: "create_pr",
@@ -448,16 +350,16 @@ export function resolveQuickAction(
 
   if (isDiverged) {
     return {
-      label: resolve(msg("Sync ref")),
+      label: "Sync ref",
       disabled: true,
       kind: "show_hint",
-      hint: resolve(msg("Branch has diverged from upstream. Rebase/merge first.")),
+      hint: "Branch has diverged from upstream. Rebase/merge first.",
     };
   }
 
   if (isBehind) {
     return {
-      label: resolve(msg("Pull")),
+      label: "Pull",
       disabled: false,
       kind: "run_pull",
     };
@@ -469,23 +371,14 @@ export function resolveQuickAction(
     }
     if (hasOpenPr || isDefaultRef) {
       return {
-        label: resolve(msg({ context: "verb, git action" })`Push`),
+        label: "Push",
         disabled: false,
         kind: "run_action",
         action: "push",
       };
     }
     return {
-      label: resolve(
-        msg`Push & create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: `Push & create ${terminology.shortLabel}`,
       disabled: false,
       kind: "run_action",
       action: "create_pr",
@@ -494,10 +387,10 @@ export function resolveQuickAction(
 
   if (hasOpenPr && gitStatus.hasUpstream) {
     return {
-      label: resolve(msg({ context: "verb, git action" })`Commit`),
+      label: "Commit",
       disabled: true,
       kind: "show_hint",
-      hint: resolve(msg("Branch is up to date. No action needed.")),
+      hint: "Branch is up to date. No action needed.",
     };
   }
 
@@ -506,16 +399,7 @@ export function resolveQuickAction(
       return openPublishAction();
     }
     return {
-      label: resolve(
-        msg`Create ${select(
-          { term: changeRequestTermKind(terminology) },
-          {
-            mr: "MR",
-            cr: "change request",
-            other: "PR",
-          },
-        )}`,
-      ),
+      label: `Create ${terminology.shortLabel}`,
       disabled: false,
       kind: "run_action",
       action: "create_pr",
@@ -523,102 +407,62 @@ export function resolveQuickAction(
   }
 
   return {
-    label: resolve(msg({ context: "verb, git action" })`Commit`),
+    label: "Commit",
     disabled: true,
     kind: "show_hint",
-    hint: resolve(msg("Branch is up to date. No action needed.")),
+    hint: "Branch is up to date. No action needed.",
   };
 }
 
-export function resolveDefaultBranchActionDialogCopy(
-  input: {
-    action: DefaultBranchConfirmableAction;
-    branchName: string;
-    includesCommit: boolean;
-    terminology: ChangeRequestTerminology;
-  },
-  resolve: MessageResolver = mSource,
-): DefaultBranchActionDialogCopy {
+export function resolveDefaultBranchActionDialogCopy(input: {
+  action: DefaultBranchConfirmableAction;
+  branchName: string;
+  includesCommit: boolean;
+  terminology: ChangeRequestTerminology;
+}): DefaultBranchActionDialogCopy {
   const branch = input.branchName;
-  const term = changeRequestTermKind(input.terminology);
+  const term = input.terminology;
 
   if (input.action === "push" || input.action === "commit_push") {
     if (input.includesCommit) {
       return {
-        title: resolve(msg("Commit & push to default ref?")),
-        description: resolve(
-          msg`This action will commit and push changes on "${{ branch }}". You can continue on this ref or create a feature ref and run the same action there.`,
-        ),
-        continueLabel: resolve(msg`Commit & push to ${{ branch }}`),
+        title: "Commit & push to default ref?",
+        description: `This action will commit and push changes on "${branch}". You can continue on this ref or create a feature ref and run the same action there.`,
+        continueLabel: `Commit & push to ${branch}`,
       };
     }
     return {
-      title: resolve(msg("Push to default ref?")),
-      description: resolve(
-        msg`This action will push local commits on "${{ branch }}". You can continue on this ref or create a feature ref and run the same action there.`,
-      ),
-      continueLabel: resolve(msg`Push to ${{ branch }}`),
+      title: "Push to default ref?",
+      description: `This action will push local commits on "${branch}". You can continue on this ref or create a feature ref and run the same action there.`,
+      continueLabel: `Push to ${branch}`,
     };
   }
 
   if (input.includesCommit) {
     return {
-      title: resolve(
-        msg`Commit, push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} from default ref?`,
-      ),
-      description: resolve(
-        msg`This action will commit, push, and create a ${select(
-          { term },
-          {
-            mr: "merge request",
-            cr: "change request",
-            other: "pull request",
-          },
-        )} on "${{ branch }}". You can continue on this ref or create a feature ref and run the same action there.`,
-      ),
-      continueLabel: resolve(
-        msg`Commit, push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })}`,
-      ),
+      title: `Commit, push & create ${term.shortLabel} from default ref?`,
+      description: `This action will commit, push, and create a ${term.singular} on "${branch}". You can continue on this ref or create a feature ref and run the same action there.`,
+      continueLabel: `Commit, push & create ${term.shortLabel}`,
     };
   }
   return {
-    title: resolve(
-      msg`Push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })} from default ref?`,
-    ),
-    description: resolve(
-      msg`This action will push local commits and create a ${select(
-        { term },
-        {
-          mr: "merge request",
-          cr: "change request",
-          other: "pull request",
-        },
-      )} on "${{ branch }}". You can continue on this ref or create a feature ref and run the same action there.`,
-    ),
-    continueLabel: resolve(
-      msg`Push & create ${select({ term }, { mr: "MR", cr: "change request", other: "PR" })}`,
-    ),
+    title: `Push & create ${term.shortLabel} from default ref?`,
+    description: `This action will push local commits and create a ${term.singular} on "${branch}". You can continue on this ref or create a feature ref and run the same action there.`,
+    continueLabel: `Push & create ${term.shortLabel}`,
   };
 }
 
 /** The server names a feature branch from the commit it makes, so the action must commit changes. */
-export function resolveFeatureBranchUnavailableReason(
-  input: {
-    action: DefaultBranchConfirmableAction;
-    branchName: string;
-    hasWorkingTreeChanges: boolean;
-  },
-  resolve: MessageResolver = mSource,
-): string | null {
+export function resolveFeatureBranchUnavailableReason(input: {
+  action: DefaultBranchConfirmableAction;
+  branchName: string;
+  hasWorkingTreeChanges: boolean;
+}): string | null {
   if (!input.hasWorkingTreeChanges) {
-    return resolve(
-      msg`There are no changes to commit, so a feature branch can't be named. Create a branch yourself or continue on ${{ branch: input.branchName }}.`,
-    );
+    return `There are no changes to commit, so a feature branch can't be named. Create a branch yourself or continue on ${input.branchName}.`;
   }
   if (input.action === "push" || input.action === "create_pr") {
-    return resolve(
-      msg`This action doesn't commit your changes, so a feature branch can't be named. Create a branch yourself or continue on ${{ branch: input.branchName }}.`,
-    );
+    return `This action doesn't commit your changes, so a feature branch can't be named. Create a branch yourself or continue on ${input.branchName}.`;
   }
   return null;
 }

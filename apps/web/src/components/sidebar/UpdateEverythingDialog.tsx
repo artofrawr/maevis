@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Atom from "effect/reactivity/Atom";
 import { ChevronRightIcon } from "lucide-react";
-import { msg, T, useGT, useMessages, plural, part, Var } from "gt-react";
 import { Fragment, type ReactNode, type RefObject, useRef } from "react";
 
 import { environmentThreadShells } from "~/state/threads";
@@ -92,9 +91,9 @@ export function UpdateEverythingDialog({
 }
 
 const APP_LABELS = {
-  "this-app": msg("This app"),
-  server: msg("Server"),
-  "desktop-app": msg("Desktop app"),
+  "this-app": "This app",
+  server: "Server",
+  "desktop-app": "Desktop app",
 } as const;
 
 function UpdateEverythingDialogContent({
@@ -113,8 +112,6 @@ function UpdateEverythingDialogContent({
   busy = false,
   checking = false,
 }: UpdateEverythingDialogContentProps) {
-  const gt = useGT();
-  const m = useMessages();
   const stopped = useAtomValue(
     runningThreadCountAtom(
       restarts
@@ -146,28 +143,19 @@ function UpdateEverythingDialogContent({
           {title ??
             (updating.length === 0
               ? checking
-                ? gt`Checking for updates…`
+                ? "Checking for updates…"
                 : skipped.length > 0
-                  ? gt`Nothing to update`
-                  : gt`Up to date`
-              : gt`${plural(
-                  { count: updating.length },
-                  {
-                    one: part`Update ${{ count: updating.length }} machine?`,
-                    other: part`Update ${{ count: updating.length }} machines?`,
-                  },
-                )}`)}
+                  ? "Nothing to update"
+                  : "Up to date"
+              : `Update ${updating.length} ${updating.length === 1 ? "machine" : "machines"}?`)}
         </AlertDialogTitle>
         {!hasNothingToUpdate ? (
           <AlertDialogDescription>
             {version === null ? null : serversOnly ? (
               // Servers move to this app's version, which is not always the newest release.
-              <T>
-                Servers to{" "}
-                <span className="font-mono text-xs">
-                  <Var>{version}</Var>
-                </span>
-              </T>
+              <>
+                Servers to <span className="font-mono text-xs">{version}</span>
+              </>
             ) : (
               <>
                 maevis <span className="font-mono text-xs">{version}</span>
@@ -175,16 +163,10 @@ function UpdateEverythingDialogContent({
             )}
             {version !== null && providerCount > 0 ? " · " : null}
             {providerCount > 0
-              ? gt`${plural(
-                  { count: providerCount },
-                  {
-                    one: part`${{ count: providerCount }} provider update`,
-                    other: part`${{ count: providerCount }} provider updates`,
-                  },
-                )}`
+              ? `${providerCount} provider ${providerCount === 1 ? "update" : "updates"}`
               : null}
             {checking
-              ? `${version !== null || providerCount > 0 ? " · " : ""}${gt`Checking for more…`}`
+              ? `${version !== null || providerCount > 0 ? " · " : ""}Checking for more…`
               : null}
           </AlertDialogDescription>
         ) : null}
@@ -207,13 +189,9 @@ function UpdateEverythingDialogContent({
                   role="row"
                   className="col-span-full grid grid-cols-subgrid border-b pb-1.5 text-muted-foreground text-xs"
                 >
-                  <span role="columnheader">
-                    <T>Machine</T>
-                  </span>
+                  <span role="columnheader">Machine</span>
                   <span role="columnheader">maevis</span>
-                  <span role="columnheader">
-                    <T>Providers</T>
-                  </span>
+                  <span role="columnheader">Providers</span>
                   <span role="columnheader" />
                 </div>
                 {updating.map((row) => (
@@ -227,16 +205,12 @@ function UpdateEverythingDialogContent({
                       <MiddleTruncate value={row.label} aria-hidden />
                     </span>
                     <span role="cell">
-                      {row.app !== null ? m(APP_LABELS[row.app]) : null}
+                      {row.app !== null ? APP_LABELS[row.app] : null}
                       {row.app === null && row.skipped !== null ? (
-                        <span className="text-muted-foreground">
-                          <T>Skipped</T>
-                        </span>
+                        <span className="text-muted-foreground">Skipped</span>
                       ) : null}
                       {row.app === "this-app" ? (
-                        <span className="block text-muted-foreground text-xs">
-                          <T>restarts last</T>
-                        </span>
+                        <span className="block text-muted-foreground text-xs">restarts last</span>
                       ) : null}
                     </span>
                     <span role="cell">
@@ -260,13 +234,7 @@ function UpdateEverythingDialogContent({
               <Collapsible>
                 <CollapsibleTrigger className="flex items-center gap-1 text-muted-foreground text-xs hover:text-foreground data-panel-open:[&_svg]:rotate-90">
                   <ChevronRightIcon className="size-3.5 transition-transform" aria-hidden />
-                  {gt`${plural(
-                    { count: skipped.length },
-                    {
-                      one: part`${{ count: skipped.length }} skipped`,
-                      other: part`${{ count: skipped.length }} skipped`,
-                    },
-                  )}`}
+                  {`${skipped.length} skipped`}
                 </CollapsibleTrigger>
                 <CollapsiblePanel>
                   <div className="grid grid-cols-[minmax(0,max-content)_1fr] gap-x-3 gap-y-0.5 pt-1.5 ps-4.5 text-muted-foreground text-xs">
@@ -285,7 +253,7 @@ function UpdateEverythingDialogContent({
               </Collapsible>
             ) : null}
             {releaseNotes !== null ? (
-              <section aria-label={gt`Update release notes`} className="border-t pt-3">
+              <section aria-label="Update release notes" className="border-t pt-3">
                 {releaseNotes}
               </section>
             ) : null}
@@ -300,44 +268,20 @@ function UpdateEverythingDialogContent({
         ) : running > 0 ? (
           <p className="self-center text-muted-foreground text-sm max-sm:order-1 max-sm:text-center sm:flex-1">
             {stopped === 0
-              ? gt`${plural(
-                  { count: running },
-                  {
-                    one: part`${{ count: running }} running thread will be interrupted and can resume after the restart.`,
-                    other: part`${{ count: running }} running threads will be interrupted and can resume after the restart.`,
-                  },
-                )}`
+              ? `${running} running ${running === 1 ? "thread" : "threads"} will be interrupted and can resume after the restart.`
               : continuing === 0
-                ? gt`${plural(
-                    { count: running },
-                    {
-                      one: part`${{ count: running }} running thread will be interrupted.`,
-                      other: part`${{ count: running }} running threads will be interrupted.`,
-                    },
-                  )}`
-                : `${gt`${plural(
-                    { count: running },
-                    {
-                      one: part`${{ count: running }} running thread will be interrupted.`,
-                      other: part`${{ count: running }} running threads will be interrupted.`,
-                    },
-                  )}`} ${gt`${plural(
-                    { count: continuing },
-                    {
-                      one: part`${{ count: continuing }} can resume after the restart.`,
-                      other: part`${{ count: continuing }} can resume after the restart.`,
-                    },
-                  )}`}`}
+                ? `${running} running ${running === 1 ? "thread" : "threads"} will be interrupted.`
+                : `${running} running ${running === 1 ? "thread" : "threads"} will be interrupted. ${continuing} can resume after the restart.`}
           </p>
         ) : null}
         <AlertDialogClose ref={cancelRef} render={<Button variant="outline" disabled={busy} />}>
-          <T>Cancel</T>
+          Cancel
         </AlertDialogClose>
         <Button
           disabled={disabledReason !== null || busy || hasNothingToUpdate}
           onClick={onConfirm}
         >
-          {confirmLabel ?? gt({ context: "verb, confirms the update" })`Update`}
+          {confirmLabel ?? "Update"}
         </Button>
       </AlertDialogFooter>
     </>
@@ -346,16 +290,7 @@ function UpdateEverythingDialogContent({
 
 function RunningThreads({ environmentId }: { readonly environmentId: EnvironmentId }) {
   const count = useAtomValue(runningThreadCountAtom(environmentId));
-  const gt = useGT();
   return count > 0 ? (
-    <span className="whitespace-nowrap text-warning">
-      {gt`${plural(
-        { count: count },
-        {
-          one: part`${{ count }} running`,
-          other: part`${{ count }} running`,
-        },
-      )}`}
-    </span>
+    <span className="whitespace-nowrap text-warning">{`${count} running`}</span>
   ) : null;
 }

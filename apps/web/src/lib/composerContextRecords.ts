@@ -27,7 +27,6 @@ import {
   type ThreadContextRecord,
 } from "@maevis/contracts/composerContext";
 import type { PreviewAnnotationPayload } from "@maevis/contracts/ipc";
-import { mSource, msg, plural as gtPlural, part, select } from "gt-react";
 import { upgradeLegacyContextMessage } from "@maevis/shared/composerContextLegacy";
 import { graphemeCutIndex, trimCutPrefix } from "@maevis/shared/String";
 import { encodeComposerContextFragment } from "@maevis/shared/composerContextClipboard";
@@ -62,9 +61,7 @@ import {
   type TerminalContextDraft,
 } from "./terminalContext";
 import type { ReviewCommentContext } from "~/reviewCommentContext";
-import type { MessageResolver } from "~/i18n/messages";
 import { voiceMessageDuration } from "@maevis/shared/speech";
-import { changeRequestTermKind } from "~/components/pullRequest/changeRequestTerm";
 
 const PREVIEW_LABEL_MAX_CHARS = 48;
 const RESPONSE_LABEL_MAX_CHARS = 64;
@@ -87,71 +84,22 @@ function basename(filePath: string): string {
   return filePath.split(/[\\/]/).at(-1) ?? filePath;
 }
 
-function diffRangeLabel(
-  start: string,
-  end: string | undefined,
-  before: boolean,
-  resolve: MessageResolver | undefined,
-): string {
-  if (resolve === undefined) {
-    return `L${start}${end ? ` to L${end}` : ""}${before ? " (before)" : ""}`;
-  }
-  if (end === undefined) {
-    return before
-      ? resolve(msg({ context: "line in the old version of a diff" })`L${{ start }} (before)`)
-      : `L${start}`;
-  }
-  return before
-    ? resolve(
-        msg({
-          context: "line range in the old version of a diff",
-        })`L${{ start }} to L${{ end }} (before)`,
-      )
-    : resolve(msg({ context: "line range in a diff" })`L${{ start }} to L${{ end }}`);
+function diffRangeLabel(start: string, end: string | undefined, before: boolean): string {
+  return `L${start}${end ? ` to L${end}` : ""}${before ? " (before)" : ""}`;
 }
 
-/** Without `resolve` the label stays English, for records sent to the agent. */
-export function reviewCommentContextLabel(
-  comment: ReviewCommentPresentation,
-  resolve?: MessageResolver,
-): string {
+export function reviewCommentContextLabel(comment: ReviewCommentPresentation): string {
   const pullRequestNumber = pullRequestContextNumber(comment);
   if (isPullRequestSummaryContext(comment) && pullRequestNumber !== null) {
     return `#${pullRequestNumber}`;
   }
   const diffRange = /^([+-]?)(\d+)(?: to \1(\d+))?$/u.exec(comment.rangeLabel);
   const rangeLabel = diffRange
-    ? diffRangeLabel(diffRange[2]!, diffRange[3], diffRange[1] === "-", resolve)
+    ? diffRangeLabel(diffRange[2]!, diffRange[3], diffRange[1] === "-")
     : comment.rangeLabel;
   const sectionPullRequest = /^pull-request:(\d+)$/u.exec(comment.sectionId)?.[1];
   const prefix = sectionPullRequest === undefined ? "" : `#${sectionPullRequest} `;
   return `${prefix}${basename(comment.filePath)} ${rangeLabel}`;
-}
-
-const REVIEW_SECTION_TITLES: ReadonlyMap<string, string> = new Map([
-  ["File comment", msg("File comment")],
-  ["File excerpt", msg("File excerpt")],
-  ["Review guide", msg("Review guide")],
-]);
-
-/** A stored review comment `sectionTitle` for display; the record itself stays English. */
-export function reviewCommentSectionText(sectionTitle: string, resolve: MessageResolver): string {
-  const known = REVIEW_SECTION_TITLES.get(sectionTitle);
-  if (known !== undefined) return resolve(known);
-  const number = /^PR #(\d+) review$/u.exec(sectionTitle)?.[1];
-  return number === undefined ? sectionTitle : resolve(msg`PR #${{ number }} review`);
-}
-
-/** A stored `rangeLabel` such as "+12 to +15" or "L3 to L9" for display. */
-export function reviewCommentRangeText(rangeLabel: string, resolve: MessageResolver): string {
-  const range = /^([+-]?L?\d+) to ([+-]?L?\d+)$/u.exec(rangeLabel);
-  return range === null
-    ? rangeLabel
-    : resolve(
-        msg({
-          context: "a range of lines in a file or diff",
-        })`${{ start: range[1]! }} to ${{ end: range[2]! }}`,
-      );
 }
 
 // Older records keep region and drawing counts only in the English summary.
@@ -165,13 +113,12 @@ function previewAnnotationShapeCounts(
   };
 }
 
-/** A preview annotation record's `targetSummary` rebuilt in the UI language when it has counts. */
+/** A preview annotation record's `targetSummary` rebuilt from its counts when it has them. */
 export function previewAnnotationTargetText(
   record: Pick<
     PreviewAnnotationContextRecord,
     "targetSummary" | "elementIds" | "regionCount" | "strokeCount"
   >,
-  resolve: MessageResolver,
 ): string {
   const parts: string[] = [];
   // The stored summary also counts selected elements whose details failed to normalize.
@@ -180,43 +127,13 @@ export function previewAnnotationTargetText(
     summaryElements === undefined ? (record.elementIds?.length ?? 0) : Number(summaryElements);
   const { regions, strokes } = previewAnnotationShapeCounts(record);
   if (elements > 0) {
-    parts.push(
-      resolve(
-        msg`${gtPlural(
-          { count: elements },
-          {
-            one: part`${{ count: elements }} selected element`,
-            other: part`${{ count: elements }} selected elements`,
-          },
-        )}`,
-      ),
-    );
+    parts.push(`${elements} selected ${elements === 1 ? "element" : "elements"}`);
   }
   if (regions > 0) {
-    parts.push(
-      resolve(
-        msg`${gtPlural(
-          { count: regions },
-          {
-            one: part`${{ count: regions }} marked region`,
-            other: part`${{ count: regions }} marked regions`,
-          },
-        )}`,
-      ),
-    );
+    parts.push(`${regions} marked ${regions === 1 ? "region" : "regions"}`);
   }
   if (strokes > 0) {
-    parts.push(
-      resolve(
-        msg`${gtPlural(
-          { count: strokes },
-          {
-            one: part`${{ count: strokes }} drawing`,
-            other: part`${{ count: strokes }} drawings`,
-          },
-        )}`,
-      ),
-    );
+    parts.push(`${strokes} ${strokes === 1 ? "drawing" : "drawings"}`);
   }
   return parts.length === 0 ? record.targetSummary : parts.join(", ");
 }
@@ -246,84 +163,16 @@ export function pullRequestContextDisplayState(
   return pullRequest.state === "open" && pullRequest.isDraft ? "draft" : pullRequest.state;
 }
 
-/** Without `resolve` the label stays English. */
-export function pullRequestContextKindLabel(
-  comment: ReviewCommentPresentation,
-  resolve?: MessageResolver,
-): string {
+export function pullRequestContextKindLabel(comment: ReviewCommentPresentation): string {
   const url = comment.pullRequest?.url;
   const host = url === undefined ? null : sourceControlClients.findByChangeRequestUrl(url);
   const term = (host ?? sourceControlClients.get(undefined)).changeRequest.singular;
   const state = pullRequestContextDisplayState(comment);
-  if (resolve !== undefined) {
-    const variables = { term: changeRequestTermKind({ singular: term }) };
-    switch (state) {
-      case null:
-        return resolve(
-          msg`${select(
-            { term: variables.term },
-            {
-              mr: "Merge request",
-              cr: "Change request",
-              other: "Pull request",
-            },
-          )}`,
-        );
-      case "open":
-        return resolve(
-          msg`${select(
-            { term: variables.term },
-            {
-              mr: "Open merge request",
-              cr: "Open change request",
-              other: "Open pull request",
-            },
-          )}`,
-        );
-      case "draft":
-        return resolve(
-          msg`${select(
-            { term: variables.term },
-            {
-              mr: "Draft merge request",
-              cr: "Draft change request",
-              other: "Draft pull request",
-            },
-          )}`,
-        );
-      case "merged":
-        return resolve(
-          msg`${select(
-            { term: variables.term },
-            {
-              mr: "Merged merge request",
-              cr: "Merged change request",
-              other: "Merged pull request",
-            },
-          )}`,
-        );
-      case "closed":
-        return resolve(
-          msg`${select(
-            { term: variables.term },
-            {
-              mr: "Closed merge request",
-              cr: "Closed change request",
-              other: "Closed pull request",
-            },
-          )}`,
-        );
-    }
-  }
   if (state === null) return capitalizeTerm(term);
   return `${capitalizeTerm(state)} ${term}`;
 }
 
-/** Without `resolve` the fallback stays English, for records sent to the agent. */
-export function previewAnnotationContextLabel(
-  annotation: PreviewAnnotationPayload,
-  resolve?: MessageResolver,
-): string {
+export function previewAnnotationContextLabel(annotation: PreviewAnnotationPayload): string {
   const comment = annotation.comment.trim().replace(/\s+/g, " ");
   if (comment) {
     if (comment.length <= PREVIEW_LABEL_MAX_CHARS) return comment;
@@ -335,8 +184,8 @@ export function previewAnnotationContextLabel(
     end = graphemeCutIndex(characters, end);
     return `${trimCutPrefix(characters.slice(0, end).join(""), characters[end] ?? "")}…`;
   }
-  const fallback = msg("Preview annotation");
-  return annotation.pageTitle?.trim() || (resolve ?? mSource)(fallback);
+  const fallback = "Preview annotation";
+  return annotation.pageTitle?.trim() || fallback;
 }
 
 export function terminalContextReference(context: TerminalContextDraft): ComposerContextReference {
@@ -551,7 +400,7 @@ export function fileContextReference(file: ComposerFileAttachment): ComposerCont
   return {
     kind: "file",
     contextId: toKindScopedComposerContextId("file", file.id),
-    label: voiceMessageDuration(file) === null ? file.name : mSource(msg("Voice")),
+    label: voiceMessageDuration(file) === null ? file.name : "Voice",
   };
 }
 

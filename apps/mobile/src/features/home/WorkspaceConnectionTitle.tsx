@@ -1,7 +1,6 @@
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
 import { Animated, Platform, Pressable, View } from "react-native";
 import { useAtomValue } from "@effect/atom-react";
-import { useGT, useMessages } from "gt-react-native";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -35,11 +34,10 @@ const ConnectionStatusContext = createContext<ConnectionStatus | null>(null);
  */
 export function WorkspaceConnectionStatusProvider(props: { readonly children: ReactNode }) {
   const { state } = useWorkspaceState();
-  const m = useMessages();
   // The syncing set is already delayed, so it shows without the delay below.
   const syncingRows = useAtomValue(syncingThreadsEnvironmentIdsAtom).size > 0;
   const quietSync = useAtomValue(quietThreadSyncAtom);
-  const presentation = workspaceConnectionStatusPresentation(state, m, syncingRows, quietSync);
+  const presentation = workspaceConnectionStatusPresentation(state, syncingRows, quietSync);
   const hasStatus = useAppForeground() && presentation !== null;
   // When the current status run began; a gap in the status restarts the delay, and so does
   // opening the app, whose connections may have been down since it was closed.
@@ -113,7 +111,6 @@ export function WorkspaceConnectionTitle(props: {
   readonly maxWidth?: number;
 }) {
   const status = use(ConnectionStatusContext);
-  const gt = useGT();
   const size = props.size ?? "navbar";
   const { scale } = useAndroidControlSizing();
 
@@ -131,7 +128,7 @@ export function WorkspaceConnectionTitle(props: {
     <StatusFadeIn animate={status.fadeIn} grow={props.grow} maxWidth={props.maxWidth}>
       {/* Syncing clears by itself, so it is a status, not a button. */}
       <Pressable
-        accessibilityHint={status.syncing ? undefined : gt`Opens environment settings`}
+        accessibilityHint={status.syncing ? undefined : "Opens environment settings"}
         accessibilityLabel={status.label}
         accessibilityLiveRegion={status.syncing ? "polite" : undefined}
         accessibilityRole={status.syncing ? "text" : "button"}

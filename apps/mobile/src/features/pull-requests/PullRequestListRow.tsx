@@ -1,6 +1,5 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../../lib/changeRequestTerm";
-import { useGT, useMessages, select } from "gt-react-native";
 import { memo } from "react";
 import { Pressable, View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -83,23 +82,21 @@ export const PullRequestListRow = memo(
       : props.sidebar
         ? "text-drawer-foreground-muted"
         : "text-foreground-tertiary";
-    const gt = useGT();
-    const m = useMessages();
-    const status = pullRequestStatus(item, m);
-    const conflict = pullRequestConflict(item, m);
-    const review = pullRequestListReviewStatus(item, m);
+    const status = pullRequestStatus(item);
+    const conflict = pullRequestConflict(item);
+    const review = pullRequestListReviewStatus(item);
     const checksSpoken = item.checksState
       ? {
-          passing: gt`checks passing`,
-          failing: gt`checks failing`,
-          pending: gt`checks pending`,
+          passing: "checks passing",
+          failing: "checks failing",
+          pending: "checks pending",
         }[item.checksState]
       : null;
     const checksLabel = item.checksState
       ? {
-          passing: gt`Checks passing`,
-          failing: gt`Checks failing`,
-          pending: gt`Checks pending`,
+          passing: "Checks passing",
+          failing: "Checks failing",
+          pending: "Checks pending",
         }[item.checksState]
       : undefined;
     const checks = item.checksState ? pullRequestChecksStatus(item.checksState) : null;
@@ -115,34 +112,21 @@ export const PullRequestListRow = memo(
             accessibilityRole="button"
             accessibilityState={{ selected: props.selected, busy: props.busy }}
             accessibilityLabel={[
-              gt`${select(
-                {
-                  term: changeRequestTermKind(
-                    sourceControlClients.get(item.provider).changeRequest,
-                  ),
-                },
-                {
-                  mr: "Merge request",
-                  cr: "Change request",
-                  other: "Pull request",
-                },
-              )} ${{ number: item.number }}`,
+              `${capitalizeTerm(sourceControlClients.get(item.provider).changeRequest.singular)} ${item.number}`,
               item.title,
               status.label,
-              item.visibility === "private" ? gt`Private` : null,
+              item.visibility === "private" ? "Private" : null,
               conflict ? conflict.label.toLowerCase() : null,
-              gt`by ${{ author: item.author?.login ?? gt`unknown author` }}`,
+              `by ${item.author?.login ?? "unknown author"}`,
               review ? review.accessibleLabel : null,
               checksSpoken,
-              item.stack
-                ? gt`stack ${{ position: item.stack.position }} of ${{ size: item.stack.size }}`
-                : null,
+              item.stack ? `stack ${item.stack.position} of ${item.stack.size}` : null,
               item.labels.length ? item.labels.map((label) => label.name).join(", ") : null,
-              pullRequestListDiffStatsLabel(item, m),
+              pullRequestListDiffStatsLabel(item),
             ]
               .filter((part) => part !== null)
               .join(", ")}
-            accessibilityHint={gt`Double tap to open. Touch and hold for quick actions.`}
+            accessibilityHint="Double tap to open. Touch and hold for quick actions."
             onPress={() => props.onSelect(item)}
             disabled={props.busy}
             style={props.sidebar ? THREAD_LIST_SIDEBAR_ROW_STYLE : undefined}

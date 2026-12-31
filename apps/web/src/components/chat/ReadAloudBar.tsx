@@ -1,8 +1,8 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { READ_ALOUD_SPEEDS } from "@maevis/contracts/readAloud";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useGT } from "gt-react";
 import { ArrowDownIcon, ArrowUpIcon, PauseIcon, PlayIcon, SquareIcon } from "lucide-react";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { useOwnerWindow } from "~/lib/ownerWindow";
 import { updateClientSettings, useClientSettings } from "../../hooks/useSettings";
 import { readAloudController } from "../../speech/readAloud";
@@ -21,8 +21,7 @@ import { VoiceWaveform } from "./VoiceInputPill";
 /** Tucked above the composer while a reply is read: what it is doing, how loud, how fast. */
 export function ReadAloudBar() {
   const view = useOwnerWindow();
-  const gt = useGT();
-  const speedFormat = new Intl.NumberFormat(useFormattingLocale());
+  const speedFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
   const state = useSyncExternalStore(
     readAloudController.subscribe,
     readAloudController.getSnapshot,
@@ -45,10 +44,10 @@ export function ReadAloudBar() {
   }, [shown, view]);
   if (!shown) return null;
   const paused = state.status === "paused";
-  const toggle = paused ? gt`Resume reading` : gt`Pause reading`;
+  const toggle = paused ? "Resume reading" : "Pause reading";
   return (
     <ComposerBanner.Attachment className="transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none">
-      <ComposerBanner.Root role="toolbar" aria-label={gt`Read aloud`}>
+      <ComposerBanner.Root role="toolbar" aria-label="Read aloud">
         <ComposerBanner.Row>
           <ComposerBanner.Content className="gap-1.5">
             <BarButton
@@ -66,10 +65,10 @@ export function ReadAloudBar() {
             {/* Trimmed to its capitals, so centering lines the letters up with the icon, not the line box. */}
             <span className="min-w-0 truncate py-1 font-medium [text-box:trim-both_cap_alphabetic]">
               {state.status === "loading"
-                ? gt`Preparing to read`
+                ? "Preparing to read"
                 : paused
-                  ? gt`Paused`
-                  : gt`Reading aloud`}
+                  ? "Paused"
+                  : "Reading aloud"}
             </span>
           </ComposerBanner.Content>
           <ComposerBanner.Actions className="flex-nowrap">
@@ -80,7 +79,7 @@ export function ReadAloudBar() {
                 render={<button type="button" onClick={returnToReadAloud} />}
               >
                 {away === "above" ? <ArrowUpIcon /> : <ArrowDownIcon />}
-                {gt`Jump to current`}
+                Jump to current
               </Badge>
             ) : null}
             <div className="flex w-12 items-center">
@@ -96,7 +95,7 @@ export function ReadAloudBar() {
                   void readAloudController.setSpeed(speed);
                 }}
               >
-                <SelectTrigger size="compact" variant="ghost" aria-label={gt`Read-aloud speed`}>
+                <SelectTrigger size="compact" variant="ghost" aria-label="Read-aloud speed">
                   <SelectValue>{speedFormat.format(settings.speed)}×</SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
@@ -108,7 +107,7 @@ export function ReadAloudBar() {
                 </SelectPopup>
               </Select>
             </div>
-            <BarButton label={gt`Stop reading`} onClick={() => readAloudController.stop()}>
+            <BarButton label="Stop reading" onClick={() => readAloudController.stop()}>
               <SquareIcon className="fill-current" />
             </BarButton>
           </ComposerBanner.Actions>

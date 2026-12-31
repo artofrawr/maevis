@@ -12,7 +12,6 @@ import {
   useNavigation,
 } from "@react-navigation/native";
 import { createNativeStackScreen } from "@react-navigation/native-stack";
-import { msg, T, useGT, useMessages, type Msg } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions } from "react-native";
 import { initialWindowMetrics } from "react-native-safe-area-context";
@@ -125,7 +124,6 @@ import {
 } from "./features/settings/SettingsSourceControlDetailRouteScreens";
 import { SettingsEnvironmentsRouteScreen } from "./features/settings/SettingsEnvironmentsRouteScreen";
 import { SettingsFollowUpRouteScreen } from "./features/settings/SettingsFollowUpRouteScreen";
-import { SettingsLanguageRouteScreen } from "./features/settings/SettingsLanguageRouteScreen";
 import {
   SettingsEnvironmentMaintenanceRouteScreen,
   SettingsThreadsRouteScreen,
@@ -175,68 +173,63 @@ const settingsPage = () => pageRoute({ itemStyle: "standard" });
 
 const { title: _compactBrandTitle, ...compactBrandHeaderOptions } = getCompactBrandHeaderOptions();
 
-// Resolved in the rendered Navigator's screenOptions so each header title follows the UI language;
-// route options stay plain objects because registerPresentedRoutes reads them at load.
-const ROUTE_TITLES: Readonly<Record<string, string | Msg>> = {
-  Settings: msg("Settings"),
-  SettingsEnvironments: msg("Environments"),
-  SettingsEnvironmentDetail: msg("Computer"),
-  SettingsAddComputer: msg("Add a computer"),
-  SettingsAddDevice: msg("Add a device"),
-  SettingsAccess: msg("Sharing & access"),
-  SettingsAccessClient: msg("Client"),
-  SettingsAccessPermissions: msg("Your permissions"),
-  SettingsPairingLink: msg("New pairing code"),
-  SettingsEnvironmentNewThreads: msg("Threads"),
-  SettingsEnvironmentSourceControl: msg("Source control & issues"),
-  SettingsSourceControlProvider: msg({
-    context: "settings page of one source control provider",
-  })`Provider`,
-  SettingsIssueTracker: msg("Issue tracker"),
-  SettingsEnvironmentAgentBehavior: msg("Threads"),
-  SettingsWorktrees: msg("Worktrees"),
-  SettingsLabs: msg("Labs"),
-  SettingsProviderAccounts: msg("Providers"),
-  SettingsProviderEnvironments: msg("Account"),
-  SettingsUsageSource: msg("Usage source"),
-  SettingsTextGenerator: msg("Text generator"),
-  SettingsProviderModels: msg("Models"),
-  SettingsProviderSessions: msg("Native sessions"),
-  SettingsProvider: msg({ context: "settings page of one coding agent provider" })`Provider`,
-  SettingsEnvironmentMaintenance: msg("Maintenance"),
-  SettingsThreads: msg("Threads"),
-  SettingsAbout: msg("About"),
-  SettingsEnvironmentNew: msg("Connect a computer"),
-  SettingsArchive: msg({ context: "noun, settings page of archived threads" })`Archive`,
-  SettingsNavigation: msg("Navigation tabs"),
-  SettingsThreadRows: msg("Thread rows"),
-  SettingsAppearance: msg("Appearance"),
-  SettingsProjectGrouping: msg("General"),
-  SettingsOrganization: msg("General"),
-  SettingsLanguage: msg("Language"),
-  SettingsProjectOverview: msg("Projects"),
-  SettingsKeyboard: msg("Keyboard"),
-  SettingsVoice: msg("Voice"),
-  SettingsVoiceAdvanced: msg("Advanced"),
-  SettingsFollowUp: msg({ context: "noun, settings page title" })`Chat`,
-  SettingsTools: msg("Tools"),
-  SettingsToolsServer: msg("MCP server"),
-  SettingsClientStorage: msg("Client Storage"),
-  SettingsDiagnostics: msg("Diagnostics"),
-  SettingsUsageAccount: msg("Account"),
-  SettingsOpenSourceLicenses: msg("Open source licenses"),
-  SettingsOpenSourceLicense: msg("License notice"),
-  SettingsUsage: msg("Usage"),
-  ComponentCatalog: msg("UI components"),
-  NewTaskProject: msg("Choose project"),
-  NewTaskEnvironment: msg("Environment"),
-  NewTaskBranch: msg("Branch"),
-  NewTaskRepositories: msg("Repositories"),
-  AddProject: msg("Add project"),
-  ThreadFiles: msg("Files"),
-  WorkflowRun: msg({ context: "noun, page title for one workflow run" })`Run`,
-  SettingsLegal: msg("Legal"),
-  ConnectionsNew: msg("Connect a computer"),
+const ROUTE_TITLES: Readonly<Record<string, string>> = {
+  Settings: "Settings",
+  SettingsEnvironments: "Environments",
+  SettingsEnvironmentDetail: "Computer",
+  SettingsAddComputer: "Add a computer",
+  SettingsAddDevice: "Add a device",
+  SettingsAccess: "Sharing & access",
+  SettingsAccessClient: "Client",
+  SettingsAccessPermissions: "Your permissions",
+  SettingsPairingLink: "New pairing code",
+  SettingsEnvironmentNewThreads: "Threads",
+  SettingsEnvironmentSourceControl: "Source control & issues",
+  SettingsSourceControlProvider: "Provider",
+  SettingsIssueTracker: "Issue tracker",
+  SettingsEnvironmentAgentBehavior: "Threads",
+  SettingsWorktrees: "Worktrees",
+  SettingsLabs: "Labs",
+  SettingsProviderAccounts: "Providers",
+  SettingsProviderEnvironments: "Account",
+  SettingsUsageSource: "Usage source",
+  SettingsTextGenerator: "Text generator",
+  SettingsProviderModels: "Models",
+  SettingsProviderSessions: "Native sessions",
+  SettingsProvider: "Provider",
+  SettingsEnvironmentMaintenance: "Maintenance",
+  SettingsThreads: "Threads",
+  SettingsAbout: "About",
+  SettingsEnvironmentNew: "Connect a computer",
+  SettingsArchive: "Archive",
+  SettingsNavigation: "Navigation tabs",
+  SettingsThreadRows: "Thread rows",
+  SettingsAppearance: "Appearance",
+  SettingsProjectGrouping: "General",
+  SettingsOrganization: "General",
+  SettingsProjectOverview: "Projects",
+  SettingsKeyboard: "Keyboard",
+  SettingsVoice: "Voice",
+  SettingsVoiceAdvanced: "Advanced",
+  SettingsFollowUp: "Chat",
+  SettingsTools: "Tools",
+  SettingsToolsServer: "MCP server",
+  SettingsClientStorage: "Client Storage",
+  SettingsDiagnostics: "Diagnostics",
+  SettingsUsageAccount: "Account",
+  SettingsOpenSourceLicenses: "Open source licenses",
+  SettingsOpenSourceLicense: "License notice",
+  SettingsUsage: "Usage",
+  ComponentCatalog: "UI components",
+  NewTaskProject: "Choose project",
+  NewTaskEnvironment: "Environment",
+  NewTaskBranch: "Branch",
+  NewTaskRepositories: "Repositories",
+  AddProject: "Add project",
+  ThreadFiles: "Files",
+  WorkflowRun: "Run",
+  SettingsLegal: "Legal",
+  ConnectionsNew: "Connect a computer",
 };
 
 // Native stack takes a fraction of the safe height. Nitro keeps at least 620pt for the list and options.
@@ -411,11 +404,6 @@ const SETTINGS_SCREENS = {
   SettingsOrganization: createNativeStackScreen({
     screen: SettingsProjectGroupingRouteScreen,
     linking: "settings/organization",
-    options: settingsPage(),
-  }),
-  SettingsLanguage: createNativeStackScreen({
-    screen: SettingsLanguageRouteScreen,
-    linking: "settings/language",
     options: settingsPage(),
   }),
   SettingsProjectOverview: createNativeStackScreen({
@@ -594,15 +582,13 @@ function NotFoundScreen() {
       style={[{ flex: 1 }, screenBgStyle]}
     >
       <Text className="text-3xl font-maevis-bold text-foreground" selectable>
-        <T>Route not found</T>
+        Route not found
       </Text>
       <Pressable
         style={returnHomeButtonStyle}
         onPress={() => navigation.dispatch(StackActions.replace("Home"))}
       >
-        <Text className="text-base font-maevis-bold text-primary-foreground">
-          <T>Return home</T>
-        </Text>
+        <Text className="text-base font-maevis-bold text-primary-foreground">Return home</Text>
       </Pressable>
     </ScrollView>
   );
@@ -932,17 +918,16 @@ function GuardedScreenLayout(props: {
 
 function ScreenRenderFallback(props: RenderFailureProps & { readonly routeName: string }) {
   const navigation = useNavigation();
-  const gt = useGT();
   const exit = navigation.canGoBack()
-    ? { label: gt`Go back`, onPress: () => navigation.goBack() }
+    ? { label: "Go back", onPress: () => navigation.goBack() }
     : props.routeName === "Home"
       ? // Home itself failed, and the Settings list renders inside it; open a Settings page.
         {
-          label: gt`Open settings`,
+          label: "Open settings",
           onPress: () => openSettings(navigation, DEFAULT_SETTINGS_PAGE),
         }
       : {
-          label: gt`Return home`,
+          label: "Return home",
           onPress: () => navigation.dispatch(StackActions.replace("Home")),
         };
 
@@ -960,7 +945,6 @@ export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navig
   const { width, height } = useWindowDimensions();
   const nativeMetrics = useNativeLayoutMetrics();
   const usesSplitView = deriveLayout({ width, height, nativeMetrics }).usesSplitView;
-  const resolve = useMessages();
 
   /* oxlint-disable react/no-unstable-nested-components -- React Navigation invokes screenLayout as a render callback. */
   return (
@@ -969,10 +953,10 @@ export const RootStack = RootStackConfig.with(function AdaptiveRootStack({ Navig
       screenOptions={({ route, navigation, theme }) => {
         const title =
           route.name === "Home"
-            ? getCompactBrandHeaderOptions(undefined, resolve).title
+            ? getCompactBrandHeaderOptions(undefined).title
             : ROUTE_TITLES[route.name] === undefined
               ? undefined
-              : resolve(ROUTE_TITLES[route.name]);
+              : ROUTE_TITLES[route.name];
         return {
           ...(title === undefined ? {} : { title }),
           // In release builds react-native-screens decides the iOS status bar style, and its

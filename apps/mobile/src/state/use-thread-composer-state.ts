@@ -136,7 +136,6 @@ import {
   startQueuedRunEditSave,
   useQueuedRunEdit,
 } from "./queued-run-edit";
-import { type M, getMessages, msg, useMessages, plural, part } from "gt-react-native";
 import { setPendingConnectionError } from "./use-remote-environment-registry";
 import { clearThreadComposerError, setThreadComposerError } from "./thread-composer-error";
 import {
@@ -207,15 +206,12 @@ function selectRunCompaction(activeRunId: string | null) {
   };
 }
 
-export function appendReviewCommentToDraft(
-  input: {
-    readonly environmentId: EnvironmentId;
-    readonly threadId: ThreadId;
-    readonly draft: UpgradedLegacyContext;
-    readonly attachments?: ReadonlyArray<DraftComposerImageAttachment>;
-  },
-  m: M,
-): boolean {
+export function appendReviewCommentToDraft(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly draft: UpgradedLegacyContext;
+  readonly attachments?: ReadonlyArray<DraftComposerImageAttachment>;
+}): boolean {
   const threadKey = scopedThreadKey(input.environmentId, input.threadId);
   if (
     !insertComposerDraftContext(
@@ -223,10 +219,7 @@ export function appendReviewCommentToDraft(
       reidentifyComposerContext(input.draft.text, input.draft.records, uuidv4),
     )
   ) {
-    Dialog.alert(
-      m(msg("Too many context items")),
-      m(msg("Remove some context from the draft and try again.")),
-    );
+    Dialog.alert("Too many context items", "Remove some context from the draft and try again.");
     return false;
   }
   if (input.attachments && input.attachments.length > 0) {
@@ -235,15 +228,7 @@ export function appendReviewCommentToDraft(
     });
     if (rejectedCount > 0) {
       setPendingConnectionError(
-        m(
-          msg`${plural(
-            { count: rejectedCount },
-            {
-              one: part`${{ count: rejectedCount }} comment attachment was not added. Messages can contain at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} attachments.`,
-              other: part`${{ count: rejectedCount }} comment attachments were not added. Messages can contain at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} attachments.`,
-            },
-          )}`,
-        ),
+        `${rejectedCount} comment ${rejectedCount === 1 ? "attachment was" : "attachments were"} not added. Messages can contain at most ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} attachments.`,
       );
     }
   }
@@ -292,7 +277,6 @@ export function useThreadComposerState(input: {
     selectedThreadDetailRef,
     selectedEnvironmentRuntime,
   } = useThreadSelection();
-  const resolve = useMessages();
   const selectedThreadProjection = useSelectedThreadOutline();
   const acknowledgedMessages = useAtomValue(acknowledgedThreadMessagesAtom);
   const queuedMessagesByThreadKey = useThreadOutboxMessages();
@@ -587,8 +571,8 @@ export function useThreadComposerState(input: {
     const draftKey = queuedEditDraftKey(threadKey, edit.runId);
     if (hasComposerDraftOperations(draftKey)) {
       Dialog.alert(
-        resolve(msg("Could not save the queued message")),
-        resolve(msg("Wait for draft changes to finish before saving.")),
+        "Could not save the queued message",
+        "Wait for draft changes to finish before saving.",
       );
       return;
     }
@@ -596,28 +580,21 @@ export function useThreadComposerState(input: {
     const text = trimMessageText(draft.text);
     const keptAttachments = keptQueuedEditAttachments(edit, draft.context);
     if (text.length === 0 && keptAttachments.length === 0 && draft.attachments.length === 0) {
-      Dialog.alert(
-        resolve(msg("Add a message")),
-        resolve(msg("A queued message cannot be left empty.")),
-      );
+      Dialog.alert("Add a message", "A queued message cannot be left empty.");
       return;
     }
     if (keptAttachments.length + draft.attachments.length > PROVIDER_SEND_TURN_MAX_ATTACHMENTS) {
       Dialog.alert(
-        resolve(msg("Too many attachments")),
-        resolve(
-          msg`Remove attachments until there are at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }}.`,
-        ),
+        "Too many attachments",
+        `Remove attachments until there are at most ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS}.`,
       );
       return;
     }
     // A queued message stays in its thread, so saving `/side` would send it to main.
     if (parseSideChatCommand(text)) {
       Dialog.alert(
-        resolve(msg("Queued message not updated")),
-        resolve(
-          msg`A queued message can't move to a side chat. Remove ${{ side: "/side" }} or ${{ btw: "/btw" }} to save it.`,
-        ),
+        "Queued message not updated",
+        "A queued message can't move to a side chat. Remove /side or /btw to save it.",
       );
       return;
     }
@@ -643,8 +620,8 @@ export function useThreadComposerState(input: {
       finishSave(false);
       const error = squashAtomCommandFailure(prepared);
       Dialog.alert(
-        resolve(msg("Could not save the queued message")),
-        errorDisplayMessage(error, resolve) ?? resolve(msg("Your edit is still in the composer.")),
+        "Could not save the queued message",
+        errorDisplayMessage(error) ?? "Your edit is still in the composer.",
       );
       return;
     }
@@ -682,8 +659,8 @@ export function useThreadComposerState(input: {
       // The run left the queue during the save; its exit already told the composer what happened.
       if (!finishSave(false)) return;
       Dialog.alert(
-        resolve(msg("Could not save the queued message")),
-        resolve(msg("It may have already started. Your edit is still in the composer.")),
+        "Could not save the queued message",
+        "It may have already started. Your edit is still in the composer.",
       );
       return;
     }
@@ -734,16 +711,13 @@ export function useThreadComposerState(input: {
     const text = trimMessageText(draft.text);
     const attachments = draft.attachments;
     if (
-      composerAttachmentUploadBlockReason(
-        {
-          environmentId: selectedThreadShell.environmentId,
-          attachments,
-          connected: selectedEnvironmentRuntime?.connectionState === "connected",
-          serverConfig: selectedEnvironmentRuntime?.serverConfig ?? null,
-          states: appAtomRegistry.get(composerAttachmentUploadsAtom),
-        },
-        resolve,
-      ) !== null
+      composerAttachmentUploadBlockReason({
+        environmentId: selectedThreadShell.environmentId,
+        attachments,
+        connected: selectedEnvironmentRuntime?.connectionState === "connected",
+        serverConfig: selectedEnvironmentRuntime?.serverConfig ?? null,
+        states: appAtomRegistry.get(composerAttachmentUploadsAtom),
+      }) !== null
     )
       return null;
     if (text.length === 0 && attachments.length === 0) {
@@ -756,28 +730,21 @@ export function useThreadComposerState(input: {
       selectedEnvironmentRuntime?.connectionState === "connected" &&
       isModelSelectionUnavailable(serverConfig, modelSelection, thread.projectId);
     const alertModelUnavailable = () => {
-      const { title, detail } = describeUnavailableModelSelection(
-        serverConfig,
-        modelSelection,
-        thread.projectId,
-        resolve,
-      );
+      const { title, detail } = describeUnavailableModelSelection(serverConfig, modelSelection);
       Dialog.alert(title, detail);
     };
     // Recovery preserves over-cap attachments; require trimming or outbox delivery would reject indefinitely.
     if (attachments.length > PROVIDER_SEND_TURN_MAX_ATTACHMENTS) {
       Dialog.alert(
-        resolve(msg("Too many attachments")),
-        resolve(
-          msg`Remove attachments until there are at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }}.`,
-        ),
+        "Too many attachments",
+        `Remove attachments until there are at most ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS}.`,
       );
       return null;
     }
 
-    const contextBlockReason = composerContextSendBlockReason(draft.context, resolve);
+    const contextBlockReason = composerContextSendBlockReason(draft.context);
     if (contextBlockReason) {
-      Dialog.alert(resolve(msg("Too much context")), contextBlockReason);
+      Dialog.alert("Too much context", contextBlockReason);
       return null;
     }
 
@@ -785,16 +752,13 @@ export function useThreadComposerState(input: {
     const sideChatCommand = beforeDispatch === undefined ? parseSideChatCommand(text) : null;
     if (sideChatCommand) {
       if (sideChatUnavailableReason !== null) {
-        Dialog.alert(resolve(msg("Side chat not started")), sideChatUnavailableReason);
+        Dialog.alert("Side chat not started", sideChatUnavailableReason);
       } else if (
         sideChatCommand.prompt.length === 0 &&
         attachments.length === 0 &&
         (draft.context?.records.length ?? 0) === 0
       ) {
-        Dialog.alert(
-          resolve(msg("Ask a side question")),
-          resolve(msg`Type the question after ${{ command: "/side" }}, then send it.`),
-        );
+        Dialog.alert("Ask a side question", "Type the question after /side, then send it.");
       } else if (modelUnavailable) {
         alertModelUnavailable();
       } else {
@@ -827,10 +791,7 @@ export function useThreadComposerState(input: {
               ),
               attachments: prepared.attachments,
               draftAttachments: attachments,
-              titleSeed: deriveThreadTitleSeed(
-                { text: sideChatCommand.prompt, attachments },
-                resolve,
-              ),
+              titleSeed: deriveThreadTitleSeed({ text: sideChatCommand.prompt, attachments }),
             },
             {
               runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
@@ -854,10 +815,9 @@ export function useThreadComposerState(input: {
           appendComposerDraftAttachments(threadKey, attachments, { restore: true });
           if (AsyncResult.isFailure(started)) {
             const error = squashAtomCommandFailure(started);
-            const m = await getMessages();
             Dialog.alert(
-              m(msg("Side chat not started")),
-              errorDisplayMessage(error, m) ?? m(msg("Could not start a side chat.")),
+              "Side chat not started",
+              errorDisplayMessage(error) ?? "Could not start a side chat.",
             );
           }
         }
@@ -895,41 +855,35 @@ export function useThreadComposerState(input: {
       if (!readEnvironmentScope(selectedThreadShell.environmentId, AuthOrchestrationOperateScope))
         return null;
       if (thread.activeProviderThreadId === null) {
-        Dialog.alert(
-          resolve(msg`Start a ${{ provider: "Codex" }} thread first`),
-          resolve(msg("Send a message before you submit feedback.")),
-        );
+        Dialog.alert("Start a Codex thread first", "Send a message before you submit feedback.");
         return null;
       }
       const metadata = makeQueuedMessageMetadata();
-      await submitCodexFeedback(
-        {
-          submission: {
-            id: MessageId.make(metadata.messageId),
-            command: text,
-            createdAt: metadata.createdAt,
-          },
-          clearDraft: () => clearComposerDraftContent(threadKey),
-          onUpdate: (submission) => {
-            setFeedbackSubmissionsByThreadKey((current) => {
-              const existing = current[threadKey] ?? [];
-              const found = existing.some((entry) => entry.id === submission.id);
-              return {
-                ...current,
-                [threadKey]: found
-                  ? existing.map((entry) => (entry.id === submission.id ? submission : entry))
-                  : [...existing, submission],
-              };
-            });
-          },
-          upload: () =>
-            uploadThreadFeedback({
-              environmentId: thread.environmentId,
-              input: { threadId: thread.id, ...feedbackCommand },
-            }),
+      await submitCodexFeedback({
+        submission: {
+          id: MessageId.make(metadata.messageId),
+          command: text,
+          createdAt: metadata.createdAt,
         },
-        resolve,
-      );
+        clearDraft: () => clearComposerDraftContent(threadKey),
+        onUpdate: (submission) => {
+          setFeedbackSubmissionsByThreadKey((current) => {
+            const existing = current[threadKey] ?? [];
+            const found = existing.some((entry) => entry.id === submission.id);
+            return {
+              ...current,
+              [threadKey]: found
+                ? existing.map((entry) => (entry.id === submission.id ? submission : entry))
+                : [...existing, submission],
+            };
+          });
+        },
+        upload: () =>
+          uploadThreadFeedback({
+            environmentId: thread.environmentId,
+            input: { threadId: thread.id, ...feedbackCommand },
+          }),
+      });
       return null;
     }
 
@@ -1034,7 +988,7 @@ export function useThreadComposerState(input: {
         if (freshContext) setFreshSessionPending(threadKey, true);
         setThreadComposerError(
           threadKey,
-          errorDisplayMessage(error, resolve) ?? resolve(msg("Failed to save the queued message.")),
+          errorDisplayMessage(error) ?? "Failed to save the queued message.",
         );
       },
     );
@@ -1045,20 +999,18 @@ export function useThreadComposerState(input: {
   const sideChatUnavailableReason = (() => {
     const serverConfig = selectedEnvironmentRuntime?.serverConfig;
     if (selectedThreadShell?.lineage.sideChat === true)
-      return resolve(msg("Side chats cannot start side chats."));
+      return "Side chats cannot start side chats.";
     if (selectedThreadShell?.lineage.relationshipToParent === "subagent") {
-      return resolve(msg("Subagent threads cannot start side chats."));
+      return "Subagent threads cannot start side chats.";
     }
     if (!selectedThreadShell || !serverConfig) {
-      return resolve(msg("Side chats are not ready yet. Try again in a moment."));
+      return "Side chats are not ready yet. Try again in a moment.";
     }
     if (serverConfig.environment.capabilities.sideChats !== true) {
-      return resolve(
-        msg`Update this environment's ${{ product: "maevis" }} server to use side chats.`,
-      );
+      return "Update this environment's maevis server to use side chats.";
     }
     if (selectedThreadCreation !== null) {
-      return resolve(msg("Side chats start after the first message."));
+      return "Side chats start after the first message.";
     }
     if (
       orchestrationV2WorktreePending(
@@ -1066,7 +1018,7 @@ export function useThreadComposerState(input: {
         selectedThreadProjection?.projection.runs ?? [],
       )
     ) {
-      return resolve(msg("Available once the thread's worktree is set up."));
+      return "Available once the thread's worktree is set up.";
     }
     return null;
   })();
@@ -1090,12 +1042,7 @@ export function useThreadComposerState(input: {
       selectedEnvironmentRuntime?.connectionState === "connected" &&
       isModelSelectionUnavailable(serverConfig, modelSelection, thread.projectId)
     ) {
-      const { title, detail } = describeUnavailableModelSelection(
-        serverConfig,
-        modelSelection,
-        thread.projectId,
-        resolve,
-      );
+      const { title, detail } = describeUnavailableModelSelection(serverConfig, modelSelection);
       Dialog.alert(title, detail);
       return null;
     }
@@ -1196,7 +1143,7 @@ export function useThreadComposerState(input: {
     onNativePasteImages,
     onAttachPreviewFile: async (loadFile: Parameters<typeof onAttachPreviewFile>[0]) => {
       if (selectedThreadKey !== null && isQueuedRunEditSaving(selectedThreadKey)) {
-        Dialog.alert(resolve(msg("Could not attach photo or video")), resolve(msg("Try again.")));
+        Dialog.alert("Could not attach photo or video", "Try again.");
         return;
       }
       await onAttachPreviewFile(loadFile);

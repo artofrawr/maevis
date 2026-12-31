@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableMessage } from "../errors/translatable.ts";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { OrchestrationGetTurnDiffResult } from "@maevis/contracts/checkpointDiff";
 import {
@@ -188,7 +186,7 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
         if (Option.isNone(prepared)) {
           return yield* new EnvironmentRpcUnavailableError({
             environmentId: supervisor.target.environmentId,
-            ...translatableMessage(msg("The source environment is not connected.")),
+            message: "The source environment is not connected.",
           });
         }
         return yield* fetchEnvironmentThreadTranscript({

@@ -6,7 +6,6 @@ import type {
 } from "@maevis/contracts/pullRequest";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import { ClockIcon, RefreshCwIcon, TriangleAlertIcon, XIcon } from "lucide-react";
-import { useMessages, msg, T, useGT, Var, plural, part, select } from "gt-react";
 import { useState } from "react";
 
 import { useAtomCommand } from "~/state/use-atom-command";
@@ -30,7 +29,6 @@ import { PullRequestStackLayerContent } from "./PullRequestStackLayerContent";
 import { PullRequestGlyph } from "./pullRequestIcons";
 import { mergeHeadPin, readableFailure } from "./pullRequestDetail.logic";
 
-import { changeRequestTermKind } from "./changeRequestTerm";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 export function PullRequestStackMenu({
@@ -76,8 +74,6 @@ export function PullRequestStackMenu({
   onSelect?: ((reference: PullRequestRef) => void) | undefined;
   onActed: () => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<
     "merge" | "enable-auto-merge" | "update-branch" | null
@@ -103,7 +99,7 @@ export function PullRequestStackMenu({
     mergeHasClosed ||
     mergeLayers.length === 0 ||
     mergeLayers.some((layer) => layer.isDraft);
-  const staleReason = notice ?? gt`Checking the stack with the host…`;
+  const staleReason = notice ?? "Checking the stack with the host…";
   const rebaseDisabled = pending || stale || hasUnknownHead || hasClosed || unmerged.length === 0;
   const run = async () => {
     if (
@@ -129,10 +125,10 @@ export function PullRequestStackMenu({
       type: "loading",
       title:
         action === "merge"
-          ? m(msg("Merging stack..."))
+          ? "Merging stack..."
           : action === "enable-auto-merge"
-            ? m(msg("Enabling stack auto-merge..."))
-            : m(msg("Rebasing stack...")),
+            ? "Enabling stack auto-merge..."
+            : "Rebasing stack...",
     });
     const result = await runAction({
       environmentId,
@@ -153,23 +149,15 @@ export function PullRequestStackMenu({
         type: "error",
         title:
           action === "merge"
-            ? m(msg("Could not merge the stack"))
+            ? "Could not merge the stack"
             : action === "enable-auto-merge"
-              ? m(msg("Could not enable stack auto-merge"))
-              : m(msg("Could not rebase the stack")),
+              ? "Could not enable stack auto-merge"
+              : "Could not rebase the stack",
         description: readableFailure(
           squashAtomCommandFailure(result),
           merging
-            ? m(
-                msg(
-                  "The host refused the merge. Check that you have write access, that the checks it requires have passed, and that the branch is not conflicting.",
-                ),
-              )
-            : m(
-                msg(
-                  "The host refused the rebase. A rebase stops at the first commit that does not apply cleanly.",
-                ),
-              ),
+            ? "The host refused the merge. Check that you have write access, that the checks it requires have passed, and that the branch is not conflicting."
+            : "The host refused the rebase. A rebase stops at the first commit that does not apply cleanly.",
         ),
       });
     } else {
@@ -177,17 +165,15 @@ export function PullRequestStackMenu({
         type: "success",
         title:
           action === "merge"
-            ? m(msg("Stack merge request completed"))
+            ? "Stack merge request completed"
             : action === "enable-auto-merge"
-              ? m(msg("Stack auto-merge enabled"))
-              : m(msg("Stack rebased")),
+              ? "Stack auto-merge enabled"
+              : "Stack rebased",
         description:
           action === "merge"
-            ? m(msg`${{ host: hostLabel }} merged the stack or added it to its merge queue.`)
+            ? `${hostLabel} merged the stack or added it to its merge queue.`
             : action === "enable-auto-merge"
-              ? m(
-                  msg`${{ host: hostLabel }} merges the stack through #${{ number: reference.number }} once its requirements are met.`,
-                )
+              ? `${hostLabel} merges the stack through #${reference.number} once its requirements are met.`
               : undefined,
       });
     }
@@ -204,10 +190,10 @@ export function PullRequestStackMenu({
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: m(msg("Could not cancel stack auto-merge")),
+        title: "Could not cancel stack auto-merge",
         description: readableFailure(
           squashAtomCommandFailure(result),
-          m(msg("The host refused to cancel auto-merge. Refresh and try again.")),
+          "The host refused to cancel auto-merge. Refresh and try again.",
         ),
       });
     }
@@ -224,7 +210,7 @@ export function PullRequestStackMenu({
                 <Button
                   variant="ghost"
                   size="xs"
-                  aria-label={gt`Stack ${{ number: stack.number }}, layer ${{ position }} of ${{ size: stack.layers.length }}`}
+                  aria-label={`Stack ${stack.number}, layer ${position} of ${stack.layers.length}`}
                 />
               }
             >
@@ -235,10 +221,7 @@ export function PullRequestStackMenu({
           }
           label={
             <>
-              <T>
-                View stack #<Var>{stack.number}</Var>, layer <Var>{position}</Var> of{" "}
-                <Var>{stack.layers.length}</Var>
-              </T>
+              View stack #{stack.number}, layer {position} of {stack.layers.length}
               {notice ? ` · ${notice}` : null}
             </>
           }
@@ -246,11 +229,7 @@ export function PullRequestStackMenu({
         <MenuPopup align="start">
           <MenuGroup>
             <PullRequestStackHeader number={stack.number} notice={notice} stale={!!onRetry} />
-            {onRetry ? (
-              <MenuItem onClick={onRetry}>
-                <T>Retry stack refresh</T>
-              </MenuItem>
-            ) : null}
+            {onRetry ? <MenuItem onClick={onRetry}>Retry stack refresh</MenuItem> : null}
             <PullRequestStackLayers
               stack={stack}
               reference={reference}
@@ -271,9 +250,7 @@ export function PullRequestStackMenu({
               {canMerge && !autoMergeArmed ? (
                 <MenuItem disabled={mergeDisabled} onClick={() => setConfirmation("merge")}>
                   <PullRequestGlyph.merged aria-hidden />
-                  <T>
-                    Merge stack (<Var>{mergeLayers.length}</Var>)
-                  </T>
+                  Merge stack ({mergeLayers.length})
                 </MenuItem>
               ) : null}
               {canAutoMerge && !autoMergeArmed ? (
@@ -282,15 +259,13 @@ export function PullRequestStackMenu({
                   onClick={() => setConfirmation("enable-auto-merge")}
                 >
                   <ClockIcon aria-hidden />
-                  <T>
-                    Auto-merge stack (<Var>{mergeLayers.length}</Var>)
-                  </T>
+                  Auto-merge stack ({mergeLayers.length})
                 </MenuItem>
               ) : null}
               {autoMergeArmed && canCancelAutoMerge ? (
                 <MenuItem disabled={pending} onClick={() => void cancelAutoMerge()}>
                   <XIcon aria-hidden />
-                  <T>Cancel stack auto-merge</T>
+                  Cancel stack auto-merge
                 </MenuItem>
               ) : null}
               {canRebase ? (
@@ -299,12 +274,12 @@ export function PullRequestStackMenu({
                   onClick={() => setConfirmation("update-branch")}
                 >
                   <RefreshCwIcon aria-hidden />
-                  <T>Rebase stack</T>
+                  Rebase stack
                 </MenuItem>
               ) : null}
               {mergeHasClosed || mergeLayers.some((layer) => layer.isDraft) ? (
                 <p className="px-2 py-1 text-xs text-muted-foreground">
-                  <T>Every layer being merged must be open and ready for review.</T>
+                  Every layer being merged must be open and ready for review.
                 </p>
               ) : null}
             </>
@@ -332,34 +307,14 @@ export function PullRequestStackMenu({
                 ) : (
                   <PullRequestGlyph.merged aria-hidden className="size-3.5" />
                 )}
-                {leadsWithAutoMerge ? <T>Auto-merge stack</T> : <T>Merge stack</T>}
+                {leadsWithAutoMerge ? "Auto-merge stack" : "Merge stack"}
               </Button>
             </span>
           }
           label={
             stale
               ? staleReason
-              : gt`${plural(
-                  { count: mergeLayers.length },
-                  {
-                    one: part`Merge stack through #${{ number: reference.number }} into ${{ base: stack.base }} (${{ count: mergeLayers.length }} ${select(
-                      { term: changeRequestTermKind(terminology) },
-                      {
-                        mr: "merge request",
-                        cr: "change request",
-                        other: "pull request",
-                      },
-                    )})`,
-                    other: part`Merge stack through #${{ number: reference.number }} into ${{ base: stack.base }} (${{ count: mergeLayers.length }} ${select(
-                      { term: changeRequestTermKind(terminology) },
-                      {
-                        mr: "merge requests",
-                        cr: "change requests",
-                        other: "pull requests",
-                      },
-                    )})`,
-                  },
-                )}`
+              : `Merge stack through #${reference.number} into ${stack.base} (${mergeLayers.length} ${mergeLayers.length === 1 ? terminology.singular : terminology.plural})`
           }
         />
       ) : null}
@@ -373,77 +328,17 @@ export function PullRequestStackMenu({
           <DialogHeader>
             <DialogTitle>
               {confirmation === "merge"
-                ? gt`${plural(
-                    { count: mergeLayers.length },
-                    {
-                      one: part`Merge ${{ count: mergeLayers.length }} ${select(
-                        { term: changeRequestTermKind(terminology) },
-                        {
-                          mr: "merge request",
-                          cr: "change request",
-                          other: "pull request",
-                        },
-                      )}?`,
-                      other: part`Merge ${{ count: mergeLayers.length }} ${select(
-                        { term: changeRequestTermKind(terminology) },
-                        {
-                          mr: "merge requests",
-                          cr: "change requests",
-                          other: "pull requests",
-                        },
-                      )}?`,
-                    },
-                  )}`
+                ? `Merge ${mergeLayers.length} ${mergeLayers.length === 1 ? terminology.singular : terminology.plural}?`
                 : confirmation === "enable-auto-merge"
-                  ? gt`${plural(
-                      { count: mergeLayers.length },
-                      {
-                        one: part`Auto-merge ${{ count: mergeLayers.length }} ${select(
-                          { term: changeRequestTermKind(terminology) },
-                          {
-                            mr: "merge request",
-                            cr: "change request",
-                            other: "pull request",
-                          },
-                        )}?`,
-                        other: part`Auto-merge ${{ count: mergeLayers.length }} ${select(
-                          { term: changeRequestTermKind(terminology) },
-                          {
-                            mr: "merge requests",
-                            cr: "change requests",
-                            other: "pull requests",
-                          },
-                        )}?`,
-                      },
-                    )}`
-                  : gt`${plural(
-                      { count: unmerged.length },
-                      {
-                        one: part`Rebase ${{ count: unmerged.length }} ${select(
-                          { term: changeRequestTermKind(terminology) },
-                          {
-                            mr: "merge request",
-                            cr: "change request",
-                            other: "pull request",
-                          },
-                        )}?`,
-                        other: part`Rebase ${{ count: unmerged.length }} ${select(
-                          { term: changeRequestTermKind(terminology) },
-                          {
-                            mr: "merge requests",
-                            cr: "change requests",
-                            other: "pull requests",
-                          },
-                        )}?`,
-                      },
-                    )}`}
+                  ? `Auto-merge ${mergeLayers.length} ${mergeLayers.length === 1 ? terminology.singular : terminology.plural}?`
+                  : `Rebase ${unmerged.length} ${unmerged.length === 1 ? terminology.singular : terminology.plural}?`}
             </DialogTitle>
             <DialogDescription>
               {confirmation === "merge"
-                ? gt`Merge #${{ number: reference.number }} and its unmerged layers below into ${{ base: stack.base }} using ${{ method: mergeMethod }}. ${{ host: hostLabel }} checks their rules before merging or queueing them and rebases the remaining stack after merging.`
+                ? `Merge #${reference.number} and its unmerged layers below into ${stack.base} using ${mergeMethod}. ${hostLabel} checks their rules before merging or queueing them and rebases the remaining stack after merging.`
                 : confirmation === "enable-auto-merge"
-                  ? gt`Merge #${{ number: reference.number }} and its unmerged layers below into ${{ base: stack.base }} using ${{ method: mergeMethod }} once every one of them meets the requirements on ${{ host: hostLabel }}. This may happen immediately.`
-                  : gt`Rebase the remote branches from bottom to top onto ${{ base: stack.base }}. This rewrites branch history and may restart checks. If a layer fails, earlier updates remain.`}
+                  ? `Merge #${reference.number} and its unmerged layers below into ${stack.base} using ${mergeMethod} once every one of them meets the requirements on ${hostLabel}. This may happen immediately.`
+                  : `Rebase the remote branches from bottom to top onto ${stack.base}. This rewrites branch history and may restart checks. If a layer fails, earlier updates remain.`}
             </DialogDescription>
           </DialogHeader>
           <DialogPanel>
@@ -460,14 +355,14 @@ export function PullRequestStackMenu({
           </DialogPanel>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmation(null)}>
-              <T>Cancel</T>
+              Cancel
             </Button>
             <Button onClick={() => void run()}>
               {confirmation === "merge"
-                ? gt`Merge stack`
+                ? "Merge stack"
                 : confirmation === "enable-auto-merge"
-                  ? gt`Enable auto-merge`
-                  : gt`Rebase stack`}
+                  ? "Enable auto-merge"
+                  : "Rebase stack"}
             </Button>
           </DialogFooter>
         </DialogPopup>

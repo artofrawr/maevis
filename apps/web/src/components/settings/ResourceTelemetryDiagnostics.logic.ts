@@ -1,11 +1,9 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type {
   ResourceTelemetryProcess,
   ResourceTelemetrySourceStatus,
 } from "@maevis/contracts/resourceTelemetry";
-import { mSource, msg, plural, part } from "gt-react";
 
-import type { MessageResolver } from "../../i18n/messages";
-import { getFormattingLocale } from "../../i18n/runtime";
 import { formatFixed } from "../../lib/formatBytes";
 
 export function processIdentityKey(process: Pick<ResourceTelemetryProcess, "identity">): string {
@@ -87,69 +85,37 @@ export function formatDurationMicros(value: number): string {
   return `${formatDurationSeconds(value / 1_000_000)} s`;
 }
 
-export function formatCpuTime(seconds: number, resolve: MessageResolver = mSource): string {
+export function formatCpuTime(seconds: number): string {
   const format = (value: number, digits: number) =>
     formatFixed(value, Number.isInteger(value) ? 0 : digits);
   // Pick the unit after rounding so 59.97 seconds never renders as "60s".
   const secondDigits = seconds >= 10 ? 1 : 2;
   const shortSeconds = Number(seconds.toFixed(secondDigits));
   if (shortSeconds < 60) {
-    return resolve(
-      msg({ context: "CPU time in seconds" })`${{ value: format(shortSeconds, secondDigits) }}s`,
-    );
+    return `${format(shortSeconds, secondDigits)}s`;
   }
   const minutes = seconds / 60;
   const minuteDigits = minutes >= 10 ? 1 : 2;
   const shortMinutes = Number(minutes.toFixed(minuteDigits));
   if (shortMinutes < 60) {
-    return resolve(
-      msg({ context: "CPU time in minutes" })`${{ value: format(shortMinutes, minuteDigits) }}m`,
-    );
+    return `${format(shortMinutes, minuteDigits)}m`;
   }
-  return resolve(
-    msg({
-      context: "CPU time in hours",
-    })`${{ value: format(Number((seconds / 3_600).toFixed(2)), 2) }}h`,
-  );
+  return `${format(Number((seconds / 3_600).toFixed(2)), 2)}h`;
 }
 
-export function formatHistoryWindowLabel(
-  windowMs: number,
-  resolve: MessageResolver = mSource,
-): string {
+export function formatHistoryWindowLabel(windowMs: number): string {
   const minutes = Math.round(windowMs / 60_000);
   const hours = Math.round(minutes / 60);
-  return minutes < 60
-    ? resolve(
-        msg({
-          context: "diagnostics history period in minutes",
-        })`${{ value: formatFixed(minutes, 0) }}m`,
-      )
-    : resolve(
-        msg({
-          context: "diagnostics history period in hours",
-        })`${{ value: formatFixed(hours, 0) }}h`,
-      );
+  return minutes < 60 ? `${formatFixed(minutes, 0)}m` : `${formatFixed(hours, 0)}h`;
 }
 
-export function formatSamplingStatus(
-  intervalMs: number,
-  resolve: MessageResolver = mSource,
-): string {
+export function formatSamplingStatus(intervalMs: number): string {
   // The server reports 0 while the native monitor is idle and samples only on request.
-  if (intervalMs <= 0) return resolve(msg("Sampling on demand"));
+  if (intervalMs <= 0) return "Sampling on demand";
   if (intervalMs < 1_000) {
-    return resolve(msg`Sampling every ${{ ms: formatFixed(Math.round(intervalMs), 0) }} ms`);
+    return `Sampling every ${formatFixed(Math.round(intervalMs), 0)} ms`;
   }
   const seconds = intervalMs / 1_000;
-  const duration = seconds.toLocaleString(getFormattingLocale(), { maximumFractionDigits: 1 });
-  return resolve(
-    msg`${plural(
-      { count: seconds },
-      {
-        one: part`Sampling every ${{ seconds: duration }} second`,
-        other: part`Sampling every ${{ seconds: duration }} seconds`,
-      },
-    )}`,
-  );
+  const duration = seconds.toLocaleString(FORMATTING_LOCALE, { maximumFractionDigits: 1 });
+  return `Sampling every ${duration} ${seconds === 1 ? "second" : "seconds"}`;
 }

@@ -4,9 +4,6 @@ import * as Schema from "effect/Schema";
 import * as Atom from "effect/reactivity/Atom";
 
 import { appAtomRegistry } from "~/rpc/atomRegistry";
-import { msg } from "gt-react";
-
-import { markedTextEnglish, type MarkedText } from "@maevis/client-runtime/errors";
 
 type DesktopCliCommandBridge = DesktopBridge["cliCommand"];
 
@@ -15,11 +12,7 @@ class DesktopCliCommandUnavailableError extends Schema.TaggedError<DesktopCliCom
   {},
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("The maevis command is unavailable.")];
+    return "The maevis command is unavailable.";
   }
 }
 
@@ -28,11 +21,7 @@ class DesktopCliCommandLoadError extends Schema.TaggedError<DesktopCliCommandLoa
   { cause: Schema.Defect() },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [msg("Failed to load the maevis command state.")];
+    return "Failed to load the maevis command state.";
   }
 }
 

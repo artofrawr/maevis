@@ -1,6 +1,5 @@
 import { relaySetupStateAtom } from "@maevis/client-runtime/state/relay-setup";
 import { useRouter } from "@tanstack/react-router";
-import { msg, useMessages } from "gt-react";
 import { useEffect, useEffectEvent, useRef } from "react";
 
 import { toastManager } from "../components/ui/toast";
@@ -17,7 +16,6 @@ const SYNC_WATCHED_EVERY_MS = 5_000;
 
 /** Keeps the saved computers matching the relays' device lists while the app is open. */
 export function RelayCoordinator() {
-  const m = useMessages();
   const router = useRouter();
   const sync = useAtomCommand(relaySetup.sync, { reportFailure: false });
   const announced = useRef(new Set<string>());
@@ -38,10 +36,8 @@ export function RelayCoordinator() {
         if (router.state.location.pathname === "/settings/connections") continue;
         toastManager.add({
           type: "info",
-          title: m(msg("A new device joined your relay")),
-          description: m(
-            msg`${{ device: device.name }} is waiting for approval in Settings → Environments.`,
-          ),
+          title: "A new device joined your relay",
+          description: `${device.name} is waiting for approval in Settings → Environments.`,
         });
       }
     }

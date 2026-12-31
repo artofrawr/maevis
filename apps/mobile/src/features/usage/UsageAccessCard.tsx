@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import {
   saveUsageAccess,
   type UsageAccessAgent,
@@ -8,7 +7,6 @@ import {
   usageAccessReadsLabel,
 } from "@maevis/client-runtime/state/usage-access";
 import { useAtomValue } from "@effect/atom-react";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -27,8 +25,6 @@ import { SettingsSection } from "../settings/components/SettingsSection";
 
 /** Asks before maevis reads an agent's usage files or sign-in. It stays until every agent is answered. */
 export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageAccessPrompt[] }) {
-  const gt = useGT();
-  const messages = useMessages();
   const mutateProviderInstance = useAtomCommand(serverEnvironment.mutateProviderInstance, {
     reportFailure: false,
     reportDefect: false,
@@ -64,9 +60,7 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
     if (failure === null) return;
     const { cause } = failure;
     setError(
-      cause instanceof Error
-        ? (errorDisplayMessage(cause, messages) ?? cause.message)
-        : gt`The environment's settings haven't loaded yet.`,
+      cause instanceof Error ? cause.message : "The environment's settings haven't loaded yet.",
     );
   };
 
@@ -74,17 +68,17 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
     <View>
       <EmptyState
         variant="plain"
-        title={gt`Show agent usage?`}
-        detail={gt`Pick the agents whose usage maevis may read.`}
+        title="Show agent usage?"
+        detail="Pick the agents whose usage maevis may read."
       />
       <View className="gap-5">
-        <SettingsSection separated footer={gt`You can change this in Settings → Providers.`}>
+        <SettingsSection separated footer="You can change this in Settings → Providers.">
           {agents.map((agent) => (
             <ListRowLayout
               key={agent.key}
               leading={<ProviderIcon provider={agent.driver} iconUrl={agent.iconUrl} size={20} />}
               label={agent.name}
-              description={usageAccessReadsLabel(agent.driver, messages)}
+              description={usageAccessReadsLabel(agent.driver)}
               oneLine
               disabled={saving}
               accessory={
@@ -101,13 +95,13 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
         </SettingsSection>
         {error === null ? null : (
           <SettingsSection>
-            <ProblemRow title={gt`Could not save usage access`} reason={error} />
+            <ProblemRow title="Could not save usage access" reason={error} />
           </SettingsSection>
         )}
         <View className="flex-row gap-2.5">
           <View className="min-w-0 flex-1">
             <Button
-              label={gt`Don't allow`}
+              label="Don't allow"
               fullWidth
               disabled={saving}
               onPress={() => void answer(false)}
@@ -115,7 +109,7 @@ export function UsageAccessCard({ prompts }: { readonly prompts: readonly UsageA
           </View>
           <View className="min-w-0 flex-1">
             <Button
-              label={gt`Allow`}
+              label="Allow"
               tone="primary"
               fullWidth
               loading={saving}

@@ -12,7 +12,6 @@ import {
   ReleaseIndex,
 } from "@maevis/shared/cliRelease";
 import { compareSemverVersions } from "@maevis/shared/semver";
-import { getMessages, msg } from "gt-react-native";
 import * as Schema from "effect/Schema";
 
 export function canMaintainEnvironment(session: AuthSessionState | null, connected: boolean) {
@@ -53,14 +52,9 @@ export async function findEnvironmentUpdate(currentVersion: string, signal: Abor
   const channel = cliReleaseChannelOf(currentVersion);
   const response = await fetch(RELEASE_INDEX_URL, { signal });
   if (!response.ok) {
-    throw new Error(
-      (await getMessages())(
-        msg`Could not check releases (${{ status: response.status }}). Try again.`,
-      ),
-    );
+    throw new Error(`Could not check releases (${response.status}). Try again.`);
   }
   const version = newestCliReleaseVersion(decodeReleases(await response.json()), channel);
-  if (version === undefined)
-    throw new Error((await getMessages())(msg`No ${{ channel }} release was found.`));
+  if (version === undefined) throw new Error(`No ${channel} release was found.`);
   return compareSemverVersions(version, currentVersion) > 0 ? version : null;
 }

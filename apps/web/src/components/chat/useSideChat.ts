@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import { CommandId, type ThreadId } from "@maevis/contracts/baseSchemas";
@@ -60,7 +59,6 @@ export function useSideChat(input: {
   };
   readonly onError: (message: string) => void;
 }) {
-  const m = useMessages();
   const pendingRef = useRef(false);
   const confirmSideChatTurn = useAtomCommand(threadEnvironment.confirmSideChatTurn, {
     reportFailure: false,
@@ -79,7 +77,7 @@ export function useSideChat(input: {
   ) => {
     if (isAtomCommandInterrupted(failure)) return;
     const error = squashAtomCommandFailure(failure);
-    input.onError(thrownErrorMessage(error, m) ?? fallback);
+    input.onError(thrownErrorMessage(error) ?? fallback);
   };
   const start = async (
     threadRef: ScopedThreadRef,
@@ -108,15 +106,15 @@ export function useSideChat(input: {
       if (isAtomCommandInterrupted(confirmed)) return false;
       if (confirmed._tag === "Failure" || !confirmed.value) {
         const warning = [
-          m(SIDE_CHAT_UNCONFIRMED),
-          m(FORGET_SIDE_CHAT_WARNING),
+          SIDE_CHAT_UNCONFIRMED,
+          FORGET_SIDE_CHAT_WARNING,
           confirmed._tag === "Failure"
-            ? thrownErrorMessage(squashAtomCommandFailure(confirmed), m)
+            ? thrownErrorMessage(squashAtomCommandFailure(confirmed))
             : null,
         ]
           .filter(Boolean)
           .join("\n\n");
-        const question = `${m(FORGET_SIDE_CHAT_ATTEMPT)}\n${warning}`;
+        const question = `${FORGET_SIDE_CHAT_ATTEMPT}\n${warning}`;
         const confirmation = requestConfirmDialog(question, { variant: "destructive" });
         if (!confirmation) input.onError(warning);
         void confirmation?.then((forget) => {
@@ -136,24 +134,23 @@ export function useSideChat(input: {
         commandId,
         sourceThreadId: threadRef.threadId,
         targetThreadId,
-        // oxlint-disable-next-line maevis/no-untranslated-copy -- stored on the server as the thread title, shared by every viewer
         title: "Side chat",
       },
     });
     if (fork._tag === "Failure") {
       if (!isAtomCommandOutcomeUnknown(fork)) unconfirmedForks.clear(threadRef, commandId);
-      reportFailure(fork, m(msg("Could not start a side chat.")));
+      reportFailure(fork, "Could not start a side chat.");
       return false;
     }
     if (!(await waitForThreadShell(targetRef))) {
       if (reused !== null) unconfirmedForks.clear(threadRef, commandId);
-      input.onError(m(msg("The side chat was created, but it did not reach this client.")));
+      input.onError("The side chat was created, but it did not reach this client.");
       return false;
     }
     unconfirmedForks.clear(threadRef, commandId);
     const sideChat = readShell(targetThreadId);
     if (sideChat === null || sideChat.archivedAt !== null) {
-      input.onError(m(msg("The side chat is no longer available.")));
+      input.onError("The side chat is no longer available.");
       return false;
     }
     // A reused fork-only side chat not yet loaded at the retry may turn out to have its own run.
@@ -174,7 +171,7 @@ export function useSideChat(input: {
         input: { threadId: targetThreadId, runtimeMode, createdAt: new Date().toISOString() },
       });
       if (mode._tag === "Failure") {
-        reportFailure(mode, m(msg("Could not set the side chat's permission mode.")));
+        reportFailure(mode, "Could not set the side chat's permission mode.");
         discard();
         return false;
       }
@@ -205,7 +202,7 @@ export function useSideChat(input: {
           unconfirmedForks.clear(threadRef, turnId, turnKey);
           discard();
         }
-        reportFailure(turn, m(msg("Could not send the side chat message.")));
+        reportFailure(turn, "Could not send the side chat message.");
         return false;
       }
       unconfirmedForks.clear(threadRef, turnId, turnKey);

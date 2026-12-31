@@ -1,6 +1,5 @@
 import * as Dialog from "./Dialog";
 import { requireNativeModule } from "expo";
-import { useMessages, msg, useGT } from "gt-react-native";
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import type {
@@ -40,9 +39,6 @@ const NativeControls = requireNativeModule<{
 const nativeUri = (image: FilePreviewImage) => (image.failed ? null : image.uri);
 
 function NativeFilePreview(props: FilePreviewViewerProps) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
-  const gt = useGT();
   const identifier = useId();
   // Later URLs reach the native presentation through updateFile instead of presenting again.
   const [presented] = useState(props.source);
@@ -51,8 +47,7 @@ function NativeFilePreview(props: FilePreviewViewerProps) {
   const onPresent = useEffectEvent((isFinished: () => boolean) => props.onPresent?.(isFinished));
   const onOpenError = useEffectEvent((error: unknown) => {
     if (props.onOpenError) props.onOpenError(error);
-    else
-      Dialog.alert(gt`Could not open preview`, gt`The file could not be loaded. Please try again.`);
+    else Dialog.alert("Could not open preview", "The file could not be loaded. Please try again.");
   });
 
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- presents the native file preview and dismisses it on cleanup
@@ -65,10 +60,7 @@ function NativeFilePreview(props: FilePreviewViewerProps) {
       delivered.current = images.map((image) => image.uri);
       presentation = NativeControls.presentFiles(
         images.map((image) => image.uri ?? null),
-        images.map(
-          (image) =>
-            image.name ?? readMessages()(msg({ context: "noun, preview window title" })`Preview`),
-        ),
+        images.map((image) => image.name ?? "Preview"),
         selectedIndex,
         images.map((image) => image.sourceIdentifier ?? ""),
         identifier,
@@ -77,7 +69,7 @@ function NativeFilePreview(props: FilePreviewViewerProps) {
       const { uri, name, sourceIdentifier, webLink } = presented;
       presentation = NativeControls.presentFile(
         uri,
-        name ?? readMessages()(msg({ context: "noun, preview window title" })`Preview`),
+        name ?? "Preview",
         sourceIdentifier ?? "",
         identifier,
         webLink ?? false,

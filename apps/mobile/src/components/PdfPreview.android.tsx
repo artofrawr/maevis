@@ -5,7 +5,6 @@ import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
 import * as Atom from "effect/reactivity/Atom";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { msg, useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { View } from "react-native";
 import Pdf from "react-native-pdf-jsi";
@@ -71,8 +70,6 @@ function PdfPreviewSession(props: {
   readonly onNotPdf: PdfPreviewProps["onNotPdf"];
   readonly onRefreshedUri: (uri: string) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const atom = preparedPdfAtom(props.uri);
   const prepared = useAtomValue(atom);
   const refresh = useAtomRefresh(atom);
@@ -110,24 +107,24 @@ function PdfPreviewSession(props: {
   }, [notPdf]);
   const error =
     file !== null && unrenderable === file
-      ? gt`The PDF could not be rendered. It may be damaged.`
+      ? "The PDF could not be rendered. It may be damaged."
       : failed && !notPdf
-        ? (errorDisplayMessage(failure, m) ?? m(msg("The PDF could not be loaded.")))
+        ? (errorDisplayMessage(failure) ?? "The PDF could not be loaded.")
         : null;
   const localUri = file?.uri ?? null;
 
   if (error && !retrying) {
     return (
       <View className="flex-1 gap-4 bg-card">
-        <FilePreviewNotice title={gt`Could not load PDF`}>{error}</FilePreviewNotice>
+        <FilePreviewNotice title="Could not load PDF">{error}</FilePreviewNotice>
         <View className="items-center">
-          <ControlPill label={gt`Try again`} variant="pill" onPress={() => void retry()} />
+          <ControlPill label="Try again" variant="pill" onPress={() => void retry()} />
         </View>
       </View>
     );
   }
   if (localUri === null || retrying)
-    return <FilePreviewLoading message={gt`Loading PDF...`} background="card" />;
+    return <FilePreviewLoading message="Loading PDF..." background="card" />;
 
   return (
     <View className="flex-1 bg-card">

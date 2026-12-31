@@ -7,7 +7,6 @@ import {
   useSensor,
   useSensors,
 } from "@dnd-kit/core";
-import { T, useGT, useMessages } from "gt-react";
 import {
   BotIcon,
   ChevronDownIcon,
@@ -106,7 +105,7 @@ import {
   DialogTrigger,
 } from "../ui/dialog";
 import { SettingResetButton, SettingsRow } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 
 function saveLayout(layout: SidebarRowLayout) {
   updateClientSettings({
@@ -115,15 +114,11 @@ function saveLayout(layout: SidebarRowLayout) {
   });
 }
 
-function useItemLabel() {
-  const m = useMessages();
-  return (id: SidebarRowItemId) =>
-    m(SIDEBAR_ROW_ITEMS.find((item) => item.id === id)?.label ?? SIDEBAR_ROW_ITEMS[0].label);
+function itemLabel(id: SidebarRowItemId) {
+  return SIDEBAR_ROW_ITEMS.find((item) => item.id === id)?.label ?? SIDEBAR_ROW_ITEMS[0].label;
 }
 
 export function SidebarRowLayoutRow() {
-  const gt = useGT();
-  const searchableSetting = useSearchableSetting();
   const isDefault = isDefaultSidebarRowLayout(
     resolveSidebarRowLayout(useClientSettings((settings) => settings.sidebarRowLayout)),
   );
@@ -133,13 +128,10 @@ export function SidebarRowLayoutRow() {
   return (
     <SettingsRow
       {...searchableSetting("sidebar-row-layout")}
-      description={gt`Choose what sidebar thread cards show, and where.`}
+      description="Choose what sidebar thread cards show, and where."
       resetAction={
         isDefault ? null : (
-          <SettingResetButton
-            ariaLabel={gt`Reset sidebar thread rows to default`}
-            onClick={reset}
-          />
+          <SettingResetButton ariaLabel="Reset sidebar thread rows to default" onClick={reset} />
         )
       }
       control={
@@ -152,16 +144,12 @@ export function SidebarRowLayoutRow() {
           <DialogTrigger
             render={<Button type="button" variant="outline" size="sm" className="w-full sm:w-40" />}
           >
-            <T>Customize</T>
+            Customize
           </DialogTrigger>
           <DialogPopup className="max-w-3xl">
             <DialogHeader>
-              <DialogTitle>
-                <T>Sidebar thread rows</T>
-              </DialogTitle>
-              <DialogDescription>
-                <T>Choose what each thread row shows, and where.</T>
-              </DialogDescription>
+              <DialogTitle>Sidebar thread rows</DialogTitle>
+              <DialogDescription>Choose what each thread row shows, and where.</DialogDescription>
             </DialogHeader>
             <DialogPanel>
               <SidebarRowLayoutEditor sensorRef={sensorRef} />
@@ -177,11 +165,9 @@ export function SidebarRowLayoutRow() {
                   doneRef.current?.focus();
                 }}
               >
-                <T>Reset</T>
+                Reset
               </Button>
-              <DialogClose render={<Button ref={doneRef} type="button" />}>
-                <T>Done</T>
-              </DialogClose>
+              <DialogClose render={<Button ref={doneRef} type="button" />}>Done</DialogClose>
             </DialogFooter>
           </DialogPopup>
         </Dialog>
@@ -197,8 +183,6 @@ function SidebarRowLayoutEditor({
 }: {
   sensorRef: RefObject<SidebarPointerSensor | null>;
 }) {
-  const gt = useGT();
-  const label = useItemLabel();
   const layout = resolveSidebarRowLayout(
     useClientSettings((settings) => settings.sidebarRowLayout),
   );
@@ -327,29 +311,29 @@ function SidebarRowLayoutEditor({
     event.preventDefault();
     if (target === null) return;
     const next = moveSidebarRowToken(layout, key, target.line, target.index);
-    const item = label(found.token.id);
+    const item = itemLabel(found.token.id);
     if (findSidebarRowToken(next, key) === null) {
       // A spacer moved to Hidden is removed, so focus goes to what now sits in its place.
       const saved = resolveSidebarRowLayout(storedSidebarRowLayout(next))[found.line];
       focusKeyRef.current = (saved[found.index] ?? saved[found.index - 1])?.key ?? null;
-      setAnnouncement(gt`Removed ${{ item }}.`);
+      setAnnouncement(`Removed ${item}.`);
     } else {
       // Saving renumbers spacers by position, so focus the token now at the moved one's place.
       const moved = findSidebarRowToken(next, key)!;
       focusKeyRef.current =
         resolveSidebarRowLayout(storedSidebarRowLayout(next))[moved.line][moved.index]?.key ?? key;
       setAnnouncement(
-        gt`${{ item }} moved to ${{ line: lineLabels[target.line] }}, position ${{ position: (findSidebarRowToken(next, key)?.index ?? 0) + 1 }} of ${{ count: next[target.line].length }}.`,
+        `${item} moved to ${lineLabels[target.line]}, position ${(findSidebarRowToken(next, key)?.index ?? 0) + 1} of ${next[target.line].length}.`,
       );
     }
     saveLayout(next);
   };
   const draggedToken = drag ? findSidebarRowToken(layout, drag.key)?.token : undefined;
   const lineLabels: Record<SidebarRowLine, string> = {
-    top: gt({ context: "sidebar row line" })`Top`,
-    middle: gt({ context: "sidebar row line" })`Middle`,
-    bottom: gt({ context: "sidebar row line" })`Bottom`,
-    hidden: gt({ context: "sidebar row items that are not shown" })`Hidden`,
+    top: "Top",
+    middle: "Middle",
+    bottom: "Bottom",
+    hidden: "Hidden",
   };
 
   return (
@@ -359,19 +343,18 @@ function SidebarRowLayoutEditor({
       autoScroll={false}
       accessibility={{
         screenReaderInstructions: {
-          draggable: gt`Use the arrow keys to move this item: left and right within its line, up and down to another line.`,
+          draggable:
+            "Use the arrow keys to move this item: left and right within its line, up and down to another line.",
         },
         announcements: {
-          onDragStart: ({ active }) =>
-            gt`Picked up ${{ item: label(tokenIdOf(layout, active.id)) }}.`,
+          onDragStart: ({ active }) => `Picked up ${itemLabel(tokenIdOf(layout, active.id))}.`,
           onDragOver: () => undefined,
           onDragMove: () => undefined,
           onDragEnd: ({ active }) =>
             dragRef.current?.target
-              ? gt`Dropped ${{ item: label(tokenIdOf(layout, active.id)) }}.`
-              : gt`Put ${{ item: label(tokenIdOf(layout, active.id)) }} back.`,
-          onDragCancel: ({ active }) =>
-            gt`Put ${{ item: label(tokenIdOf(layout, active.id)) }} back.`,
+              ? `Dropped ${itemLabel(tokenIdOf(layout, active.id))}.`
+              : `Put ${itemLabel(tokenIdOf(layout, active.id))} back.`,
+          onDragCancel: ({ active }) => `Put ${itemLabel(tokenIdOf(layout, active.id))} back.`,
         },
       }}
       onDragStart={handleDragStart}
@@ -388,9 +371,7 @@ function SidebarRowLayoutEditor({
         </section>
         <section className="flex flex-col gap-2">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs text-muted-foreground">
-              <T>Layout · drag items to move them</T>
-            </span>
+            <span className="text-xs text-muted-foreground">Layout · drag items to move them</span>
             <Button
               type="button"
               size="xs"
@@ -402,7 +383,7 @@ function SidebarRowLayoutEditor({
               }
             >
               <PlusIcon aria-hidden />
-              <T context="flexible empty space in a layout">Spacer</T>
+              Spacer
             </Button>
           </div>
           <div className="flex flex-col gap-1.5">
@@ -422,10 +403,8 @@ function SidebarRowLayoutEditor({
           </div>
         </section>
         <p className="-mt-3 text-muted-foreground text-xs">
-          <T>
-            A thread's status, such as Working or Done, shows in place of its time. With the time
-            hidden, the status stays at the end of the top line.
-          </T>
+          A thread's status, such as Working or Done, shows in place of its time. With the time
+          hidden, the status stays at the end of the top line.
         </p>
         <RowHeightChoice layout={layout} />
       </div>
@@ -490,9 +469,7 @@ function Lane(props: {
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
         {nodes}
         {hidden && props.tokens.length === 0 && props.insertAt === null ? (
-          <span className="text-xs text-muted-foreground/70">
-            <T>Drop an item here to hide it.</T>
-          </span>
+          <span className="text-xs text-muted-foreground/70">Drop an item here to hide it.</span>
         ) : null}
       </div>
     </div>
@@ -506,10 +483,8 @@ function DraggableChip(props: {
   dragging: boolean;
   onKeyMove: (key: string, event: ReactKeyboardEvent) => void;
 }) {
-  const gt = useGT();
-  const label = useItemLabel();
   const { attributes, listeners, setNodeRef } = useDraggable({ id: props.token.key });
-  const name = label(props.token.id);
+  const name = itemLabel(props.token.id);
   const chip = (
     <span
       ref={setNodeRef}
@@ -518,7 +493,7 @@ function DraggableChip(props: {
       onKeyDown={(event) => props.onKeyMove(props.token.key, event)}
       data-layout-key={props.token.key}
       data-layout-item-line={props.line}
-      aria-label={gt`Move ${{ item: name }}`}
+      aria-label={`Move ${name}`}
       className={cn(
         "cursor-grab touch-none rounded-md outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:cursor-grabbing",
         props.token.id === "spacer" && "min-w-16 flex-1",
@@ -550,22 +525,18 @@ function DraggableChip(props: {
 }
 
 /** What each form is called, for the chip and its menu. */
-function useFormLabel() {
-  const gt = useGT();
-  return (form: SidebarRowItemForm) =>
-    form === "compact"
-      ? gt`Icon only`
-      : form === "wide"
-        ? gt`Icon and name`
-        : form === "truncate"
-          ? gt({ context: "thread title stays on one line" })`One line`
-          : gt({ context: "thread title may wrap" })`Wrap to two lines`;
+function formLabel(form: SidebarRowItemForm) {
+  return form === "compact"
+    ? "Icon only"
+    : form === "wide"
+      ? "Icon and name"
+      : form === "truncate"
+        ? "One line"
+        : "Wrap to two lines";
 }
 
 /** Icon only keeps a name, such as a computer's, off the sidebar; hover still shows it. */
 function ItemFormMenu(props: { layout: SidebarRowLayout; token: SidebarRowToken; name: string }) {
-  const gt = useGT();
-  const formLabel = useFormLabel();
   return (
     <Menu>
       <MenuTrigger
@@ -574,7 +545,7 @@ function ItemFormMenu(props: { layout: SidebarRowLayout; token: SidebarRowToken;
             type="button"
             size="icon-xs"
             variant="ghost-muted"
-            aria-label={gt`Show ${{ item: props.name }} as`}
+            aria-label={`Show ${props.name} as`}
           />
         }
       >
@@ -582,7 +553,7 @@ function ItemFormMenu(props: { layout: SidebarRowLayout; token: SidebarRowToken;
       </MenuTrigger>
       <MenuPopup align="start">
         <MenuGroup>
-          <MenuGroupLabel>{gt`Show ${{ item: props.name }} as`}</MenuGroupLabel>
+          <MenuGroupLabel>{`Show ${props.name} as`}</MenuGroupLabel>
           <MenuRadioGroup
             value={props.token.form}
             onValueChange={(form: SidebarRowItemForm) =>
@@ -611,7 +582,7 @@ function ItemChip(props: { token: SidebarRowToken; lifted?: boolean; joined?: bo
   if (props.token.id === "spacer") {
     return (
       <span className="flex h-7 w-full items-center justify-center rounded-md border border-dashed border-muted-foreground/35 text-xs text-muted-foreground/60">
-        <T context="flexible empty space in a layout">space</T>
+        space
       </span>
     );
   }
@@ -654,7 +625,6 @@ function PreviewWidthHandle(props: {
   onWidthChange: (width: number) => void;
   onReset: () => void;
 }) {
-  const gt = useGT();
   const dragRef = useRef<{ x: number; width: number } | null>(null);
   // The column cannot outgrow the preview box, so neither can the width it is given.
   const fit = (handle: HTMLElement, width: number) => {
@@ -666,7 +636,7 @@ function PreviewWidthHandle(props: {
     <div
       role="separator"
       aria-orientation="vertical"
-      aria-label={gt`Preview width`}
+      aria-label="Preview width"
       aria-valuenow={props.width}
       tabIndex={0}
       className="absolute inset-y-0 -end-2 w-3 cursor-col-resize touch-none rounded-sm outline-none after:absolute after:inset-y-2 after:start-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:bg-border hover:after:bg-primary/60 focus-visible:after:bg-primary"
@@ -696,8 +666,6 @@ function PreviewWidthHandle(props: {
 
 /** Sample threads drawn by the sidebar's own row, so the preview cannot drift from the sidebar. */
 function PreviewSidebar(props: { layout: SidebarRowLayout }) {
-  const gt = useGT();
-  const m = useMessages();
   const environmentId = usePrimaryEnvironmentId();
   const multiplePullRequestsSupported = useSupportsMultiplePullRequests(environmentId);
   const environments = useEnvironmentIdentities();
@@ -716,7 +684,6 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
   const threads = previewThreads({
     environmentId,
     providerInstanceId: ProviderInstanceId.make(entries.keys().next().value ?? "codex"),
-    resolve: m,
     now,
     random: seed === null ? null : seededPreviewRandom(seed),
   });
@@ -728,9 +695,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>
-          <T>Preview</T>
-        </span>
+        <span>Preview</span>
         <span className="flex flex-wrap items-center gap-1">
           {[false, true].map((value) => (
             <Button
@@ -741,7 +706,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
               aria-pressed={showsEnvironments === value}
               onClick={() => setSeveral(value)}
             >
-              {value ? gt`Multiple environments` : gt`One environment`}
+              {value ? "Multiple environments" : "One environment"}
             </Button>
           ))}
           <Button
@@ -751,7 +716,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
             onClick={() => setSeed(Math.floor(Math.random() * 2 ** 32))}
           >
             <ShuffleIcon aria-hidden />
-            <T context="make a new random set of sample threads">Randomize</T>
+            Randomize
           </Button>
         </span>
       </div>
@@ -804,11 +769,7 @@ function PreviewSidebar(props: { layout: SidebarRowLayout }) {
                 isRouteThread={false}
                 readOpensPullRequestsInRightPanel={() => false}
                 jumpLabel={null}
-                environmentLabel={
-                  showsEnvironments && sample.remote
-                    ? gt({ context: "sample computer name" })`Studio Mac`
-                    : localLabel
-                }
+                environmentLabel={showsEnvironments && sample.remote ? "Studio Mac" : localLabel}
                 environmentMachine={
                   showsEnvironments && sample.remote
                     ? "laptop"
@@ -863,14 +824,12 @@ const ITEM_ICONS: Record<Exclude<SidebarRowItemId, "spacer">, typeof TypeIcon> =
 };
 
 function ItemFace(props: { token: SidebarRowToken }) {
-  const label = useItemLabel();
-  const formLabel = useFormLabel();
   if (props.token.id === "spacer") return null;
   const Icon = ITEM_ICONS[props.token.id];
   return (
     <span className="flex min-w-0 items-center gap-1.5">
       <Icon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
-      <span className="min-w-0 truncate">{label(props.token.id)}</span>
+      <span className="min-w-0 truncate">{itemLabel(props.token.id)}</span>
       {props.token.form ? (
         <span className="shrink-0 text-muted-foreground/70">{formLabel(props.token.form)}</span>
       ) : null}
@@ -880,7 +839,6 @@ function ItemFace(props: { token: SidebarRowToken }) {
 
 /** Two sketched choices: rows that fold empty lines, or rows that all keep every line. */
 function RowHeightChoice(props: { layout: SidebarRowLayout }) {
-  const gt = useGT();
   const fixed = props.layout.keepLines.length > 0;
   const setFixed = (kept: boolean) =>
     saveLayout(
@@ -889,7 +847,7 @@ function RowHeightChoice(props: { layout: SidebarRowLayout }) {
   return (
     <section className="flex flex-col gap-2">
       <span id="sidebar-row-height-label" className="text-xs text-muted-foreground">
-        <T>Row height</T>
+        Row height
       </span>
       <RadioGroup
         aria-labelledby="sidebar-row-height-label"
@@ -907,7 +865,7 @@ function RowHeightChoice(props: { layout: SidebarRowLayout }) {
           >
             <HeightSketch same={choice === "same"} />
             <Radio value={choice} />
-            {choice === "same" ? gt`Same height` : gt`Fit each thread`}
+            {choice === "same" ? "Same height" : "Fit each thread"}
           </label>
         ))}
       </RadioGroup>

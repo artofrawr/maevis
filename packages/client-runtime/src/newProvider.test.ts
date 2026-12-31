@@ -10,7 +10,6 @@ import type { ServerProvider } from "@maevis/contracts/server";
 import { DEFAULT_SERVER_SETTINGS } from "@maevis/contracts/settings";
 import * as Cause from "effect/Cause";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { mSource } from "gt-i18n";
 import { describe, expect, it } from "vite-plus/test";
 
 import { settleFormSave, startFormSave } from "./environmentForm.ts";
@@ -116,9 +115,9 @@ describe("new provider", () => {
           : AsyncResult.success(null),
     );
     expect(created).toEqual(["mac"]);
-    expect(
-      outcome.failed.map(({ environment: { label }, reason }) => [label, reason(mSource)]),
-    ).toEqual([["mini", "No build for this machine."]]);
+    expect(outcome.failed.map(({ environment: { label }, reason }) => [label, reason()])).toEqual([
+      ["mini", "No build for this machine."],
+    ]);
     expect(sent).toMatchObject({
       instanceId: "acpRegistry_devin",
       instance: { displayName: "Devin" },

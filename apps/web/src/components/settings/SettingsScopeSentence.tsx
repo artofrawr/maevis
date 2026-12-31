@@ -4,7 +4,6 @@ import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import { fileDisplayName, foldSearchText } from "@maevis/shared/path";
 import { CheckIcon, ChevronDownIcon, FolderIcon, LayersIcon } from "lucide-react";
 import { Fragment, useState, type ReactNode } from "react";
-import { T, useGT, useMessages, Var } from "gt-react";
 
 import {
   handleHighlightedPinKeyDown,
@@ -105,57 +104,57 @@ export function SettingsScopeSentence() {
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 px-3 text-sm text-muted-foreground sm:px-4">
       {onEnvironment && hasCheckouts ? (
-        <T context="settings scope sentence; each variable is a menu">
+        <>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
-            <Var>{project}</Var>
+            {project}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">on</span>
-            <Var>{environment}</Var>
+            {environment}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">in</span>
-            <Var>{checkout}</Var>
+            {checkout}
           </span>
-        </T>
+        </>
       ) : onEnvironment ? (
-        <T context="settings scope sentence; each variable is a menu">
+        <>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
-            <Var>{project}</Var>
+            {project}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">on</span>
-            <Var>{environment}</Var>
+            {environment}
           </span>
-        </T>
+        </>
       ) : hasCheckouts ? (
-        <T context="settings scope sentence; each variable is a menu">
+        <>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
-            <Var>{project}</Var>
+            {project}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">across</span>
-            <Var>{environment}</Var>
+            {environment}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">in</span>
-            <Var>{checkout}</Var>
+            {checkout}
           </span>
-        </T>
+        </>
       ) : (
-        <T context="settings scope sentence; each variable is a menu">
+        <>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">Applying settings for</span>
-            <Var>{project}</Var>
+            {project}
           </span>
           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
             <span className="shrink-0">across</span>
-            <Var>{environment}</Var>
+            {environment}
           </span>
-        </T>
+        </>
       )}
     </p>
   );
@@ -169,9 +168,7 @@ function AccessScopeSentence() {
   if (candidates.length < 2) return null;
   return (
     <p className="flex min-w-0 flex-wrap items-center gap-1.5 px-3 text-sm text-muted-foreground sm:px-4">
-      <span className="shrink-0">
-        <T>Showing access for</T>
-      </span>
+      <span className="shrink-0">Showing access for</span>
       <EnvironmentScopeMenu
         value={{ machine: search.machine }}
         groups={[]}
@@ -233,9 +230,7 @@ function ScopeOptionLabel({
         }
       />
       {option.offline ? (
-        <span className="shrink-0 text-xs text-muted-foreground">
-          <T>Offline</T>
-        </span>
+        <span className="shrink-0 text-xs text-muted-foreground">Offline</span>
       ) : null}
       {option.pin ? (
         <ProjectPinButton
@@ -402,9 +397,7 @@ function ScopeMenu({
               }
             }}
           />
-          <ComboboxEmpty>
-            <T>No matches found.</T>
-          </ComboboxEmpty>
+          <ComboboxEmpty>No matches found.</ComboboxEmpty>
           <VirtualizedComboboxList
             items={filteredValues}
             controller={combobox}
@@ -517,10 +510,8 @@ function EnvironmentScopeMenu({
   onChange,
   singleEnvironment,
 }: SettingsScopeMenuProps) {
-  const messages = useMessages();
-  const gt = useGT();
   const setEnvironmentPinned = useSetEnvironmentPinned();
-  const resolved = resolveSettingsScope(value, groups, environments, messages);
+  const resolved = resolveSettingsScope(value, groups, environments);
   const environmentValue = environmentAxisValue(
     value,
     resolved.kind === "checkout" ? resolved.environmentId : null,
@@ -537,7 +528,7 @@ function EnvironmentScopeMenu({
     : environments;
   return (
     <ScopeMenu
-      ariaLabel={gt`Environment scope`}
+      ariaLabel="Environment scope"
       icon={
         selected ? (
           <EnvironmentMachineIcon
@@ -551,20 +542,20 @@ function EnvironmentScopeMenu({
         selected
           ? settingsScopeEnvironmentLabel(selected, environments)
           : environmentValue !== ALL_ENVIRONMENTS_VALUE
-            ? gt`Unavailable environment`
+            ? "Unavailable environment"
             : singleEnvironment
-              ? gt`No environments`
-              : gt`All environments`
+              ? "No environments"
+              : "All environments"
       }
       value={environmentValue}
       onChange={(next) => onChange(selectEnvironmentAxis(value, next))}
-      searchLabel={gt`Search environments`}
+      searchLabel="Search environments"
       allOption={
         singleEnvironment
           ? null
           : {
               value: ALL_ENVIRONMENTS_VALUE,
-              label: gt`All environments`,
+              label: "All environments",
               icon: <LayersIcon aria-hidden className="size-3.5 shrink-0" />,
             }
       }
@@ -600,21 +591,20 @@ function EnvironmentScopeMenu({
 }
 
 function CheckoutScopeMenu({ value, groups, onChange }: SettingsScopeMenuProps) {
-  const gt = useGT();
   const group = groups.find((candidate) => candidate.projectKey === value.project);
   const checkouts = group ? settingsScopeCheckoutChoices(group, value) : [];
   if (checkouts.length === 0) return null;
   const selected = checkouts.find((member) => member.physicalProjectKey === value.checkout);
   return (
     <ScopeMenu
-      ariaLabel={gt`Checkout scope`}
+      ariaLabel="Checkout scope"
       icon={<FolderIcon aria-hidden className="size-3.5 shrink-0" />}
       label={
         selected
           ? settingsScopeCheckoutLabel(selected, checkouts)
           : value.checkout
-            ? gt`Unavailable checkout`
-            : gt`All checkouts`
+            ? "Unavailable checkout"
+            : "All checkouts"
       }
       value={value.checkout ?? ALL_CHECKOUTS_VALUE}
       onChange={(next) =>
@@ -625,8 +615,8 @@ function CheckoutScopeMenu({ value, groups, onChange }: SettingsScopeMenuProps) 
           ),
         )
       }
-      searchLabel={gt`Search checkouts`}
-      allOption={{ value: ALL_CHECKOUTS_VALUE, label: gt`All checkouts` }}
+      searchLabel="Search checkouts"
+      allOption={{ value: ALL_CHECKOUTS_VALUE, label: "All checkouts" }}
       optionValues={checkouts.map((member) => member.physicalProjectKey)}
       getOptions={() =>
         checkouts.map((member) => ({
@@ -640,18 +630,17 @@ function CheckoutScopeMenu({ value, groups, onChange }: SettingsScopeMenuProps) 
 }
 
 function ProjectScopeMenu({ value, groups, environments, onChange }: SettingsScopeMenuProps) {
-  const gt = useGT();
   const selected = groups.find((group) => group.projectKey === value.project);
   const filteredGroups = projectScopeMenuGroups(groups, value);
   return (
     <ScopeMenu
-      ariaLabel={gt`Project scope`}
+      ariaLabel="Project scope"
       icon={selected ? <ProjectFavicon project={selected} className="size-3.5 shrink-0" /> : null}
-      label={selected?.displayName ?? (value.project ? gt`Unavailable project` : gt`All projects`)}
+      label={selected?.displayName ?? (value.project ? "Unavailable project" : "All projects")}
       value={projectAxisValue(value)}
       onChange={(next) => onChange(selectProjectAxis(value, next))}
-      searchLabel={gt`Search projects`}
-      allOption={{ value: ALL_PROJECTS_VALUE, label: gt`All projects` }}
+      searchLabel="Search projects"
+      allOption={{ value: ALL_PROJECTS_VALUE, label: "All projects" }}
       optionValues={filteredGroups.map((group) => group.projectKey)}
       getOptions={() => {
         const projects = filteredGroups.map((group) => ({
@@ -679,7 +668,7 @@ function ProjectScopeMenu({ value, groups, environments, onChange }: SettingsSco
             value: group.projectKey,
             label: group.displayName,
             secondary: group.archived
-              ? [gt({ context: "project state" })`Archived`, location].filter(Boolean).join(" · ")
+              ? ["Archived", location].filter(Boolean).join(" · ")
               : location,
             icon: (
               <ProjectFavicon

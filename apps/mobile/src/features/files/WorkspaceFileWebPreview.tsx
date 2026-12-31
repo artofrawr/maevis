@@ -4,7 +4,6 @@ import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import { File } from "expo-file-system";
-import { T, useGT } from "gt-react-native";
 import { useRef, useState } from "react";
 import { Platform, View } from "react-native";
 import { WebView } from "react-native-webview";
@@ -36,9 +35,8 @@ const localHtmlAtom = Atom.family((uri: string) =>
 );
 
 export function WorkspaceFileWebPreview(props: LoadHandlers & { readonly uri: string | null }) {
-  const gt = useGT();
   if (props.uri === null) {
-    return <FilePreviewLoading message={gt`Preparing preview...`} background="card" />;
+    return <FilePreviewLoading message="Preparing preview..." background="card" />;
   }
   // WKWebView reads a local page that declares no encoding as Windows-1252; Android assumes UTF-8.
   if (Platform.OS === "ios" && props.uri.startsWith("file:")) {
@@ -48,10 +46,9 @@ export function WorkspaceFileWebPreview(props: LoadHandlers & { readonly uri: st
 }
 
 function LocalHtmlPreview(props: LoadHandlers & { readonly uri: string }) {
-  const gt = useGT();
   const html = useAtomValue(localHtmlAtom(props.uri));
   if (AsyncResult.isInitial(html)) {
-    return <FilePreviewLoading message={gt`Preparing preview...`} background="card" />;
+    return <FilePreviewLoading message="Preparing preview..." background="card" />;
   }
   return <DocumentWebPreview {...props} html={AsyncResult.getOrElse(html, () => null)} />;
 }
@@ -70,7 +67,6 @@ function DocumentWebPreview(
 ) {
   const headerInset = useContentTopInset();
   const bottomInset = useUnadjustedBottomInset();
-  const gt = useGT();
   const [loadProgress, setLoadProgress] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [linkedPdf, setLinkedPdf] = useState<string | null>(null);
@@ -79,7 +75,7 @@ function DocumentWebPreview(
   const handleLoadError = (url: string, description?: string) => {
     failed.current = true;
     setLoadProgress(0);
-    setLoadError(description || gt`The file could not be rendered.`);
+    setLoadError(description || "The file could not be rendered.");
     // A page linked from the file can fail too, and must not reload the file.
     if (!url || url.split("#", 1)[0] === props.uri.split("#", 1)[0]) props.onLoadError?.();
   };
@@ -107,7 +103,7 @@ function DocumentWebPreview(
           <PdfPreview key={linkedPdf} uri={linkedPdf} />
           <SafeAreaView edges={["bottom"]} className="border-t border-border px-4 py-2">
             <ControlPill
-              label={gt`Back to document`}
+              label="Back to document"
               variant="pill"
               onPress={() => setLinkedPdf(null)}
             />
@@ -172,9 +168,7 @@ function DocumentWebPreview(
           {loadProgress > 0 && loadProgress < 1 ? <LoadingStrip progress={loadProgress} /> : null}
           {loadError ? (
             <View className="border-b border-border bg-card px-4 py-2">
-              <Text className="text-xs font-maevis-bold text-foreground">
-                <T>Preview failed</T>
-              </Text>
+              <Text className="text-xs font-maevis-bold text-foreground">Preview failed</Text>
               <Text className="mt-0.5 text-xs leading-snug text-foreground-muted">{loadError}</Text>
             </View>
           ) : null}

@@ -1,5 +1,4 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useGT } from "gt-react-native";
 import type { ReadAloudSettings } from "@maevis/contracts/readAloud";
 import { Pressable } from "react-native";
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -53,16 +52,15 @@ function EnabledReadAloudButton({
   );
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Loading the environment's local model while replies are on screen hides its startup from the first click.
   useEffect(() => warmReadAloud(settings), [settings]);
-  const gt = useGT();
   const reading = action !== "read";
   const label =
     action === "cancel"
-      ? gt`Cancel speech generation`
+      ? "Cancel speech generation"
       : action === "stop"
-        ? gt`Stop reading`
+        ? "Stop reading"
         : action === "resume"
-          ? gt`Resume reading`
-          : gt`Read aloud`;
+          ? "Resume reading"
+          : "Read aloud";
   return (
     <Pressable
       accessibilityRole="button"
@@ -72,7 +70,7 @@ function EnabledReadAloudButton({
       style={{ width: buttonSize, height: buttonSize }}
       onPress={async () => {
         await readAloudController.toggle(id, text, settings, { windowsDrivePaths });
-        alertReadAloudError(id, gt`Could not read aloud`);
+        alertReadAloudError(id, "Could not read aloud");
       }}
     >
       {/* The same speaker as web; the player above the composer shows what is being read. */}

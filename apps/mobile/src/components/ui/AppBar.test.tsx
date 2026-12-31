@@ -7,11 +7,6 @@ const header = vi.hoisted(() => ({ options: {} as Record<string, unknown> }));
 vi.mock("react-native", () => ({
   View: (props: { readonly children?: ReactNode }) => props.children,
 }));
-vi.mock("gt-react-native", () => ({
-  useGT: () => (text: unknown) => String(text),
-  useLocale: () => "en",
-  useMessages: () => (message: string) => message,
-}));
 vi.mock("@react-navigation/native", () => ({
   NavigationContext: createContext(undefined),
   NavigationRouteContext: createContext(undefined),

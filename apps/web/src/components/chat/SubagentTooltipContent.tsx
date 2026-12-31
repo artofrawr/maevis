@@ -13,7 +13,6 @@ import {
 import { formatSelectedEffort } from "@maevis/client-runtime/state/thread-execution";
 import { resolveSelectableModel } from "@maevis/shared/model";
 import { getTraitsSpeedDisplay, TraitsSpeedIcon } from "./TraitsSpeed";
-import { useGT, useMessages } from "gt-react";
 import type { ReactNode } from "react";
 import {
   BotIcon,
@@ -50,8 +49,6 @@ export function SubagentTooltipContent(props: {
   result?: string | null | undefined;
   progress?: string | null | undefined;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const childSelection =
     props.modelSelection ??
     (props.origin === "app_owned" ? props.childThread?.modelSelection : undefined);
@@ -59,13 +56,10 @@ export function SubagentTooltipContent(props: {
     modelLabel,
     modelSlug,
     workspace: metadata,
-  } = resolveSubagentMetadata(
-    {
-      ...props,
-      modelSelection: props.model?.trim() ? props.modelSelection : childSelection,
-    },
-    messages,
-  );
+  } = resolveSubagentMetadata({
+    ...props,
+    modelSelection: props.model?.trim() ? props.modelSelection : childSelection,
+  });
   const hasProjectRow =
     props.parentThread !== undefined &&
     props.childProject !== undefined &&
@@ -97,13 +91,10 @@ export function SubagentTooltipContent(props: {
             descriptor.type === "boolean" &&
             typeof saved?.value === "boolean"
           ) {
-            return getTraitsSpeedDisplay(
-              {
-                ...descriptor,
-                currentValue: saved.value,
-              },
-              messages,
-            );
+            return getTraitsSpeedDisplay({
+              ...descriptor,
+              currentValue: saved.value,
+            });
           }
           if (
             descriptor.id === "serviceTier" &&
@@ -111,13 +102,10 @@ export function SubagentTooltipContent(props: {
             typeof saved?.value === "string" &&
             descriptor.options.some((option) => option.id === saved.value)
           ) {
-            return getTraitsSpeedDisplay(
-              {
-                ...descriptor,
-                currentValue: saved.value,
-              },
-              messages,
-            );
+            return getTraitsSpeedDisplay({
+              ...descriptor,
+              currentValue: saved.value,
+            });
           }
           return null;
         })
@@ -183,21 +171,21 @@ export function SubagentTooltipContent(props: {
         >
           <StatusIcon aria-hidden className="size-3 shrink-0" />
           {props.status === "idle"
-            ? gt({ context: "subagent status" })`idle`
+            ? "idle"
             : props.status === "pending"
-              ? gt({ context: "subagent status" })`pending`
+              ? "pending"
               : props.status === "running"
-                ? gt({ context: "subagent status" })`running`
+                ? "running"
                 : props.status === "waiting"
-                  ? gt({ context: "subagent status" })`waiting`
+                  ? "waiting"
                   : props.status === "completed"
-                    ? gt({ context: "subagent status" })`completed`
+                    ? "completed"
                     : props.status === "failed"
-                      ? gt({ context: "subagent status" })`failed`
+                      ? "failed"
                       : props.status === "cancelled"
-                        ? gt({ context: "subagent status" })`cancelled`
+                        ? "cancelled"
                         : props.status === "interrupted"
-                          ? gt({ context: "subagent status" })`interrupted`
+                          ? "interrupted"
                           : (props.status as string).replaceAll("_", " ")}
         </span>
         {props.elapsed}

@@ -1,8 +1,5 @@
 import type { EnvironmentShellStatus } from "@maevis/client-runtime/state/shell";
 import type { EnvironmentId, MessageId, ProjectId } from "@maevis/contracts/baseSchemas";
-
-import { mSource } from "gt-react-native";
-import type { MessageResolver } from "../i18n/messages";
 import { deriveUnsentThreadTitle } from "../lib/projectThreadStartTurn";
 import {
   isQueuedThreadCreationSendable,
@@ -113,15 +110,11 @@ export function isQueuedCreationSending(
   );
 }
 
-/** Render callers pass `useMessages()` so titles follow a language switch. */
-export function buildPendingNewTasks(
-  input: {
-    readonly queuedMessages: ReadonlyArray<QueuedThreadMessage>;
-    readonly drafts: Readonly<Record<string, ComposerDraft>>;
-    readonly sendGate: ThreadOutboxSendGate;
-  },
-  resolve: MessageResolver = mSource,
-): ReadonlyArray<PendingNewTask> {
+export function buildPendingNewTasks(input: {
+  readonly queuedMessages: ReadonlyArray<QueuedThreadMessage>;
+  readonly drafts: Readonly<Record<string, ComposerDraft>>;
+  readonly sendGate: ThreadOutboxSendGate;
+}): ReadonlyArray<PendingNewTask> {
   const tasks: PendingNewTask[] = [];
   for (const message of input.queuedMessages) {
     // Listing a creation already being sent would flash an "Unsent" row.
@@ -136,7 +129,7 @@ export function buildPendingNewTasks(
       projectTitle: message.creation.projectTitle,
       projectCwd: message.creation.projectCwd,
       branch: message.creation.branch,
-      title: deriveUnsentThreadTitle(message, resolve),
+      title: deriveUnsentThreadTitle(message),
       createdAt: message.createdAt,
       message,
       creation: message.creation,
@@ -153,7 +146,7 @@ export function buildPendingNewTasks(
       projectId: draft.project.projectId,
       projectTitle: undefined,
       projectCwd: undefined,
-      title: deriveUnsentThreadTitle(draft, resolve),
+      title: deriveUnsentThreadTitle(draft),
       createdAt: draft.project.createdAt,
       draftKey,
       draft,

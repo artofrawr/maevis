@@ -7,17 +7,14 @@ import {
   parseMcpApprovalCode,
 } from "@maevis/contracts/auth";
 import { isRuntimeModeAbove } from "@maevis/contracts/providerPolicy";
-import { managedRuntimeModeCeilingMessage } from "@maevis/client-runtime/contract-labels";
+import { managedRuntimeModeCeilingMessage } from "@maevis/contracts/managedPolicy";
 import { Radio as RadioPrimitive } from "@base-ui/react/radio";
 import { isLoopbackHost } from "@maevis/shared/preview";
 import { EyeIcon, type LucideIcon } from "lucide-react";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { getMessages, msg, T, useGT, useMessages, Var, type Msg } from "gt-react";
-import { useEffectEvent, type ReactNode, useEffect, useState } from "react";
-
-import type { MessageResolver } from "../../i18n/messages";
+import { type ReactNode, useEffect, useState } from "react";
 
 import { PrimaryEnvironmentHttpClient } from "~/environments/primary/httpClient";
 import { runPrimaryHttp } from "~/lib/runtime";
@@ -37,18 +34,18 @@ import { StandalonePage, StandalonePageHeader } from "../ui/standalone-page";
 
 export const accessConfig: Record<
   AuthMcpClientAccess,
-  { readonly label: string | Msg; readonly description: string; readonly icon: LucideIcon }
+  { readonly label: string; readonly description: string; readonly icon: LucideIcon }
 > = {
   "read-only": {
-    label: msg("Read only"),
-    description: msg("Read projects and threads. Cannot start, message or change anything."),
+    label: "Read only",
+    description: "Read projects and threads. Cannot start, message or change anything.",
     icon: EyeIcon,
   },
   ...runtimeModeConfig,
 };
 
 const ARM_DELAY_MS = 700;
-const UNSAFE_REDIRECT = msg("The environment returned an address this page will not open.");
+const UNSAFE_REDIRECT = "The environment returned an address this page will not open.";
 
 function followRedirect(url: string): boolean {
   const safe = agentRedirectUrl(url);
@@ -65,7 +62,7 @@ type Loaded =
   | { readonly status: "invalid"; readonly message: string }
   | { readonly status: "ready"; readonly details: AuthMcpApprovalDetails };
 
-const UNREACHABLE = msg("Could not reach this environment. Try again.");
+const UNREACHABLE = "Could not reach this environment. Try again.";
 const isApprovalError = Schema.is(AuthMcpApprovalError);
 
 type McpApprovalAnswer<A> =
@@ -78,7 +75,6 @@ async function runApproval<A>(
     client: Context.Service.Shape<typeof PrimaryEnvironmentHttpClient>,
   ) => Effect.Effect<A | { readonly redirectTo: string }, unknown>,
 ): Promise<McpApprovalAnswer<A>> {
-  const m = await getMessages();
   return runPrimaryHttp(
     PrimaryEnvironmentHttpClient.pipe(
       Effect.flatMap(call),
@@ -90,11 +86,11 @@ async function runApproval<A>(
       Effect.catch((error) =>
         Effect.succeed<McpApprovalAnswer<A>>({
           kind: "error",
-          message: isApprovalError(error) ? error.message : m(UNREACHABLE),
+          message: isApprovalError(error) ? error.message : UNREACHABLE,
         }),
       ),
     ),
-  ).catch((): McpApprovalAnswer<A> => ({ kind: "error", message: m(UNREACHABLE) }));
+  ).catch((): McpApprovalAnswer<A> => ({ kind: "error", message: UNREACHABLE }));
 }
 
 const loadApproval = (authorization: AuthMcpAuthorizationRequest) =>
@@ -120,9 +116,6 @@ function readAuthorizationRequest(): AuthMcpAuthorizationRequest {
 /** The consent screen for one agent sign-in, approved with a code or this browser's session. */
 export function ConnectAgentSurface() {
   const [authorization] = useState(readAuthorizationRequest);
-  const gt = useGT();
-  const messages = useMessages();
-  const readMessages = useEffectEvent(() => messages);
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
   const [requestedAccess, setAccess] = useState<AuthMcpClientAccess | null>(null);
   const [pairingCode, setPairingCode] = useState("");
@@ -142,7 +135,7 @@ export function ConnectAgentSurface() {
       if (cancelled) return;
       if (answer.kind === "redirect") {
         if (!followRedirect(answer.url)) {
-          setLoaded({ status: "invalid", message: readMessages()(UNSAFE_REDIRECT) });
+          setLoaded({ status: "invalid", message: UNSAFE_REDIRECT });
         }
         return;
       }
@@ -190,8 +183,8 @@ export function ConnectAgentSurface() {
       answer.kind === "error"
         ? answer.message
         : answer.kind === "redirect"
-          ? messages(UNSAFE_REDIRECT)
-          : gt`The sign-in could not continue.`,
+          ? UNSAFE_REDIRECT
+          : "The sign-in could not continue.",
     );
   };
 
@@ -199,8 +192,8 @@ export function ConnectAgentSurface() {
     return (
       <StandalonePage>
         <ConnectAgentHeading
-          title={gt`Checking the sign-in request`}
-          description={gt`One moment while this environment verifies the agent's request.`}
+          title="Checking the sign-in request"
+          description="One moment while this environment verifies the agent's request."
         />
         <Spinner className="mt-6" size="lg" tone="muted" />
       </StandalonePage>
@@ -210,12 +203,9 @@ export function ConnectAgentSurface() {
   if (loaded.status === "invalid") {
     return (
       <StandalonePage>
-        <ConnectAgentHeading
-          title={gt`This sign-in cannot continue`}
-          description={loaded.message}
-        />
+        <ConnectAgentHeading title="This sign-in cannot continue" description={loaded.message} />
         <p className="mt-4 text-sm text-muted-foreground">
-          <T>Close this page and start the sign-in again from your agent.</T>
+          Close this page and start the sign-in again from your agent.
         </p>
       </StandalonePage>
     );
@@ -233,53 +223,41 @@ export function ConnectAgentSurface() {
   return (
     <StandalonePage>
       <ConnectAgentHeading
-        title={gt`Connect ${{ app: details.clientName }}`}
+        title={`Connect ${details.clientName}`}
         description={
-          <T>
+          <>
             This agent wants to use the threads in every project on{" "}
-            <span className="font-medium text-foreground">
-              <Var>{details.environmentHost}</Var>
-            </span>
-            .
-          </T>
+            <span className="font-medium text-foreground">{details.environmentHost}</span>.
+          </>
         }
       />
       <dl className="mt-4 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
-        <dt className="text-muted-foreground">
-          <T context="the app requesting access">App</T>
-        </dt>
+        <dt className="text-muted-foreground">App</dt>
         <dd className="min-w-0 break-words">
-          <T>
-            <Var>{details.clientName}</Var>{" "}
-            <span className="text-muted-foreground">· name set by the app</span>
-          </T>
+          {details.clientName} <span className="text-muted-foreground">· name set by the app</span>
         </dd>
-        <dt className="text-muted-foreground">
-          <T>Access goes to</T>
-        </dt>
+        <dt className="text-muted-foreground">Access goes to</dt>
         <dd className="min-w-0 break-words font-medium">
           {redirectsToThisComputer(details.redirectHost) ? (
-            <T>
-              <Var>{details.redirectHost}</Var>
+            <>
+              {details.redirectHost}
               <span className="font-normal text-muted-foreground">
                 {" "}
                 on the computer that opened this page
               </span>
-            </T>
+            </>
           ) : (
-            <T>
-              <Var>{details.redirectHost}</Var>
+            <>
+              {details.redirectHost}
               <span className="font-normal text-muted-foreground">
                 {" "}
                 · whoever runs it gets this access
               </span>
-            </T>
+            </>
           )}
         </dd>
       </dl>
-      <p className="mt-2 text-xs text-muted-foreground">
-        <T>Only approve a sign-in you just started.</T>
-      </p>
+      <p className="mt-2 text-xs text-muted-foreground">Only approve a sign-in you just started.</p>
 
       <form
         className="mt-6 space-y-5"
@@ -290,7 +268,7 @@ export function ConnectAgentSurface() {
       >
         <div className="space-y-2">
           <label className="text-sm font-medium" htmlFor="connect-agent-pairing-code">
-            <T>Sign-in code</T>
+            Sign-in code
           </label>
           <Input
             id="connect-agent-pairing-code"
@@ -300,30 +278,26 @@ export function ConnectAgentSurface() {
             disabled={pending !== null}
             nativeInput
             onChange={(event) => setPairingCode(event.currentTarget.value)}
-            placeholder={gt`Paste a code`}
+            placeholder="Paste a code"
             spellCheck={false}
             data-broadcast-field
             value={pairingCode}
           />
           <p className="text-xs text-muted-foreground">
-            <T>
-              Get one from Settings → Sharing & access, or <code>maevis auth pairing create</code>{" "}
-              on this machine.
-            </T>
+            Get one from Settings → Sharing & access, or <code>maevis auth pairing create</code> on
+            this machine.
           </p>
         </div>
 
         {codeAccess ? (
           <p className="text-sm">
-            <span className="text-muted-foreground">
-              <T context="access level">Access</T>
-            </span>{" "}
-            <span className="font-medium">{messages(accessConfig[codeAccess].label)}</span>
+            <span className="text-muted-foreground">Access</span>{" "}
+            <span className="font-medium">{accessConfig[codeAccess].label}</span>
           </p>
         ) : (
           <div className="space-y-2">
             <span id="connect-agent-access-label" className="text-sm font-medium">
-              <T>What it may do</T>
+              What it may do
             </span>
             <RadioGroup
               aria-labelledby="connect-agent-access-label"
@@ -335,15 +309,13 @@ export function ConnectAgentSurface() {
                   key={option}
                   access={option}
                   selected={option === access}
-                  disabledReason={ceilingReason(details, option, messages)}
+                  disabledReason={ceilingReason(details, option)}
                 />
               ))}
             </RadioGroup>
             <p className="text-xs text-muted-foreground">
-              <T>
-                Beyond read only, it can start, message and stop threads, and none of them can run
-                with more than the mode you pick.
-              </T>
+              Beyond read only, it can start, message and stop threads, and none of them can run
+              with more than the mode you pick.
             </p>
           </div>
         )}
@@ -356,9 +328,7 @@ export function ConnectAgentSurface() {
 
         <div className="flex flex-wrap gap-2">
           <Button disabled={!canApprove} type="submit">
-            {pending === "approve"
-              ? gt`Approving…`
-              : gt`Approve ${{ level: messages(accessConfig[approveLevel].label) }}`}
+            {pending === "approve" ? "Approving…" : `Approve ${accessConfig[approveLevel].label}`}
           </Button>
           <Button
             disabled={pending !== null}
@@ -366,7 +336,7 @@ export function ConnectAgentSurface() {
             type="button"
             variant="outline"
           >
-            {pending === "deny" ? gt`Denying…` : gt`Deny`}
+            {pending === "deny" ? "Denying…" : "Deny"}
           </Button>
         </div>
       </form>
@@ -381,24 +351,17 @@ function ConnectAgentHeading({
   readonly title: string;
   readonly description: ReactNode;
 }) {
-  const gt = useGT();
-  return (
-    <StandalonePageHeader context={gt`Agent sign-in`} title={title} description={description} />
-  );
+  return <StandalonePageHeader context="Agent sign-in" title={title} description={description} />;
 }
 
 /** Why a managed policy keeps `access` from being granted, or undefined when it may be. */
-function ceilingReason(
-  details: AuthMcpApprovalDetails,
-  access: AuthMcpClientAccess,
-  resolve: MessageResolver,
-) {
+function ceilingReason(details: AuthMcpApprovalDetails, access: AuthMcpClientAccess) {
   const ceiling = details.runtimeModeCeiling;
   return ceiling === undefined ||
     access === "read-only" ||
     !isRuntimeModeAbove(access, ceiling.maxRuntimeMode)
     ? undefined
-    : managedRuntimeModeCeilingMessage(ceiling.organization, ceiling.maxRuntimeMode, resolve);
+    : managedRuntimeModeCeilingMessage(ceiling.organization, ceiling.maxRuntimeMode);
 }
 
 /** One access level in a radio group. */
@@ -411,7 +374,6 @@ function AccessOption({
   readonly selected: boolean;
   readonly disabledReason: string | undefined;
 }) {
-  const messages = useMessages();
   const { label, icon: Icon } = accessConfig[access];
   return (
     <RadioPrimitive.Root
@@ -433,9 +395,9 @@ function AccessOption({
         )}
       />
       <span className="min-w-0">
-        <span className="block text-sm font-medium text-foreground">{messages(label)}</span>
+        <span className="block text-sm font-medium text-foreground">{label}</span>
         <span className="block text-xs text-muted-foreground">
-          {disabledReason ?? messages(accessConfig[access].description)}
+          {disabledReason ?? accessConfig[access].description}
         </span>
       </span>
     </RadioPrimitive.Root>

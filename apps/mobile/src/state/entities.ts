@@ -19,11 +19,10 @@ import {
   threadLinkRefs,
   type ThreadLink,
 } from "@maevis/shared/threadLinks";
-import { relabelThreadLinks } from "@maevis/shared/threadLinksCopy";
+import { relabelThreadLinks } from "@maevis/shared/threadLinks";
 import * as Schema from "effect/Schema";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, useGT, useMessages } from "gt-react-native";
 
 import { orchestrationEnvironment } from "./orchestration";
 import { environmentProjects } from "./projects";
@@ -45,7 +44,7 @@ const EMPTY_SERVER_CONFIG_ATOM = Atom.make<ServerConfig | null>(null).pipe(
 const EMPTY_THREAD_OUTLINE_ATOM = Atom.make<EnvironmentThreadOutline | null>(null).pipe(
   Atom.withLabel("mobile-thread-reported-model:empty"),
 );
-/** Stands for the localized fallback title, resolved where the link renders. */
+/** Stands for the fallback title, resolved where the link renders. */
 const FALLBACK_THREAD_TITLE = Symbol("fallback-thread-title");
 type ThreadLinkTitle = string | typeof FALLBACK_THREAD_TITLE;
 
@@ -198,28 +197,21 @@ export function useLiveThreadLinkLabels(
   environmentId: EnvironmentId,
   linked = NO_LINKED_ENVIRONMENTS,
 ): string {
-  const resolve = useMessages();
-  const gt = useGT();
   const titles = useAtomValue(
     hasThreadLinks(markdown)
       ? threadLinkTitlesAtom(JSON.stringify(threadLinkRefs(markdown, environmentId).map(threadKey)))
       : EMPTY_THREAD_LINK_TITLES_ATOM,
   );
-  return relabelThreadLinks(
-    markdown,
-    environmentId,
-    (ref, label) => {
-      const title = titles.get(threadKey(ref));
-      if (typeof title === "string") return title;
-      // A thread only the message's environment can reach keeps its written name.
-      const machine = linked.get(ref.environmentId);
-      if (machine !== undefined) {
-        return label?.trim() || gt`Thread on ${{ label: machine }}`;
-      }
-      return title && resolve(msg({ context: "fallback title of a linked thread" })`Thread`);
-    },
-    resolve,
-  );
+  return relabelThreadLinks(markdown, environmentId, (ref, label) => {
+    const title = titles.get(threadKey(ref));
+    if (typeof title === "string") return title;
+    // A thread only the message's environment can reach keeps its written name.
+    const machine = linked.get(ref.environmentId);
+    if (machine !== undefined) {
+      return label?.trim() || `Thread on ${machine}`;
+    }
+    return title && "Thread";
+  });
 }
 
 /** Keyed reads; every thread is read only to place a v1 link its message's environment lacks. */

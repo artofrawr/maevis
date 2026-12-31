@@ -1,7 +1,6 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import { useNavigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
 import { ChevronRightIcon, LayersIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -53,7 +52,6 @@ export function SettingsScopeNotice({
   /** A project row's own control, shown on hover, on focus and always on touch. Phones leave it out. */
   renderProjectAction?: (group: SidebarProjectSnapshot) => ReactNode;
 }) {
-  const gt = useGT();
   const { selectScope, search, groups } = useSettingsScope();
   const navigate = useNavigate({ from: "/settings" });
   const pathname = useRenderedSettingsPathname();
@@ -82,7 +80,7 @@ export function SettingsScopeNotice({
           const { primary, secondary } = environment
             ? settingsScopeEnvironmentLabels(environment, environments)
             : {
-                primary: member.environmentLabel ?? gt`Environment`,
+                primary: member.environmentLabel ?? "Environment",
                 secondary: member.environmentId,
               };
           return {
@@ -100,7 +98,7 @@ export function SettingsScopeNotice({
         ? projectGroups.map((group) => ({
             label: group.displayName,
             secondary: [
-              ...(group.archived ? [gt({ context: "project state" })`Archived`] : []),
+              ...(group.archived ? ["Archived"] : []),
               ...((projectNameCounts?.get(group.displayName) ?? 0) > 1
                 ? settingsScopeProjectMachines(group, environments)
                 : []),
@@ -128,7 +126,7 @@ export function SettingsScopeNotice({
               })
           : [
               {
-                label: gt`Open all environments`,
+                label: "Open all environments",
                 icon: <LayersIcon aria-hidden className="size-4 shrink-0 text-muted-foreground" />,
                 search: {},
               },

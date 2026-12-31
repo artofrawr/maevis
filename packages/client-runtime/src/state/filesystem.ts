@@ -11,11 +11,7 @@ import { scoreQueryMatch } from "@maevis/shared/searchRanking";
 import { graphemeCutIndex } from "@maevis/shared/String";
 import * as Atom from "effect/reactivity/Atom";
 
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
-
 import {
-  connectionErrorText,
   type EnvironmentConnectionPhase,
   type EnvironmentConnectionPresentation,
 } from "../connection/presentation.ts";
@@ -37,18 +33,12 @@ import {
 
 const BROWSE_IDLE_TTL_MS = 5_000;
 
-export function resolveFilesystemReadAccess(
-  input: {
-    readonly isCatalogReady: boolean;
-    readonly connection: Pick<
-      EnvironmentConnectionPresentation,
-      "phase" | "error" | "i18nError"
-    > | null;
-    readonly session: SessionGrantInput | null;
-    readonly sessionError: string | null;
-  },
-  resolve: M = mSource,
-) {
+export function resolveFilesystemReadAccess(input: {
+  readonly isCatalogReady: boolean;
+  readonly connection: Pick<EnvironmentConnectionPresentation, "phase" | "error"> | null;
+  readonly session: SessionGrantInput | null;
+  readonly sessionError: string | null;
+}) {
   if (input.sessionError !== null) {
     return { canReadFiles: false, isPending: false, error: input.sessionError };
   }
@@ -63,10 +53,7 @@ export function resolveFilesystemReadAccess(
     return {
       canReadFiles: false,
       isPending,
-      error: isPending
-        ? null
-        : ((input.connection === null ? null : connectionErrorText(input.connection, resolve)) ??
-          resolve(msg("This environment is not connected."))),
+      error: isPending ? null : (input.connection?.error ?? "This environment is not connected."),
     };
   }
   return {

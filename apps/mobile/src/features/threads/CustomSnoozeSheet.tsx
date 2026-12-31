@@ -28,7 +28,6 @@ import {
   resolveCustomSnooze,
   type CustomSnoozeInput,
 } from "@maevis/client-runtime/state/thread-settled";
-import { msg, useGT, useMessages } from "gt-react-native";
 import { useState, type ReactNode } from "react";
 import { StandaloneStack } from "../layout/nested-stacks";
 import { ScrollView, useWindowDimensions, View } from "react-native";
@@ -37,21 +36,19 @@ import { useAppearancePreferences } from "../settings/appearance/AppearancePrefe
 
 const durationAmounts = Array.from({ length: 99 }, (_, index) => index + 1);
 const modes = [
-  { value: "date", label: msg("Date and time") },
-  { value: "duration", label: msg("Duration") },
+  { value: "date", label: "Date and time" },
+  { value: "duration", label: "Duration" },
 ] as const;
 const units = [
-  { value: "minutes", label: msg("Minutes") },
-  { value: "hours", label: msg("Hours") },
-  { value: "days", label: msg("Days") },
+  { value: "minutes", label: "Minutes" },
+  { value: "hours", label: "Hours" },
+  { value: "days", label: "Days" },
 ] as const;
 
 export function CustomSnoozeSheet(props: {
   readonly onClose: () => void;
   readonly onSnooze: (snoozedUntil: string) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { width, height } = useWindowDimensions();
   const [mode, setMode] = useState<CustomSnoozeInput["mode"]>("date");
   const [date, setDate] = useState(() => new Date(Date.now() + 3_600_000));
@@ -74,9 +71,7 @@ export function CustomSnoozeSheet(props: {
     const snoozedUntil = resolveCustomSnooze(input, new Date());
     if (!snoozedUntil) {
       setError(
-        mode === "date"
-          ? gt`Choose a date and time in the future.`
-          : gt`Enter a positive duration.`,
+        mode === "date" ? "Choose a date and time in the future." : "Enter a positive duration.",
       );
       return;
     }
@@ -118,7 +113,7 @@ export function CustomSnoozeSheet(props: {
                 modifiers={[padding({ all: 16 }), foregroundStyle(colors["--color-foreground"])]}
               >
                 <Picker
-                  label={gt`Snooze mode`}
+                  label="Snooze mode"
                   selection={mode}
                   onSelectionChange={(value: CustomSnoozeInput["mode"]) => {
                     setMode(value);
@@ -128,13 +123,13 @@ export function CustomSnoozeSheet(props: {
                 >
                   {modes.map((option) => (
                     <Text key={option.value} modifiers={[tag(option.value)]}>
-                      {m(option.label)}
+                      {option.label}
                     </Text>
                   ))}
                 </Picker>
                 {mode === "date" ? (
                   <DatePicker
-                    title={gt`Snooze until`}
+                    title="Snooze until"
                     selection={date}
                     displayedComponents={["date", "hourAndMinute"]}
                     onDateChange={updateDate}
@@ -147,7 +142,7 @@ export function CustomSnoozeSheet(props: {
                 ) : (
                   <HStack spacing={0}>
                     <Picker
-                      label={gt`Duration amount`}
+                      label="Duration amount"
                       selection={amount}
                       onSelectionChange={(value: number) => {
                         setAmount(value);
@@ -170,7 +165,7 @@ export function CustomSnoozeSheet(props: {
                       ))}
                     </Picker>
                     <Picker
-                      label={gt`Duration unit`}
+                      label="Duration unit"
                       selection={unit}
                       onSelectionChange={(value: typeof unit) => {
                         setUnit(value);
@@ -191,7 +186,7 @@ export function CustomSnoozeSheet(props: {
                             foregroundStyle(colors["--color-foreground"]),
                           ]}
                         >
-                          {m(option.label)}
+                          {option.label}
                         </Text>
                       ))}
                     </Picker>
@@ -223,18 +218,17 @@ function SnoozePopoverNavigation(props: {
   readonly onSubmit: () => void;
   readonly children: ReactNode;
 }) {
-  const gt = useGT();
   return (
     <VStack modifiers={[frame({ width: props.width, height: props.height })]}>
       <RNHostView>
         <View style={{ width: props.width, height: props.height }}>
           <StandaloneStack>
             <SheetHeader
-              title={gt`Custom snooze`}
+              title="Custom snooze"
               onCancel={props.onClose}
-              accessibilityLabel={gt`Cancel custom snooze`}
+              accessibilityLabel="Cancel custom snooze"
               confirm={{
-                label: gt({ context: "verb, confirm button" })`Snooze`,
+                label: "Snooze",
                 onPress: props.onSubmit,
               }}
             />

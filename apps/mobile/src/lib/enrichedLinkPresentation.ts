@@ -8,7 +8,6 @@ import {
   type ContextChipIconRef,
   UNAVAILABLE_CONTEXT_CHIP_PRESENTATION,
 } from "./composerChipPresentation";
-import type { MessageResolver } from "../i18n/messages";
 import {
   formatComposerModelMention,
   modelMentionLinkPattern,
@@ -27,8 +26,6 @@ import { INLINE_CODE_FILE_LINK_REGEX } from "@maevis/shared/markdownLinks";
 export function enrichedContextLinkPresentation(
   href: string,
   records?: ReadonlyArray<ComposerContextRecord>,
-  resolve?: MessageResolver,
-  locale?: string,
 ): { accent?: string; icon: ContextChipIconRef; label?: string } | undefined {
   const reference = parseComposerContextHref(href);
   if (!reference) return undefined;
@@ -38,7 +35,7 @@ export function enrichedContextLinkPresentation(
     records && !record && reference.kind !== "secret"
       ? UNAVAILABLE_CONTEXT_CHIP_PRESENTATION
       : contextChipPresentation(reference.kind, record);
-  const size = composerChipSizeSuffix(record, resolve, locale);
+  const size = composerChipSizeSuffix(record);
   return {
     ...(presentation.accent ? { accent: presentation.accent } : {}),
     icon: contextChipIcon(presentation, contextRecordFileName(record)),

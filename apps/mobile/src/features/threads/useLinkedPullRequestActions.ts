@@ -1,3 +1,4 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import {
   pullRequestLinkProject,
   resolveLinkPullRequestInput,
@@ -17,11 +18,9 @@ import {
   planThreadPullRequestMutation,
 } from "@maevis/client-runtime/thread-pull-request-compatibility";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { changeRequestTermKind } from "../../lib/changeRequestTerm";
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { ThreadPullRequestLink } from "@maevis/contracts/threadPullRequest";
 import * as Clipboard from "expo-clipboard";
-import { useMessages, useGT, select } from "gt-react-native";
 
 import * as Dialog from "../../components/ui/Dialog";
 
@@ -40,8 +39,6 @@ export function useLinkedPullRequestActions(input: {
   readonly project: EnvironmentProject | null;
   readonly runtime: EnvironmentRuntimeState | null;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const { thread, project, runtime } = input;
   const terminology = sourceControlClients.get(project?.repositoryIdentity?.provider).changeRequest;
   const capabilities = runtime?.serverConfig?.environment.capabilities;
@@ -63,7 +60,7 @@ export function useLinkedPullRequestActions(input: {
     const result = await pending;
     if (result._tag === "Success" || isAtomCommandInterrupted(result)) return;
     const cause = squashAtomCommandFailure(result);
-    Dialog.alert(failureTitle, errorDisplayMessage(cause, m) ?? gt`Try again.`);
+    Dialog.alert(failureTitle, errorDisplayMessage(cause) ?? "Try again.");
   };
 
   const setLinked = (
@@ -81,22 +78,8 @@ export function useLinkedPullRequestActions(input: {
     const environmentId = thread.environmentId;
     void run(
       linked
-        ? gt`${select(
-            { term: changeRequestTermKind(terminology) },
-            {
-              mr: "Couldn't link this merge request",
-              cr: "Couldn't link this change request",
-              other: "Couldn't link this pull request",
-            },
-          )}`
-        : gt`${select(
-            { term: changeRequestTermKind(terminology) },
-            {
-              mr: "Couldn't unlink this merge request",
-              cr: "Couldn't unlink this change request",
-              other: "Couldn't unlink this pull request",
-            },
-          )}`,
+        ? `Couldn't link this ${terminology.singular}`
+        : `Couldn't unlink this ${terminology.singular}`,
       mutation.type === "thread.pull-request.link"
         ? link({ environmentId, input: mutation.input })
         : unlink({ environmentId, input: mutation.input }),
@@ -104,76 +87,27 @@ export function useLinkedPullRequestActions(input: {
   };
 
   const promptLink = () => {
-    const term = changeRequestTermKind(terminology);
     Dialog.prompt({
-      title: gt`${select(
-        { term },
-        {
-          mr: "Link merge request",
-          cr: "Link change request",
-          other: "Link pull request",
-        },
-      )}`,
-      message: gt`${select(
-        { term },
-        {
-          mr: "Paste a merge request URL, or enter 123 / #123 for this thread's repository.",
-          cr: "Paste a change request URL, or enter 123 / #123 for this thread's repository.",
-          other: "Paste a pull request URL, or enter 123 / #123 for this thread's repository.",
-        },
-      )}`,
-      placeholder: gt`${select(
-        { term },
-        {
-          mr: "Merge request URL or #42",
-          cr: "Change request URL or #42",
-          other: "Pull request URL or #42",
-        },
-      )}`,
+      title: `Link ${terminology.singular}`,
+      message: `Paste a ${terminology.singular} URL, or enter 123 / #123 for this thread's repository.`,
+      placeholder: `${capitalizeTerm(terminology.singular)} URL or #42`,
       initialValue: "",
-      confirmText: gt({ context: "verb, confirms linking a pull request" })`Link`,
+      confirmText: "Link",
       onConfirm: (reference) => {
-        const resolved = resolveLinkPullRequestInput(
-          {
-            reference,
-            project: pullRequestLinkProject(project?.repositoryIdentity),
-            hasProject: () => true,
-          },
-          m,
-        );
+        const resolved = resolveLinkPullRequestInput({
+          reference,
+          project: pullRequestLinkProject(project?.repositoryIdentity),
+          hasProject: () => true,
+        });
         if (resolved === null) {
           Dialog.alert(
-            gt`${select(
-              { term },
-              {
-                mr: "Couldn't link this merge request",
-                cr: "Couldn't link this change request",
-                other: "Couldn't link this pull request",
-              },
-            )}`,
-            gt`${select(
-              { term },
-              {
-                mr: "Use a merge request URL, 123, or #123.",
-                cr: "Use a change request URL, 123, or #123.",
-                other: "Use a pull request URL, 123, or #123.",
-              },
-            )}`,
+            `Couldn't link this ${terminology.singular}`,
+            `Use a ${terminology.singular} URL, 123, or #123.`,
           );
           return;
         }
         if ("error" in resolved) {
-          Dialog.alert(
-            gt`${select(
-              { term },
-              {
-                mr: "Couldn't link this merge request",
-                cr: "Couldn't link this change request",
-                other: "Couldn't link this pull request",
-              },
-            )}`,
-            resolved.error,
-          );
+          Dialog.alert(`Couldn't link this ${terminology.singular}`, resolved.error);
           return;
         }
         setLinked(resolved.link, true);
@@ -185,13 +119,13 @@ export function useLinkedPullRequestActions(input: {
     const open = link.snapshot === null || link.snapshot.state === "open";
     const watching = link.watch !== undefined;
     return [
-      { id: "copy", title: gt`Copy link`, image: "link" },
-      { id: "browser", title: gt`Open in browser`, image: "safari" },
+      { id: "copy", title: "Copy link", image: "link" },
+      { id: "browser", title: "Open in browser", image: "safari" },
       ...((watching ? canWatch : canStartWatch) && open
         ? [
             {
               id: "watch",
-              title: watching ? gt`Stop watching` : gt`Watch for changes`,
+              title: watching ? "Stop watching" : "Watch for changes",
               image: watching ? "eye.slash" : "eye",
             },
           ]
@@ -200,7 +134,7 @@ export function useLinkedPullRequestActions(input: {
         ? [
             {
               id: "unlink",
-              title: link.source === "stack" ? gt`Dismiss from thread` : gt`Unlink from thread`,
+              title: link.source === "stack" ? "Dismiss from thread" : "Unlink from thread",
               image: "xmark",
               attributes: { destructive: true },
             },
@@ -216,35 +150,19 @@ export function useLinkedPullRequestActions(input: {
     } else if (action === "browser")
       void tryOpenExternalUrl(link.url, "pull-request").then((opened) => {
         if (!opened) {
-          const term = changeRequestTermKind(
-            (
-              sourceControlClients.findByChangeRequestUrl(link.url) ??
-              sourceControlClients.get(undefined)
-            ).changeRequest,
-          );
+          const term = (
+            sourceControlClients.findByChangeRequestUrl(link.url) ??
+            sourceControlClients.get(undefined)
+          ).changeRequest;
           Dialog.alert(
-            gt`${select(
-              { term },
-              {
-                mr: "Unable to open MR",
-                cr: "Unable to open change request",
-                other: "Unable to open PR",
-              },
-            )}`,
-            gt`${select(
-              { term },
-              {
-                mr: "The merge request could not be opened.",
-                cr: "The change request could not be opened.",
-                other: "The pull request could not be opened.",
-              },
-            )}`,
+            `Unable to open ${term.shortLabel}`,
+            `The ${term.singular} could not be opened.`,
           );
         }
       });
     else if (action === "watch" && thread !== null)
       void run(
-        gt`Couldn't change watching`,
+        "Couldn't change watching",
         watch({
           environmentId: thread.environmentId,
           input: {

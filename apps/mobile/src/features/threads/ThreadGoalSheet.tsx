@@ -1,5 +1,4 @@
 import type { ProviderGoalPresentation } from "@maevis/client-runtime/state/thread-execution";
-import { useGT } from "gt-react-native";
 import { View } from "react-native";
 
 import { SymbolView } from "../../components/ui/AppSymbol";
@@ -17,7 +16,6 @@ export function ThreadGoalSheet(props: {
   readonly onClear?: () => void;
   readonly actionsDisabled: boolean;
 }) {
-  const gt = useGT();
   const { presentation } = props;
   return (
     <Sheet title={presentation.title} onClose={props.onClose}>
@@ -28,13 +26,13 @@ export function ThreadGoalSheet(props: {
           gap: 20,
         }}
       >
-        <ListSection title={gt`Goal objective`}>
+        <ListSection title="Goal objective">
           <Text selectable textRole="body" className="px-4 py-3 text-foreground">
             {presentation.objective}
           </Text>
         </ListSection>
         {presentation.usage !== null ? (
-          <ListSection title={gt`Usage`}>
+          <ListSection title="Usage">
             <View className="flex-row items-center gap-2.5 px-4 py-3">
               <SymbolView
                 name="chart.bar.xaxis"
@@ -55,13 +53,13 @@ export function ThreadGoalSheet(props: {
         <ListSection>
           <ListActionRow
             icon="doc.on.doc"
-            label={gt`Copy goal`}
+            label="Copy goal"
             onPress={() => copyTextWithHaptic(presentation.objective)}
           />
           {props.onResume ? (
             <ListActionRow
               icon="play"
-              label={gt`Resume goal`}
+              label="Resume goal"
               disabled={props.actionsDisabled}
               onPress={() => {
                 props.onClose();
@@ -72,7 +70,7 @@ export function ThreadGoalSheet(props: {
           {props.onClear ? (
             <ListActionRow
               icon="trash"
-              label={gt`Clear goal`}
+              label="Clear goal"
               tone="danger"
               disabled={props.actionsDisabled}
               onPress={() => {

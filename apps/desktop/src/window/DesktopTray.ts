@@ -4,7 +4,6 @@ import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
 import * as Ref from "effect/Ref";
 import * as Semaphore from "effect/Semaphore";
-import { msg } from "gt-i18n";
 
 import * as Electron from "electron";
 
@@ -14,7 +13,6 @@ import { makeComponentLogger } from "../app/DesktopObservability.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronWindow from "../electron/ElectronWindow.ts";
-import { m, onLocaleChange } from "../i18n/messages.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
 import { linuxTrayIconRegistered } from "./LinuxTrayHost.ts";
@@ -51,29 +49,17 @@ export const make = Effect.gen(function* () {
     );
   };
 
-  const applyContextMenu = (target: Electron.Tray) => {
-    target.setContextMenu(
-      Electron.Menu.buildFromTemplate([
-        { label: m(msg`Open ${{ appName: environment.displayName }}`), click: activate },
-        { type: "separator" },
-        {
-          label: m(msg`Quit ${{ appName: environment.displayName }}`),
-          click: () => {
-            void runPromise(electronApp.quit);
-          },
+  const contextMenu = () =>
+    Electron.Menu.buildFromTemplate([
+      { label: `Open ${environment.displayName}`, click: activate },
+      { type: "separator" },
+      {
+        label: `Quit ${environment.displayName}`,
+        click: () => {
+          void runPromise(electronApp.quit);
         },
-      ]),
-    );
-  };
-
-  const unsubscribeLocaleChange = onLocaleChange(() => {
-    if (tray === null) return;
-    try {
-      applyContextMenu(tray);
-    } catch (error) {
-      void runPromise(logWarning("failed to refresh the tray menu for locale change", { error }));
-    }
-  });
+      },
+    ]);
 
   const destroyTray = Effect.sync(() => {
     const previous = tray;
@@ -82,9 +68,7 @@ export const make = Effect.gen(function* () {
   });
 
   yield* Effect.addFinalizer(() =>
-    Effect.sync(() => {
-      unsubscribeLocaleChange();
-    }).pipe(Effect.andThen(Ref.set(state.closeToTray, false)), Effect.andThen(destroyTray)),
+    Ref.set(state.closeToTray, false).pipe(Effect.andThen(destroyTray)),
   );
 
   const applyEnabled = Effect.gen(function* () {
@@ -109,7 +93,7 @@ export const make = Effect.gen(function* () {
     }
     tray = created;
     tray.setToolTip(environment.displayName);
-    applyContextMenu(tray);
+    tray.setContextMenu(contextMenu());
     tray.on("click", activate);
     yield* Ref.set(state.closeToTray, true);
   }).pipe(

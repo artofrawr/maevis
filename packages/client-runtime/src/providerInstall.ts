@@ -1,6 +1,5 @@
 import type { ProviderInstallState } from "@maevis/contracts/providerSetup";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { type M, mSource, msg, type Msg } from "gt-i18n";
 
 import { providerClients } from "./providerClients.ts";
 import { readCodexSetupMode } from "./providerInstanceSettings.ts";
@@ -21,16 +20,16 @@ function providerInstallProgress(
   installation: ProviderInstallState | null,
   name: string,
   format: Intl.NumberFormat,
-): Msg | string | null {
+): string | null {
   switch (installation?.phase) {
     case "downloading":
       return installation.totalBytes === null
-        ? msg`Downloading ${{ downloaded: inMegabytes(installation.downloadedBytes, format) }} MB.`
-        : msg`Downloading ${{ downloaded: inMegabytes(installation.downloadedBytes, format) }} MB of ${{ total: inMegabytes(installation.totalBytes, format) }} MB.`;
+        ? `Downloading ${inMegabytes(installation.downloadedBytes, format)} MB.`
+        : `Downloading ${inMegabytes(installation.downloadedBytes, format)} MB of ${inMegabytes(installation.totalBytes, format)} MB.`;
     case "extracting":
-      return msg`Extracting ${{ name }}.`;
+      return `Extracting ${name}.`;
     case "verifying":
-      return msg`Checking ${{ name }}.`;
+      return `Checking ${name}.`;
     default:
       return null;
   }
@@ -64,7 +63,7 @@ const VENDORS: Readonly<Record<string, string>> = {
 export function vendorInstallerNote(
   provider: Pick<ServerProvider, "driver" | "installed" | "runtimePaths">,
   installation: Pick<ProviderInstallState, "canRemove"> | null,
-): Msg | string | null {
+): string | null {
   const vendor = VENDORS[provider.driver];
   return vendor === undefined ||
     provider.installed ||
@@ -72,7 +71,7 @@ export function vendorInstallerNote(
     provider.runtimePaths !== undefined ||
     installation?.canRemove === true
     ? null
-    : msg`Runs ${{ vendor }}'s installer, which may also change your shell profile.`;
+    : `Runs ${vendor}'s installer, which may also change your shell profile.`;
 }
 
 export type ProviderInstallStep =
@@ -99,7 +98,6 @@ export function providerInstallStep(
   /** `checkedAt` of the provider while the install ran, or null if none was seen running. */
   checkedDuringInstall: string | null,
   format: Intl.NumberFormat,
-  resolve: M = mSource,
 ): ProviderInstallStep | null {
   if (!providerNeedsInstall(provider)) return null;
   const name = providerClients.get(provider.driver)?.label ?? String(provider.driver);
@@ -107,7 +105,7 @@ export function providerInstallStep(
   if (installation !== null && progress !== null) {
     return {
       kind: "running",
-      status: resolve(progress),
+      status: progress,
       percent: downloadPercent(installation),
       operationId: installation.operationId,
     };
@@ -119,18 +117,17 @@ export function providerInstallStep(
     (installation.phase === "succeeded" && provider.checkedAt === checkedDuringInstall) ||
     isProviderCheckPending(provider)
   ) {
-    return { kind: "checking", status: resolve(msg`Checking ${{ name }}.`) };
+    return { kind: "checking", status: `Checking ${name}.` };
   }
   const installerNote = vendorInstallerNote(provider, installation);
   return {
     kind: "offer",
     retry: installation.phase === "failed" || installation.phase === "cancelled",
-    note: resolve(
+    note:
       installerNote ??
-        (installation.totalBytes === null
-          ? msg`Installs on ${{ environment }}.`
-          : msg`Downloads ${{ size: Math.ceil(installation.totalBytes / 1_000_000) }} MB to ${{ environment }}.`),
-    ),
+      (installation.totalBytes === null
+        ? `Installs on ${environment}.`
+        : `Downloads ${Math.ceil(installation.totalBytes / 1_000_000)} MB to ${environment}.`),
     problem: installation.phase === "failed" ? installation.message : null,
   };
 }
@@ -170,7 +167,6 @@ export function providerRuntimeState(
     readonly managedRuntime: boolean;
   },
   format: Intl.NumberFormat,
-  resolve: M = mSource,
 ): ProviderRuntimeState {
   const progress = providerInstallProgress(installation, name, format);
   const installed = provider.installed || (!customBinary && installation?.installedVersion != null);
@@ -182,20 +178,20 @@ export function providerRuntimeState(
     installation.version !== installation.installedVersion;
   const status =
     installation === null || (progress === null && checking)
-      ? msg`Checking ${{ name }}.`
+      ? `Checking ${name}.`
       : progress !== null
         ? progress
         : installed
           ? isUpdate
-            ? msg("Update available")
-            : msg("Installed.")
+            ? "Update available"
+            : "Installed."
           : customBinary
             ? enabled
-              ? msg`The configured ${{ name }} binary is unavailable.`
-              : msg`The configured ${{ name }} binary has not been checked.`
+              ? `The configured ${name} binary is unavailable.`
+              : `The configured ${name} binary has not been checked.`
             : installation.totalBytes
-              ? msg`${{ size: Math.ceil(installation.totalBytes / 1_000_000) }} MB download.`
-              : msg("Not installed.");
+              ? `${Math.ceil(installation.totalBytes / 1_000_000)} MB download.`
+              : "Not installed.";
   // The vendor scripts (Claude Code, and Codex outside ChatGPT account mode) stop at an installed
   // CLI, so they cannot reinstall it.
   const canReplace =
@@ -209,7 +205,7 @@ export function providerRuntimeState(
     !customBinary &&
     (managedRuntime || !installed || canReplace);
   return {
-    status: resolve(status),
+    status: status,
     installed,
     running:
       installation !== null && active
@@ -221,17 +217,16 @@ export function providerRuntimeState(
       ? null
       : {
           isUpdate,
-          label: resolve(
+          label:
             installation?.installedVersion != null
               ? isUpdate
-                ? msg`Update ${{ name }}`
-                : msg`Reinstall ${{ name }}`
+                ? `Update ${name}`
+                : `Reinstall ${name}`
               : installation?.phase === "failed" || installation?.phase === "cancelled"
-                ? msg("Retry installation")
+                ? "Retry installation"
                 : installed
-                  ? msg("Install managed runtime")
-                  : msg`Install ${{ name }}`,
-          ),
+                  ? "Install managed runtime"
+                  : `Install ${name}`,
         },
     canRemove: installation?.canRemove === true && !active,
   };
@@ -248,31 +243,26 @@ export const managedCodexUpdateAvailable = (installation: ProviderInstallState |
 export function managedCodexStatus(
   installation: ProviderInstallState | null,
   format: Intl.NumberFormat,
-  resolve: M = mSource,
 ): string {
   switch (installation?.phase) {
     case "downloading": {
       const downloaded = inMegabytes(installation.downloadedBytes, format);
-      return resolve(
-        installation.totalBytes === null
-          ? msg`Downloading ${{ downloaded }} MB.`
-          : msg`Downloading ${{ downloaded }} of ${{ total: inMegabytes(installation.totalBytes, format) }} MB.`,
-      );
+      return installation.totalBytes === null
+        ? `Downloading ${downloaded} MB.`
+        : `Downloading ${downloaded} of ${inMegabytes(installation.totalBytes, format)} MB.`;
     }
     case "extracting":
-      return resolve(msg("Installing Codex."));
+      return "Installing Codex.";
     case "verifying":
-      return resolve(msg("Checking Codex."));
+      return "Checking Codex.";
   }
   const version = installation?.installedVersion;
   if (version == null) {
-    return installation?.message ?? resolve(msg("maevis downloads and manages Codex for you."));
+    return installation?.message ?? "maevis downloads and manages Codex for you.";
   }
-  return resolve(
-    installation?.source === "local"
-      ? msg`Using your installed Codex · v${{ version }}.`
-      : msg`Managed by maevis · v${{ version }}.`,
-  );
+  return installation?.source === "local"
+    ? `Using your installed Codex · v${version}.`
+    : `Managed by maevis · v${version}.`;
 }
 
 /** Whether a provider's page has anything to say about a program maevis downloads for it. */
@@ -306,7 +296,6 @@ export function providerProgram(
   installation: ProviderInstallState | null,
   { enabled, updateOffered }: { readonly enabled: boolean; readonly updateOffered: boolean },
   format: Intl.NumberFormat,
-  resolve: M = mSource,
 ): ProviderProgram | null {
   if (!hasManagedProgram(provider, config)) return null;
   const name = providerClients.get(provider.driver)?.label ?? String(provider.driver);
@@ -318,7 +307,7 @@ export function providerProgram(
       name,
       status:
         installation === null
-          ? resolve(msg("Checking Codex."))
+          ? "Checking Codex."
           : managedCodexStatus(
               // The environment reads a CLI of the user's own again when it checks the provider, but
               // not for its installation state.
@@ -326,7 +315,6 @@ export function providerProgram(
                 ? { ...installation, installedVersion: provider.version }
                 : installation,
               format,
-              resolve,
             ),
       running: active
         ? { percent: downloadPercent(installation), operationId: installation.operationId }
@@ -335,7 +323,7 @@ export function providerProgram(
       notes: [],
       action:
         !active && !updateOffered && managedCodexUpdateAvailable(installation)
-          ? resolve(msg("Update Codex"))
+          ? "Update Codex"
           : null,
       canRemove: false,
     };
@@ -346,7 +334,6 @@ export function providerProgram(
     installation,
     { name, enabled, customBinary, managedRuntime: true },
     format,
-    resolve,
   );
   const installerNote =
     runtime.install === null ? null : vendorInstallerNote(provider, installation);
@@ -361,11 +348,11 @@ export function providerProgram(
     running: signInInstalls ? null : runtime.running,
     problem: runtime.failed && !signInInstalls ? runtime.message : null,
     notes: customBinary
-      ? [resolve(msg("Uses the custom command below."))]
+      ? ["Uses the custom command below."]
       : installerNote !== null && !signInInstalls
-        ? [resolve(installerNote)]
+        ? [installerNote]
         : !runtime.installed && provider.setup?.canInstall !== true
-          ? [resolve(msg("maevis can't install it here."))]
+          ? ["maevis can't install it here."]
           : [],
     action:
       runtime.install === null || signInInstalls || (runtime.install.isUpdate && updateOffered)

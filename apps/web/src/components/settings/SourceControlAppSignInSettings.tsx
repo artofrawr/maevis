@@ -1,4 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SourceControlSignInPrompt } from "@maevis/contracts/sourceControl";
 import {
@@ -8,7 +7,6 @@ import {
 } from "@maevis/client-runtime/source-control-clients";
 import { useAtomValue } from "@effect/atom-react";
 import * as Cause from "effect/Cause";
-import { type M, msg, T, useGT, Var, useMessages } from "gt-react";
 import { CheckIcon, ExternalLinkIcon, CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
@@ -30,9 +28,9 @@ type SignInState =
   | { readonly status: "waiting"; readonly prompt: SourceControlSignInPrompt }
   | { readonly status: "failed"; readonly message: string };
 
-const failureMessage = (cause: Cause.Cause<unknown>, m: M) => {
+const failureMessage = (cause: Cause.Cause<unknown>) => {
   const error = Cause.squash(cause);
-  return error instanceof Error ? (thrownErrorMessage(error, m) ?? error.message) : String(error);
+  return error instanceof Error ? error.message : String(error);
 };
 
 function ExternalLink(props: { readonly href: string; readonly children: ReactNode }) {
@@ -95,8 +93,6 @@ export function SourceControlAppSignInSettings({
   readonly account: string | null;
   readonly onChanged: () => void;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const expiryTime = (expiresAt: number) =>
     formatShortTimestamp(new Date(expiresAt).toISOString(), timestampFormat);
@@ -121,8 +117,8 @@ export function SourceControlAppSignInSettings({
     timeout: 1500,
     target: {
       target: "sign-in code",
-      unavailableMessage: msg("Clipboard API is unavailable while copying sign-in code."),
-      failureMessage: msg("Failed to copy sign-in code to the clipboard."),
+      unavailableMessage: "Clipboard API is unavailable while copying sign-in code.",
+      failureMessage: "Failed to copy sign-in code to the clipboard.",
     },
   });
   const [state, setState] = useState<SignInState>({ status: "idle" });
@@ -132,7 +128,7 @@ export function SourceControlAppSignInSettings({
     const input = { provider: definition.kind, host };
     const started = await start({ environmentId, input });
     if (started._tag !== "Success") {
-      setState({ status: "failed", message: failureMessage(started.cause, m) });
+      setState({ status: "failed", message: failureMessage(started.cause) });
       return;
     }
     const prompt = started.value;
@@ -143,7 +139,7 @@ export function SourceControlAppSignInSettings({
       if (current.status !== "waiting" || current.prompt !== prompt) return current;
       return finished._tag === "Success"
         ? { status: "idle" }
-        : { status: "failed", message: failureMessage(finished.cause, m) };
+        : { status: "failed", message: failureMessage(finished.cause) };
     });
     if (finished._tag === "Success") onChanged();
   };
@@ -170,28 +166,26 @@ export function SourceControlAppSignInSettings({
     subtitle =
       account !== null && !tokenOverrides ? (
         <span className="flex min-w-0 items-center gap-1">
-          <T>
-            Signed in as
-            <RedactedSensitiveText
-              value={account}
-              ariaLabel={gt`Signed-in GitHub account`}
-              revealTooltip={gt`Show account`}
-              hideTooltip={gt`Hide account`}
-            />
-          </T>
+          Signed in as
+          <RedactedSensitiveText
+            value={account}
+            ariaLabel="Signed-in GitHub account"
+            revealTooltip="Show account"
+            hideTooltip="Hide account"
+          />
         </span>
       ) : tokenOverrides ? (
-        gt`Signed in, but the token saved below is used while it can be read.`
+        "Signed in, but the token saved below is used while it can be read."
       ) : (
-        gt`Signed in`
+        "Signed in"
       );
     action = (
       <Button size="xs" variant="outline" disabled={!canSignIn} onClick={() => void signOut()}>
-        <T>Sign out</T>
+        Sign out
       </Button>
     );
   } else if (waiting !== null) {
-    subtitle = gt`Approve the app on GitHub to finish signing in.`;
+    subtitle = "Approve the app on GitHub to finish signing in.";
     action = (
       <Button
         size="xs"
@@ -201,11 +195,11 @@ export function SourceControlAppSignInSettings({
           void cancel({ environmentId, input: { provider: definition.kind, host } });
         }}
       >
-        <T>Cancel</T>
+        Cancel
       </Button>
     );
   } else {
-    subtitle = gt`A far higher GitHub API rate limit than a personal token or gh login.`;
+    subtitle = "A far higher GitHub API rate limit than a personal token or gh login.";
     action = (
       <Button
         size="xs"
@@ -213,7 +207,7 @@ export function SourceControlAppSignInSettings({
         onClick={() => void signIn()}
       >
         {state.status === "starting" ? <Spinner /> : null}
-        {state.status === "failed" ? gt`Try again` : gt`Sign in with GitHub`}
+        {state.status === "failed" ? "Try again" : "Sign in with GitHub"}
       </Button>
     );
   }
@@ -241,7 +235,7 @@ export function SourceControlAppSignInSettings({
             <Button
               size="icon-xs"
               variant="ghost"
-              aria-label={isCopied ? gt`Copied` : gt`Copy code`}
+              aria-label={isCopied ? "Copied" : "Copy code"}
               onClick={() => copyToClipboard(waiting.userCode, undefined)}
             >
               {isCopied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
@@ -255,14 +249,12 @@ export function SourceControlAppSignInSettings({
               }
               onClick={() => copyToClipboard(waiting.userCode, undefined)}
             >
-              <T>Copy code & open GitHub</T>
+              Copy code & open GitHub
               <ExternalLinkIcon aria-hidden className="size-3.5" />
             </Button>
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <span aria-hidden className="size-1.5 rounded-full bg-warning" />
-              <T>
-                Waiting for approval · code expires at <Var>{expiryTime(waiting.expiresAt)}</Var>
-              </T>
+              Waiting for approval · code expires at {expiryTime(waiting.expiresAt)}
             </p>
           </div>
         </div>
@@ -271,14 +263,10 @@ export function SourceControlAppSignInSettings({
       {signedIn ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
           <span className="min-w-0 flex-1">
-            <T>Reaches repositories in accounts and organizations that installed the app.</T>
+            Reaches repositories in accounts and organizations that installed the app.
           </span>
-          <ExternalLink href={appSignIn.installUrl}>
-            <T>Install on an organization</T>
-          </ExternalLink>
-          <ExternalLink href={appSignIn.revokeUrl}>
-            <T>Manage on GitHub</T>
-          </ExternalLink>
+          <ExternalLink href={appSignIn.installUrl}>Install on an organization</ExternalLink>
+          <ExternalLink href={appSignIn.revokeUrl}>Manage on GitHub</ExternalLink>
         </div>
       ) : null}
 

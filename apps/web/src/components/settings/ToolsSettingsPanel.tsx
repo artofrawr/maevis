@@ -20,7 +20,6 @@ import { scopeThreadRef } from "@maevis/client-runtime/environment";
 import { writeAgentMcpServerOff } from "@maevis/client-runtime/state/server";
 import { isAgentMcpServerOff } from "@maevis/shared/agentTools";
 import { useNavigate } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
 import { BuildingIcon, CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -100,12 +99,11 @@ const SUBGRID_ROW =
  * project selected, the servers that project adds come first.
  */
 export function ToolsSettingsPanel() {
-  const gt = useGT();
   const { environment } = useSettingsScope();
   if (environment === null) {
     return (
       <SettingsPageContainer>
-        <SettingsSection id="mcp-servers" title={gt`MCP servers`}>
+        <SettingsSection id="mcp-servers" title="MCP servers">
           {null}
         </SettingsSection>
       </SettingsPageContainer>
@@ -117,8 +115,6 @@ export function ToolsSettingsPanel() {
 }
 
 function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentId }) {
-  const gt = useGT();
-  const m = useMessages();
   const { scope, groups } = useSettingsScope();
   const navigate = useNavigate();
   const settings = useAtomValue(serverEnvironment.settingsValueAtom(environmentId));
@@ -166,16 +162,16 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   const canEdit = canChange && !projectScoped;
   const writeDisabledReason =
     canManage && !canWriteSettings
-      ? gt`This connection lacks permission to change settings on the selected environment.`
+      ? "This connection lacks permission to change settings on the selected environment."
       : undefined;
   const editDisabledReason =
     writeDisabledReason ??
     (canManage && projectScoped
-      ? gt`These servers apply to the whole environment. Select All projects to change them.`
+      ? "These servers apply to the whole environment. Select All projects to change them."
       : undefined);
   const policy = useManagedPolicy(environmentId);
   // A locked server keeps its sign-in too: removing it would sign out, then fail to save.
-  const managed = policy && gt`Managed by ${{ organization: policy.organization }}.`;
+  const managed = policy && `Managed by ${policy.organization}.`;
   const lockedReason = (name: string) =>
     isManagedSettingPath(policy, `mcpServers.${name}`) ? managed : undefined;
   const addLockedReason = policy?.lockedSettings.includes("mcpServers") ? managed : undefined;
@@ -186,7 +182,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   return (
     <SettingsPageContainer>
       {canManage && settings && failures.length > 0 ? (
-        <SettingsSection id="mcp-failures" title={gt`Needs attention`}>
+        <SettingsSection id="mcp-failures" title="Needs attention">
           {failures.map((failure) => {
             const { name, provider, signIn, definedBy, projectId } = failure;
             const checkout = projectId ? checkouts.get(projectId) : undefined;
@@ -213,7 +209,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
                 description={
                   signIn ? (
                     <span className="flex flex-wrap gap-x-2">
-                      {gt`${{ provider }} needs a sign-in`}
+                      {`${provider} needs a sign-in`}
                       <InlineButton
                         onClick={() => {
                           const ref = scopeThreadRef(environmentId, signIn.threadId);
@@ -224,10 +220,12 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
                             ),
                           });
                         }}
-                      >{gt`Open thread`}</InlineButton>
+                      >
+                        Open thread
+                      </InlineButton>
                     </span>
                   ) : (
-                    gt`Failed to start in ${{ provider }}`
+                    `Failed to start in ${provider}`
                   )
                 }
                 control={
@@ -282,10 +280,10 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
               ? { onEdit: (name, config) => servers.edit(name, config, project.id) }
               : {})}
             sectionId={`project-mcp-servers-${project.id}`}
-            title={gt`This project's servers`}
+            title="This project's servers"
             description={
               <>
-                <T>Only agents working in this project get these.</T>
+                Only agents working in this project get these.
                 {projects.length > 1 ? (
                   <span className="block truncate font-mono text-xs">{project.workspaceRoot}</span>
                 ) : null}
@@ -305,13 +303,13 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
         signInNext={signInNext}
         onSignInNextHandled={() => setSignInNext(null)}
         sectionId="mcp-servers"
-        title={gt`MCP servers`}
+        title="MCP servers"
         headerAction={
           canManage ? (
             <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
               <Button size="sm" variant="outline" disabled={!canEdit} onClick={servers.add}>
                 <PlusIcon aria-hidden />
-                <T>Add server</T>
+                Add server
               </Button>
             </EditControl>
           ) : null
@@ -332,8 +330,8 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
       {rememberedApprovals.length > 0 ? (
         <FoldedSettingsSection
           id="remembered-tool-approvals"
-          title={m(MAEVIS_TOOLS_TITLE)}
-          summary={m(alwaysAllowedCount(rememberedApprovals.length))}
+          title={MAEVIS_TOOLS_TITLE}
+          summary={alwaysAllowedCount(rememberedApprovals.length)}
         >
           {rememberedApprovals.map((approval) => {
             const checkout = checkouts.get(approval.projectId)?.label ?? approval.projectId;
@@ -351,7 +349,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
                     size="sm"
                     variant="outline"
                     disabled={!canWriteSettings}
-                    aria-label={`${gt`Revoke approval for ${{ tool: approval.tool }}`} · ${detail}`}
+                    aria-label={`Revoke approval for ${approval.tool} · ${detail}`}
                     onClick={() =>
                       void updateSettings({
                         environmentId,
@@ -359,7 +357,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
                       })
                     }
                   >
-                    <T>Revoke</T>
+                    Revoke
                   </Button>
                 }
               />
@@ -377,7 +375,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
                 })
               }
             >
-              <T>Reset all</T>
+              Reset all
             </Button>
           </div>
         </FoldedSettingsSection>
@@ -421,14 +419,12 @@ function McpServerRows({
   readonly description?: ReactNode;
   readonly headerAction?: ReactNode;
 }) {
-  const m = useMessages();
   const projectId = project?.id;
   const query = useEnvironmentQuery(
     serverEnvironment.mcpGatewayServers({
       environmentId,
       input: projectId === undefined ? {} : { projectId },
     }),
-    m,
   );
   if (projectId !== undefined && query.data !== null) {
     // An older server ignores the project and lists the environment's servers, shown below anyway.
@@ -459,7 +455,7 @@ function McpServerRows({
             title={
               <span className="inline-flex items-center gap-2">
                 <Spinner size="sm" tone="muted" />
-                <T>Checking your MCP servers…</T>
+                Checking your MCP servers…
               </span>
             }
             role="status"
@@ -468,11 +464,11 @@ function McpServerRows({
           />
         ) : (
           <SettingsRow
-            title={<T>Couldn't check your MCP servers</T>}
+            title="Couldn't check your MCP servers"
             description={<span role="alert">{query.error}</span>}
             control={
               <Button variant="outline" size="sm" onClick={() => query.refresh()}>
-                <T>Try again</T>
+                Try again
               </Button>
             }
           />
@@ -485,13 +481,11 @@ function McpServerRows({
       <>
         {notice}
         <SettingsRow
-          title={<T>No MCP servers</T>}
+          title="No MCP servers"
           description={
-            canManage ? (
-              <T>Add one here, or from the servers your agents use below.</T>
-            ) : (
-              <T>No MCP servers configured on this environment.</T>
-            )
+            canManage
+              ? "Add one here, or from the servers your agents use below."
+              : "No MCP servers configured on this environment."
           }
         />
       </>,
@@ -507,7 +501,7 @@ function McpServerRows({
     <>
       {offImpact !== null ? (
         <p className="px-4 py-2 text-xs text-muted-foreground first:rounded-t-xl">
-          {m(GATEWAY_OFF_MESSAGES[offImpact])}
+          {GATEWAY_OFF_MESSAGES[offImpact]}
         </p>
       ) : null}
       {notice}
@@ -521,12 +515,8 @@ function McpServerRows({
               SUBGRID_ROW,
             )}
           >
-            <span>
-              <T context="table column heading for MCP server name">Server</T>
-            </span>
-            <span>
-              <T context="table column heading for MCP server URL or command">Address or command</T>
-            </span>
+            <span>Server</span>
+            <span>Address or command</span>
             <span />
             {canManage ? <span /> : null}
           </div>
@@ -540,7 +530,7 @@ function McpServerRows({
                       groupIndex > 0 && "border-t border-border/50",
                     )}
                   >
-                    {m(MCP_SERVER_GROUP_LABELS[group])}
+                    {MCP_SERVER_GROUP_LABELS[group]}
                   </h3>,
                 ]
               : []),
@@ -588,8 +578,6 @@ function RemoveMcpServer({
   readonly disabled: boolean;
   readonly compact?: boolean;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const signOut = useAtomCommand(serverEnvironment.mcpGatewaySignOut, { reportFailure: false });
   const save = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: false });
   const [removing, setRemoving] = useState<"confirm" | "busy" | null>(null);
@@ -604,10 +592,10 @@ function RemoveMcpServer({
       result._tag === "Failure"
         ? {
             type: "error",
-            title: gt`Couldn't remove ${{ server: name }}`,
-            description: formatEnvironmentQueryError(result.cause, m),
+            title: `Couldn't remove ${name}`,
+            description: formatEnvironmentQueryError(result.cause),
           }
-        : { type: "success", title: gt`Removed ${{ server: name }}` },
+        : { type: "success", title: `Removed ${name}` },
     );
   };
 
@@ -617,11 +605,11 @@ function RemoveMcpServer({
         variant={compact ? "ghost" : "outline"}
         size={compact ? "icon-sm" : "sm"}
         disabled={disabled}
-        aria-label={gt`Remove ${{ server: name }} from maevis`}
+        aria-label={`Remove ${name} from maevis`}
         onClick={() => setRemoving("confirm")}
       >
         <Trash2Icon aria-hidden />
-        {compact ? null : <T>Remove</T>}
+        {compact ? null : "Remove"}
       </Button>
       <AlertDialog
         open={removing !== null}
@@ -631,12 +619,12 @@ function RemoveMcpServer({
       >
         <AlertDialogPopup>
           <AlertDialogHeader>
-            <AlertDialogTitle>{gt`Remove ${{ server: name }}?`}</AlertDialogTitle>
+            <AlertDialogTitle>{`Remove ${name}?`}</AlertDialogTitle>
             <AlertDialogDescription>
               {projectLabel === undefined ? null : (
                 <span className="block break-all">{projectLabel}</span>
               )}
-              {m(removeMcpServerCopy(source))}
+              {removeMcpServerCopy(source)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -644,7 +632,7 @@ function RemoveMcpServer({
               disabled={removing === "busy"}
               render={<Button variant="outline" disabled={removing === "busy"} />}
             >
-              <T>Cancel</T>
+              Cancel
             </AlertDialogClose>
             <Button
               variant="destructive"
@@ -652,7 +640,7 @@ function RemoveMcpServer({
               onClick={() => void remove()}
             >
               {removing === "busy" && <Spinner size="sm" />}
-              <T>Remove</T>
+              Remove
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>
@@ -697,8 +685,6 @@ function McpGatewayServerRow({
   readonly onSignInNextHandled: (() => void) | undefined;
   readonly onRecheck: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const start = useAtomCommand(serverEnvironment.mcpGatewaySignInStart, { reportFailure: false });
   const complete = useAtomCommand(serverEnvironment.mcpGatewaySignInComplete, {
     reportFailure: false,
@@ -713,13 +699,13 @@ function McpGatewayServerRow({
     start: async () => {
       const result = await start({ environmentId, input });
       return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
+        ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
         : { ok: true, value: result.value.authorizationUrl };
     },
     complete: async (callbackUrl) => {
       const result = await complete({ environmentId, input: { ...input, callbackUrl } });
       return result._tag === "Failure"
-        ? { ok: false, message: formatEnvironmentQueryError(result.cause, m) }
+        ? { ok: false, message: formatEnvironmentQueryError(result.cause) }
         : { ok: true, value: result.value };
     },
   });
@@ -731,10 +717,10 @@ function McpGatewayServerRow({
       result._tag === "Failure"
         ? {
             type: "error",
-            title: gt`Couldn't sign out of ${{ server: server.name }}`,
-            description: formatEnvironmentQueryError(result.cause, m),
+            title: `Couldn't sign out of ${server.name}`,
+            description: formatEnvironmentQueryError(result.cause),
           }
-        : { type: "success", title: gt`Signed out of ${{ server: server.name }}` },
+        : { type: "success", title: `Signed out of ${server.name}` },
     );
   };
   const group = classifyMcpServerGroup(server);
@@ -758,20 +744,20 @@ function McpGatewayServerRow({
         size="sm"
         disabled={signingOut}
         aria-busy={signingOut}
-        aria-label={gt`Sign out of ${{ server: server.name }}`}
+        aria-label={`Sign out of ${server.name}`}
         onClick={() => void leave()}
       >
-        {signingOut ? <T>Signing out…</T> : <T>Sign out</T>}
+        {signingOut ? "Signing out…" : "Sign out"}
       </Button>
     ) : group === "needs-sign-in" ? (
       <Button
         variant={offersSignIn ? "default" : "outline"}
         size="sm"
         disabled={!offersSignIn}
-        aria-label={gt`Sign in to ${{ server: server.name }}`}
+        aria-label={`Sign in to ${server.name}`}
         onClick={() => void begin()}
       >
-        <T>Sign in</T>
+        Sign in
       </Button>
     ) : note?.kind === "unreachable" ? (
       <Button
@@ -779,10 +765,10 @@ function McpGatewayServerRow({
         size="sm"
         disabled={isRefreshing}
         aria-busy={isRefreshing}
-        aria-label={gt`Check ${{ server: server.name }} again`}
+        aria-label={`Check ${server.name} again`}
         onClick={onRecheck}
       >
-        {isRefreshing ? <T>Checking…</T> : <T>Check again</T>}
+        {isRefreshing ? "Checking…" : "Check again"}
       </Button>
     ) : null;
 
@@ -798,7 +784,7 @@ function McpGatewayServerRow({
               size="sm"
               variant="outline"
               disabled={!canEdit}
-              aria-label={gt`Turn ${{ server: server.name }} back on for agents in maevis`}
+              aria-label={`Turn ${server.name} back on for agents in maevis`}
               onClick={() =>
                 void save({
                   environmentId,
@@ -808,7 +794,7 @@ function McpGatewayServerRow({
                 })
               }
             >
-              <T context="lets agents load an MCP server again">Turn on</T>
+              Turn on
             </Button>
           )}
           {onEdit && (
@@ -816,7 +802,7 @@ function McpGatewayServerRow({
               size="icon-sm"
               variant="ghost"
               disabled={!canEdit}
-              aria-label={gt`Edit ${{ server: server.name }}`}
+              aria-label={`Edit ${server.name}`}
               onClick={() => onEdit(server.name, config)}
             >
               <PencilIcon aria-hidden />
@@ -917,10 +903,9 @@ function McpServerNoteBadge({
   /** One of a project's own servers, which only that project's agents get. */
   readonly project: boolean;
 }) {
-  const m = useMessages();
   const copy = mcpServerNoteCopy(note, project);
-  const label = m(copy.label);
-  const detail = m(copy.detail);
+  const label = copy.label;
+  const detail = copy.detail;
   return (
     <SharedTooltipTrigger
       render={
@@ -1013,10 +998,8 @@ function AgentMcpServerRows({
   readonly editDisabledReason: string | undefined;
   readonly onImport: (server: AgentMcpServer, name: string) => void;
 }) {
-  const gt = useGT();
   const query = useEnvironmentQuery(
     serverEnvironment.agentMcpServers({ environmentId, input: {} }),
-    useMessages(),
   );
   const [agentFilter, setAgentFilter] = useState<string>(ALL_AGENTS);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
@@ -1032,7 +1015,7 @@ function AgentMcpServerRows({
       <Button
         size="sm"
         variant="outline"
-        aria-label={gt`Turn ${{ server: name }} back on for agents in maevis`}
+        aria-label={`Turn ${name} back on for agents in maevis`}
         disabled={!canSwitch || switchLockedReason !== undefined}
         onClick={() => {
           if (perServerUpdates) {
@@ -1051,20 +1034,15 @@ function AgentMcpServerRows({
           );
         }}
       >
-        <T context="lets agents load an MCP server again">Turn on</T>
+        Turn on
       </Button>
     </EditControl>
   );
   const section = (children: ReactNode, filter?: ReactNode) => (
     <SettingsSection
       id="agent-mcp-servers"
-      title={gt`Found in your agents`}
-      description={
-        <T>
-          Servers from your agents' own configs. Adding one copies it to maevis without changing
-          their files.
-        </T>
-      }
+      title="Found in your agents"
+      description="Servers from your agents' own configs. Adding one copies it to maevis without changing their files."
       headerAction={filter}
     >
       {children}
@@ -1077,7 +1055,7 @@ function AgentMcpServerRows({
           title={
             <span className="inline-flex items-center gap-2">
               <Spinner size="sm" tone="muted" />
-              <T>Reading your agents' configs…</T>
+              Reading your agents' configs…
             </span>
           }
           role="status"
@@ -1086,11 +1064,11 @@ function AgentMcpServerRows({
         />
       ) : (
         <SettingsRow
-          title={<T>Couldn't read your agents' configs</T>}
+          title="Couldn't read your agents' configs"
           description={<span role="alert">{query.error}</span>}
           control={
             <Button variant="outline" size="sm" onClick={() => query.refresh()}>
-              <T>Try again</T>
+              Try again
             </Button>
           }
         />
@@ -1106,8 +1084,8 @@ function AgentMcpServerRows({
   if (servers.length === 0 && unlisted.length === 0) {
     return section(
       <SettingsRow
-        title={<T>No MCP servers found</T>}
-        description={<T>Neither Claude nor Codex names one in its config.</T>}
+        title="No MCP servers found"
+        description="Neither Claude nor Codex names one in its config."
       />,
     );
   }
@@ -1119,19 +1097,17 @@ function AgentMcpServerRows({
           if (value !== null) setAgentFilter(value);
         }}
       >
-        <SelectTrigger aria-label={gt`Show servers from`} className="min-w-40" size="sm">
+        <SelectTrigger aria-label="Show servers from" className="min-w-40" size="sm">
           <SelectValue>
             {shown === ALL_AGENTS ? (
-              <T>All agents</T>
+              "All agents"
             ) : (
               <AgentOption source={agents.find((source) => source.driver === shown)} />
             )}
           </SelectValue>
         </SelectTrigger>
         <SelectPopup>
-          <SelectItem value={ALL_AGENTS}>
-            <T>All agents</T>
-          </SelectItem>
+          <SelectItem value={ALL_AGENTS}>All agents</SelectItem>
           {agents.map((source) => (
             <SelectItem key={source.driver} value={source.driver}>
               <AgentOption source={source} />
@@ -1151,15 +1127,9 @@ function AgentMcpServerRows({
             SUBGRID_ROW,
           )}
         >
-          <span>
-            <T context="table column heading for MCP server name">Server</T>
-          </span>
-          <span>
-            <T context="table column heading for MCP server URL or command">Address or command</T>
-          </span>
-          <span>
-            <T context="table column heading for which agents configure an MCP server">From</T>
-          </span>
+          <span>Server</span>
+          <span>Address or command</span>
+          <span>From</span>
           <span />
         </div>
         {servers.map((server, index) => {
@@ -1196,7 +1166,7 @@ function AgentMcpServerRows({
                   <ServerAddressText summary={summary} />
                 ) : server.unsupported === "sse" ? (
                   <span className="block truncate text-xs leading-5 text-muted-foreground">
-                    <T>SSE transport</T>
+                    SSE transport
                   </span>
                 ) : null}
               </div>
@@ -1225,10 +1195,10 @@ function AgentMcpServerRows({
                     render={
                       <span className="inline-flex cursor-default items-center gap-1 text-xs leading-5 text-muted-foreground" />
                     }
-                    label={gt`Already in maevis.`}
+                    label="Already in maevis."
                   >
                     <CheckIcon aria-hidden className="size-3.5 shrink-0" />
-                    <T context="agent MCP server already added to maevis">Added</T>
+                    Added
                   </SharedTooltipTrigger>
                 ) : unsupported ? (
                   <SharedTooltipTrigger
@@ -1238,21 +1208,21 @@ function AgentMcpServerRows({
                         className="inline-flex cursor-default items-center gap-1.5 rounded-xs text-xs leading-5 text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       />
                     }
-                    label={gt`Uses SSE, which maevis doesn't support.`}
+                    label="Uses SSE, which maevis doesn't support."
                   >
                     <span aria-hidden className="size-2 shrink-0 rounded-full bg-warning" />
-                    <T context="agent MCP server uses unsupported transport">Unsupported</T>
+                    Unsupported
                   </SharedTooltipTrigger>
                 ) : (
                   <EditControl lockedReason={addLockedReason} disabledReason={editDisabledReason}>
                     <Button
                       size="sm"
                       variant="outline"
-                      aria-label={gt`Add ${{ server: server.name }} to maevis`}
+                      aria-label={`Add ${server.name} to maevis`}
                       disabled={!canAdd}
                       onClick={() => onImport(server, suggestMcpServerName(server.name, names))}
                     >
-                      <T context="verb, adds an agent's MCP server to maevis">Add</T>
+                      Add
                     </Button>
                   </EditControl>
                 )}

@@ -2,7 +2,6 @@ import type { PullRequestAction } from "@maevis/contracts/pullRequest";
 import { type EnvironmentPullRequestEntry } from "@maevis/client-runtime/pull-request-list-merge";
 import { contextMenuSourceOf } from "../../contextMenuSource";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
-import { T, useMessages } from "gt-react";
 import { EyeIcon, SearchIcon, type LucideIcon } from "lucide-react";
 import { PullRequestChangeBreakdownStat } from "./PullRequestChangeBreakdownStat";
 import { PullRequestStackPopover } from "./PullRequestStackPopover";
@@ -11,8 +10,6 @@ import {
   type PullRequestSpeedActionResult,
 } from "./PullRequestSpeedActions";
 import { memo, type ReactNode, type RefCallback } from "react";
-
-import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { getSourceControlPresentationForKind } from "~/sourceControlPresentation";
 
@@ -95,7 +92,7 @@ function PullRequestRowStatusWord({
  * changes, a draft, your review, running checks, a missing review, and last ready or passing.
  * Null when there is nothing to say, so the row keeps its time-only layout.
  */
-function pullRequestRowStatus(entry: EnvironmentPullRequestEntry, resolve: MessageResolver) {
+function pullRequestRowStatus(entry: EnvironmentPullRequestEntry) {
   if (entry.state !== "open") return null;
   const checks = (label: ReactNode) =>
     entry.checksState === undefined ? null : (
@@ -109,9 +106,9 @@ function pullRequestRowStatus(entry: EnvironmentPullRequestEntry, resolve: Messa
         label={<span className="truncate">{label}</span>}
       />
     );
-  if (entry.checksState === "failing") return checks(<T>Checks failing</T>);
+  if (entry.checksState === "failing") return checks("Checks failing");
   // A draft's conflict outranks the draft here; the shared resolver hides it for other callers.
-  const conflict = resolvePullRequestConflict({ ...entry, isDraft: false }, resolve);
+  const conflict = resolvePullRequestConflict({ ...entry, isDraft: false });
   if (conflict) {
     return (
       <SharedTooltipTrigger
@@ -128,12 +125,12 @@ function pullRequestRowStatus(entry: EnvironmentPullRequestEntry, resolve: Messa
   if (review && entry.reviewDecision === "changes-requested") {
     return (
       <PullRequestRowStatusWord Icon={review.Icon} toneClassName={review.toneClassName}>
-        {resolve(review.label)}
+        {review.label}
       </PullRequestRowStatusWord>
     );
   }
   if (entry.isDraft) {
-    const draft = resolvePullRequestState(entry, resolve);
+    const draft = resolvePullRequestState(entry);
     return (
       <PullRequestRowStatusWord Icon={draft.Icon} toneClassName={draft.toneClassName}>
         {draft.label}
@@ -141,30 +138,26 @@ function pullRequestRowStatus(entry: EnvironmentPullRequestEntry, resolve: Messa
     );
   }
   if (entry.viewerReviewRequested) {
-    return (
-      <PullRequestRowStatusWord Icon={EyeIcon}>
-        <T>Your review</T>
-      </PullRequestRowStatusWord>
-    );
+    return <PullRequestRowStatusWord Icon={EyeIcon}>Your review</PullRequestRowStatusWord>;
   }
-  if (entry.checksState === "pending") return checks(<T>Checks running</T>);
+  if (entry.checksState === "pending") return checks("Checks running");
   if (review && entry.reviewDecision === "review-required") {
     return (
       <PullRequestRowStatusWord Icon={review.Icon} toneClassName={review.toneClassName}>
-        <T>Review required</T>
+        Review required
       </PullRequestRowStatusWord>
     );
   }
   if (review && entry.reviewDecision === "approved") {
     return (
-      checks(<T>Ready to merge</T>) ?? (
+      checks("Ready to merge") ?? (
         <PullRequestRowStatusWord Icon={review.Icon} toneClassName={review.toneClassName}>
-          {resolve(review.label)}
+          {review.label}
         </PullRequestRowStatusWord>
       )
     );
   }
-  return checks(<T>Checks passing</T>);
+  return checks("Checks passing");
 }
 
 export type PullRequestRowTarget = Pick<
@@ -207,9 +200,7 @@ function PullRequestRowImpl({
   sweeping?: boolean;
   onCloseSweepStart?: (entry: EnvironmentPullRequestEntry, event: PointerEvent) => void;
 }) {
-  const m = useMessages();
   const { Icon, providerName, terminology } = getSourceControlPresentationForKind(entry.provider);
-  const resolve = useMessages();
   return (
     <div
       ref={statsRef}
@@ -252,7 +243,7 @@ function PullRequestRowImpl({
                 event.stopPropagation();
                 void showPullRequestLinkContextMenu({
                   url: entry.url,
-                  openLabel: openOnHostLabel(sourceControlClients.get(entry.provider), m),
+                  openLabel: openOnHostLabel(sourceControlClients.get(entry.provider)),
                   position: { x: event.clientX, y: event.clientY },
                   source: contextMenuSourceOf(event),
                 });
@@ -306,18 +297,12 @@ function PullRequestRowImpl({
                   render={
                     <span className="flex min-w-6 items-center gap-1 overflow-hidden rounded-full border border-border/60 px-1 text-3xs" />
                   }
-                  label={
-                    <>
-                      <T>Matched in the description</T>
-                    </>
-                  }
+                  label={<>Matched in the description</>}
                 >
-                  <span className="sr-only">
-                    <T>matched in the description</T>
-                  </span>
+                  <span className="sr-only">matched in the description</span>
                   <SearchIcon aria-hidden className="size-3 shrink-0" />
                   <span aria-hidden className="hidden truncate @xs/pr-row-meta:block">
-                    <T>matched in the description</T>
+                    matched in the description
                   </span>
                 </SharedTooltipTrigger>
               ) : null}
@@ -343,7 +328,7 @@ function PullRequestRowImpl({
               {entry.labels.length > 0 ? <PullRequestRowLabels labels={entry.labels} /> : null}
             </>
           }
-          metaStatus={pullRequestRowStatus(entry, resolve)}
+          metaStatus={pullRequestRowStatus(entry)}
           updatedAt={entry.updatedAt}
           layout="page"
         />

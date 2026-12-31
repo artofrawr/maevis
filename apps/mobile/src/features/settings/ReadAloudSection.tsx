@@ -1,9 +1,9 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import { EnvironmentMachineSymbol } from "../../components/EnvironmentMachineSymbol";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import * as Option from "effect/Option";
 import * as Speech from "expo-speech";
-import { plural, part, T, useGT } from "gt-react-native";
 import { ScrollView, TextInput, View } from "react-native";
 import { AuthSettingsWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
@@ -27,7 +27,7 @@ import {
   setCloudSpeechKey,
   speechModelDownloadErrorDetail,
 } from "@maevis/client-runtime/voice-input";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import { saveMobilePreferences } from "../../state/preferences";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { useEnvironments } from "../../state/environments";
@@ -47,8 +47,7 @@ import { readAloudController } from "../read-aloud/playback";
 import { useReadAloudSettings } from "../read-aloud/useReadAloudSettings";
 
 export function ReadAloudSection() {
-  const gt = useGT();
-  const speedFormat = new Intl.NumberFormat(useFormattingLocale());
+  const speedFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
   const savePreferences = useAtomCommand(saveMobilePreferences);
   const settings = useReadAloudSettings();
   const prepared = Option.getOrNull(usePreparedConnection(settings.environmentId));
@@ -84,7 +83,7 @@ export function ReadAloudSection() {
   const catalogError =
     catalogState.key === catalogKey && catalogState.version === catalogVersion
       ? catalogState.failed
-        ? gt`Could not load speech models. Check the environment connection and speech server setup.`
+        ? "Could not load speech models. Check the environment connection and speech server setup."
         : catalog.error || ""
       : "";
   const model = settings.model || catalog.defaultModel;
@@ -201,15 +200,16 @@ export function ReadAloudSection() {
       .catch((cause) => {
         if (sourceVersion !== installSourceVersion.current) return;
         if (isSpeechModelBusyError(cause)) {
-          const busy = gt`Only one model can be downloaded or changed at a time. Wait for the current one to finish, then try again.`;
+          const busy =
+            "Only one model can be downloaded or changed at a time. Wait for the current one to finish, then try again.";
           setError((current) => current || busy);
           return;
         }
         setError(
           action === "download"
             ? (speechModelDownloadErrorDetail(cause) ??
-                gt`Could not download the model. Check the environment’s connection and disk space.`)
-            : gt`Could not change the model. Try again.`,
+                "Could not download the model. Check the environment’s connection and disk space.")
+            : "Could not change the model. Try again.",
         );
       })
       .finally(() => {
@@ -235,8 +235,8 @@ export function ReadAloudSection() {
   const keyWarning =
     keyProvider && keySaved === false
       ? canManage
-        ? gt`${{ environment: providerEnvironment?.label ?? gt`This environment` }} has no ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[keyProvider] }} API key. Add one under Speech API key.`
-        : gt`${{ environment: providerEnvironment?.label ?? gt`This environment` }} has no ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[keyProvider] }} API key. Ask an administrator there to add one.`
+        ? `${providerEnvironment?.label ?? "This environment"} has no ${CLOUD_SPEECH_PROVIDER_NAMES[keyProvider]} API key. Add one under Speech API key.`
+        : `${providerEnvironment?.label ?? "This environment"} has no ${CLOUD_SPEECH_PROVIDER_NAMES[keyProvider]} API key. Ask an administrator there to add one.`
       : "";
   // Only the preview's failure belongs here; a reply's shows where it was read.
   const previewError = state.id === "preview" ? state.error : undefined;
@@ -245,9 +245,9 @@ export function ReadAloudSection() {
     setSheet(null);
     if (settings.provider === provider && settings.environmentId === environmentId) return;
     Dialog.confirm({
-      title: gt`Read replies aloud with ${{ name: READ_ALOUD_LABELS[provider] }}?`,
-      message: gt`Replies you play are sent to ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[provider] }} through ${{ environment: label ?? gt`this environment` }}, which bills its API key. The key is shared with dictation.`,
-      confirmText: gt`Use ${{ provider: READ_ALOUD_LABELS[provider] }}`,
+      title: `Read replies aloud with ${READ_ALOUD_LABELS[provider]}?`,
+      message: `Replies you play are sent to ${CLOUD_SPEECH_PROVIDER_NAMES[provider]} through ${label ?? "this environment"}, which bills its API key. The key is shared with dictation.`,
+      confirmText: `Use ${READ_ALOUD_LABELS[provider]}`,
       onConfirm: () => change({ provider, environmentId, model: "", voice: "" }),
     });
   };
@@ -263,27 +263,26 @@ export function ReadAloudSection() {
         setCatalogVersion((value) => value + 1);
       },
       () => {
-        if (requestVersion === keyRequestVersion.current)
-          setError(gt`Could not remove the API key.`);
+        if (requestVersion === keyRequestVersion.current) setError("Could not remove the API key.");
       },
     );
   };
   return (
     <>
       <ListSection
-        title={gt`Read aloud`}
-        footer={gt`Hosted providers receive response text through your selected environment, use API billing, and share keys with dictation. A local model runs on that environment. Playback stops when you leave the thread.`}
+        title="Read aloud"
+        footer="Hosted providers receive response text through your selected environment, use API billing, and share keys with dictation. A local model runs on that environment. Playback stops when you leave the thread."
       >
         <ListActionRow
-          label={gt`Speech provider`}
+          label="Speech provider"
           detail={
             settings.provider === "local"
-              ? (providerEnvironment?.label ?? gt`Unavailable environment`)
+              ? (providerEnvironment?.label ?? "Unavailable environment")
               : settings.provider === "off"
-                ? gt({ context: "read aloud disabled" })`Off`
+                ? "Off"
                 : settings.provider === "system"
-                  ? gt`System voices`
-                  : gt`${{ provider: READ_ALOUD_LABELS[settings.provider] }} via ${{ environment: providerEnvironment?.label ?? gt`unavailable environment` }}`
+                  ? "System voices"
+                  : `${READ_ALOUD_LABELS[settings.provider]} via ${providerEnvironment?.label ?? "unavailable environment"}`
           }
           onPress={() => {
             setSheet("source");
@@ -295,50 +294,48 @@ export function ReadAloudSection() {
               catalog.supportsModelSelection &&
               catalog.models.length > 0 && (
                 <ListActionRow
-                  label={gt({ context: "text-to-speech model setting" })`Model`}
-                  detail={selectedModel?.name || model || gt`Choose a model`}
+                  label="Model"
+                  detail={selectedModel?.name || model || "Choose a model"}
                   onPress={() => setSheet("model")}
                 />
               )}
             {(settings.provider === "system" ||
               (catalog.supportsVoiceSelection && catalog.models.length > 0)) && (
               <ListActionRow
-                label={gt({ context: "the speaker voice used to read text aloud" })`Voice`}
+                label="Voice"
                 detail={
                   voiceChoices.find((voice) => voice.id === settings.voice)?.name ||
                   settings.voice ||
-                  gt({ context: "default voice" })`Default`
+                  "Default"
                 }
                 onPress={() => setSheet("voice")}
               />
             )}
             <ListActionRow
-              label={gt`Speed`}
-              detail={gt`${{ speed: speedFormat.format(settings.speed) }}×`}
+              label="Speed"
+              detail={`${speedFormat.format(settings.speed)}×`}
               onPress={() => setSheet("speed")}
             />
             <ListToggleRow
-              label={gt`Background playback`}
+              label="Background playback"
               value={settings.backgroundPlayback}
               onValueChange={(backgroundPlayback) => change({ backgroundPlayback })}
             />
             <ListToggleRow
-              label={gt`Skip code blocks`}
+              label="Skip code blocks"
               value={settings.skipCodeBlocks}
               onValueChange={(skipCodeBlocks) => change({ skipCodeBlocks })}
             />
             <ListActionRow
               label={
-                state.id === "preview" && state.status !== "error"
-                  ? gt`Stop preview`
-                  : gt`Play preview`
+                state.id === "preview" && state.status !== "error" ? "Stop preview" : "Play preview"
               }
               onPress={() =>
                 state.id === "preview" && state.status !== "error"
                   ? readAloudController.stop()
                   : void readAloudController.start(
                       "preview",
-                      gt`This is maevis. Your agent’s response is ready to read aloud.`,
+                      "This is maevis. Your agent’s response is ready to read aloud.",
                       settings,
                     )
               }
@@ -348,32 +345,30 @@ export function ReadAloudSection() {
       </ListSection>
       {install && prepared && selectedModel && (
         <ListSection
-          title={gt`Local model`}
-          footer={gt`Runs on the selected environment, so replies are read without leaving it.`}
+          title="Local model"
+          footer="Runs on the selected environment, so replies are read without leaving it."
         >
           {downloading ? (
             <ListActionRow
-              label={gt`Cancel ${{ name: selectedModel.name }} download`}
+              label={`Cancel ${selectedModel.name} download`}
               detail={
-                install.state === "verifying"
-                  ? gt`Verifying…`
-                  : gt`${{ percent: installProgress }}% downloaded`
+                install.state === "verifying" ? "Verifying…" : `${installProgress}% downloaded`
               }
               disabled={!canManage}
               onPress={() => changeInstall("cancel")}
             />
           ) : install.state === "installed" ? (
             <ListActionRow
-              label={gt`Remove ${{ name: selectedModel.name }}`}
-              detail={gt`Installed`}
+              label={`Remove ${selectedModel.name}`}
+              detail="Installed"
               tone="danger"
               disabled={!canManage}
               onPress={() => changeInstall("remove")}
             />
           ) : (
             <ListActionRow
-              label={gt`Download ${{ name: selectedModel.name }}`}
-              detail={gt`${{ size: Math.round(install.size / 1024 / 1024) }} MB`}
+              label={`Download ${selectedModel.name}`}
+              detail={`${Math.round(install.size / 1024 / 1024)} MB`}
               disabled={!canManage}
               onPress={() => changeInstall("download")}
             />
@@ -382,21 +377,20 @@ export function ReadAloudSection() {
       )}
       {wordTiming && prepared && settings.provider !== "off" && (
         <ListSection
-          title={gt`Word timing`}
-          footer={gt`Follows each spoken word exactly and starts reading right at the word you pick. Without it, the highlight is estimated. The model is for non-commercial use only.`}
+          title="Word timing"
+          footer="Follows each spoken word exactly and starts reading right at the word you pick. Without it, the highlight is estimated. The model is for non-commercial use only."
         >
           {timingDownloading ? (
             <ListActionRow
-              label={gt`Cancel word timing download`}
+              label="Cancel word timing download"
               detail={
                 wordTiming.state === "verifying"
-                  ? gt`Verifying…`
-                  : gt`${{
-                      percent:
-                        wordTiming.downloaded === undefined
-                          ? 0
-                          : Math.round((wordTiming.downloaded / wordTiming.size) * 100),
-                    }}% downloaded`
+                  ? "Verifying…"
+                  : `${
+                      wordTiming.downloaded === undefined
+                        ? 0
+                        : Math.round((wordTiming.downloaded / wordTiming.size) * 100)
+                    }% downloaded`
               }
               disabled={!canManage}
               onPress={() =>
@@ -405,8 +399,8 @@ export function ReadAloudSection() {
             />
           ) : wordTiming.state === "installed" ? (
             <ListActionRow
-              label={gt`Delete the word timing model`}
-              detail={gt`Installed`}
+              label="Delete the word timing model"
+              detail="Installed"
               tone="danger"
               disabled={!canManage}
               onPress={() =>
@@ -415,8 +409,8 @@ export function ReadAloudSection() {
             />
           ) : (
             <ListActionRow
-              label={gt`Download the word timing model`}
-              detail={gt`${{ size: Math.round(wordTiming.size / 1024 / 1024) }} MB`}
+              label="Download the word timing model"
+              detail={`${Math.round(wordTiming.size / 1024 / 1024)} MB`}
               disabled={!canManage}
               onPress={() =>
                 changeInstall("download", { id: WORD_TIMING_MODEL_ID, key: wordTimingKey })
@@ -427,10 +421,10 @@ export function ReadAloudSection() {
       )}
       {cloud && prepared && canManage && (
         <ListSection
-          title={gt`Speech API key`}
+          title="Speech API key"
           footer={
             keySaved
-              ? gt`Leave this empty to keep using the key already saved for dictation.`
+              ? "Leave this empty to keep using the key already saved for dictation."
               : undefined
           }
         >
@@ -442,7 +436,7 @@ export function ReadAloudSection() {
               />
             )}
             <TextInput
-              accessibilityLabel={gt`Read-aloud API key`}
+              accessibilityLabel="Read-aloud API key"
               secureTextEntry
               autoCapitalize="none"
               autoCorrect={false}
@@ -454,7 +448,7 @@ export function ReadAloudSection() {
               onChangeText={setKey}
             />
             <Button
-              label={gt`Save key`}
+              label="Save key"
               size="compact"
               disabled={!key.trim()}
               onPress={() => {
@@ -472,20 +466,20 @@ export function ReadAloudSection() {
                   },
                   () => {
                     if (requestVersion === keyRequestVersion.current)
-                      setError(gt`Could not save the API key.`);
+                      setError("Could not save the API key.");
                   },
                 );
               }}
             />
             {keySaved && keyProvider && (
               <Button
-                label={gt`Remove shared API key`}
+                label="Remove shared API key"
                 size="compact"
                 onPress={() =>
                   Dialog.confirm({
-                    title: gt`Remove the ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[keyProvider] }} key?`,
-                    message: gt`Everyone using ${{ company: CLOUD_SPEECH_PROVIDER_NAMES[keyProvider] }} for dictation or read aloud on ${{ environment: providerEnvironment?.label ?? gt`this environment` }} will lose access.`,
-                    confirmText: gt`Remove key`,
+                    title: `Remove the ${CLOUD_SPEECH_PROVIDER_NAMES[keyProvider]} key?`,
+                    message: `Everyone using ${CLOUD_SPEECH_PROVIDER_NAMES[keyProvider]} for dictation or read aloud on ${providerEnvironment?.label ?? "this environment"} will lose access.`,
+                    confirmText: "Remove key",
                     destructive: true,
                     onConfirm: removeKey,
                   })
@@ -504,12 +498,12 @@ export function ReadAloudSection() {
         <Sheet
           title={
             sheet === "source"
-              ? gt`Speech provider`
+              ? "Speech provider"
               : sheet === "model"
-                ? gt({ context: "text-to-speech model setting" })`Model`
+                ? "Model"
                 : sheet === "speed"
-                  ? gt`Speed`
-                  : gt({ context: "the speaker voice used to read text aloud" })`Voice`
+                  ? "Speed"
+                  : "Voice"
           }
           onClose={() => setSheet(null)}
         >
@@ -525,11 +519,7 @@ export function ReadAloudSection() {
                   {(["off", "system"] as const).map((provider) => (
                     <ListChoiceRow
                       key={provider}
-                      label={
-                        provider === "off"
-                          ? gt({ context: "read aloud disabled" })`Off`
-                          : gt`System voices`
-                      }
+                      label={provider === "off" ? "Off" : "System voices"}
                       selected={settings.provider === provider}
                       onPress={() => {
                         change({ provider, model: "", voice: "", environmentId: null });
@@ -539,7 +529,7 @@ export function ReadAloudSection() {
                   ))}
                 </ListSection>
                 {environments.length > 0 && (
-                  <ListSection title={gt`On an environment`}>
+                  <ListSection title="On an environment">
                     {environments.map((environment) => (
                       <ListChoiceRow
                         key={environment.environmentId}
@@ -571,7 +561,7 @@ export function ReadAloudSection() {
                 {environments.map((environment) => (
                   <ListSection
                     key={environment.environmentId}
-                    title={gt`Cloud via ${{ environment: environment.label }}`}
+                    title={`Cloud via ${environment.label}`}
                   >
                     {CloudSpeechSynthesisProvider.literals.map((provider) => (
                       <ListChoiceRow
@@ -592,7 +582,7 @@ export function ReadAloudSection() {
                 {READ_ALOUD_SPEEDS.map((speed) => (
                   <ListChoiceRow
                     key={speed}
-                    label={gt`${{ speed: speedFormat.format(speed) }}×`}
+                    label={`${speedFormat.format(speed)}×`}
                     selected={settings.speed === speed}
                     onPress={() => {
                       change({ speed });
@@ -609,22 +599,20 @@ export function ReadAloudSection() {
                   change({ model: model.id, voice: "" });
                   setSheet(null);
                 }}
-                searchLabel={gt`Search speech models`}
-                placeholder={gt`Search speech models`}
-                empty={<T>No speech model matches.</T>}
-                showAllLabel={(count) =>
-                  gt`${plural({ count }, { one: part`Show all ${{ count }} models`, other: part`Show all ${{ count }} models` })}`
-                }
+                searchLabel="Search speech models"
+                placeholder="Search speech models"
+                empty="No speech model matches."
+                showAllLabel={(count) => `Show all ${count} models`}
                 describe={(model) =>
-                  model.install ? (model.recommended ? gt`Recommended` : undefined) : model.id
+                  model.install ? (model.recommended ? "Recommended" : undefined) : model.id
                 }
               />
             ) : voiceChoices.length === 0 ? (
               <ListSection>
                 <View className="p-4">
                   <TextInput
-                    accessibilityLabel={gt`Read-aloud voice`}
-                    placeholder={gt`Default voice`}
+                    accessibilityLabel="Read-aloud voice"
+                    placeholder="Default voice"
                     value={settings.voice}
                     onChangeText={(voice) => change({ voice })}
                     autoCapitalize="none"
@@ -633,7 +621,7 @@ export function ReadAloudSection() {
                   />
                 </View>
                 <ListChoiceRow
-                  label={gt({ context: "default voice" })`Default`}
+                  label="Default"
                   selected={!settings.voice}
                   onPress={() => {
                     change({ voice: "" });
@@ -643,21 +631,16 @@ export function ReadAloudSection() {
               </ListSection>
             ) : (
               <CatalogPicker
-                items={[
-                  { id: "", name: gt({ context: "default voice" })`Default` },
-                  ...voiceChoices,
-                ]}
+                items={[{ id: "", name: "Default" }, ...voiceChoices]}
                 value={settings.voice}
                 onChange={(voice) => {
                   change({ voice: voice.id });
                   setSheet(null);
                 }}
-                searchLabel={gt`Search voices`}
-                placeholder={gt`Search voices`}
-                empty={<T>No voice matches.</T>}
-                showAllLabel={(count) =>
-                  gt`${plural({ count }, { one: part`Show all ${{ count }} voices`, other: part`Show all ${{ count }} voices` })}`
-                }
+                searchLabel="Search voices"
+                placeholder="Search voices"
+                empty="No voice matches."
+                showAllLabel={(count) => `Show all ${count} voices`}
                 describe={() => undefined}
               />
             )}

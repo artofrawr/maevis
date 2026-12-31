@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import type { ToolCallDiffTarget } from "../../diffPanelStore";
@@ -70,7 +69,6 @@ export function needsDeviceSetup(
  * requests, device, and terminal tabs.
  */
 export function useRightPanelActions(input: RightPanelActionsInput) {
-  const m = useMessages();
   const {
     activeThreadRef,
     activeProject,
@@ -240,8 +238,8 @@ export function useRightPanelActions(input: RightPanelActionsInput) {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Failed to copy path")),
-          description: thrownErrorMessage(error, m) ?? m(msg("An error occurred.")),
+          title: "Failed to copy path",
+          description: thrownErrorMessage(error) ?? "An error occurred.",
         }),
       );
     });

@@ -1,6 +1,5 @@
 export {
   VoiceInputController,
-  resolveVoiceInputState,
   MICROPHONE_PERMISSION_ERROR,
   voiceInputBlocksSubmission,
   type VoiceDraftSnapshot,

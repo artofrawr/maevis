@@ -19,7 +19,6 @@ import {
 import { mergeUsage, type EnvironmentUsage, type MergedUsage } from "@maevis/shared/usageMerge";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
-import { mSource, msg, useMessages } from "gt-react-native";
 import { use, useCallback, useMemo } from "react";
 
 import { useAtomValueWhileVisible } from "../features/home/home-route-visibility";
@@ -49,15 +48,11 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
     const statuses: EnvironmentUsageStatus[] = [];
     for (const [environmentId, presentation] of presentations) {
       const sessionResult = get(environmentSession.sessionStateAtom(environmentId));
-      const access = resolveUsageAccess(
-        {
-          connectionPhase: presentation.connection.phase,
-          session: AsyncResult.getOrElse(sessionResult, () => null),
-          hasSessionError: sessionResult._tag === "Failure",
-        },
-        // English: the screen resolves it, and this atom outlives a language switch.
-        mSource,
-      );
+      const access = resolveUsageAccess({
+        connectionPhase: presentation.connection.phase,
+        session: AsyncResult.getOrElse(sessionResult, () => null),
+        hasSessionError: sessionResult._tag === "Failure",
+      });
       if (!access.canReadDiagnostics) {
         statuses.push({
           environmentId,
@@ -93,7 +88,7 @@ const usageByWindowAtom = Atom.family((windowKey: string) =>
                 summary,
                 config: get(serverEnvironment.configValueAtom(environmentId)),
               }),
-        error: result._tag === "Failure" ? msg("This environment could not report usage.") : null,
+        error: result._tag === "Failure" ? "This environment could not report usage." : null,
         summary,
       });
     }
@@ -152,21 +147,11 @@ export function useUsage(
       input.untilTime,
     ],
   );
-  const messages = useMessages();
   // Reads each environment's config, which every provider check rewrites; a retained, hidden
   // Usage tab holds its last value until shown.
-  const markedEnvironments = useAtomValueWhileVisible(
+  const environments = useAtomValueWhileVisible(
     load ? usageByWindowAtom(windowKey) : usageEnvironmentsAtom,
     use(NativeWorkspaceTabActivityContext)?.active ?? true,
-  );
-  const environments = useMemo(
-    () =>
-      markedEnvironments.map((environment) =>
-        environment.error === null
-          ? environment
-          : { ...environment, error: messages(environment.error) },
-      ),
-    [markedEnvironments, messages],
   );
   const selectedEnvironments = useMemo(
     () =>

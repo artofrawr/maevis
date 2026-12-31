@@ -22,7 +22,6 @@ import * as Ref from "effect/Ref";
 import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import * as SynchronizedRef from "effect/SynchronizedRef";
-import { msg } from "gt-i18n";
 
 import serverPackageJson from "../../../server/package.json" with { type: "json" };
 
@@ -31,7 +30,6 @@ import * as DesktopCliShim from "../app/DesktopCliShim.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import * as DesktopState from "../app/DesktopState.ts";
 import * as DesktopBackendEndpoint from "./DesktopBackendEndpoint.ts";
-import { m } from "../i18n/messages.ts";
 import * as DesktopShellEnvironment from "../shell/DesktopShellEnvironment.ts";
 import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopWslEnvironment from "../wsl/DesktopWslEnvironment.ts";
@@ -412,7 +410,7 @@ const runWslPreflight = Effect.fn("desktop.backendConfiguration.wslPreflight")(f
       return { ok: true, windowsEntryPath, linuxAppRoot: mountedAppRoot.success.value } as const;
     }
     const reason = Result.isFailure(mountedAppRoot)
-      ? m(msg("wslpath timed out waiting for WSL to respond."))
+      ? "wslpath timed out waiting for WSL to respond."
       : `wslpath conversion failed for ${serverTree.root}`;
     return { ok: false, reason, fatal: false } as const;
   });

@@ -19,7 +19,6 @@ import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
 import { AuthAccessWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { getMessages, msg, useMessages } from "gt-react-native";
 import { useEffect } from "react";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
@@ -52,7 +51,6 @@ export const accessEnvironmentsAtom = createAccessEnvironmentsAtom({
 
 /** The clients of the environments the Settings filter shows, or of `everywhere`, as one list. */
 export function useAccessClients(everywhere = false) {
-  const messages = useMessages();
   const { selectedIds } = useSettingsEnvironmentFilter();
   const all = useAtomValue(accessEnvironmentsAtom);
   const environments =
@@ -69,7 +67,7 @@ export function useAccessClients(everywhere = false) {
     environments,
     deviceKey,
     nowMs,
-    rows: buildAccessClientRows(environments, deviceKey, nowMs, messages),
+    rows: buildAccessClientRows(environments, deviceKey, nowMs),
   };
 }
 
@@ -124,16 +122,15 @@ export async function runDeviceRevoke(
         { reportFailure: false },
       ),
   });
-  const m = await getMessages();
-  const failure = deviceRevocationFailure(outcome, revocation.name, m);
+  const failure = deviceRevocationFailure(outcome, revocation.name);
   if (failure === null) {
     done();
     return;
   }
   Dialog.alert(failure.title, failure.message, [
-    { text: m(msg("Close")), style: "cancel" },
+    { text: "Close", style: "cancel" },
     {
-      text: m(msg("Try again")),
+      text: "Try again",
       onPress: () =>
         void runDeviceRevoke(
           revocation,
@@ -149,7 +146,6 @@ export async function confirmRevokeOthers(
   environments: ReadonlyArray<AccessEnvironment>,
   onBusy: (busy: boolean) => void,
 ): Promise<void> {
-  const m = await getMessages();
   const run = async (targets: ReadonlyArray<AccessEnvironment>): Promise<void> => {
     onBusy(true);
     const outcome = await revokeOnEnvironments(targets, {
@@ -163,19 +159,19 @@ export async function confirmRevokeOthers(
         ),
     });
     onBusy(false);
-    const failure = otherClientsRevocationFailure(outcome, m);
+    const failure = otherClientsRevocationFailure(outcome);
     if (failure === null) return;
     Dialog.alert(failure.title, failure.message, [
-      { text: m(msg("Close")), style: "cancel" },
+      { text: "Close", style: "cancel" },
       {
-        text: m(msg("Try again")),
+        text: "Try again",
         onPress: () => void run(outcome.failed.map(({ environment }) => environment)),
       },
     ]);
   };
   await Dialog.confirm({
-    ...otherClientsRevocationCopy(environments, m),
-    confirmText: m(msg("Sign out")),
+    ...otherClientsRevocationCopy(environments),
+    confirmText: "Sign out",
     destructive: true,
     onConfirm: () => void run(environments),
   });

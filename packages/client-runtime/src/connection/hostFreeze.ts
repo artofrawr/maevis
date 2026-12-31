@@ -1,6 +1,4 @@
 import type { ServerEventLoopStall } from "@maevis/contracts/server";
-import { mSource, msg, plural, part } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export interface HostFreezeNotice {
   readonly title: string;
@@ -14,25 +12,14 @@ export interface HostFreezeNotice {
 export function hostFreezeNotice(
   hostLabel: string,
   stall: ServerEventLoopStall | undefined,
-  resolve: M = mSource,
 ): HostFreezeNotice | null {
   if (stall === undefined) return null;
   const { loadAverage, cpuCount } = stall;
   return {
-    title: resolve(
-      msg`${{ host: hostLabel }} froze for ${{ seconds: Math.round(stall.durationMs / 1000) }}s`,
-    ),
+    title: `${hostLabel} froze for ${Math.round(stall.durationMs / 1000)}s`,
     description:
       loadAverage !== undefined && loadAverage > cpuCount
-        ? resolve(
-            msg`Its CPU is overloaded (load ${{ load: Math.round(loadAverage) }} on ${plural(
-              { cpuCount },
-              {
-                one: part`${{ cpuCount }} core`,
-                other: part`${{ cpuCount }} cores`,
-              },
-            )}).`,
-          )
-        : resolve(msg`maevis on ${{ host: hostLabel }} was too busy to answer.`),
+        ? `Its CPU is overloaded (load ${Math.round(loadAverage)} on ${cpuCount} ${cpuCount === 1 ? "core" : "cores"}).`
+        : `maevis on ${hostLabel} was too busy to answer.`,
   };
 }

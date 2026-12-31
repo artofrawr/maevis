@@ -1,4 +1,3 @@
-import { useMessages, useGT } from "gt-react";
 import { memo, useRef } from "react";
 import { CheckIcon, CopyIcon, type LucideIcon } from "lucide-react";
 import { Button } from "../ui/button";
@@ -26,16 +25,14 @@ export const MessageCopyButton = memo(function MessageCopyButton({
   variant?: "outline" | "ghost";
   className?: string;
 }) {
-  const m = useMessages();
-  const gt = useGT();
-  const idleLabel = labelProp ?? gt`Copy message`;
+  const idleLabel = labelProp ?? "Copy message";
   const ref = useRef<HTMLButtonElement>(null);
   const { copyToClipboard, isCopied } = useCopyToClipboard<void>({
-    onError: (error: Error) => showAnchoredCopyErrorToast(ref, error, m),
+    onError: (error: Error) => showAnchoredCopyErrorToast(ref, error),
     timeout: ANCHORED_COPY_TOAST_TIMEOUT_MS,
     ...(extraFlavors ? { extraFlavors } : {}),
   });
-  const label = isCopied ? gt`Copied` : idleLabel;
+  const label = isCopied ? "Copied" : idleLabel;
 
   return (
     <SharedTooltipTrigger

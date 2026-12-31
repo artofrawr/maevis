@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { useAtomValue } from "@effect/atom-react";
 import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import {
@@ -6,11 +7,10 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { databaseReclaimMinutes, type DatabaseStorageStatus } from "@maevis/contracts/settings";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 
 import * as Dialog from "../../../components/ui/Dialog";
-import { useFormattingLocale } from "../../../i18n/formattingLocale";
+
 import { copyTextWithHaptic } from "../../../lib/copyTextWithHaptic";
 import { serverEnvironment } from "../../../state/server";
 import { useAtomCommand } from "../../../state/use-atom-command";
@@ -24,8 +24,7 @@ export function DatabaseStorageNotice({
 }: {
   readonly targets: readonly SettingsTarget[];
 }) {
-  const gt = useGT();
-  const gib = new Intl.NumberFormat(useFormattingLocale(), {
+  const gib = new Intl.NumberFormat(FORMATTING_LOCALE, {
     minimumFractionDigits: 1,
     maximumFractionDigits: 1,
   });
@@ -37,16 +36,16 @@ export function DatabaseStorageNotice({
   if (recommendations.length === 0) return null;
   return (
     <SettingsSection
-      title={gt`Reclaim database space`}
+      title="Reclaim database space"
       footer={
         recommendations.every((recommendation) => recommendation.reclaimable)
-          ? gt`These databases still hold space freed by history cleanup.`
-          : gt`These databases still hold space freed by history cleanup. If a machine shows a command, run it there. It restarts the background service. Quit the desktop app first if it hosts the environment.`
+          ? "These databases still hold space freed by history cleanup."
+          : "These databases still hold space freed by history cleanup. If a machine shows a command, run it there. It restarts the background service. Quit the desktop app first if it hosts the environment."
       }
     >
       {recommendations.map(({ environmentId, status, reclaimable }) => {
         const label = targets.find((target) => target.environmentId === environmentId)?.label ?? "";
-        const amount = gt`${{ size: gib.format(status.reclaimableBytes / 1024 ** 3) }} GiB`;
+        const amount = `${gib.format(status.reclaimableBytes / 1024 ** 3)} GiB`;
         return reclaimable ? (
           <ReclaimRow
             key={environmentId}
@@ -81,8 +80,6 @@ function ReclaimRow({
   readonly amount: string;
   readonly status: DatabaseStorageStatus;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const reclaim = useAtomCommand(serverEnvironment.reclaimDatabaseSpace, { reportFailure: false });
   const [requested, setRequested] = useState(false);
   // A failed repair reports back after the restart, which ends the wait.
@@ -95,27 +92,27 @@ function ReclaimRow({
     setRequested(false);
     if (isAtomCommandInterrupted(result)) return;
     Dialog.alert(
-      gt`Could not reclaim space on ${{ environment: label }}`,
-      errorDisplayMessage(squashAtomCommandFailure(result), m) ?? undefined,
+      `Could not reclaim space on ${label}`,
+      errorDisplayMessage(squashAtomCommandFailure(result)) ?? undefined,
     );
   };
   return (
     <SettingsActionRow
       icon="arrow.clockwise"
-      label={gt`Reclaim space on ${{ environment: label }}`}
+      label={`Reclaim space on ${label}`}
       description={
         status.reclaimFailure !== undefined
-          ? gt`The last attempt failed: ${{ reason: status.reclaimFailure }}`
+          ? `The last attempt failed: ${status.reclaimFailure}`
           : status.incrementalVacuumEnabled
-            ? gt`Shrinks on its own over time. Reclaiming it now restarts maevis there. It will be offline for about ${{ minutes }} min.`
-            : gt`Restarts maevis there. It will be offline for about ${{ minutes }} min.`
+            ? `Shrinks on its own over time. Reclaiming it now restarts maevis there. It will be offline for about ${minutes} min.`
+            : `Restarts maevis there. It will be offline for about ${minutes} min.`
       }
       {...(restarting ? { loading: true } : { detail: amount })}
       onPress={() =>
         Dialog.confirm({
-          title: gt`Reclaim ${{ amount }} on ${{ environment: label }}?`,
-          message: gt`maevis on ${{ environment: label }} stops, rebuilds its database, and starts again. It will be offline for about ${{ minutes }} min. Running agents stop when it restarts.`,
-          confirmText: gt`Restart and reclaim`,
+          title: `Reclaim ${amount} on ${label}?`,
+          message: `maevis on ${label} stops, rebuilds its database, and starts again. It will be offline for about ${minutes} min. Running agents stop when it restarts.`,
+          confirmText: "Restart and reclaim",
           onConfirm: () => void start(),
         })
       }

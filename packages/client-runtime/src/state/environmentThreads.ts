@@ -1,5 +1,3 @@
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 import { EnvironmentAuthorizationError } from "@maevis/contracts/auth";
 import type {
   RunId,
@@ -95,7 +93,6 @@ import {
   EMPTY_ENVIRONMENT_THREAD_STATE,
   type EnvironmentThreadState,
   type EnvironmentThreadStatus,
-  THREAD_SYNC_ERROR,
   ThreadSyncError,
 } from "./threadState.ts";
 import { MAX_TEXT_DELTA_RESYNCS, THREAD_SUBSCRIPTION_RETRY_DELAY } from "./threadStream.ts";
@@ -106,22 +103,12 @@ function statusWithoutLiveData(
   return Option.isSome(data) ? "cached" : "empty";
 }
 
-const HISTORY_LOAD_ERROR = msg("Could not load earlier activity.");
-const WORK_HISTORY_CHANGED_ERROR = msg("Work history changed. Retry loading it.");
-const THREAD_ERRORS: ReadonlySet<string> = new Set([
-  THREAD_SYNC_ERROR,
-  HISTORY_LOAD_ERROR,
-  WORK_HISTORY_CHANGED_ERROR,
-]);
+const HISTORY_LOAD_ERROR = "Could not load earlier activity.";
+const WORK_HISTORY_CHANGED_ERROR = "Work history changed. Retry loading it.";
 
-/**
- * A thread or history error in the active language. Errors this module wrote translate;
- * messages from the server or another error stay as they are.
- * @public
- */
-export function threadErrorText(error: string | ThreadSyncError, resolve: M = mSource): string {
-  if (typeof error !== "string") return error.detail ?? resolve(THREAD_SYNC_ERROR);
-  return THREAD_ERRORS.has(error) ? resolve(error) : error;
+/** @public A thread or history error as its message. */
+export function threadErrorText(error: string | ThreadSyncError): string {
+  return typeof error === "string" ? error : error.message;
 }
 
 const isServerThreadSyncError = Schema.is(

@@ -1,11 +1,10 @@
 import type { OrchestrationV2ThreadProjection } from "@maevis/contracts/orchestrationV2";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-i18n";
 
 import { EMPTY_THREAD_HISTORY_META, type ThreadHistoryMeta } from "./threadHistoryMerge.ts";
 
-export const THREAD_SYNC_ERROR = msg("Could not synchronize the thread.");
+const THREAD_SYNC_ERROR = "Could not synchronize the thread.";
 
 /** The thread stream failed; `detail` is the server's own message when it gave one. */
 export class ThreadSyncError extends Schema.TaggedError<ThreadSyncError>()("ThreadSyncError", {

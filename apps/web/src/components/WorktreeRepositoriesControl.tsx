@@ -7,7 +7,6 @@ import type { EnvironmentProject } from "@maevis/client-runtime/state/shell";
 import { trimAsciiWhitespace } from "@maevis/contracts/baseSchemas";
 import { foldSearchText } from "@maevis/shared/path";
 import { FolderGitIcon } from "lucide-react";
-import { T, useGT, useMessages } from "gt-react";
 import { Fragment, memo, useEffect, useEffectEvent, useState } from "react";
 
 import { type ComposerThreadTarget, useComposerDraftStore } from "../composerDraftStore";
@@ -68,8 +67,6 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
   const effective = drafted ?? chosen;
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
   const [filter, setFilter] = useState("");
-  const gt = useGT();
-  const messages = useMessages();
   const noChoice = choices?.length === 0;
   const refreshFolders = useEffectEvent(refresh);
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- a hidden picker has no menu to open; re-read the folders when it is offered, as a repository may have had its first commit since. The chat view re-reads them when the user returns.
@@ -80,7 +77,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
 
   if (choices === null || choices.length === 0) return null;
 
-  const selection = resolveWorktreeRepositorySelection({ choices, chosen: effective }, messages);
+  const selection = resolveWorktreeRepositorySelection({ choices, chosen: effective });
   const selected = new Set(selection.selected);
   const choose = (paths: ReadonlyArray<string>) => {
     setDraftThreadContext(props.draftTarget, { worktreeRepositories: paths });
@@ -103,7 +100,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
           "min-w-0 flex-initial justify-start",
           selection.needsChoice && "text-warning-foreground dark:text-warning-foreground",
         )}
-        aria-label={gt`Repositories in the new worktree: ${{ selection: selection.label }}`}
+        aria-label={`Repositories in the new worktree: ${selection.label}`}
         data-composer-context-control
       >
         <FolderGitIcon className="size-3 shrink-0" aria-hidden />
@@ -117,22 +114,18 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
             dir={textDirection(filter) ?? "auto"}
             value={filter}
             onChange={(event) => setFilter(event.currentTarget.value)}
-            placeholder={gt`Filter repositories`}
-            aria-label={gt`Filter repositories`}
+            placeholder="Filter repositories"
+            aria-label="Filter repositories"
           />
         ) : null}
         <Items>
           <MenuGroup>
             <MenuGroupLabel>
               {selection.needsChoice
-                ? gt`Choose the repositories this thread works on`
-                : gt`Each gets its own worktree on the thread's branch`}
+                ? "Choose the repositories this thread works on"
+                : "Each gets its own worktree on the thread's branch"}
             </MenuGroupLabel>
-            {visible.length === 0 ? (
-              <MenuItem disabled>
-                <T>No repositories match</T>
-              </MenuItem>
-            ) : null}
+            {visible.length === 0 ? <MenuItem disabled>No repositories match</MenuItem> : null}
             {visible.map((choice) => (
               <MenuCheckboxItem
                 key={choice.repositoryPath}
@@ -165,9 +158,7 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
             <>
               <MenuSeparator />
               <MenuGroup>
-                <MenuGroupLabel>
-                  <T>Start from this branch where a repository has it</T>
-                </MenuGroupLabel>
+                <MenuGroupLabel>Start from this branch where a repository has it</MenuGroupLabel>
                 <MenuSearchInput
                   dir="ltr"
                   value={baseBranch}
@@ -177,8 +168,8 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
                       trimAsciiWhitespace(event.currentTarget.value),
                     )
                   }
-                  placeholder={gt`Each repository's default branch`}
-                  aria-label={gt`Base branch`}
+                  placeholder="Each repository's default branch"
+                  aria-label="Base branch"
                 />
               </MenuGroup>
             </>
@@ -189,14 +180,14 @@ export const WorktreeRepositoriesControl = memo(function WorktreeRepositoriesCon
             disabled={selected.size === choices.length}
             onClick={() => choose(choices.map((choice) => choice.repositoryPath))}
           >
-            <T>Select all</T>
+            Select all
           </MenuItem>
           <MenuItem
             closeOnClick={false}
             disabled={chosen !== undefined && selected.size === 0}
             onClick={() => choose([])}
           >
-            <T>Select none</T>
+            Select none
           </MenuItem>
         </Items>
       </MenuPopup>

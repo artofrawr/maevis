@@ -20,7 +20,6 @@ import {
   type ResetCreditChoice,
 } from "@maevis/shared/usageLimits";
 import { GaugeIcon, TrendingDownIcon, TrendingUpIcon } from "lucide-react";
-import { msg, T, useGT, useMessages } from "gt-react";
 import { Fragment, useLayoutEffect, useState } from "react";
 
 import { useClientSettings, usePrimarySettings } from "../../hooks/useSettings";
@@ -41,18 +40,18 @@ import {
 } from "../ui/alert-dialog";
 import { Button } from "../ui/button";
 import { UsageLimitsPooled } from "./UsageLimitsPooled";
-import { formatResetsIn, resetCreditChoices } from "@maevis/shared/usageLimitsCopy";
+import { formatResetsIn, resetCreditChoices } from "@maevis/shared/usageLimits";
 import { PROVIDER_PRESENTATION } from "./usageProviders";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const PACE: Record<LimitPace, { readonly label: string; readonly icon: typeof GaugeIcon }> = {
   ahead: {
-    label: msg("Ahead of pace: spending faster than the window elapses"),
+    label: "Ahead of pace: spending faster than the window elapses",
     icon: TrendingUpIcon,
   },
-  on: { label: msg("On pace with the window"), icon: GaugeIcon },
+  on: { label: "On pace with the window", icon: GaugeIcon },
   under: {
-    label: msg("Under pace: headroom left for the rest of the window"),
+    label: "Under pace: headroom left for the rest of the window",
     icon: TrendingDownIcon,
   },
 };
@@ -66,17 +65,16 @@ export function barColor(driver: ServerProvider["driver"]): string {
 
 export function PaceIcon({ pace }: { readonly pace: LimitPace }) {
   const Icon = PACE[pace].icon;
-  const m = useMessages();
   return (
     <SharedTooltipTrigger
       render={
         <span
           role="img"
-          aria-label={m(PACE[pace].label)}
+          aria-label={PACE[pace].label}
           className="inline-flex text-muted-foreground"
         />
       }
-      label={m(PACE[pace].label)}
+      label={PACE[pace].label}
     >
       <Icon className="size-3.5" aria-hidden />
     </SharedTooltipTrigger>
@@ -131,8 +129,6 @@ function WindowBar({
   readonly now: number;
 }) {
   const timestampFormat = usePrimarySettings((settings) => settings.timestampFormat);
-  const gt = useGT();
-  const m = useMessages();
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const remaining = remainingPercent(window);
   const displayed = usageLimitDisplayPercent(remaining, showUsed);
@@ -140,26 +136,26 @@ function WindowBar({
   const [barRef, paceMark] = usePaceMark(
     timeLeft === null ? null : usageLimitDisplayPercent(timeLeft, showUsed),
   );
-  const resetsIn = formatResetsIn(window, now, m);
+  const resetsIn = formatResetsIn(window, now);
   const resetsAt = window.resetsAt
-    ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined, m)
+    ? formatUpcomingTimestamp(window.resetsAt, timestampFormat, now, undefined)
     : null;
   const label = window.label;
   const summary = showUsed
     ? timeLeft === null
       ? resetsIn
-        ? gt`${{ label }}: ${{ used: displayed }}% used, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ used: displayed }}% used`
+        ? `${label}: ${displayed}% used, ${resetsIn}`
+        : `${label}: ${displayed}% used`
       : resetsIn
-        ? gt`${{ label }}: ${{ used: displayed }}% used, ${{ timeLeft }}% of the window left, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ used: displayed }}% used, ${{ timeLeft }}% of the window left`
+        ? `${label}: ${displayed}% used, ${timeLeft}% of the window left, ${resetsIn}`
+        : `${label}: ${displayed}% used, ${timeLeft}% of the window left`
     : timeLeft === null
       ? resetsIn
-        ? gt`${{ label }}: ${{ remaining }}% left, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ remaining }}% left`
+        ? `${label}: ${remaining}% left, ${resetsIn}`
+        : `${label}: ${remaining}% left`
       : resetsIn
-        ? gt`${{ label }}: ${{ remaining }}% left, ${{ timeLeft }}% of the window left, ${{ resetsIn }}`
-        : gt`${{ label }}: ${{ remaining }}% left, ${{ timeLeft }}% of the window left`;
+        ? `${label}: ${remaining}% left, ${timeLeft}% of the window left, ${resetsIn}`
+        : `${label}: ${remaining}% left, ${timeLeft}% of the window left`;
 
   return (
     <SharedTooltipTrigger
@@ -178,22 +174,20 @@ function WindowBar({
             <span className="text-foreground">
               {showUsed
                 ? timeLeft !== null
-                  ? gt`${{ used: displayed }}% used · ${{ timeLeft }}% of the window left`
-                  : gt`${{ used: displayed }}% used`
+                  ? `${displayed}% used · ${timeLeft}% of the window left`
+                  : `${displayed}% used`
                 : timeLeft !== null
-                  ? gt`${{ remaining }}% left · ${{ timeLeft }}% of the window left`
-                  : gt`${{ remaining }}% left`}
+                  ? `${remaining}% left · ${timeLeft}% of the window left`
+                  : `${remaining}% left`}
             </span>
             {timeLeft !== null ? (
               <span className="text-muted-foreground">
-                <T>The line is where even spending would be.</T>
+                The line is where even spending would be.
               </span>
             ) : null}
             {resetsAt ? (
               <span className="text-muted-foreground">
-                {resetsIn
-                  ? gt`Resets ${{ resetsAt }} · ${{ resetsIn }}`
-                  : gt`Resets ${{ resetsAt }}`}
+                {resetsIn ? `Resets ${resetsAt} · ${resetsIn}` : `Resets ${resetsAt}`}
               </span>
             ) : null}
           </div>
@@ -236,8 +230,6 @@ export function LimitWindows({
 }) {
   const showUsed = useClientSettings((settings) => settings.usageLimitsShowUsed);
   const color = normalizeProviderAccentColor(accentColor) ?? barColor(driver);
-  const gt = useGT();
-  const m = useMessages();
   return (
     <div
       className={
@@ -248,15 +240,15 @@ export function LimitWindows({
     >
       {windows.map((window) => {
         const pace = paceOf(window, now);
-        const resetsIn = formatResetsIn(window, now, m);
+        const resetsIn = formatResetsIn(window, now);
         return (
           <Fragment key={window.id}>
             <span className="flex min-w-0 items-center gap-2 text-xs">
               <span className="truncate text-muted-foreground">{window.label}</span>
               <span className="ms-auto shrink-0 font-medium text-foreground tabular-nums">
                 {showUsed
-                  ? gt`${{ used: usageLimitDisplayPercent(remainingPercent(window), true) }}% used`
-                  : gt`${{ remaining: remainingPercent(window) }}% left`}
+                  ? `${usageLimitDisplayPercent(remainingPercent(window), true)}% used`
+                  : `${remainingPercent(window)}% left`}
               </span>
             </span>
             <WindowBar color={color} window={window} now={now} />
@@ -272,16 +264,15 @@ export function LimitWindows({
 }
 
 const OUTCOME_TEXT: Record<ProviderConsumeResetCreditOutcome, string> = {
-  reset: msg("Reset applied. Your windows have cleared."),
-  nothingToReset: msg("Nothing to reset right now."),
-  noCredit: msg("No reset credit left."),
-  alreadyRedeemed: msg("That credit was already redeemed."),
+  reset: "Reset applied. Your windows have cleared.",
+  nothingToReset: "Nothing to reset right now.",
+  noCredit: "No reset credit left.",
+  alreadyRedeemed: "That credit was already redeemed.",
 };
 
 export function useResetCredit(environmentId: EnvironmentId) {
   const canManageProviders = useEnvironmentScope(environmentId, AuthProvidersManageScope);
   const consume = useAtomCommand(serverEnvironment.consumeResetCredit, { reportFailure: false });
-  const m = useMessages();
   // Kept after close so the dialog's text survives its exit animation.
   const [choice, setChoice] = useState<ResetCreditChoice | null>(null);
   const [confirming, setConfirming] = useState(false);
@@ -296,10 +287,10 @@ export function useResetCredit(environmentId: EnvironmentId) {
     const result = await consume({ environmentId, input: choice.input });
     setBusyKey(null);
     if (result._tag === "Success") {
-      setStatus(result.value.warning ?? m(OUTCOME_TEXT[result.value.outcome]));
+      setStatus(result.value.warning ?? OUTCOME_TEXT[result.value.outcome]);
       return;
     }
-    setStatus(resetCreditFailureText(result, m));
+    setStatus(resetCreditFailureText(result));
   };
 
   const confirm = (next: ResetCreditChoice) => {
@@ -339,17 +330,13 @@ export function ResetCreditDialog({
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogPopup>
         <AlertDialogHeader>
-          <AlertDialogTitle>
-            <T>Use a reset credit?</T>
-          </AlertDialogTitle>
+          <AlertDialogTitle>Use a reset credit?</AlertDialogTitle>
           <AlertDialogDescription>{choice?.confirmDescription}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogClose render={<Button variant="outline" />}>
-            <T>Cancel</T>
-          </AlertDialogClose>
+          <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
           <Button disabled={disabled} onClick={onConfirm}>
-            <T>Use credit</T>
+            Use credit
           </Button>
         </AlertDialogFooter>
       </AlertDialogPopup>
@@ -378,12 +365,10 @@ export function ResetCredits({
     status,
     redeem,
   } = useResetCredit(environmentId);
-  const gt = useGT();
-  const m = useMessages();
   if (credits.availableCount === 0 && status === null) return null;
   return (
     <div className="flex flex-col gap-1 text-xs text-muted-foreground">
-      {resetCreditChoices(credits, input, now, false, m).map((choice) => (
+      {resetCreditChoices(credits, input, now, false).map((choice) => (
         <div key={choice.key} className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="tabular-nums">{choice.summary}</span>
           {choice.availableCount > 0 ? (
@@ -393,7 +378,7 @@ export function ResetCredits({
               disabled={busyKey !== null || !canManageProviders}
               onClick={() => confirm(choice)}
             >
-              {busyKey === choice.key ? gt`Using…` : choice.actionLabel}
+              {busyKey === choice.key ? "Using…" : choice.actionLabel}
             </Button>
           ) : null}
         </div>

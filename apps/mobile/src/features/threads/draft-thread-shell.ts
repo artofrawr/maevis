@@ -3,29 +3,23 @@ import type { EnvironmentId, ThreadId, ProjectId } from "@maevis/contracts/baseS
 import type { ModelSelection } from "@maevis/contracts/modelSelection";
 import type { RuntimeMode, ProviderInteractionMode } from "@maevis/contracts/providerPolicy";
 import * as DateTime from "effect/DateTime";
-import { mSource, msg } from "gt-react-native";
 
-import type { MessageResolver } from "../../i18n/messages";
-
-export function draftThreadShell(
-  input: {
-    readonly environmentId: EnvironmentId;
-    readonly threadId: ThreadId;
-    readonly projectId: ProjectId;
-    readonly modelSelection: ModelSelection;
-    readonly runtimeMode: RuntimeMode;
-    readonly interactionMode: ProviderInteractionMode;
-    readonly branch: string | null;
-    readonly worktreePath: string | null;
-    readonly createdAt: string;
-  },
-  resolve: MessageResolver = mSource,
-) {
+export function draftThreadShell(input: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
+  readonly projectId: ProjectId;
+  readonly modelSelection: ModelSelection;
+  readonly runtimeMode: RuntimeMode;
+  readonly interactionMode: ProviderInteractionMode;
+  readonly branch: string | null;
+  readonly worktreePath: string | null;
+  readonly createdAt: string;
+}) {
   const timestamp = DateTime.makeUnsafe(input.createdAt);
   return presentThreadShell(input.environmentId, {
     id: input.threadId,
     projectId: input.projectId,
-    title: resolve(msg("New thread")),
+    title: "New thread",
     providerInstanceId: input.modelSelection.instanceId,
     modelSelection: input.modelSelection,
     runtimeMode: input.runtimeMode,

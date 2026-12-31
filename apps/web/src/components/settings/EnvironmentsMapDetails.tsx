@@ -4,7 +4,6 @@ import type { PeerLinkHealth } from "@maevis/client-runtime/state/peerLinks";
 import { AuthMcpClientAccess } from "@maevis/contracts/auth";
 import { resolveEnvironmentMachineKind } from "@maevis/contracts/server";
 import * as DateTime from "effect/DateTime";
-import { useGT, useMessages, plural, part, n } from "gt-react";
 import { ArrowRightIcon, ClockAlertIcon, PlusIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { LegendList } from "@legendapp/list/react";
 import { type ReactNode, useRef, useState } from "react";
@@ -39,8 +38,6 @@ import {
 import { peerLinkStatusText, useForgetPeerLink } from "./LinkedEnvironmentsSettings";
 import { savedBackendStatus } from "./SavedEnvironmentRows";
 
-type GT = ReturnType<typeof useGT>;
-
 const ACCESS_LEVELS = AuthMcpClientAccess.literals;
 export const accessLevel = (access: AuthMcpClientAccess) => ACCESS_LEVELS.indexOf(access);
 
@@ -51,24 +48,18 @@ export function healthTone(health: PeerLinkHealth): string {
   return health.expiresInDays === null ? "text-foreground/70" : "text-warning";
 }
 
-export function healthLabel(health: PeerLinkHealth, gt: GT): string {
+export function healthLabel(health: PeerLinkHealth): string {
   switch (health.kind) {
     case "expired":
-      return gt({ context: "status of a link between two machines" })`Expired`;
+      return "Expired";
     case "unreachable":
-      return gt`Not answering`;
+      return "Not answering";
     case "failing":
-      return gt({ context: "status of a link between two machines" })`Failing`;
+      return "Failing";
     case "reachable":
       return health.expiresInDays === null
-        ? gt`Reachable`
-        : gt`${plural(
-            { days: health.expiresInDays },
-            {
-              one: part`Expires in ${{ days: health.expiresInDays }} day`,
-              other: part`Expires in ${{ days: health.expiresInDays }} days`,
-            },
-          )}`;
+        ? "Reachable"
+        : `Expires in ${health.expiresInDays} ${health.expiresInDays === 1 ? "day" : "days"}`;
   }
 }
 
@@ -137,7 +128,6 @@ const SECTION = "px-3 py-3 sm:px-4";
 /** What is selected on the map, with the controls the list keeps on each row. */
 export function FleetDetails(props: FleetDetailsProps) {
   const { graph, stacks, selection, onSelect } = props;
-  const gt = useGT();
   const panel = useRef<HTMLDivElement>(null);
   const links = graph.edges.filter(isLinkEdge);
   const node =
@@ -158,7 +148,7 @@ export function FleetDetails(props: FleetDetailsProps) {
       ref={panel}
       tabIndex={-1}
       role="group"
-      aria-label={gt`Details`}
+      aria-label="Details"
       className="min-h-20 border-t border-border/60 text-xs outline-none"
       onKeyDown={(event) => {
         if (event.key !== "Escape" || selection === null || event.target !== panel.current) return;
@@ -170,7 +160,7 @@ export function FleetDetails(props: FleetDetailsProps) {
     >
       {pair ? (
         <div className={SECTION}>
-          <p className="mb-3 text-muted-foreground">{gt`Two links, one each way.`}</p>
+          <p className="mb-3 text-muted-foreground">Two links, one each way.</p>
           <div className="space-y-4">
             {[pair.forward, pair.back].map((link) => (
               <LinkDetails
@@ -235,7 +225,6 @@ function FleetSummary({
   readonly graph: FleetGraph;
   readonly links: ReadonlyArray<FleetLinkEdge>;
 }) {
-  const gt = useGT();
   const summary = fleetSummary(graph);
   const attention = links.filter((edge) => linkNeedsAttention(edge.health)).length;
   const { machines } = summary;
@@ -244,42 +233,15 @@ function FleetSummary({
       <Heading
         detail={
           summary.loading
-            ? gt`Loading links…`
+            ? "Loading links…"
             : attention > 0
-              ? gt({
-                  context: "after a count of links: how many of those links have a problem",
-                })`${plural(
-                  { count: attention },
-                  {
-                    one: part`${n} needs attention`,
-                    other: part`${n} need attention`,
-                  },
-                )}`
+              ? `${attention.toLocaleString("en")} ${attention === 1 ? "needs" : "need"} attention`
               : null
         }
       >
         {summary.links !== null
-          ? gt`${plural(
-              { machines },
-              {
-                one: part`${n} machine`,
-                other: part`${n} machines`,
-              },
-            )}, ${plural(
-              { links: summary.links },
-              {
-                "=0": "no links",
-                one: part`${n} link`,
-                other: part`${n} links`,
-              },
-            )}`
-          : gt`${plural(
-              { machines },
-              {
-                one: part`${n} machine`,
-                other: part`${n} machines`,
-              },
-            )}`}
+          ? `${machines.toLocaleString("en")} ${machines === 1 ? "machine" : "machines"}, ${summary.links === 0 ? "no links" : summary.links === 1 ? `${summary.links.toLocaleString("en")} link` : `${summary.links.toLocaleString("en")} links`}`
+          : `${machines.toLocaleString("en")} ${machines === 1 ? "machine" : "machines"}`}
       </Heading>
     </div>
   );
@@ -295,8 +257,6 @@ function LinkButton({
   readonly label: string;
   readonly onSelect: (focus: FleetFocus) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const attention = linkNeedsAttention(edge.health);
   return (
@@ -310,9 +270,7 @@ function LinkButton({
         <span className="truncate font-medium text-foreground" dir={textDirection(label)}>
           {label}
         </span>
-        <span className="truncate text-foreground/80">
-          {m(accessConfig[edge.link.access].label)}
-        </span>
+        <span className="truncate text-foreground/80">{accessConfig[edge.link.access].label}</span>
         <span
           className={cn(
             "flex shrink-0 items-center gap-1.5",
@@ -321,13 +279,11 @@ function LinkButton({
         >
           <HealthGlyph health={edge.health} />
           {attention
-            ? healthLabel(edge.health, gt)
-            : gt({ context: "the date a link between two machines stops working" })`Expires ${{
-                date: formatAccessTimestamp(
-                  DateTime.formatIso(edge.link.expiresAt),
-                  timestampFormat,
-                ),
-              }}`}
+            ? healthLabel(edge.health)
+            : `Expires ${formatAccessTimestamp(
+                DateTime.formatIso(edge.link.expiresAt),
+                timestampFormat,
+              )}`}
         </span>
       </button>
     </li>
@@ -368,8 +324,6 @@ function StackDetails({
   readonly onSelect: (focus: FleetFocus) => void;
   readonly onToggle: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
   const [query, setQuery] = useState(found === null ? "" : (nodeById.get(found)?.label ?? ""));
   const memberIds = new Set(stack.memberIds);
@@ -397,14 +351,8 @@ function StackDetails({
           label: node.label,
           detail:
             into.length === 1 && worst !== undefined
-              ? m(accessConfig[worst.link.access].label)
-              : gt`${plural(
-                  { count: into.length },
-                  {
-                    one: part`${n} link in`,
-                    other: part`${n} links in`,
-                  },
-                )}`,
+              ? accessConfig[worst.link.access].label
+              : `${into.length.toLocaleString("en")} ${into.length === 1 ? "link" : "links"} in`,
           worst: worst ?? null,
         },
       ];
@@ -414,7 +362,7 @@ function StackDetails({
       {
         id,
         label: node.label,
-        detail: environment === undefined ? gt`Not added` : savedBackendStatus(environment, m).text,
+        detail: environment === undefined ? "Not added" : savedBackendStatus(environment).text,
         worst: null,
       },
     ];
@@ -435,46 +383,23 @@ function StackDetails({
         <Heading
           detail={(stack.kind === "environments"
             ? [
-                gt`${plural(
-                  { count: members.length },
-                  {
-                    one: part`${n} environment`,
-                    other: part`${n} environments`,
-                  },
-                )}`,
-                gt({ context: "these environments take part in no link" })`No links`,
+                `${members.length.toLocaleString("en")} ${members.length === 1 ? "environment" : "environments"}`,
+                "No links",
               ]
             : [
-                gt`${plural(
-                  { machines: members.length },
-                  {
-                    one: part`${n} machine`,
-                    other: part`${n} machines`,
-                  },
-                )}`,
+                `${members.length.toLocaleString("en")} ${members.length === 1 ? "machine" : "machines"}`,
                 sources.join(", "),
                 ...(stack.sources.length === 1 && only !== undefined
-                  ? [m(accessConfig[only.access].label)]
+                  ? [accessConfig[only.access].label]
                   : []),
-                gt({
-                  context:
-                    "on a card for a group of linked machines: how many of them answer right now",
-                })`${plural(
-                  { reachable: stack.reachable },
-                  {
-                    "=0": "None reachable",
-                    other: part`${n} reachable`,
-                  },
-                )}`,
+                `${stack.reachable === 0 ? "None" : stack.reachable.toLocaleString("en")} reachable`,
               ]
           ).join(" · ")}
         >
           {range}
         </Heading>
         <Button size="xs" variant="outline" onClick={onToggle}>
-          {stack.expanded
-            ? gt({ context: "button: folds a group of machines back into one card" })`Collapse`
-            : gt`Show on map`}
+          {stack.expanded ? "Collapse" : "Show on map"}
         </Button>
       </div>
       {members.length > MEMBER_LIST_ROWS ? (
@@ -486,8 +411,8 @@ function StackDetails({
               type="text"
               role="searchbox"
               value={query}
-              aria-label={gt`Filter these machines by name`}
-              placeholder={gt`Filter by name`}
+              aria-label="Filter these machines by name"
+              placeholder="Filter by name"
               onChange={(event) => setQuery(event.target.value)}
               onKeyDown={(event) => {
                 if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -503,7 +428,7 @@ function StackDetails({
           </div>
           {filtering ? (
             <span role="status" className="text-muted-foreground">
-              {gt`${{ shown: shown.length }} of ${{ count: members.length }}`}
+              {`${shown.length} of ${members.length}`}
             </span>
           ) : null}
         </div>
@@ -533,7 +458,6 @@ function MemberButton({
   readonly member: StackMember;
   readonly onSelect: (focus: FleetFocus) => void;
 }) {
-  const gt = useGT();
   const { worst } = member;
   const attention = worst !== null && linkNeedsAttention(worst.health);
   return (
@@ -557,7 +481,7 @@ function MemberButton({
           )}
         >
           <HealthGlyph health={worst.health} />
-          {healthLabel(worst.health, gt)}
+          {healthLabel(worst.health)}
         </span>
       )}
     </button>
@@ -571,52 +495,49 @@ function LinkAnother({
   readonly node: FleetEnvironmentNode;
   readonly onLinkFrom: (sourceId: string) => void;
 }) {
-  const gt = useGT();
   // The command's own permission, which follows the session as the node's snapshot cannot.
   const canLink = useAtomValue(peerLinkEnvironment.link.permissionAtom(node.environmentId));
   if (!canLink || node.linking !== "ready") return null;
   return (
     <Button size="xs" onClick={() => onLinkFrom(node.id)}>
       <PlusIcon className="size-3" />
-      {gt({ context: "verb, links an environment" })`Link`}
+      Link
     </Button>
   );
 }
 
 function Reconnect({ environment }: { readonly environment: EnvironmentPresentation }) {
-  const gt = useGT();
-  const m = useMessages();
   const retryNow = useAtomCommand(environmentCatalog.retryNow);
   const { phase } = environment.connection;
   if (!environment.entry.enabled || phase === "connected" || phase === "unsupported") return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="text-muted-foreground">{savedBackendStatus(environment, m).text}</span>
+      <span className="text-muted-foreground">{savedBackendStatus(environment).text}</span>
       <Button
         size="xs"
         variant="outline"
         disabled={phase === "connecting"}
         onClick={() => void retryNow(environment.environmentId)}
       >
-        {gt`Reconnect`}
+        Reconnect
       </Button>
     </div>
   );
 }
 
-function linksNote(node: FleetEnvironmentNode, gt: GT): string | null {
+function linksNote(node: FleetEnvironmentNode): string | null {
   if (node.phase !== "connected") {
-    return gt`Not connected, so its links are not shown.`;
+    return "Not connected, so its links are not shown.";
   }
   switch (node.outgoing) {
     case "off":
-      return gt`To link from ${{ label: node.label }}, turn on Linked environments in its Labs settings.`;
+      return `To link from ${node.label}, turn on Linked environments in its Labs settings.`;
     case "unknown":
-      return gt`This app may not read the links ${{ label: node.label }} holds.`;
+      return `This app may not read the links ${node.label} holds.`;
     case "error":
-      return gt`Could not load the links ${{ label: node.label }} holds: ${{ error: node.outgoingError ?? "" }}`;
+      return `Could not load the links ${node.label} holds: ${node.outgoingError ?? ""}`;
     case "loading":
-      return gt`Loading linked environments…`;
+      return "Loading linked environments…";
     case "loaded":
       return null;
   }
@@ -665,20 +586,18 @@ function NodeDetails({
   readonly links: ReadonlyArray<FleetLinkEdge>;
   readonly onSelect: (focus: FleetFocus) => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const labelOf = (id: string) => graph.nodes.find((entry) => entry.id === id)?.label ?? "";
   if (node.kind === "client") {
     const hosts = graph.nodes.filter((entry) => entry.kind === "environment");
     return (
       <div className={SECTION}>
         <Heading
-          detail={gt`${{ connected: hosts.filter((entry) => entry.phase === "connected").length }} of ${{ total: hosts.length }} connected`}
+          detail={`${hosts.filter((entry) => entry.phase === "connected").length} of ${hosts.length} connected`}
         >
           {node.label}
         </Heading>
         <p className="text-muted-foreground">
-          {gt`Each line from here is how this app reaches a computer.`}
+          Each line from here is how this app reaches a computer.
         </p>
       </div>
     );
@@ -687,14 +606,13 @@ function NodeDetails({
   const incoming = links.filter((edge) => edge.to === node.id);
   const linkedFrom = (
     <LinkList
-      title={gt`${plural(
-        { count: incoming.length },
-        {
-          "=0": "No known machine links here",
-          one: part`Linked from ${n} machine`,
-          other: part`Linked from ${n} machines`,
-        },
-      )}`}
+      title={
+        incoming.length === 0
+          ? "No known machine links here"
+          : incoming.length === 1
+            ? `Linked from ${incoming.length.toLocaleString("en")} machine`
+            : `Linked from ${incoming.length.toLocaleString("en")} machines`
+      }
       edges={incoming}
       labelOf={(edge) => labelOf(edge.from)}
       onSelect={onSelect}
@@ -703,7 +621,7 @@ function NodeDetails({
   if (node.kind === "target") {
     return (
       <div className={SECTION}>
-        <Heading detail={gt`Known only through a link`}>
+        <Heading detail="Known only through a link">
           <span dir={textDirection(node.label)}>{node.label}</span>
         </Heading>
         {/* A machine known only through its links is its links, so each one is shown in full. */}
@@ -719,14 +637,14 @@ function NodeDetails({
           ))}
         </div>
         <p className="mt-3 max-w-2xl text-muted-foreground">
-          {gt`Not one of your computers in this app. To open it here, add it to your relay.`}
+          Not one of your computers in this app. To open it here, add it to your relay.
         </p>
       </div>
     );
   }
   const environment = environments.find((entry) => entry.environmentId === node.environmentId);
   const saved = environment ? renderSavedEnvironment(environment) : null;
-  const note = linksNote(node, gt);
+  const note = linksNote(node);
   const loaded = node.outgoing === "loaded";
   return (
     <>
@@ -739,12 +657,12 @@ function NodeDetails({
               <>
                 <EnvironmentTransportLabel environment={environment} />
                 {" · "}
-                {connectionStatusTitle(environment.connection, m)}
+                {connectionStatusTitle(environment.connection)}
                 {environment.serverConfig
                   ? ` · ${
                       environment.connection.phase === "connected"
                         ? environment.serverConfig.environment.serverVersion
-                        : gt`Last known host version ${{ version: environment.serverConfig.environment.serverVersion }}`
+                        : `Last known host version ${environment.serverConfig.environment.serverVersion}`
                     }`
                   : ""}
               </>
@@ -757,14 +675,7 @@ function NodeDetails({
         <LinkList
           title={
             loaded
-              ? gt`${plural(
-                  { count: out.length },
-                  {
-                    "=0": "Links to no one",
-                    one: part`Links to ${n} machine`,
-                    other: part`Links to ${n} machines`,
-                  },
-                )}`
+              ? `Links to ${out.length === 0 ? "no one" : out.length === 1 ? `${out.length.toLocaleString("en")} machine` : `${out.length.toLocaleString("en")} machines`}`
               : null
           }
           action={<LinkAnother node={node} onLinkFrom={onLinkFrom} />}
@@ -792,8 +703,6 @@ function LinkDetails({
   /** Set where this app can link the target back to the source with no pasted code. */
   readonly onLinkBack?: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { link, health } = edge;
   const timestampFormat = useClientSettings((settings) => settings.timestampFormat);
   const canUnlink = useAtomValue(
@@ -819,7 +728,7 @@ function LinkDetails({
           </button>
           <ArrowRightIcon
             role="img"
-            aria-label={gt({ context: "between two machine names: A links to B" })`links to`}
+            aria-label="links to"
             className="size-3.5 text-muted-foreground"
           />
           <button
@@ -833,7 +742,7 @@ function LinkDetails({
         <div className="flex items-center gap-2">
           {onLinkBack ? (
             <Button size="xs" variant="outline" onClick={onLinkBack}>
-              {gt({ context: "button: also link the second machine to the first one" })`Link back…`}
+              Link back…
             </Button>
           ) : null}
           {canUnlink ? (
@@ -843,21 +752,21 @@ function LinkDetails({
               disabled={busy}
               onClick={() => void forget()}
             >
-              {busy ? gt`Forgetting…` : gt`Forget`}
+              {busy ? "Forgetting…" : "Forget"}
             </Button>
           ) : null}
         </div>
       </div>
       <dl className="grid max-w-2xl grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
-        <dt className={term}>{gt({ context: "access level" })`Access`}</dt>
+        <dt className={term}>Access</dt>
         <dd>
           <span className="flex items-center gap-2 font-medium text-foreground">
             <AccessMeter access={link.access} className="text-foreground/80" />
-            {m(access.label)}
+            {access.label}
           </span>
-          <span className="text-muted-foreground">{m(access.description)}</span>
+          <span className="text-muted-foreground">{access.description}</span>
         </dd>
-        <dt className={term}>{gt({ context: "state of a link between two machines" })`Status`}</dt>
+        <dt className={term}>Status</dt>
         <dd
           className={cn(
             "flex items-center gap-1.5",
@@ -865,15 +774,15 @@ function LinkDetails({
           )}
         >
           <HealthGlyph health={health} />
-          {peerLinkStatusText(health, gt)}
+          {peerLinkStatusText(health)}
         </dd>
-        <dt className={term}>{gt({ context: "label before the date a link expires" })`Expires`}</dt>
+        <dt className={term}>Expires</dt>
         <dd className="text-foreground">{when(link.expiresAt)}</dd>
-        <dt className={term}>{gt({ context: "label before the date a link was made" })`Linked`}</dt>
+        <dt className={term}>Linked</dt>
         <dd className="text-foreground">{when(link.linkedAt)}</dd>
         {link.lastReachedAt ? (
           <>
-            <dt className={term}>{gt`Last reached`}</dt>
+            <dt className={term}>Last reached</dt>
             <dd className="text-foreground">{when(link.lastReachedAt)}</dd>
           </>
         ) : null}

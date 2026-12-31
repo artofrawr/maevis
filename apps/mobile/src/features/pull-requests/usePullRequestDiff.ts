@@ -4,7 +4,6 @@ import type { PullRequestListEntry, PullRequestSummary } from "@maevis/contracts
 import { RegistryContext, useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useLocale, useMessages } from "gt-react-native";
 import { useContext, useLayoutEffect, useMemo, useState } from "react";
 
 import { composerPullRequests } from "../../state/pull-requests";
@@ -130,8 +129,6 @@ export function usePullRequestDiff(
     input: { ...reference.input, ...(params.commit ? { commit: params.commit } : {}) },
   };
   const key = JSON.stringify(target);
-  const messages = useMessages();
-  const locale = useLocale();
   const firstPageAtom = composerPullRequests.diff(target);
   const firstPage = useAtomValue(firstPageAtom);
   const refreshFirstPage = useAtomRefresh(firstPageAtom);
@@ -214,19 +211,12 @@ export function usePullRequestDiff(
     );
   });
   const pagesParsed = useMemo(
-    () => getCachedPullRequestDiffPages(pages, key, terminology, messages, locale),
-    [key, pages, terminology, messages, locale],
+    () => getCachedPullRequestDiffPages(pages, key, terminology),
+    [key, pages, terminology],
   );
   // The server says whether a withheld file can be read alone; GitHub may refuse the whole diff.
   const withheldFilesReadable = pages[0]?.result.withheldFilesReadable === true;
-  const parsed = withWithheldFiles(
-    pagesParsed,
-    loads,
-    withheldFilesReadable,
-    key,
-    messages,
-    locale,
-  );
+  const parsed = withWithheldFiles(pagesParsed, loads, withheldFilesReadable, key);
   const patch = useMemo(() => pages.map((page) => page.result.patch).join("\n"), [pages]);
   const nextCursor = pages.at(-1)?.result.nextCursor ?? null;
   // Pull to refresh starts its refetch a tick later; until then the first page's cursor is the old one.

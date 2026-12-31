@@ -1,5 +1,4 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { useGT } from "gt-react";
 import { Volume2Icon } from "lucide-react";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ReadAloudSettings } from "@maevis/contracts/readAloud";
@@ -48,14 +47,13 @@ function EnabledReadAloudButton({
   });
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Loading the environment's local model while replies are on screen hides its startup from the first click.
   useEffect(() => warmReadAloud(settings), [settings]);
-  const gt = useGT();
   const reading = action !== "read";
   const label =
     action === "stop" || action === "cancel"
-      ? gt`Stop reading`
+      ? "Stop reading"
       : action === "resume"
-        ? gt`Resume reading`
-        : gt`Read aloud`;
+        ? "Resume reading"
+        : "Read aloud";
   return (
     <Tooltip>
       <TooltipTrigger
@@ -72,7 +70,7 @@ function EnabledReadAloudButton({
                 windowsDrivePaths,
                 appOrigins: threadLinkOrigins(environmentId),
               });
-              toastReadAloudError(id, gt`Could not read aloud`);
+              toastReadAloudError(id, "Could not read aloud");
             }}
           >
             <Volume2Icon className="size-3" />
@@ -80,7 +78,7 @@ function EnabledReadAloudButton({
         }
       />
       <TooltipPopup>
-        {action === "cancel" ? gt`Cancel speech generation` : (error ?? label)}
+        {action === "cancel" ? "Cancel speech generation" : (error ?? label)}
       </TooltipPopup>
     </Tooltip>
   );

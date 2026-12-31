@@ -1,4 +1,3 @@
-import { T, useGT } from "gt-react";
 import { CheckIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
@@ -45,21 +44,20 @@ export function SaveMark({
   /** Offered after a failure when the field still holds the unsaved value. */
   readonly onRetry?: (() => void) | undefined;
 }) {
-  const gt = useGT();
   return (
     <span className="relative inline-block h-5 w-0 align-top font-normal">
       <span role="status" className="sr-only">
-        {status === "saved" ? gt`Saved` : status === "failed" ? gt`Not saved` : null}
+        {status === "saved" ? "Saved" : status === "failed" ? "Not saved" : null}
       </span>
       <span className="absolute inset-y-0 start-2 inline-flex items-center gap-1.5 whitespace-nowrap text-xs">
         {status === "failed" ? (
           <>
             <span aria-hidden className="text-destructive">
-              <T>Not saved</T>
+              Not saved
             </span>
             {onRetry ? (
               <Button size="micro" variant="outline" onClick={onRetry}>
-                <T>Try again</T>
+                Try again
               </Button>
             ) : null}
           </>
@@ -69,7 +67,7 @@ export function SaveMark({
             aria-hidden
             className="text-muted-foreground transition-opacity delay-400 starting:opacity-0"
           >
-            <T>Saving…</T>
+            Saving…
           </span>
         ) : (
           <span
@@ -80,7 +78,7 @@ export function SaveMark({
             )}
           >
             <CheckIcon className="size-3" />
-            <T>Saved</T>
+            Saved
           </span>
         )}
       </span>

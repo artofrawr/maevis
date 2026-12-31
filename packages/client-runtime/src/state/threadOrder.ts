@@ -1,5 +1,4 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
-import { mSource, msg, type M } from "gt-i18n";
 
 import type { EnvironmentThreadShell } from "./models.ts";
 import { adjacentGroupMembers, placePinnedGroups } from "./threadGroups.ts";
@@ -476,17 +475,12 @@ export function threadDropLifecycle(
 
 export type ThreadDragSection = "pinned" | "active" | "snoozed" | "settled";
 
-export function threadDragAction(
-  source: ThreadDragSection,
-  destination: ThreadDragSection,
-  resolve: M = mSource,
-) {
+export function threadDragAction(source: ThreadDragSection, destination: ThreadDragSection) {
   if (destination === "snoozed") return null;
-  if (destination === "settled")
-    return source === "settled" ? null : resolve(msg({ context: "verb, thread action" })`Settle`);
-  if (source === destination) return resolve(msg({ context: "verb, thread action" })`Reorder`);
-  if (destination === "pinned") return resolve(msg({ context: "verb, thread action" })`Pin`);
-  if (source === "pinned") return resolve(msg({ context: "verb, thread action" })`Unpin`);
-  if (source === "settled") return resolve(msg({ context: "verb, thread action" })`Unsettle`);
-  return resolve(msg({ context: "verb, thread action" })`Unsnooze`);
+  if (destination === "settled") return source === "settled" ? null : "Settle";
+  if (source === destination) return "Reorder";
+  if (destination === "pinned") return "Pin";
+  if (source === "pinned") return "Unpin";
+  if (source === "settled") return "Unsettle";
+  return "Unsnooze";
 }

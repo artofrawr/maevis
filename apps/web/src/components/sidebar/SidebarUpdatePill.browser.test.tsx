@@ -1,5 +1,4 @@
 import type { DesktopUpdateState } from "@maevis/contracts/ipc";
-import { getMessages } from "gt-react";
 import type { CSSProperties } from "react";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -185,8 +184,6 @@ describe("SidebarUpdatePill install", () => {
         <ConfirmDialogHost />
       </>,
     );
-    // Already loaded in the running app, where the dialog takes focus right after the press.
-    await getMessages();
     await userEvent.tab();
     await expect.element(page.getByText("Faster sidebar scrolling.")).toBeVisible();
 

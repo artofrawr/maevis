@@ -9,7 +9,6 @@ import type {
   DesktopPendingSnapShot,
   DesktopSnapShotEvent,
 } from "@maevis/contracts/ipc";
-import { getMessages, useMessages, msg } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import {
@@ -192,7 +191,6 @@ async function deliverSnapShotAddition(
   resolveTarget: () => CaptureTarget,
   addition: AttachmentAddition,
 ): Promise<void> {
-  const m = await getMessages();
   const store = useComposerDraftStore.getState();
   updateSnapShotAnimationSource(item.id, item.source);
   const capture = await bridge.readSnapShot(item.id);
@@ -206,8 +204,8 @@ async function deliverSnapShotAddition(
     finishSnapShotAnimation(item.id);
     throw new Error(
       compressed.reason === "unreadable"
-        ? m(msg`'${{ name: original.name }}' could not be read as an image.`)
-        : m(msg("The captured window is too large to attach.")),
+        ? `'${original.name}' could not be read as an image.`
+        : "The captured window is too large to attach.",
     );
   }
   const file = compressed.file;
@@ -235,7 +233,7 @@ async function deliverSnapShotAddition(
         ? store.addImage(target, image, addition)
         : questionAttachmentCount < PROVIDER_SEND_TURN_MAX_ATTACHMENTS &&
           store.addImages(target, [image], { addition }).includes(capture.id);
-    if (!added) throw new Error(m(msg("Remove an attachment, then try this capture again.")));
+    if (!added) throw new Error("Remove an attachment, then try this capture again.");
   }
   const persisted: PersistedComposerImageAttachment = {
     id: image.id,
@@ -252,7 +250,7 @@ async function deliverSnapShotAddition(
     !confirmed ||
     !store.getComposerDraft(target)?.persistedAttachments.some(({ id }) => id === capture.id)
   ) {
-    throw new Error(m(msg("The captured window could not be saved to the draft.")));
+    throw new Error("The captured window could not be saved to the draft.");
   }
 
   // Paint the attachment before removing the capture overlay to avoid missing frames at landing.
@@ -311,7 +309,6 @@ function Active({
     pendingAnimationStartsRef,
     settledTargetRef,
   } = state;
-  const m = useMessages();
   const {
     activeDraftThread,
     activeThread,
@@ -415,8 +412,8 @@ function Active({
               "missing-project",
               stackedThreadToast({
                 type: "error",
-                title: m(msg("Snapshot taken, but no project is available")),
-                description: m(msg("Add a project, then capture the window again.")),
+                title: "Snapshot taken, but no project is available",
+                description: "Add a project, then capture the window again.",
               }),
             );
             continue;
@@ -444,10 +441,8 @@ function Active({
               "delivery",
               stackedThreadToast({
                 type: "error",
-                title: m(msg("Snapshot failed")),
-                description: m(
-                  msg`Capture ${{ id: item.id }}: ${{ error: thrownErrorMessage(error, m) ?? m(msg("Try the capture again.")) }}`,
-                ),
+                title: "Snapshot failed",
+                description: `Capture ${item.id}: ${thrownErrorMessage(error) ?? "Try the capture again."}`,
               }),
             );
           }
@@ -460,8 +455,8 @@ function Active({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Snapshot failed")),
-            description: thrownErrorMessage(error, m) ?? m(msg("Try the capture again.")),
+            title: "Snapshot failed",
+            description: thrownErrorMessage(error) ?? "Try the capture again.",
           }),
         );
       })
@@ -529,8 +524,8 @@ function Active({
             toastManager.add(
               stackedThreadToast({
                 type: "error",
-                title: m(msg("Snapshot failed")),
-                description: state.message ?? m(msg("Try the capture again.")),
+                title: "Snapshot failed",
+                description: state.message ?? "Try the capture again.",
               }),
             );
           });

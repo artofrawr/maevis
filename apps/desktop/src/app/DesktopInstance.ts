@@ -6,13 +6,11 @@ import * as Path from "effect/Path";
 import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Scope from "effect/Scope";
-import { msg } from "gt-i18n";
 
 import { codexAuthDeliveryUrl, readCodexAuthHandoff } from "@maevis/shared/codexAuthHandoff";
 import { receiveCodexAuthCallback, CodexAuthCallbackError } from "./CodexAuthCallback.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronShell from "../electron/ElectronShell.ts";
-import { m } from "../i18n/messages.ts";
 import { providerAuthReturnUrl } from "@maevis/shared/providerAuthReturnUrl";
 import { promptLinkAppPath } from "@maevis/shared/promptLinks";
 import { readPairingAppLink } from "@maevis/shared/remote";
@@ -143,22 +141,20 @@ export const make = Effect.gen(function* () {
             const { response } = yield* electronDialog.showMessageBox(
               {
                 type: "question",
-                message: m(msg`Switch to ${{ requestedApp }}?`),
-                detail: m(
-                  msg`Switching will close ${{ runningApp }}. Commands in local terminals will stop, and running agents may be interrupted.`,
-                ),
-                buttons: [m(msg`Switch to ${{ requestedApp }}`), m(msg("Cancel"))],
+                message: `Switch to ${requestedApp}?`,
+                detail: `Switching will close ${runningApp}. Commands in local terminals will stop, and running agents may be interrupted.`,
+                buttons: [`Switch to ${requestedApp}`, "Cancel"],
                 defaultId: 1,
                 cancelId: 1,
               },
               Option.getOrUndefined(mainWindow),
             );
             if (response !== 0 || !options?.relaunch) return;
-            const cannotSwitch = m(msg`Can't switch to ${{ requestedApp }}`);
+            const cannotSwitch = `Can't switch to ${requestedApp}`;
             if (!(yield* Effect.promise(() => isExecutableFileWithNode(targetExecPath)))) {
               return yield* electronDialog.showErrorBox(
                 cannotSwitch,
-                m(msg("Check that the app is still installed and you have permission to open it.")),
+                "Check that the app is still installed and you have permission to open it.",
               );
             }
             switching = true;
@@ -167,9 +163,7 @@ export const make = Effect.gen(function* () {
               targetExecPath,
               electronDialog.showErrorBox(
                 cannotSwitch,
-                m(
-                  msg`${{ runningApp }} will close after this message. Open ${{ requestedApp }} yourself to continue.`,
-                ),
+                `${runningApp} will close after this message. Open ${requestedApp} yourself to continue.`,
               ),
             );
           }).pipe(

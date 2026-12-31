@@ -1,6 +1,4 @@
 import { getFiletypeFromFileName } from "@pierre/diffs/utils/getFiletypeFromFileName";
-import { msg, T, useGT, useMessages } from "gt-react";
-import type { MessageResolver } from "~/i18n/messages";
 import { useNativeFileDrag } from "../../useNativeFileDrag";
 import { resolvePathLinkTarget } from "@maevis/shared/fileLinks";
 import { documentChipKindForFileName } from "~/pierre-icons";
@@ -16,7 +14,7 @@ import {
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
 import { fileQuotePreview } from "@maevis/client-runtime/user-message";
 import { useRenderedAppearance } from "~/hooks/useTheme";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { lazy, Suspense, use, type ReactNode } from "react";
 import {
   type ChatFileAttachment,
@@ -88,7 +86,6 @@ function FileQuoteCard(props: {
   copyMarkdown: string;
   children: ReactNode;
 }) {
-  const gt = useGT();
   const theme = useRenderedAppearance();
   const language = getFiletypeFromFileName(props.record.filePath);
   const { lines, code } = fileQuotePreview(props.record);
@@ -97,7 +94,7 @@ function FileQuoteCard(props: {
   return (
     <Popover>
       <PopoverTrigger
-        aria-label={gt`${{ label: props.title }}. Show details`}
+        aria-label={`${props.title}. Show details`}
         data-markdown-copy={props.copyMarkdown}
         onPointerEnter={preloadUserMessageReviewCommentCard}
         onFocus={preloadUserMessageReviewCommentCard}
@@ -141,7 +138,6 @@ function UserMessageMentionChip(props: {
   record: Extract<KnownComposerContextRecord, { kind: "mention" }>;
   copyMarkdown: string;
 }) {
-  const gt = useGT();
   const ctx = use(TimelineRowCtx);
   const nativeDrag = useNativeFileDrag(ctx.activeThreadEnvironmentId, () =>
     resolvePathLinkTarget(props.record.path, ctx.workspaceRoot ?? ""),
@@ -153,7 +149,7 @@ function UserMessageMentionChip(props: {
           {...nativeDrag}
           kind={documentChipKindForFileName(props.record.path) ?? "mention"}
           render={<button type="button" />}
-          aria-label={gt`Preview ${{ name: props.record.path }}`}
+          aria-label={`Preview ${props.record.path}`}
           data-markdown-copy={props.copyMarkdown}
           onClick={() => {
             if (ctx.threadRef)
@@ -205,7 +201,6 @@ function UserMessagePullRequestContextChip(props: {
   kind: ContextChipKind;
 }) {
   const { activeThreadEnvironmentId, openPullRequest, threadRef } = use(TimelineRowCtx);
-  const messages = useMessages();
   const metadata = props.record.pullRequest;
   if (metadata === undefined) return null;
   return (
@@ -213,8 +208,8 @@ function UserMessagePullRequestContextChip(props: {
       metadata={metadata}
       environmentId={activeThreadEnvironmentId}
       projectId={threadRef ? readThreadShell(threadRef)?.projectId : undefined}
-      label={reviewCommentContextLabel(props.record, messages)}
-      kindLabel={pullRequestContextKindLabel(props.record, messages)}
+      label={reviewCommentContextLabel(props.record)}
+      kindLabel={pullRequestContextKindLabel(props.record)}
       kind={props.kind}
       copyMarkdown={props.copyMarkdown}
       onOpen={openPullRequest}
@@ -227,19 +222,16 @@ function UserMessagePreviewAnnotationDetails(props: {
   image: ChatImageAttachment | null;
 }) {
   const ctx = use(TimelineRowCtx);
-  const gt = useGT();
-  const messages = useMessages();
   const visibleElements = props.record.elements ?? [];
-  const targetText = previewAnnotationTargetText(props.record, messages);
-  const pageLabel =
-    props.record.pageTitle?.trim() || props.record.pageUrl || gt`Preview annotation`;
+  const targetText = previewAnnotationTargetText(props.record);
+  const pageLabel = props.record.pageTitle?.trim() || props.record.pageUrl || "Preview annotation";
   return (
     <div className="max-w-full overflow-hidden rounded-lg border border-border/70 bg-background/70">
       {props.image?.previewUrl ? (
         <button
           type="button"
           className="block max-h-64 w-full cursor-zoom-in overflow-hidden border-b border-border/70 bg-muted"
-          aria-label={gt`Preview ${{ name: props.image.name }}`}
+          aria-label={`Preview ${props.image.name}`}
           onClick={() => {
             if (!props.image) return;
             const preview = buildExpandedImagePreview([props.image], props.image.id);
@@ -248,13 +240,13 @@ function UserMessagePreviewAnnotationDetails(props: {
         >
           <img
             src={props.image.previewUrl}
-            alt={gt`Annotated preview crop`}
+            alt="Annotated preview crop"
             className="max-h-64 w-full object-contain"
           />
         </button>
       ) : (
         <div className="border-b border-border/70 bg-muted/40 px-3 py-2 text-secondary-label text-xs">
-          <T>Screenshot unavailable</T>
+          Screenshot unavailable
         </div>
       )}
       <div className="min-w-0 px-3 py-2.5">
@@ -369,8 +361,6 @@ interface UserMessageContextRenderContext {
   onExpandImage: (image: ChatImageAttachment) => void;
   onExpandVideo: (file: ChatFileAttachment) => void;
   onOpenFile: (file: ChatFileAttachment) => void;
-  m: MessageResolver;
-  locale: string | undefined;
 }
 
 function UnavailableUserMessageContextChip(props: UserMessageContextRenderContext) {
@@ -378,7 +368,7 @@ function UnavailableUserMessageContextChip(props: UserMessageContextRenderContex
     <UnresolvedChip
       label={props.reference.label}
       copyMarkdown={props.copyMarkdown}
-      tooltip={props.m(msg("This context is no longer available."))}
+      tooltip="This context is no longer available."
     />
   );
 }
@@ -463,7 +453,7 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
         return (
           <ImageChipButton
             name={record.name}
-            size={formatAttachmentSize(record.sizeBytes, context.m, context.locale)}
+            size={formatAttachmentSize(record.sizeBytes)}
             data-markdown-copy={context.copyMarkdown}
             onClick={() => context.onExpandImage(attachment)}
           />
@@ -484,22 +474,18 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
         }
         const attachment = context.attachment;
         const isVideo = isVideoAttachment(attachment);
-        const label = userMessageFileLabel(attachment, context.m);
+        const label = userMessageFileLabel(attachment);
         const disabled =
           attachment.downloadable === false && (!isVideo || attachment.previewUrl === undefined);
         const size =
-          attachment.downloadable === false
-            ? context.m(msg("Sending…"))
-            : formatAttachmentSize(record.sizeBytes, context.m, context.locale);
+          attachment.downloadable === false ? "Sending…" : formatAttachmentSize(record.sizeBytes);
         return (
           <FileChip
             name={label}
             isVideo={isVideo}
             disabled={disabled}
             accessibleLabel={
-              isVideo
-                ? context.m(msg`Video attachment, ${{ label }}, ${{ size }}`)
-                : context.m(msg`File attachment, ${{ label }}, ${{ size }}`)
+              isVideo ? `Video attachment, ${label}, ${size}` : `File attachment, ${label}, ${size}`
             }
             copyMarkdown={context.copyMarkdown}
             onOpen={() =>
@@ -535,7 +521,7 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
         record.kind === "element" ? (
           <UserMessageContextPopover
             copyMarkdown={context.copyMarkdown}
-            accessibleLabel={context.m(msg`Browser element, ${{ label: record.label }}`)}
+            accessibleLabel={`Browser element, ${record.label}`}
             kind="element"
             icon={<MousePointerClickIcon />}
             label={record.label}
@@ -555,12 +541,12 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
         }
         const isPullRequest = isPullRequestSummaryContext(record);
         const isFileQuote = !isPullRequest && isFileQuoteReviewComment(record);
-        const label = reviewCommentContextLabel(record, context.m);
+        const label = reviewCommentContextLabel(record);
         const kindLabel = isPullRequest
-          ? pullRequestContextKindLabel(record, context.m)
+          ? pullRequestContextKindLabel(record)
           : isFileQuote
-            ? context.m(msg("File excerpt"))
-            : context.m(msg("Review comment"));
+            ? "File excerpt"
+            : "Review comment";
         const pullRequestState = pullRequestContextDisplayState(record) ?? "unknown";
         if (isPullRequest && record.pullRequest !== undefined) {
           return (
@@ -577,10 +563,8 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
           </Suspense>
         );
         const accessibleLabel = record.pullRequest
-          ? context.m(
-              msg`${{ kind: kindLabel }}, ${{ label }}, ${{ title: record.pullRequest.title }}`,
-            )
-          : context.m(msg`${{ kind: kindLabel }}, ${{ label }}`);
+          ? `${kindLabel}, ${label}, ${record.pullRequest.title}`
+          : `${kindLabel}, ${label}`;
         if (isFileQuote) {
           return (
             <FileQuoteCard
@@ -614,7 +598,7 @@ const userMessageContextPresentationRegistry = createContextPresentationRegistry
         record.kind === "preview-annotation" ? (
           <UserMessageContextPopover
             copyMarkdown={context.copyMarkdown}
-            accessibleLabel={context.m(msg`Preview annotation, ${{ label: record.label }}`)}
+            accessibleLabel={`Preview annotation, ${record.label}`}
             kind="preview-annotation"
             icon={<MousePointerClickIcon />}
             label={record.label}
@@ -638,8 +622,6 @@ export function UserMessageContextReferenceChip(props: {
   onExpandVideo: (file: ChatFileAttachment) => void;
   onOpenFile: (file: ChatFileAttachment) => void;
 }) {
-  const m = useMessages();
-  const locale = useFormattingLocale();
   const copyMarkdown = formatComposerContextReference({
     kind: props.reference.kind,
     contextId: props.reference.contextId as ComposerContextId,
@@ -653,7 +635,5 @@ export function UserMessageContextReferenceChip(props: {
     onExpandImage: props.onExpandImage,
     onExpandVideo: props.onExpandVideo,
     onOpenFile: props.onOpenFile,
-    m,
-    locale,
   });
 }

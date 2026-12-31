@@ -20,9 +20,6 @@ import { shellEnvironment } from "./state/shell";
 import { useAtomCommand } from "./state/use-atom-command";
 import { toastManager } from "./components/ui/toast";
 import { useAtomValue } from "@effect/atom-react";
-import { msg, useMessages } from "gt-react";
-
-import type { MessageResolver } from "./i18n/messages";
 
 export type FileContextMenuAction =
   | "reveal-in-folder"
@@ -65,14 +62,13 @@ function buildFileContextMenuItems(input: {
   readonly hasAbsolutePath: boolean;
   readonly capabilities: FileContextMenuCapabilities;
   readonly editorIcons: ReadonlyMap<EditorId, string>;
-  readonly resolve: MessageResolver;
 }): readonly ContextMenuItem<FileContextMenuAction>[] {
   if (!input.hasAbsolutePath) return [];
   const items: ContextMenuItem<FileContextMenuAction>[] = [];
   if (input.capabilities.canOpenDefault) {
     items.push({
       id: "open",
-      label: input.resolve(msg({ context: "verb, opens a file" })`Open`),
+      label: "Open",
       icon: "pencil",
     });
   }
@@ -87,12 +83,12 @@ function buildFileContextMenuItems(input: {
   if (editorIds.length > 0) {
     items.push({
       id: "open-with",
-      label: input.resolve(msg("Open with")),
+      label: "Open with",
       children: editorIds.map((editorId) => {
         const iconImage = input.editorIcons.get(editorId);
         return {
           id: `editor:${editorId}` as FileContextMenuAction,
-          label: editorDisplayName(editorId, input.resolve),
+          label: editorDisplayName(editorId),
           ...(iconImage === undefined ? {} : { iconImage }),
         };
       }),
@@ -104,7 +100,6 @@ function buildFileContextMenuItems(input: {
 export function useFileContextMenu(environmentId: EnvironmentId | null) {
   const openInEditor = useAtomCommand(shellEnvironment.openInEditor, { reportFailure: false });
   const configAtom = serverEnvironment.configValueAtom(environmentId);
-  const resolve = useMessages();
 
   // Shell actions run on the server's computer, so they help only when that is this one.
   const onThisComputer = useRunsOnThisComputer(environmentId);
@@ -119,8 +114,8 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
     config?.shellRevealInFileManager === true &&
     config.availableEditors.includes("file-manager")
       ? config.shellRevealInFileManagerKind === undefined
-        ? revealInFileExplorerLabelForOs(config.environment.platform.os, resolve)
-        : revealInFileExplorerLabelForKind(config.shellRevealInFileManagerKind, resolve)
+        ? revealInFileExplorerLabelForOs(config.environment.platform.os)
+        : revealInFileExplorerLabelForKind(config.shellRevealInFileManagerKind)
       : undefined,
   );
   const capabilities: FileContextMenuCapabilities = {
@@ -130,8 +125,7 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
   };
   const editorIcons = useEditorMenuIcons(availableEditors);
 
-  const editorFailureTitle = (editor: EditorId) =>
-    resolve(msg`Could not open in ${{ editor: editorDisplayName(editor, resolve) }}`);
+  const editorFailureTitle = (editor: EditorId) => `Could not open in ${editorDisplayName(editor)}`;
 
   const copyFile = useFileCopy(environmentId);
 
@@ -160,9 +154,9 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       type: "error",
       title:
         action === "open"
-          ? resolve(msg("Could not open file"))
+          ? "Could not open file"
           : reveal
-            ? resolve(msg("Unable to reveal file"))
+            ? "Unable to reveal file"
             : editorFailureTitle(editor),
       description: absolutePath,
     });
@@ -178,14 +172,10 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
       hasAbsolutePath: resolveFileContextMenuAbsolutePath(target) !== null,
       capabilities,
       editorIcons,
-      resolve,
     });
     const absolutePath = resolveFileContextMenuAbsolutePath(target);
     const canCopy = copyFile !== null && absolutePath !== null && target.isDirectory !== true;
-    const menu = [
-      ...items,
-      ...(canCopy ? [{ id: "copy-file" as const, label: resolve(msg("Copy file")) }] : []),
-    ];
+    const menu = [...items, ...(canCopy ? [{ id: "copy-file" as const, label: "Copy file" }] : [])];
     if (menu.length === 0 || api === undefined) return;
     const clicked = await api.contextMenu.show(menu, position, source);
     if (clicked === null) return;
@@ -202,7 +192,6 @@ export function useFileContextMenu(environmentId: EnvironmentId | null) {
         hasAbsolutePath: resolveFileContextMenuAbsolutePath(target) !== null,
         capabilities,
         editorIcons,
-        resolve,
       }),
     capabilities,
     activate,

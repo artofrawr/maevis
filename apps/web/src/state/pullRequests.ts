@@ -44,7 +44,6 @@ import {
   threadPullRequestKeyOf,
   visibleThreadPullRequests,
 } from "@maevis/client-runtime/thread-pull-requests";
-import { useMessages } from "gt-react";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Effect from "effect/Effect";
@@ -1061,13 +1060,12 @@ function createMergedEnvironmentQuery<Input, A>(
         if (result._tag === "Failure" && !result.waiting) appAtomRegistry.refresh(atom);
       }
     };
-    const m = useMessages();
     const error =
       view.error === null
         ? null
         : {
             environmentId: view.error.environmentId,
-            message: formatEnvironmentQueryError(view.error.cause, m),
+            message: formatEnvironmentQueryError(view.error.cause),
             failure: Cause.squash(view.error.cause),
           };
     return { ...view, error, refresh, retry };

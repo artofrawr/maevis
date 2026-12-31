@@ -5,11 +5,8 @@ import {
   type ResolvedKeybindingsConfig,
 } from "@maevis/contracts/keybindings";
 import * as Schema from "effect/Schema";
-import { msg } from "gt-react";
 
-import { translatableError } from "@maevis/client-runtime/errors";
-
-const PROJECT_SCRIPT_KEYBINDING_INVALID_MESSAGE = msg("Invalid keybinding.");
+const PROJECT_SCRIPT_KEYBINDING_INVALID_MESSAGE = "Invalid keybinding.";
 
 const decodeKeybindingRule = Schema.decodeUnknownOption(KeybindingRuleSchema);
 
@@ -28,7 +25,7 @@ export function decodeProjectScriptKeybindingRule(input: {
   if (!normalizedKey) return null;
 
   if (input.command === null) {
-    throw translatableError(PROJECT_SCRIPT_KEYBINDING_INVALID_MESSAGE);
+    throw new Error(PROJECT_SCRIPT_KEYBINDING_INVALID_MESSAGE);
   }
 
   const decoded = decodeKeybindingRule({
@@ -36,7 +33,7 @@ export function decodeProjectScriptKeybindingRule(input: {
     command: input.command,
   });
   if (decoded._tag === "None") {
-    throw translatableError(PROJECT_SCRIPT_KEYBINDING_INVALID_MESSAGE);
+    throw new Error(PROJECT_SCRIPT_KEYBINDING_INVALID_MESSAGE);
   }
   return decoded.value;
 }

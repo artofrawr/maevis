@@ -6,7 +6,6 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { WorkflowRunReference, WorkflowRunSubject } from "@maevis/contracts/workflow";
 import { useNavigate } from "@tanstack/react-router";
-import { T } from "gt-react";
 import { CircleCheckIcon, CircleDotIcon, ExternalLinkIcon, LinkIcon } from "lucide-react";
 
 import { isElectron } from "~/env";
@@ -207,7 +206,7 @@ export function WorkflowReferencePanel({
           variant="outline"
           render={<a href={reference.url} target="_blank" rel="noreferrer" />}
         >
-          <T>Open</T>
+          Open
           <ExternalLinkIcon aria-hidden />
         </Button>
       )}

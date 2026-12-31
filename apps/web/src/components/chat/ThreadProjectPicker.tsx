@@ -5,7 +5,6 @@ import {
   pickableProjectGroups,
 } from "@maevis/client-runtime/state/project-grouping";
 import type { ProjectId } from "@maevis/contracts/baseSchemas";
-import { T, useGT, useMessages } from "gt-react";
 import { FolderIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -32,8 +31,6 @@ export function ThreadProjectPicker(props: {
   readonly onClose: () => void;
 }) {
   const { thread, projectId: droppedOn } = props.request;
-  const gt = useGT();
-  const m = useMessages();
   const shell = useAtomValue(environmentThreadShells.threadWorkspaceAtom(thread));
   const currentRef = shell ? scopeProjectRef(thread.environmentId, shell.projectId) : null;
   const current = useProject(currentRef);
@@ -53,15 +50,15 @@ export function ThreadProjectPicker(props: {
       },
     });
     if (result._tag === "Failure") {
-      reportProjectFailure(gt`Could not change the workspace.`, result, m);
+      reportProjectFailure("Could not change the workspace.", result);
       return;
     }
     toastManager.add({
       type: "success",
-      title: gt`Thread moved`,
+      title: "Thread moved",
       description:
         projectId === null
-          ? gt`No project`
+          ? "No project"
           : readProject(scopeProjectRef(thread.environmentId, projectId))?.title,
     });
   };
@@ -101,7 +98,7 @@ export function ThreadProjectPicker(props: {
         : null;
     },
     runProject: (project) => moveTo(project.id),
-    noProject: current?.isScratch ? null : { title: gt`No project`, run: () => moveTo(null) },
+    noProject: current?.isScratch ? null : { title: "No project", run: () => moveTo(null) },
   });
   // Enter confirms a drop, so the project it landed on leads.
   const droppedOnFirst = (item: CommandPaletteActionItem) =>
@@ -111,20 +108,17 @@ export function ThreadProjectPicker(props: {
     (item) => item.value,
     true,
   );
-  const shownGroups = filterCommandPaletteGroups(
-    {
-      activeGroups: items.length > 0 ? [{ value: "projects", label: gt`Projects`, items }] : [],
-      query,
-      isInSubmenu: true,
-      projectSearchItems: [],
-      threadSearchItems: [],
-    },
-    m,
-  );
+  const shownGroups = filterCommandPaletteGroups({
+    activeGroups: items.length > 0 ? [{ value: "projects", label: "Projects", items }] : [],
+    query,
+    isInSubmenu: true,
+    projectSearchItems: [],
+    threadSearchItems: [],
+  });
   const shown = shownGroups.flatMap((group) => group.items);
   // Kept rows never re-trigger the primitive's auto-highlight event, so default to the first row.
   const active = shown.find((item) => item.value === highlighted) ?? shown[0];
-  const label = gt`Move to project…`;
+  const label = "Move to project…";
 
   return (
     <CommandDialog open onOpenChange={(open) => !open && props.onClose()}>
@@ -136,12 +130,8 @@ export function ThreadProjectPicker(props: {
         <CommandPaletteContent
           aria-label={label}
           autoHighlight="always"
-          footerActionLabel={gt`Move`}
-          footerTrailing={
-            <span className="text-muted-foreground text-xs">
-              <T>Files don't move</T>
-            </span>
-          }
+          footerActionLabel="Move"
+          footerTrailing={<span className="text-muted-foreground text-xs">Files don't move</span>}
           inputProps={{
             dir: "ltr",
             placeholder: label,
@@ -174,7 +164,7 @@ export function ThreadProjectPicker(props: {
               props.onClose();
               void item.run();
             }}
-            emptyStateMessage={gt`No matching projects.`}
+            emptyStateMessage="No matching projects."
           />
         </CommandPaletteContent>
       </CommandDialogPopup>

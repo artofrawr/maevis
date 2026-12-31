@@ -1,6 +1,5 @@
 import { removeInlineContextReference } from "@maevis/client-runtime/composer-editor/inline-context-references";
 import { PROVIDER_SEND_TURN_MAX_ATTACHMENTS } from "@maevis/contracts/chatAttachment";
-import { msg, type Msg, useMessages } from "gt-react";
 
 import {
   type ComposerFileAttachment,
@@ -11,9 +10,8 @@ import {
 import { fileContextReference, imageContextReference } from "../../lib/composerContextRecords";
 import { toastManager } from "../ui/toast";
 
-function ToastMessage({ message }: { readonly message: string | Msg }) {
-  const m = useMessages();
-  return m(message);
+function ToastMessage({ message }: { readonly message: string }) {
+  return message;
 }
 
 /** Returns attachments to a draft. Any past the per-message limit lose their chips and are named in a toast. */
@@ -44,10 +42,10 @@ export function restoreDraftAttachments(
   // Not scoped to the thread: a side chat docked beside its parent is not the route's thread.
   toastManager.add({
     type: "warning",
-    title: <ToastMessage message={msg("Some attachments were not restored")} />,
+    title: <ToastMessage message="Some attachments were not restored" />,
     description: (
       <ToastMessage
-        message={msg`${{ names }} could not be restored: the composer is at its ${{ limit: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }}-attachment limit.`}
+        message={`${names} could not be restored: the composer is at its ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS}-attachment limit.`}
       />
     ),
   });

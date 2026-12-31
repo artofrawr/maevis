@@ -7,9 +7,6 @@ import {
   type LimitPoolWindow,
   type LimitPresentations,
 } from "@maevis/shared/usageLimits";
-import { type M, mSource, msg, plural, part } from "gt-react-native";
-
-import type { MessageResolver } from "../i18n/messages";
 
 import { providerColors } from "../features/usage/providerColors";
 import type { WidgetTheme } from "./widgetTheme";
@@ -98,11 +95,10 @@ export function createWidgetRefresher<Id>(refresh: (id: Id) => Promise<unknown>)
 }
 
 // Widget snapshots must not persist account emails.
-function accountName(account: LimitAccount, resolve: MessageResolver) {
+function accountName(account: LimitAccount) {
   if (account.displayName && !account.displayName.includes("@")) return account.displayName;
   const email = account.email ?? account.displayName;
-  if (!email?.includes("@"))
-    return resolve(msg({ context: "an unnamed provider account" })`Account`);
+  if (!email?.includes("@")) return "Account";
   const [local = "", domain = ""] = email.split("@");
   return `${local[0] ?? ""}${domain[0] ?? ""}`.toUpperCase();
 }
@@ -117,8 +113,8 @@ function clockLabel(at: number, from: number) {
   );
 }
 
-function widgetAccounts(window: LimitPoolWindow, resolve: MessageResolver): WidgetLimitAccount[] {
-  const bases = window.columns.map((column) => accountName(column.account, resolve));
+function widgetAccounts(window: LimitPoolWindow): WidgetLimitAccount[] {
+  const bases = window.columns.map((column) => accountName(column.account));
   // Redacted initials can collide, and the widget keys segments by name.
   const taken = new Set(bases);
   const used = new Set<string>();
@@ -167,45 +163,26 @@ const resetTime = (at: number) =>
     minute: "2-digit",
   });
 
-function subscriptionUsageText(
-  resolve: MessageResolver,
-  maxHiddenWindows: number,
-): SubscriptionUsageText {
+function subscriptionUsageText(maxHiddenWindows: number): SubscriptionUsageText {
   return {
-    refresh: resolve(msg`Open ${{ app: "maevis" }} to refresh`),
-    noSessionLimit: resolve(msg("No session limit reported")),
-    noWeeklyLimit: resolve(msg("No weekly limit reported")),
-    subscriptionRemaining: resolve(msg("Subscription remaining")),
-    percentLeft: resolve(msg`${{ remaining: "{remaining}" }}% left`),
-    windowPercentLeft: resolve(
-      msg`${{ window: "{window}" }} · ${{ remaining: "{remaining}" }}% left`,
-    ),
-    left: resolve(msg({ context: "follows a bold percentage, as in 40% left" })`left`),
-    notApplicable: resolve(msg({ context: "no usage limit for the chosen period" })`N/A`),
-    openApp: resolve(msg`Open ${{ app: "maevis" }}`),
-    noLimits: resolve(msg("No subscription limits available.")),
-    asOf: resolve(msg`As of ${{ time: "{time}" }}`),
-    tapToConnect: resolve(msg`Tap to connect in ${{ app: "maevis" }}`),
-    providerAccessibility: resolve(
-      // oxlint-disable-next-line maevis/no-untranslated-copy -- placeholders the widget fills in
-      msg`${{ provider: "{provider}" }}. ${{ detail: "{detail}" }}.`,
-    ),
-    windowAccessibility: resolve(
-      // oxlint-disable-next-line maevis/no-untranslated-copy -- placeholders the widget fills in
-      msg`${{ provider: "{provider}" }}, ${{ window: "{window}" }}, ${{ remaining: "{remaining}" }} percent remaining. ${{ reset: "{reset}" }}. ${{ detail: "{detail}" }}.`,
-    ),
+    refresh: "Open maevis to refresh",
+    noSessionLimit: "No session limit reported",
+    noWeeklyLimit: "No weekly limit reported",
+    subscriptionRemaining: "Subscription remaining",
+    percentLeft: "{remaining}% left",
+    windowPercentLeft: "{window} · {remaining}% left",
+    left: "left",
+    notApplicable: "N/A",
+    openApp: "Open maevis",
+    noLimits: "No subscription limits available.",
+    asOf: "As of {time}",
+    tapToConnect: "Tap to connect in maevis",
+    providerAccessibility: "{provider}. {detail}.",
+    windowAccessibility: "{provider}, {window}, {remaining} percent remaining. {reset}. {detail}.",
     moreInApp: Object.fromEntries(
       Array.from({ length: maxHiddenWindows }, (_, index) => [
         String(index + 1),
-        resolve(
-          msg`${plural(
-            { count: index + 1 },
-            {
-              one: part`${{ count: index + 1 }} more in ${{ app: "maevis" }}`,
-              other: part`${{ count: index + 1 }} more in ${{ app: "maevis" }}`,
-            },
-          )}`,
-        ),
+        `${index + 1} more in maevis`,
       ]),
     ),
   };
@@ -216,7 +193,6 @@ function subscriptionUsageProps(
   now: number,
   configuredDrivers: ReadonlySet<string>,
   maxWindowsPerProvider: number,
-  resolve: MessageResolver,
 ): SubscriptionUsageSnapshot {
   const pools = collectLimitPools(accounts, now);
   const checked = accounts
@@ -238,7 +214,7 @@ function subscriptionUsageProps(
           return {
             name,
             colors,
-            detail: resolve(msg("No limits available")),
+            detail: "No limits available",
             windows: [],
             expiresAt: 0,
             totalWindows: 0,
@@ -268,18 +244,10 @@ function subscriptionUsageProps(
           name,
           colors,
           detail: !fresh
-            ? resolve(msg`Open ${{ app: "maevis" }} to refresh`)
+            ? "Open maevis to refresh"
             : pool.accounts.length > 1
-              ? resolve(
-                  msg`${plural(
-                    { count: pool.accounts.length },
-                    {
-                      one: part`${{ count: pool.accounts.length }} account · pooled`,
-                      other: part`${{ count: pool.accounts.length }} accounts · pooled`,
-                    },
-                  )}`,
-                )
-              : resolve(msg("Subscription remaining")),
+              ? `${pool.accounts.length} ${pool.accounts.length === 1 ? "account" : "accounts"} · pooled`
+              : "Subscription remaining",
           expiresAt: fresh ? expiresAt : 0,
           totalWindows: fresh ? pool.windows.length : 0,
           windows: fresh
@@ -289,10 +257,10 @@ function subscriptionUsageProps(
                 remaining: Math.round(window.remainingPercent),
                 reset: window.resets[0]
                   ? isUpcoming(window.resets[0])
-                    ? resolve(msg`Next reset ${{ time: resetTime(window.resets[0].at) }}`)
-                    : resolve(msg`Reset ${{ time: resetTime(window.resets[0].at) }}`)
-                  : resolve(msg("Reset time unavailable")),
-                accounts: widgetAccounts(window, resolve),
+                    ? `Next reset ${resetTime(window.resets[0].at)}`
+                    : `Reset ${resetTime(window.resets[0].at)}`
+                  : "Reset time unavailable",
+                accounts: widgetAccounts(window),
               }))
             : [],
         };
@@ -304,7 +272,6 @@ export function buildSubscriptionUsageSnapshot(
   presentations: LimitPresentations,
   url: string,
   maxWindowsPerProvider = 6,
-  resolve: MessageResolver = mSource,
 ): SubscriptionUsageSnapshot {
   const configuredDrivers = new Set(
     [...presentations.values()].flatMap((presentation) =>
@@ -324,20 +291,18 @@ export function buildSubscriptionUsageSnapshot(
     0,
     configuredDrivers,
     maxWindowsPerProvider,
-    resolve,
   );
   return {
     ...props,
     url,
     // The Android widget counts hidden rows across providers, a note row included.
     text: subscriptionUsageText(
-      resolve,
       props.providers.reduce((sum, provider) => sum + Math.max(1, provider.totalWindows), 0),
     ),
   };
 }
 
-export function subscriptionUsageTimeline(snapshot: SubscriptionUsageSnapshot, now: number, m: M) {
+export function subscriptionUsageTimeline(snapshot: SubscriptionUsageSnapshot, now: number) {
   const deadlines = [...new Set(snapshot.providers.map((p) => p.expiresAt))]
     .filter((deadline) => deadline > now)
     .sort((a, b) => a - b);
@@ -349,7 +314,7 @@ export function subscriptionUsageTimeline(snapshot: SubscriptionUsageSnapshot, n
         provider.windows.length > 0 && provider.expiresAt <= date
           ? {
               ...provider,
-              detail: snapshot.text?.refresh ?? m(msg`Open ${{ app: "maevis" }} to refresh`),
+              detail: snapshot.text?.refresh ?? "Open maevis to refresh",
               windows: [],
               totalWindows: 0,
             }

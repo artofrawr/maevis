@@ -1,15 +1,12 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ServerConfig } from "@maevis/contracts/server";
 import * as Atom from "effect/reactivity/Atom";
-import { mSource, msg, part, plural, type M } from "gt-i18n";
 
 import type { NetworkStatus } from "../connection/model.ts";
 import {
-  connectionErrorText,
   type EnvironmentConnectionPhase,
   type EnvironmentPresentation,
 } from "../connection/presentation.ts";
-import type { MarkedText } from "../errors/translatable.ts";
 import type { EnvironmentCatalogState } from "./connections.ts";
 import {
   createEnvironmentSummaryAtoms,
@@ -28,7 +25,6 @@ export interface WorkspaceConnectionState {
   readonly connectingEnvironments: ReadonlyArray<WorkspaceEnvironment>;
   readonly connectionState: EnvironmentConnectionPhase;
   readonly connectionError: string | null;
-  readonly i18nConnectionError?: MarkedText;
   readonly networkStatus: NetworkStatus;
 }
 
@@ -124,9 +120,6 @@ function projectWorkspaceConnectionState(input: {
     connectingEnvironments,
     connectionState: overallConnectionState(reportedEnvironments, input.networkStatus),
     connectionError: failedEnvironment?.connectionError ?? null,
-    ...(failedEnvironment?.i18nConnectionError !== undefined
-      ? { i18nConnectionError: failedEnvironment.i18nConnectionError }
-      : {}),
     networkStatus: input.networkStatus,
   };
 }
@@ -197,43 +190,22 @@ function shouldShowWorkspaceConnectionStatus(state: WorkspaceState, quietSync: b
   );
 }
 
-function workspaceConnectionStatusLabel(state: WorkspaceState, resolve: M): string {
-  if (state.networkStatus === "offline") return resolve(msg("You are offline"));
+function workspaceConnectionStatusLabel(state: WorkspaceState): string {
+  if (state.networkStatus === "offline") return "You are offline";
   if (state.hasReadyEnvironment && state.hasSyncingConnectedEnvironment) {
-    return state.hasLoadedShellSnapshot
-      ? resolve(msg("Syncing threads..."))
-      : resolve(msg("Loading threads..."));
+    return state.hasLoadedShellSnapshot ? "Syncing threads..." : "Loading threads...";
   }
   if (state.connectingEnvironments.length === 1) {
-    return resolve(
-      msg`Reconnecting to ${{ environment: state.connectingEnvironments[0]!.environmentLabel }}`,
-    );
+    return `Reconnecting to ${state.connectingEnvironments[0]!.environmentLabel}`;
   }
   if (state.connectingEnvironments.length > 1) {
-    return resolve(
-      msg`${plural(
-        { count: state.connectingEnvironments.length },
-        {
-          one: part`Reconnecting ${{ count: state.connectingEnvironments.length }} environment`,
-          other: part`Reconnecting ${{ count: state.connectingEnvironments.length }} environments`,
-        },
-      )}`,
-    );
+    return `Reconnecting ${state.connectingEnvironments.length} ${state.connectingEnvironments.length === 1 ? "environment" : "environments"}`;
   }
-  const connectionError = connectionErrorText(
-    {
-      error: state.connectionError,
-      ...(state.i18nConnectionError === undefined ? {} : { i18nError: state.i18nConnectionError }),
-    },
-    resolve,
-  );
-  if (connectionError !== null) return connectionError;
+  if (state.connectionError !== null) return state.connectionError;
   if (state.hasPendingShellSnapshot) {
-    return state.hasLoadedShellSnapshot
-      ? resolve(msg("Syncing threads..."))
-      : resolve(msg("Loading threads..."));
+    return state.hasLoadedShellSnapshot ? "Syncing threads..." : "Loading threads...";
   }
-  return resolve(msg("Not connected"));
+  return "Not connected";
 }
 
 /**
@@ -243,7 +215,6 @@ function workspaceConnectionStatusLabel(state: WorkspaceState, resolve: M): stri
  */
 export function workspaceConnectionStatusPresentation(
   state: WorkspaceState,
-  resolve: M = mSource,
   syncingRows = false,
   quietSync = false,
 ): WorkspaceConnectionStatusPresentation | null {
@@ -253,11 +224,11 @@ export function workspaceConnectionStatusPresentation(
     state.networkStatus !== "offline" &&
     (!shown || (state.hasReadyEnvironment && state.hasLoadedShellSnapshot))
   ) {
-    return { label: resolve(msg("Syncing threads...")), showsProgress: false, syncing: true };
+    return { label: "Syncing threads...", showsProgress: false, syncing: true };
   }
   if (!shown) return null;
   return {
-    label: workspaceConnectionStatusLabel(state, resolve),
+    label: workspaceConnectionStatusLabel(state),
     showsProgress:
       state.networkStatus !== "offline" &&
       (state.hasReadyEnvironment || state.connectionError === null) &&
@@ -277,9 +248,8 @@ export interface HomeEmptyState {
 export function deriveHomeEmptyState(
   catalogState: WorkspaceState,
   projectCount: number,
-  resolve: M = mSource,
 ): HomeEmptyState {
-  const emptyState = deriveEmptyState(catalogState, projectCount, resolve);
+  const emptyState = deriveEmptyState(catalogState, projectCount);
   return {
     ...emptyState,
     showsAddEnvironment: !emptyState.loading && !catalogState.hasReadyEnvironment,
@@ -289,20 +259,19 @@ export function deriveHomeEmptyState(
 function deriveEmptyState(
   catalogState: WorkspaceState,
   projectCount: number,
-  resolve: M,
 ): Omit<HomeEmptyState, "showsAddEnvironment"> {
   if (catalogState.isLoadingConnections) {
     return {
-      title: resolve(msg("Loading environments")),
-      detail: resolve(msg("Checking saved environments on this device.")),
+      title: "Loading environments",
+      detail: "Checking saved environments on this device.",
       loading: true,
     };
   }
 
   if (!catalogState.hasConnections) {
     return {
-      title: resolve(msg("No environments connected")),
-      detail: resolve(msg("Add an environment to load projects and start coding sessions.")),
+      title: "No environments connected",
+      detail: "Add an environment to load projects and start coding sessions.",
       loading: false,
     };
   }
@@ -317,42 +286,34 @@ function deriveEmptyState(
     return {
       title:
         catalogState.connectionState === "unsupported"
-          ? resolve(msg("Client not supported"))
-          : resolve(msg("Environment unavailable")),
+          ? "Client not supported"
+          : "Environment unavailable",
       detail:
         catalogState.connectionError ??
-        resolve(
-          msg(
-            "The saved environment is offline. Check the URL or start the environment, then retry.",
-          ),
-        ),
+        "The saved environment is offline. Check the URL or start the environment, then retry.",
       loading: false,
     };
   }
 
   if (isWorkspaceCatalogPending(catalogState)) {
     return {
-      title: catalogState.hasReadyEnvironment
-        ? resolve(msg("Loading threads"))
-        : resolve(msg("Connecting to environment")),
-      detail: resolve(msg("Loading projects and threads from the saved environment.")),
+      title: catalogState.hasReadyEnvironment ? "Loading threads" : "Connecting to environment",
+      detail: "Loading projects and threads from the saved environment.",
       loading: true,
     };
   }
 
   if (projectCount === 0 && catalogState.hasLoadedShellSnapshot) {
     return {
-      title: resolve(msg("No projects found")),
-      detail: resolve(msg("The connected environment did not report any projects.")),
+      title: "No projects found",
+      detail: "The connected environment did not report any projects.",
       loading: false,
     };
   }
 
   return {
-    title: resolve(msg("No threads yet")),
-    detail: resolve(
-      msg("Create a task to start a new coding runtime in one of your connected projects."),
-    ),
+    title: "No threads yet",
+    detail: "Create a task to start a new coding runtime in one of your connected projects.",
     loading: false,
   };
 }

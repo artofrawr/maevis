@@ -14,8 +14,6 @@ import type { ServerConfig, ServerProvider } from "@maevis/contracts/server";
 import type { UsageAccessRequest, UsageSummary } from "@maevis/contracts/usage";
 
 import type { EnvironmentConnectionPhase } from "../connection/presentation.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 import { resolveProviderInstanceDisplayName } from "./providerInstanceDisplay.ts";
 import {
   type AtomCommandResult,
@@ -23,19 +21,16 @@ import {
   squashAtomCommandFailure,
 } from "./runtime.ts";
 
-export function resolveUsageAccess(
-  input: {
-    readonly connectionPhase: EnvironmentConnectionPhase;
-    readonly session: SessionGrantInput | null;
-    readonly hasSessionError: boolean;
-  },
-  resolve: M = mSource,
-) {
+export function resolveUsageAccess(input: {
+  readonly connectionPhase: EnvironmentConnectionPhase;
+  readonly session: SessionGrantInput | null;
+  readonly hasSessionError: boolean;
+}) {
   if (input.hasSessionError) {
     return {
       canReadDiagnostics: false,
       isPending: false,
-      error: resolve(msg("Could not check this connection's access to diagnostics and usage.")),
+      error: "Could not check this connection's access to diagnostics and usage.",
     };
   }
   if (input.session === null) {
@@ -48,7 +43,7 @@ export function resolveUsageAccess(
     return {
       canReadDiagnostics: false,
       isPending,
-      error: isPending ? null : resolve(msg("This environment is not connected.")),
+      error: isPending ? null : "This environment is not connected.",
     };
   }
   const canReadDiagnostics = sessionGrantsScope(input.session, AuthDiagnosticsReadScope);
@@ -57,7 +52,7 @@ export function resolveUsageAccess(
     isPending: false,
     error: canReadDiagnostics
       ? null
-      : resolve(msg("This connection does not have access to diagnostics and usage.")),
+      : "This connection does not have access to diagnostics and usage.",
   };
 }
 
@@ -99,26 +94,26 @@ export const mayAskForUsageAccess = (
   ) ?? false;
 
 /** What usage access lets maevis read for an agent, as the short note beside its switch. */
-export function usageAccessReadsLabel(driver: string, resolve: M = mSource): string {
+export function usageAccessReadsLabel(driver: string): string {
   switch (driver) {
     case "claudeAgent":
-      return resolve(msg("Session history and sign-in"));
+      return "Session history and sign-in";
     case "opencode":
-      return resolve(msg("Usage database and Go key"));
+      return "Usage database and Go key";
     default:
-      return resolve(msg("Session history"));
+      return "Session history";
   }
 }
 
 /** What showing an agent in Usage does, for its settings. Null for an agent whose usage it can't read. */
-export function usageAccessReadsSentence(driver: string, resolve: M = mSource): string | null {
+export function usageAccessReadsSentence(driver: string): string | null {
   switch (driver) {
     case "claudeAgent":
-      return resolve(msg("Counts its session history, and uses its sign-in to check limits."));
+      return "Counts its session history, and uses its sign-in to check limits.";
     case "opencode":
-      return resolve(msg("Counts its usage history, and uses its Go key to check limits."));
+      return "Counts its usage history, and uses its Go key to check limits.";
     case "codex":
-      return resolve(msg("Counts its session history on your Usage page."));
+      return "Counts its session history on your Usage page.";
     default:
       return null;
   }

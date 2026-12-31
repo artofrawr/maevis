@@ -2,7 +2,6 @@ import type { ProviderInstanceEnvironmentVariable } from "@maevis/contracts/prov
 import type { SecretReference } from "@maevis/contracts/secretReference";
 import { isSecretReference } from "@maevis/contracts/settingsSecretValue";
 import type { ProviderSignInKey } from "@maevis/provider-core/client";
-import { mSource, msg, type M } from "gt-i18n";
 
 import { reconcileRowsDraft, type RowsDraft, seedRowsDraft } from "./providerSettingsForm.ts";
 
@@ -152,21 +151,18 @@ export type EnvironmentVariableIssue = "name" | "duplicate" | "field" | "managed
 export function environmentVariableIssueText(
   issue: EnvironmentVariableIssue,
   managedReason: string | undefined,
-  resolve: M = mSource,
 ): string {
   switch (issue) {
     case "name":
-      return resolve(
-        msg("Use letters, numbers, and underscores for the name, and don't start with a number."),
-      );
+      return "Use letters, numbers, and underscores for the name, and don't start with a number.";
     case "duplicate":
-      return resolve(msg("This provider already has a variable with that name."));
+      return "This provider already has a variable with that name.";
     case "field":
-      return resolve(msg("This variable has its own field under Setup. Set it there."));
+      return "This variable has its own field under Setup. Set it there.";
     case "changed":
-      return resolve(msg("This variable was removed on another device."));
+      return "This variable was removed on another device.";
     case "managed":
-      return managedReason ?? resolve(msg("Your organization manages this variable."));
+      return managedReason ?? "Your organization manages this variable.";
   }
 }
 

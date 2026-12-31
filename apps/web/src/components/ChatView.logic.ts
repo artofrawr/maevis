@@ -1,8 +1,6 @@
 import { toServerClock } from "@maevis/client-runtime/clock";
 import { deriveThreadTitleSeed } from "@maevis/client-runtime/operations";
 import { replaceComposerContextReferences } from "@maevis/shared/composerContextReferences";
-import { mSource, getMessages, msg, plural } from "gt-react";
-import type { MessageResolver } from "../i18n/messages";
 import type { AssetCreateUrlInput, AssetCreateUrlResult } from "@maevis/contracts/assets";
 import {
   type RunAttemptId,
@@ -47,11 +45,7 @@ import {
   trimMessageText,
 } from "@maevis/shared/model";
 import { getProviderModelCapabilities } from "../providerModels";
-import {
-  translatableError,
-  sanitizeThreadErrorMessage,
-  thrownErrorMessage,
-} from "@maevis/client-runtime/errors";
+import { sanitizeThreadErrorMessage, thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type {
   EnvironmentThread,
   ThreadOutline,
@@ -478,13 +472,12 @@ export function buildLocalDraftThread(
   threadId: ThreadId,
   draftThread: DraftThreadState,
   fallbackModelSelection: ModelSelection,
-  resolve: MessageResolver = mSource,
 ): Thread {
   const timestamp = DateTime.makeUnsafe(draftThread.createdAt);
   return presentThreadShell(draftThread.environmentId, {
     id: threadId,
     projectId: draftThread.projectId,
-    title: resolve(msg("New thread")),
+    title: "New thread",
     providerInstanceId: fallbackModelSelection.instanceId,
     modelSelection: fallbackModelSelection,
     runtimeMode: draftThread.runtimeMode,
@@ -629,10 +622,7 @@ export async function resolveFileAttachmentUrl(input: {
   });
   if (result._tag === "Failure") throw squashAtomCommandFailure(result);
   const url = resolveAssetUrl(input.httpBaseUrl, result.value.relativeUrl);
-  if (url === null)
-    throw new Error(
-      (await getMessages())(msg("The environment returned an invalid attachment URL.")),
-    );
+  if (url === null) throw new Error("The environment returned an invalid attachment URL.");
   return url;
 }
 
@@ -644,9 +634,8 @@ export async function prepareRevertedMessageAttachments(input: {
 }): Promise<File[]> {
   return Promise.all(
     (input.message.attachments ?? []).map(async (attachment) => {
-      const m = await getMessages();
       if (attachment.type !== "image" && attachment.type !== "file") {
-        throw new Error(m(msg("This message has an attachment that cannot be restored.")));
+        throw new Error("This message has an attachment that cannot be restored.");
       }
       const result = await input.createAssetUrl({
         environmentId: input.environmentId,
@@ -661,11 +650,9 @@ export async function prepareRevertedMessageAttachments(input: {
       });
       if (result._tag === "Failure") throw squashAtomCommandFailure(result);
       const url = resolveAssetUrl(input.httpBaseUrl, result.value.relativeUrl);
-      if (url === null)
-        throw new Error(m(msg("The environment returned an invalid attachment URL.")));
+      if (url === null) throw new Error("The environment returned an invalid attachment URL.");
       const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-      if (!response.ok)
-        throw new Error(m(msg`Could not restore attachment: ${{ name: attachment.name }}`));
+      if (!response.ok) throw new Error(`Could not restore attachment: ${attachment.name}`);
       const file = new File([await response.blob()], attachment.name, {
         type: attachment.mimeType,
       });
@@ -775,50 +762,17 @@ export function deriveComposerSendState(options: {
 export function buildExpiredTerminalContextToastCopy(
   expiredTerminalContextCount: number,
   variant: "omitted" | "empty",
-  resolve: MessageResolver = mSource,
 ): { title: string; description: string } {
   const count = Math.max(1, Math.floor(expiredTerminalContextCount));
   if (variant === "empty") {
     return {
-      title: resolve(
-        msg`${plural(
-          { count },
-          {
-            "=1": "Expired terminal context won't be sent",
-            other: "Expired terminal contexts won't be sent",
-          },
-        )}`,
-      ),
-      description: resolve(
-        msg`${plural(
-          { count },
-          {
-            "=1": "Remove it or re-add it to include terminal output.",
-            other: "Remove them or re-add them to include terminal output.",
-          },
-        )}`,
-      ),
+      title: `Expired terminal ${count === 1 ? "context" : "contexts"} won't be sent`,
+      description: `Remove ${count === 1 ? "it or re-add it" : "them or re-add them"} to include terminal output.`,
     };
   }
   return {
-    title: resolve(
-      msg`${plural(
-        { count },
-        {
-          "=1": "Expired terminal context omitted from message",
-          other: "Expired terminal contexts omitted from message",
-        },
-      )}`,
-    ),
-    description: resolve(
-      msg`${plural(
-        { count },
-        {
-          "=1": "Re-add it if you want that terminal output included.",
-          other: "Re-add them if you want that terminal output included.",
-        },
-      )}`,
-    ),
+    title: `Expired terminal ${count === 1 ? "context" : "contexts"} omitted from message`,
+    description: `Re-add ${count === 1 ? "it" : "them"} if you want that terminal output included.`,
   };
 }
 
@@ -907,16 +861,13 @@ export function deriveLockedProvider(input: {
   return narrowedThreadProvider ?? narrowedSelectedProvider ?? null;
 }
 
-export function getStartedThreadModelChangeBlockReason(
-  input: {
-    hasStartedSession: boolean;
-    supportsProviderSwitchingViaHandoff?: boolean;
-    currentModelSelection: ModelSelection;
-    currentProviderInstanceId?: ModelSelection["instanceId"] | null | undefined;
-    nextModelSelection: ModelSelection;
-  },
-  resolve: MessageResolver = mSource,
-): { title: string; description: string } | null {
+export function getStartedThreadModelChangeBlockReason(input: {
+  hasStartedSession: boolean;
+  supportsProviderSwitchingViaHandoff?: boolean;
+  currentModelSelection: ModelSelection;
+  currentProviderInstanceId?: ModelSelection["instanceId"] | null | undefined;
+  nextModelSelection: ModelSelection;
+}): { title: string; description: string } | null {
   if (!input.hasStartedSession) {
     return null;
   }
@@ -931,10 +882,8 @@ export function getStartedThreadModelChangeBlockReason(
     return null;
   }
   return {
-    title: resolve(msg("Start a new chat to switch providers")),
-    description: resolve(
-      msg("This thread does not support switching providers after it has started."),
-    ),
+    title: "Start a new chat to switch providers",
+    description: "This thread does not support switching providers after it has started.",
   };
 }
 
@@ -966,9 +915,7 @@ export async function waitForRevertedMessage(
     return latest === undefined || run.ordinal > latest.ordinal ? run : latest;
   }, undefined);
   if (witness === undefined) {
-    throw new Error(
-      (await getMessages())(msg("The thread has changed. Select a message to rewind again.")),
-    );
+    throw new Error("The thread has changed. Select a message to rewind again.");
   }
   return new Promise<ReadonlyArray<string>>((resolve, reject) => {
     let settled = false;
@@ -1011,7 +958,7 @@ export async function waitForRevertedMessage(
     };
     unsubscribe = appAtomRegistry.subscribe(threadAtom, inspect);
     timeout = globalThis.setTimeout(() => {
-      finish(translatableError(msg("Timed out waiting for the thread to rewind.")));
+      finish(new Error("Timed out waiting for the thread to rewind."));
     }, timeoutMs);
     Promise.resolve()
       .then(revert)
@@ -1212,8 +1159,8 @@ export type LocalThreadErrorEntry = {
   readonly at: number;
 };
 
-export function chatActionErrorMessage(error: unknown, resolve: MessageResolver = mSource): string {
-  return thrownErrorMessage(error, resolve) ?? resolve(msg("An error occurred."));
+export function chatActionErrorMessage(error: unknown): string {
+  return thrownErrorMessage(error) ?? "An error occurred.";
 }
 
 /** A local copy of the runtime's error shares the runtime's key, so one dismissal covers both. */
@@ -1324,17 +1271,14 @@ export function makeModelDisabledReason(
     Parameters<typeof getStartedThreadModelChangeBlockReason>[0],
     "nextModelSelection"
   > | null,
-  resolve: MessageResolver = mSource,
 ) {
   return (instanceId: ProviderInstanceId, model: string): string | null => {
     if (!context) return null;
-    const reason = getStartedThreadModelChangeBlockReason(
-      { ...context, nextModelSelection: { instanceId, model } },
-      resolve,
-    );
-    return reason
-      ? resolve(msg`${{ reason: reason.description }} Start a new thread to use this model.`)
-      : null;
+    const reason = getStartedThreadModelChangeBlockReason({
+      ...context,
+      nextModelSelection: { instanceId, model },
+    });
+    return reason ? `${reason.description} Start a new thread to use this model.` : null;
   };
 }
 
@@ -1526,11 +1470,8 @@ export function optimisticMessageAttachments(
   );
 }
 
-export function deriveComposerSendTitle(
-  snapshot: ComposerSendSnapshot,
-  resolve: MessageResolver = mSource,
-) {
-  const terminalLabels = terminalContextDisplayLabels(snapshot.terminalContexts, resolve);
+export function deriveComposerSendTitle(snapshot: ComposerSendSnapshot) {
+  const terminalLabels = terminalContextDisplayLabels(snapshot.terminalContexts);
   const text = replaceComposerContextReferences(snapshot.messageText, (reference) => {
     const label = terminalLabels.get(reference.contextId);
     return reference.kind === "terminal" && label !== undefined
@@ -1541,19 +1482,10 @@ export function deriveComposerSendTitle(
   const previewAnnotation = snapshot.previewAnnotations[0];
   const fallbackLabels = [
     terminalLabels.values().next().value,
-    reviewComment
-      ? resolve(
-          msg({
-            context: "title seed for a new thread started from a review comment",
-          })`Review: ${{ label: reviewCommentContextLabel(reviewComment, resolve) }}`,
-        )
-      : undefined,
-    previewAnnotation ? previewAnnotationContextLabel(previewAnnotation, resolve) : undefined,
+    reviewComment ? `Review: ${reviewCommentContextLabel(reviewComment)}` : undefined,
+    previewAnnotation ? previewAnnotationContextLabel(previewAnnotation) : undefined,
   ];
-  return deriveThreadTitleSeed(
-    { text, attachments: snapshot.attachments, fallbackLabels },
-    resolve,
-  );
+  return deriveThreadTitleSeed({ text, attachments: snapshot.attachments, fallbackLabels });
 }
 
 /**

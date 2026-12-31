@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-
 /** A row's place among the rows of its group, which is as far as it can move. */
 export interface RowPlace<Row extends { readonly group: string }> {
   readonly row: Row;
@@ -53,14 +51,14 @@ export const edgeScrollSpeed = (y: number, top: number, bottom: number): number 
 export const rowMoves = ({ index, count }: Pick<RowPlace<never>, "index" | "count">) => [
   ...(index > 0
     ? [
-        { id: "up", title: msg("Move up"), to: index - 1 },
-        { id: "top", title: msg("Move to top"), to: 0 },
+        { id: "up", title: "Move up", to: index - 1 },
+        { id: "top", title: "Move to top", to: 0 },
       ]
     : []),
   ...(index < count - 1
     ? [
-        { id: "down", title: msg("Move down"), to: index + 1 },
-        { id: "bottom", title: msg("Move to bottom"), to: count - 1 },
+        { id: "down", title: "Move down", to: index + 1 },
+        { id: "bottom", title: "Move to bottom", to: count - 1 },
       ]
     : []),
 ];

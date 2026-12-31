@@ -6,42 +6,30 @@ import {
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { isOrchestrationV2WorkActive } from "@maevis/contracts/orchestrationV2";
 import { deriveSubagentElapsedMs } from "@maevis/shared/orchestrationTiming";
-import { msg, useMessages } from "gt-react";
-import type { MessageResolver } from "~/i18n/messages";
 import { tickTextContent } from "~/lib/tickTextContent";
 
-function formatElapsedSeconds(totalSeconds: number, resolve: MessageResolver): string {
+function formatElapsedSeconds(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));
   const minutes = Math.floor(seconds / 60);
   if (minutes === 0) {
-    return resolve(msg({ context: "elapsed time, seconds" })`${{ seconds }}s`);
+    return `${seconds}s`;
   }
   const hours = Math.floor(minutes / 60);
   if (hours === 0) {
-    return resolve(
-      msg({
-        context: "elapsed time, minutes and seconds",
-      })`${{ minutes }}m ${{ seconds: String(seconds % 60).padStart(2, "0") }}s`,
-    );
+    return `${minutes}m ${String(seconds % 60).padStart(2, "0")}s`;
   }
-  return resolve(
-    msg({
-      context: "elapsed time, hours and minutes",
-    })`${{ hours }}h ${{ minutes: String(minutes % 60).padStart(2, "0") }}m`,
-  );
+  return `${hours}h ${String(minutes % 60).padStart(2, "0")}m`;
 }
 
-function formatCompactElapsedSeconds(totalSeconds: number, resolve: MessageResolver): string {
+function formatCompactElapsedSeconds(totalSeconds: number): string {
   const seconds = Math.max(0, Math.floor(totalSeconds));
-  if (seconds < 60) return resolve(msg({ context: "elapsed time, seconds" })`${{ seconds }}s`);
+  if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return resolve(msg({ context: "elapsed time, minutes" })`${{ minutes }}m`);
+  if (minutes < 60) return `${minutes}m`;
   if (minutes >= 600) {
-    return resolve(
-      msg({ context: "elapsed time, hours" })`${{ hours: Math.floor(minutes / 60) }}h`,
-    );
+    return `${Math.floor(minutes / 60)}h`;
   }
-  return formatElapsedSeconds(seconds, resolve);
+  return formatElapsedSeconds(seconds);
 }
 
 type Timing = Pick<RuntimeSubagent, "status" | "startedAt" | "completedAt">;
@@ -77,7 +65,6 @@ export function AgentElapsed({
   agent: Timing;
   compact?: boolean;
 }) {
-  const m = useMessages();
   const format = compact ? formatCompactElapsedSeconds : formatElapsedSeconds;
   const live = isOrchestrationV2WorkActive(agent.status);
   const { status, startedAt, completedAt } = agent;
@@ -91,7 +78,7 @@ export function AgentElapsed({
           { status, startedAt, completedAt },
           toServerClock(environmentId, nowMs),
         );
-        return elapsedMs === null ? "" : format(elapsedMs / 1000, m);
+        return elapsedMs === null ? "" : format(elapsedMs / 1000);
       }, live)}
       className="tabular-nums"
     />
@@ -108,9 +95,8 @@ export function WorkflowMemberElapsed({
   member: Pick<RuntimeSubagent, "status" | "startedAt" | "completedAt" | "cached">;
   compact?: boolean;
 }) {
-  const m = useMessages();
   return member.cached ? (
-    <span>{workflowMemberCachedLabel(m)}</span>
+    <span>{workflowMemberCachedLabel()}</span>
   ) : (
     <AgentElapsed environmentId={environmentId} agent={member} compact={compact} />
   );

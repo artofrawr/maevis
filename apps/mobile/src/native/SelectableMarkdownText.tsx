@@ -1,6 +1,5 @@
 import { Platform } from "react-native";
 import { useState } from "react";
-import { useGT } from "gt-react-native";
 import type { AssistantCitation } from "@maevis/contracts/assistantCitations";
 import { parseAssistantCitationHref } from "@maevis/shared/assistantCitations";
 import { AssistantCitationSheet } from "../components/AssistantCitationSheet";
@@ -24,7 +23,6 @@ export type {
 
 export function SelectableMarkdownText(props: SelectableMarkdownTextProps) {
   const [citation, setCitation] = useState<AssistantCitation | null>(null);
-  const gt = useGT();
   const hasCitations = props.markdown.includes("maevis-citation:");
   const theme = useUniwindTheme();
   const selectionColor = themeColorWithAlpha(theme["--color-focus"], 0.32);
@@ -52,10 +50,10 @@ export function SelectableMarkdownText(props: SelectableMarkdownTextProps) {
             ? (href) =>
                 parseAssistantCitationHref(href)
                   ? {
-                      title: gt`Assistant quote`,
+                      title: "Assistant quote",
                       actions: [
-                        { id: "open-quote", title: gt`Open quote` },
-                        { id: "copy-quote", title: gt`Copy quote` },
+                        { id: "open-quote", title: "Open quote" },
+                        { id: "copy-quote", title: "Copy quote" },
                       ],
                     }
                   : props.fileContextMenu?.(href)

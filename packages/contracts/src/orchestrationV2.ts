@@ -752,12 +752,12 @@ export const IDLE_COMPACTION_TEXT = "/compact";
 
 /**
  * Clients send Stop without a reason; server callers acting for an agent always set one, so a
- * missing reason means a person stopped the run. Clients show these defaults translated.
+ * missing reason means a person stopped the run.
  */
 export const RUN_STOPPED_BY_USER_REASON = "Stopped by user";
 export const RUN_STOPPED_BY_PROVIDER_REASON = "Stopped by the provider";
 
-/** The notice of a turn whose start or end was over the checkpoint size limit. Clients show it translated. */
+/** The notice of a turn whose start or end was over the checkpoint size limit.. */
 export const CHECKPOINT_TOO_LARGE_NOTICE =
   "Checkpoint skipped: over 256 MB of new data in a project folder. Its changes in this turn can't be shown as a diff, and a rewind may not restore it. To save checkpoints again, add large build or cache folders to .gitignore.";
 
@@ -5260,8 +5260,6 @@ export const OrchestrationV2SearchThreadInput = Schema.Struct({
     ).check(Schema.isMaxLength(1_000)),
   ),
   query: TrimmedNonEmptyString.check(Schema.isMaxLength(200)),
-  /** The client's translation of an answered card's "None selected" label; English when omitted. */
-  noneSelectedLabel: Schema.optionalKey(Schema.String.check(Schema.isMaxLength(200))),
   index: Schema.optionalKey(NonNegativeInt),
   offset: Schema.optionalKey(Schema.Int),
   start: Schema.optionalKey(

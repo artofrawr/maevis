@@ -1,5 +1,4 @@
 import type { EnvironmentId, RunId, ThreadId } from "@maevis/contracts/baseSchemas";
-import { msg } from "gt-react-native";
 import { assistantCitationsToPlainText } from "@maevis/shared/assistantCitations";
 import {
   isAttachmentOnlyBootstrapPrompt,
@@ -7,7 +6,7 @@ import {
 } from "@maevis/shared/composerContextReferences";
 import { composerFileLinksToPlainText } from "@maevis/shared/composerInlineTokens";
 
-export const REMOVE_QUEUED_MESSAGE_ACCESSIBILITY_LABEL = msg("Remove queued message");
+export const REMOVE_QUEUED_MESSAGE_ACCESSIBILITY_LABEL = "Remove queued message";
 
 export interface ThreadQueueRowControls {
   readonly canDismiss: boolean;

@@ -1,4 +1,3 @@
-import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { useNativeFileDrag } from "../../useNativeFileDrag";
 import { useFileMetadata } from "../../hooks/useFileMetadata";
 import { useAssetUrlState } from "../../assets/assetUrls";
@@ -12,7 +11,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { ContextMenuSource } from "@maevis/contracts/ipc";
 import { memo, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from "react";
-import { useGT, useMessages } from "gt-react";
 import { FolderIcon } from "lucide-react";
 
 import { contextMenuSourceOf, openContextMenuFromKeyboard } from "../../contextMenuSource";
@@ -90,8 +88,6 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   resolveDragPath,
   children,
 }: MarkdownFileLinkProps) {
-  const m = useMessages();
-  const gt = useGT();
   const nativeDrag = useNativeFileDrag(environmentId, resolveDragPath);
   const isDirectory = useFileMetadata(environmentId, iconPath)?.kind === "directory";
   const handleOpenInEditor = () => {
@@ -112,8 +108,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Unable to open file`,
-            description: error instanceof Error ? error.message : gt`An error occurred.`,
+            title: "Unable to open file",
+            description: error instanceof Error ? error.message : "An error occurred.",
           }),
         );
       } catch (cause) {
@@ -124,8 +120,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Unable to open file`,
-            description: cause instanceof Error ? cause.message : gt`An error occurred.`,
+            title: "Unable to open file",
+            description: cause instanceof Error ? cause.message : "An error occurred.",
           }),
         );
       }
@@ -162,8 +158,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Unable to reveal file`,
-            description: error instanceof Error ? error.message : gt`An error occurred.`,
+            title: "Unable to reveal file",
+            description: error instanceof Error ? error.message : "An error occurred.",
           }),
         );
       } catch (cause) {
@@ -174,8 +170,8 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: gt`Unable to reveal file`,
-            description: cause instanceof Error ? cause.message : gt`An error occurred.`,
+            title: "Unable to reveal file",
+            description: cause instanceof Error ? cause.message : "An error occurred.",
           }),
         );
       }
@@ -184,7 +180,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
 
   const handleCopy = (resolveValue: () => Promise<string>, title: string) => {
     const failureTitle =
-      title === "Relative path" ? gt`Failed to copy relative path` : gt`Failed to copy full path`;
+      title === "Relative path" ? "Failed to copy relative path" : "Failed to copy full path";
     const value = resolveValue().then((text) => formatFilePathForClipboard(text, targetPath));
     // Start the write before workspace lookup finishes so Safari retains the user gesture.
     const write = !focusedClipboard()?.writeText
@@ -206,10 +202,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
         stackedThreadToast({
           type: "error",
           title: failureTitle,
-          description:
-            error instanceof Error
-              ? (thrownErrorMessage(error, m) ?? error.message)
-              : gt`An error occurred.`,
+          description: error instanceof Error ? error.message : "An error occurred.",
         }),
       );
     });
@@ -223,21 +216,17 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
     if (!api) return;
 
     try {
-      const copyItems = markdownFileCopyMenuItems({ targetPath, workspaceRelativePath }, m);
+      const copyItems = markdownFileCopyMenuItems({ targetPath, workspaceRelativePath });
       const openInDiff = resolveOpenInDiff?.() ?? null;
       const clicked = await api.contextMenu.show(
         [
-          ...(onOpenMedia ? ([{ id: "preview-media", label: gt`Preview media` }] as const) : []),
-          ...(openInDiff ? ([{ id: "open-in-diff", label: gt`Open diff` }] as const) : []),
+          ...(onOpenMedia ? ([{ id: "preview-media", label: "Preview media" }] as const) : []),
+          ...(openInDiff ? ([{ id: "open-in-diff", label: "Open diff" }] as const) : []),
           ...(onOpen ? ([{ id: "open", label: openInEditorMenuLabel }] as const) : []),
           ...(onReveal && revealLabel ? ([{ id: "reveal", label: revealLabel }] as const) : []),
-          ...(onDownload && !isDirectory
-            ? ([
-                { id: "download", label: gt({ context: "verb, saves a file" })`Download` },
-              ] as const)
-            : []),
+          ...(onDownload && !isDirectory ? ([{ id: "download", label: "Download" }] as const) : []),
           ...(onCopyFile && !isDirectory
-            ? ([{ id: "copy-file", label: gt`Copy file` }] as const)
+            ? ([{ id: "copy-file", label: "Copy file" }] as const)
             : []),
           ...copyItems.map(({ id, label }) => ({ id, label })),
         ] as const,
@@ -359,7 +348,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
       kind={chipKind}
       dir="ltr"
       render={<button type="button" />}
-      aria-label={gt`File options for ${{ label }}`}
+      aria-label={`File options for ${label}`}
       aria-haspopup="menu"
       className={cn(MARKDOWN_FILE_LINK_CLASS_NAME, "select-text")}
       data-markdown-copy={copyMarkdown}

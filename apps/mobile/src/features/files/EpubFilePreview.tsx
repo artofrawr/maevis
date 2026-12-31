@@ -1,5 +1,4 @@
 import { epubPreviewUrl } from "@maevis/shared/filePreview";
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
@@ -18,7 +17,6 @@ export function EpubFilePreview(props: {
   readonly onLoad?: () => void;
   readonly onLoadError?: () => void;
 }) {
-  const gt = useGT();
   const header = useContentTopInset();
   const bottom = useContentBottomInset() + useUnadjustedBottomInset();
   const url = props.uri ? epubPreviewUrl(props.uri, props.name) : null;
@@ -28,12 +26,12 @@ export function EpubFilePreview(props: {
     props.onLoadError?.();
   };
   const cutLoad = useCutWebViewLoad(handleLoadError);
-  if (!props.uri) return <FilePreviewLoading message={gt`Loading file...`} />;
+  if (!props.uri) return <FilePreviewLoading message="Loading file..." />;
   if (!url || failed) {
     return (
       <View className="flex-1 bg-sheet" style={{ paddingTop: header }}>
-        <FilePreviewNotice title={gt`No preview for this file`}>
-          {gt`The file could not be rendered.`}
+        <FilePreviewNotice title="No preview for this file">
+          The file could not be rendered.
         </FilePreviewNotice>
       </View>
     );
@@ -76,7 +74,7 @@ export function EpubFilePreview(props: {
           if (event.nativeEvent.url.split("#", 1)[0] === page) handleLoadError();
         }}
         startInLoadingState
-        renderLoading={() => <FilePreviewLoading message={gt`Loading file...`} />}
+        renderLoading={() => <FilePreviewLoading message="Loading file..." />}
         style={{ flex: 1, backgroundColor: "transparent" }}
       />
     </View>

@@ -1,6 +1,5 @@
 // oxlint-disable effecttsgo/global-timers -- imperative WebSocket callbacks own and clear their response deadline.
-import { msg } from "gt-i18n";
-import { translatableError } from "../errors/translatable.ts";
+
 import {
   SPEECH_STREAM_MAX_CHUNK_BYTES,
   SpeechStreamEvent,
@@ -89,15 +88,12 @@ export function openSpeechStream(input: {
   };
   const armTimeout = () => {
     clearTimeout(timer);
-    timer = setTimeout(
-      () => fail(translatableError(msg("Live transcription stopped responding."))),
-      120_000,
-    );
+    timer = setTimeout(() => fail(new Error("Live transcription stopped responding.")), 120_000);
   };
-  const abort = () => fail(translatableError(msg("Voice transcription was cancelled.")), false);
+  const abort = () => fail(new Error("Voice transcription was cancelled."), false);
   const pump = () => {
     if (!isReady || closed || finishSent) return;
-    if (!input.canSend()) return fail(translatableError(msg("Voice consent was revoked.")));
+    if (!input.canSend()) return fail(new Error("Voice consent was revoked."));
     while (inFlight.length < 2 && pendingBytes > 0) {
       const chunk = takeChunk()!;
       inFlight.push(chunk.byteLength);
@@ -113,7 +109,7 @@ export function openSpeechStream(input: {
     }
   };
   socket.addEventListener("open", () => {
-    if (!input.canSend()) return fail(translatableError(msg("Voice consent was revoked.")));
+    if (!input.canSend()) return fail(new Error("Voice consent was revoked."));
     if (!closed)
       socket.send(
         JSON.stringify({
@@ -126,19 +122,19 @@ export function openSpeechStream(input: {
   });
   socket.addEventListener("message", (event) => {
     if (closed) return;
-    if (!input.canSend()) return fail(translatableError(msg("Voice consent was revoked.")));
+    if (!input.canSend()) return fail(new Error("Voice consent was revoked."));
     try {
       const message = decodeEvent(event.data);
       switch (message.type) {
         case "ready":
-          if (isReady) throw translatableError(msg("Unexpected speech stream response."));
+          if (isReady) throw new Error("Unexpected speech stream response.");
           isReady = true;
           clearTimeout(timer);
           pump();
           break;
         case "update":
           if (!inFlight.length || message.revision < revision)
-            throw translatableError(msg("Unexpected speech stream response."));
+            throw new Error("Unexpected speech stream response.");
           revision = message.revision;
           inFlight.shift();
           clearTimeout(timer);
@@ -147,7 +143,7 @@ export function openSpeechStream(input: {
           if (inFlight.length || finishSent) armTimeout();
           break;
         case "finished":
-          if (!finishSent) throw translatableError(msg("Unexpected speech stream response."));
+          if (!finishSent) throw new Error("Unexpected speech stream response.");
           closed = true;
           cleanup();
           resolveFinal(message.text);
@@ -157,16 +153,14 @@ export function openSpeechStream(input: {
           fail(new Error(message.message));
       }
     } catch (error) {
-      fail(
-        error instanceof Error ? error : translatableError(msg("Invalid speech stream response.")),
-      );
+      fail(error instanceof Error ? error : new Error("Invalid speech stream response."));
     }
   });
   socket.addEventListener("close", () =>
-    fail(translatableError(msg("The voice connection closed. Please record again."))),
+    fail(new Error("The voice connection closed. Please record again.")),
   );
   socket.addEventListener("error", () =>
-    fail(translatableError(msg("Could not connect to live transcription."))),
+    fail(new Error("Could not connect to live transcription.")),
   );
   input.signal.addEventListener("abort", abort, { once: true });
   armTimeout();
@@ -185,7 +179,7 @@ export function openSpeechStream(input: {
       try {
         pump();
       } catch {
-        fail(translatableError(msg("Could not send microphone audio.")));
+        fail(new Error("Could not send microphone audio."));
       }
     },
     finish: () => {
@@ -193,7 +187,7 @@ export function openSpeechStream(input: {
       try {
         pump();
       } catch {
-        fail(translatableError(msg("Could not finish live transcription.")));
+        fail(new Error("Could not finish live transcription."));
       }
       return final;
     },

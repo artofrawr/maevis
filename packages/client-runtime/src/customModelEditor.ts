@@ -9,7 +9,6 @@ import {
   readCustomModelEntries,
   toCustomModelSetting,
 } from "@maevis/shared/model";
-import { mSource, msg, type M, type Msg } from "gt-i18n";
 
 export interface EditorChoice {
   readonly key: string;
@@ -35,71 +34,70 @@ export interface CustomModelDraft {
   readonly descriptors: ReadonlyArray<EditorDescriptor>;
 }
 
-/** `Label` is `string` once the labels are resolved; the table below holds `msg()` messages. */
-export interface DescriptorPreset<Label = string> {
+export interface DescriptorPreset {
   readonly id: string;
-  readonly label: Label;
+  readonly label: string;
   readonly type: "select" | "boolean";
-  readonly choices?: ReadonlyArray<{ id: string; label: Label; isDefault?: boolean }>;
+  readonly choices?: ReadonlyArray<{ id: string; label: string; isDefault?: boolean }>;
 }
 
 const EFFORT_CHOICES = [
-  { id: "low", label: msg({ context: "reasoning level" })`Low` },
-  { id: "medium", label: msg({ context: "reasoning level" })`Medium`, isDefault: true },
-  { id: "high", label: msg({ context: "reasoning level" })`High` },
-  { id: "xhigh", label: msg({ context: "reasoning level" })`Extra High` },
+  { id: "low", label: "Low" },
+  { id: "medium", label: "Medium", isDefault: true },
+  { id: "high", label: "High" },
+  { id: "xhigh", label: "Extra High" },
 ] as const;
 
 const DESCRIPTOR_PRESETS_BY_KIND: Partial<
-  Record<ProviderDriverKind, ReadonlyArray<DescriptorPreset<string | Msg>>>
+  Record<ProviderDriverKind, ReadonlyArray<DescriptorPreset>>
 > = {
   [ProviderDriverKind.make("codex")]: [
     {
       id: "reasoningEffort",
-      label: msg({ context: "model option name" })`Reasoning`,
+      label: "Reasoning",
       type: "select",
       choices: EFFORT_CHOICES,
     },
     {
       id: "serviceTier",
-      label: msg({ context: "model option name" })`Speed`,
+      label: "Speed",
       type: "select",
       choices: [
-        { id: "default", label: msg({ context: "speed tier" })`Standard`, isDefault: true },
-        { id: "fast", label: msg({ context: "speed tier" })`Fast` },
+        { id: "default", label: "Standard", isDefault: true },
+        { id: "fast", label: "Fast" },
       ],
     },
   ],
   [ProviderDriverKind.make("claudeAgent")]: [
     {
       id: "effort",
-      label: msg({ context: "model option name" })`Reasoning`,
+      label: "Reasoning",
       type: "select",
       choices: [
-        { id: "low", label: msg({ context: "reasoning level" })`Low` },
-        { id: "medium", label: msg({ context: "reasoning level" })`Medium` },
-        { id: "high", label: msg({ context: "reasoning level" })`High`, isDefault: true },
-        { id: "xhigh", label: msg({ context: "reasoning level" })`Extra High` },
-        { id: "max", label: msg({ context: "reasoning level" })`Max` },
+        { id: "low", label: "Low" },
+        { id: "medium", label: "Medium" },
+        { id: "high", label: "High", isDefault: true },
+        { id: "xhigh", label: "Extra High" },
+        { id: "max", label: "Max" },
       ],
     },
-    { id: "fastMode", label: msg({ context: "model option name" })`Fast Mode`, type: "boolean" },
-    { id: "thinking", label: msg({ context: "model option name" })`Thinking`, type: "boolean" },
+    { id: "fastMode", label: "Fast Mode", type: "boolean" },
+    { id: "thinking", label: "Thinking", type: "boolean" },
   ],
   [ProviderDriverKind.make("opencode")]: [
     {
       id: "variant",
-      label: msg({ context: "model option name" })`Reasoning`,
+      label: "Reasoning",
       type: "select",
       choices: EFFORT_CHOICES,
     },
     {
       id: "agent",
-      label: msg({ context: "model option name" })`Agent`,
+      label: "Agent",
       type: "select",
       choices: [
-        { id: "build", label: msg({ context: "OpenCode agent name" })`Build`, isDefault: true },
-        { id: "plan", label: msg({ context: "OpenCode agent name" })`Plan` },
+        { id: "build", label: "Build", isDefault: true },
+        { id: "plan", label: "Plan" },
       ],
     },
   ],
@@ -109,21 +107,6 @@ let nextKey = 0;
 function newEditorKey(): string {
   nextKey += 1;
   return `k${nextKey}`;
-}
-
-/** A preset with its labels in the UI language, which is what the editor copies into a model. */
-function resolveDescriptorPreset(
-  preset: DescriptorPreset<string | Msg>,
-  resolve: M = mSource,
-): DescriptorPreset {
-  const { choices, ...rest } = preset;
-  return {
-    ...rest,
-    label: resolve(preset.label),
-    ...(choices
-      ? { choices: choices.map((choice) => ({ ...choice, label: resolve(choice.label) })) }
-      : {}),
-  };
 }
 
 function choiceFromPreset(choice: {
@@ -202,24 +185,23 @@ function descriptorsFromCapabilities(
     .map(descriptorToEditor);
 }
 
-export function validateDraft(draft: CustomModelDraft, resolve: M = mSource): string | null {
+export function validateDraft(draft: CustomModelDraft): string | null {
   const seenIds = new Set<string>();
   for (const [index, descriptor] of draft.descriptors.entries()) {
     const position = index + 1;
     const id = descriptor.id.trim();
-    if (!id) return resolve(msg`Option ${{ position }} needs an id.`);
-    if (seenIds.has(id)) return resolve(msg`Option ${{ position }}: id "${{ id }}" is used twice.`);
+    if (!id) return `Option ${position} needs an id.`;
+    if (seenIds.has(id)) return `Option ${position}: id "${id}" is used twice.`;
     seenIds.add(id);
-    if (!descriptor.label.trim()) return resolve(msg`Option ${{ position }} needs a label.`);
+    if (!descriptor.label.trim()) return `Option ${position} needs a label.`;
     if (descriptor.type !== "select") continue;
-    if (descriptor.choices.length === 0)
-      return resolve(msg`Option ${{ position }} needs at least one choice.`);
+    if (descriptor.choices.length === 0) return `Option ${position} needs at least one choice.`;
     const seenChoices = new Set<string>();
     for (const choice of descriptor.choices) {
       const choiceId = choice.id.trim();
-      if (!choiceId) return resolve(msg`Option ${{ position }} has a choice without a value.`);
+      if (!choiceId) return `Option ${position} has a choice without a value.`;
       if (seenChoices.has(choiceId)) {
-        return resolve(msg`Option ${{ position }}: choice "${{ choiceId }}" is used twice.`);
+        return `Option ${position}: choice "${choiceId}" is used twice.`;
       }
       seenChoices.add(choiceId);
     }
@@ -278,14 +260,9 @@ const CUSTOM_MODEL_PLACEHOLDER_BY_KIND: Partial<Record<ProviderDriverKind, strin
 export const customModelPlaceholder = (driver: ProviderDriverKind | null): string =>
   (driver && CUSTOM_MODEL_PLACEHOLDER_BY_KIND[driver]) ?? "model-slug";
 
-/** The options maevis knows how to pass to a driver, labelled in the UI language. */
-export const optionPresets = (
-  driver: ProviderDriverKind | null,
-  resolve: M,
-): ReadonlyArray<DescriptorPreset> =>
-  (driver ? (DESCRIPTOR_PRESETS_BY_KIND[driver] ?? []) : []).map((preset) =>
-    resolveDescriptorPreset(preset, resolve),
-  );
+/** The options maevis knows how to pass to a driver. */
+export const optionPresets = (driver: ProviderDriverKind | null): ReadonlyArray<DescriptorPreset> =>
+  (driver && DESCRIPTOR_PRESETS_BY_KIND[driver]) ?? [];
 
 export const unusedOptionPresets = (
   draft: CustomModelDraft,
@@ -408,18 +385,17 @@ export function customModelSlugProblem(
   input: string,
   models: ReadonlyArray<Pick<ServerProviderModel, "slug" | "isCustom">>,
   customModels: ReadonlyArray<CustomModelDefinition>,
-  resolve: M,
 ): string | null {
   const slug = normalizeCustomModelSlug(input);
-  if (!slug) return resolve(msg("Enter a model ID."));
+  if (!slug) return "Enter a model ID.";
   if (models.some((model) => !model.isCustom && model.slug === slug)) {
-    return resolve(msg("That model is already built in."));
+    return "That model is already built in.";
   }
   if (slug.length > MAX_CUSTOM_MODEL_LENGTH) {
-    return resolve(msg`Model IDs must be ${{ max: MAX_CUSTOM_MODEL_LENGTH }} characters or fewer.`);
+    return `Model IDs must be ${MAX_CUSTOM_MODEL_LENGTH} characters or fewer.`;
   }
   return customModels.some((entry) => entry.slug === slug)
-    ? resolve(msg("That custom model is already saved."))
+    ? "That custom model is already saved."
     : null;
 }
 
@@ -456,17 +432,17 @@ export const customModelCloseQuestion = (
 ) =>
   saving
     ? {
-        title: msg("Close while it's being saved?"),
-        message: msg("Closing doesn't stop it. You'll see a message if it fails."),
-        stay: msg("Keep open"),
-        leave: msg("Close"),
+        title: "Close while it's being saved?",
+        message: "Closing doesn't stop it. You'll see a message if it fails.",
+        stay: "Keep open",
+        leave: "Close",
       }
     : customModelDraftChanged(mode, draft)
       ? {
-          title: msg("Discard changes?"),
-          message: msg("Your unsaved changes will be lost."),
-          stay: msg("Keep editing"),
-          leave: msg("Discard changes"),
+          title: "Discard changes?",
+          message: "Your unsaved changes will be lost.",
+          stay: "Keep editing",
+          leave: "Discard changes",
         }
       : null;
 
@@ -487,25 +463,24 @@ export function settleCustomModel(
   models: ReadonlyArray<ServerProviderModel>,
   customModels: ReadonlyArray<CustomModelDefinition>,
   sent: CustomModelDefinition | null,
-  resolve: M,
 ): SettledCustomModel {
   const slug = draft.slug.trim();
   const definition = definitionFromDraft({ ...draft, slug });
   const stored = customModels.find((entry) => entry.slug === slug);
   // An add whose reply was lost has made the entry, so more edits change that one.
   const landed = sent !== null && stored !== undefined && savedForm(stored) === savedForm(sent);
-  const optionsProblem = validateDraft(draft, resolve);
+  const optionsProblem = validateDraft(draft);
   if (landed && optionsProblem === null && savedForm(sent) === savedForm(definition)) {
     return { kind: "saved" };
   }
   if (mode.kind === "add" && !landed) {
-    const text = customModelSlugProblem(slug, models, customModels, resolve);
+    const text = customModelSlugProblem(slug, models, customModels);
     if (text !== null) return { kind: "problem", field: "slug", text };
   } else if (stored === undefined) {
     return {
       kind: "problem",
       field: "form",
-      text: resolve(msg("This custom model no longer exists.")),
+      text: "This custom model no longer exists.",
     };
   }
   if (optionsProblem !== null) {

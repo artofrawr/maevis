@@ -4,7 +4,6 @@ import {
   editArgumentRow,
   newArgumentRow,
 } from "@maevis/client-runtime/argument-rows";
-import { T, useGT } from "gt-react";
 import { PlusIcon, XIcon } from "lucide-react";
 import { type ClipboardEvent, type ReactNode, useState } from "react";
 
@@ -34,7 +33,6 @@ export function ArgumentRows({
     readonly list: ReactNode;
   }) => ReactNode;
 }) {
-  const gt = useGT();
   const [addedId, setAddedId] = useState<string | null>(null);
   const edit = (id: string, text: string) => {
     const next = editArgumentRow(rows, id, text);
@@ -52,8 +50,8 @@ export function ArgumentRows({
     edit(id, value.slice(0, start) + pasted + value.slice(selectionEnd ?? start));
   };
   return children({
-    title: gt`Arguments`,
-    description: gt`One per row, in order. Each is passed exactly as written, so leave out quotes.`,
+    title: "Arguments",
+    description: "One per row, in order. Each is passed exactly as written, so leave out quotes.",
     addButton: (
       <Button
         type="button"
@@ -66,7 +64,7 @@ export function ArgumentRows({
         }}
       >
         <PlusIcon />
-        <T>Add argument</T>
+        Add argument
       </Button>
     ),
     list:
@@ -87,7 +85,7 @@ export function ArgumentRows({
               autoFocus: row.id === addedId,
               autoComplete: "off",
               spellCheck: false,
-              "aria-label": gt`Argument ${{ number: index + 1 }}`,
+              "aria-label": `Argument ${index + 1}`,
               onPaste: (event: ClipboardEvent<HTMLInputElement>) => paste(row.id, event),
             } as const;
             return (
@@ -104,12 +102,12 @@ export function ArgumentRows({
                       size="icon-sm"
                       variant="ghost-destructive"
                       onClick={() => onChange(rows.filter(({ id }) => id !== row.id))}
-                      aria-label={gt`Remove argument ${{ number: index + 1 }}`}
+                      aria-label={`Remove argument ${index + 1}`}
                     >
                       <XIcon className="size-3.5" />
                     </Button>
                   }
-                  label={gt`Remove argument`}
+                  label="Remove argument"
                 />
               </div>
             );

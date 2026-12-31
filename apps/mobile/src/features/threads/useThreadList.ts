@@ -23,7 +23,6 @@ import {
 } from "@maevis/client-runtime/state/thread-list";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SnoozePresetSetting } from "@maevis/contracts/settings";
-import { useLocale, useMessages } from "gt-react-native";
 import { useMemo, useState, useSyncExternalStore } from "react";
 
 import { scopedProjectKey, scopedThreadKey } from "../../lib/scopedEntities";
@@ -48,14 +47,12 @@ export function useThreadListSnoozePresets(
   settings: ReadonlyMap<EnvironmentId, ReadonlyArray<SnoozePresetSetting> | undefined>,
   now: string,
 ) {
-  const resolve = useMessages();
-  const locale = useLocale();
   const minute = threadListMinute(now);
   const presetsByEnvironment = useMemo(
-    () => resolveThreadListSnoozePresetsByEnvironment(settings, minute, resolve, locale),
-    [settings, minute, resolve, locale],
+    () => resolveThreadListSnoozePresetsByEnvironment(settings, minute, "en"),
+    [settings, minute],
   );
-  return { locale, minute, presetsByEnvironment };
+  return { minute, presetsByEnvironment };
 }
 
 type LayoutInput = Parameters<typeof buildThreadListItems>[0];
@@ -187,8 +184,6 @@ export function useThreadList(input: {
   readonly settledShelfExpanded: boolean;
   readonly selectedThreadKey: string | null;
 }) {
-  // Rows hold resolved text, so two builds of an unchanged row compare equal; a language switch rebuilds them.
-  const messages = useMessages();
   const { threads, workingShelfEnabled, projectFolders = null } = input;
   const activeReorderDisabled = workingShelfEnabled || projectFolders !== null;
   const layoutTime = useMemo(
@@ -405,7 +400,6 @@ export function useThreadList(input: {
       moveAvailability,
       shelfPreferencesLoading: !input.shelfPreferencesLoaded,
       groupHeadings: layout.groupHeadings,
-      resolve: messages,
     });
   }, [
     layout,
@@ -419,7 +413,6 @@ export function useThreadList(input: {
     input.queuedThreadKeys,
     moveAvailability,
     input.shelfPreferencesLoaded,
-    messages,
   ]);
   return { layout, items, contentOnlyThreadKeys, olderSettledShelf, olderSettledFailed };
 }

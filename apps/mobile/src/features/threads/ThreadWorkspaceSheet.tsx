@@ -7,7 +7,6 @@ import { isMoveThreadTarget } from "@maevis/client-runtime/state/project-groupin
 import type { EnvironmentThreadShell } from "@maevis/client-runtime/state/shell";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId, ProjectId, ThreadId } from "@maevis/contracts/baseSchemas";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, Pressable, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -40,7 +39,6 @@ export function MissingWorkspaceCard({
   readonly thread: EnvironmentThreadShell;
   readonly workspace: NonNullable<ReturnType<typeof useMissingWorkspace>>;
 }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const permitted = useCanMoveThreadWorkspace(thread.environmentId);
   const canMove =
@@ -58,13 +56,13 @@ export function MissingWorkspaceCard({
   return (
     <View className="mb-2 gap-2 rounded-2xl border border-warning-border bg-warning p-3">
       <Text accessibilityRole="alert" className="font-maevis-medium text-warning-foreground">
-        <T>Workspace folder missing</T>
+        Workspace folder missing
       </Text>
       <Text className="font-mono text-xs text-warning-foreground">{workspace.path}</Text>
       {canMove ? (
         <View className="gap-2">
           <Button
-            label={workspace.changeProject ? gt`Change project folder` : gt`Choose folder`}
+            label={workspace.changeProject ? "Change project folder" : "Choose folder"}
             onPress={() =>
               navigation.dispatch(
                 StackActions.push("ThreadWorkspaceFolder", {
@@ -76,12 +74,12 @@ export function MissingWorkspaceCard({
             }
           />
           {thread.lineage.sideChat !== true ? (
-            <Button label={gt`Continue without project`} onPress={() => open("scratch")} />
+            <Button label="Continue without project" onPress={() => open("scratch")} />
           ) : null}
         </View>
       ) : null}
       <Button
-        label={workspace.checking ? gt`Checking…` : gt`Check again`}
+        label={workspace.checking ? "Checking…" : "Check again"}
         disabled={workspace.checking}
         tone="text"
         onPress={workspace.check}
@@ -92,8 +90,6 @@ export function MissingWorkspaceCard({
 
 export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarget>) {
   const { environmentId, threadId, mode } = route.params;
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
   const thread = useAtomValue(
@@ -111,7 +107,7 @@ export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarge
   const [error, setError] = useState<string | null>(null);
   const source = thread?.worktreePath ?? current?.workspaceRoot;
   const close = () => navigation.goBack();
-  const title = mode === "scratch" ? gt`Continue without project` : gt`Move thread to project`;
+  const title = mode === "scratch" ? "Continue without project" : "Move thread to project";
   const submit = async () => {
     const target =
       mode === "scratch" || selection === "scratch"
@@ -126,8 +122,7 @@ export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarge
     setPending(false);
     if (result._tag === "Failure") {
       setError(
-        errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-          gt`Could not change the workspace.`,
+        errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not change the workspace.",
       );
     } else if (navigation.isFocused()) {
       close();
@@ -142,17 +137,13 @@ export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarge
       keyboardShouldPersistTaps="handled"
     >
       <Text className="text-sm text-foreground-secondary">
-        {mode === "scratch" ? (
-          <T>This thread will continue in an empty folder. Its conversation stays here.</T>
-        ) : (
-          <T>The conversation stays with the thread. Files stay in their current folder.</T>
-        )}
+        {mode === "scratch"
+          ? "This thread will continue in an empty folder. Its conversation stays here."
+          : "The conversation stays with the thread. Files stay in their current folder."}
       </Text>
       {mode === "project" && source ? (
         <View className="gap-1">
-          <Text className="font-maevis-medium">
-            <T>Current folder</T>
-          </Text>
+          <Text className="font-maevis-medium">Current folder</Text>
           <Text className="font-mono text-xs text-foreground-secondary">{source}</Text>
         </View>
       ) : null}
@@ -190,7 +181,7 @@ export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarge
           {!current?.isScratch ? (
             <Pressable
               accessibilityRole="radio"
-              accessibilityLabel={gt`No project`}
+              accessibilityLabel="No project"
               accessibilityState={{ checked: selection === "scratch" }}
               disabled={pending}
               onPress={() => setSelection("scratch")}
@@ -205,9 +196,7 @@ export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarge
                 tintColorClassName="accent-icon-muted"
                 type="monochrome"
               />
-              <Text className="flex-1 font-maevis-medium">
-                <T>No project</T>
-              </Text>
+              <Text className="flex-1 font-maevis-medium">No project</Text>
             </Pressable>
           ) : null}
         </View>
@@ -218,7 +207,7 @@ export function ThreadWorkspaceSheet({ route }: StaticScreenProps<WorkspaceTarge
         </Text>
       ) : null}
       <Button
-        label={mode === "scratch" ? gt`Continue` : gt`Move thread`}
+        label={mode === "scratch" ? "Continue" : "Move thread"}
         tone="primary"
         onPress={() => void submit()}
         loading={pending}

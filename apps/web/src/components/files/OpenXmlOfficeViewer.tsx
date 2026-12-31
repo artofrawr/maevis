@@ -2,7 +2,6 @@ import { FilePasswordPrompt } from "./FilePasswordPrompt";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { lazyPanel } from "~/lib/lazyPanel";
 import type { OfficePreviewKind } from "@maevis/shared/filePreview";
-import { useMessages, msg, T, useGT } from "gt-react";
 import { useEffectEvent, useEffect, useRef, useState } from "react";
 
 import {
@@ -29,10 +28,7 @@ export default function OfficeViewer(
     readonly kind: Extract<OfficePreviewKind, "docx" | "xlsx" | "pptx">;
   },
 ) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
   const handleLoad = useEffectEvent(() => props.onLoad?.());
-  const gt = useGT();
   const [incorrectPassword, setIncorrectPassword] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [downloadTooLarge, setDownloadTooLarge] = useState<PreviewFailure | null>(null);
@@ -40,7 +36,7 @@ export default function OfficeViewer(
   const submitPassword = useRef<((password: string) => void) | null>(null);
   const [details, setDetails] = useState("");
   const fail = useStableCallback((cause: unknown) =>
-    setError(previewErrorText(cause, m(msg("Could not render this Office document.")), m)),
+    setError(previewErrorText(cause, "Could not render this Office document.")),
   );
   // oxlint-disable-next-line maevis/no-unreasoned-state-sync -- Own the Open XML fetch, preparation worker, and timeout for this source and release them on cleanup.
   useEffect(() => {
@@ -55,14 +51,7 @@ export default function OfficeViewer(
     };
     const startTimeout = () =>
       setTimeout(
-        () =>
-          failure(
-            new Error(
-              readMessages()(
-                msg("This document took too long to preview. Open it in another app."),
-              ),
-            ),
-          ),
+        () => failure(new Error("This document took too long to preview. Open it in another app.")),
         30_000,
       );
     let timer = props.allowLargeFile ? undefined : startTimeout();
@@ -70,19 +59,16 @@ export default function OfficeViewer(
       timer = startTimeout();
       worker.postMessage({ type: "unlock", password }, []);
     };
-    worker.addEventListener("error", () =>
-      failure(new Error(readMessages()(msg("Could not load the Office viewer.")))),
-    );
+    worker.addEventListener("error", () => failure(new Error("Could not load the Office viewer.")));
     worker.addEventListener("messageerror", () =>
-      failure(new Error(readMessages()(msg("Could not read the Office viewer response.")))),
+      failure(new Error("Could not read the Office viewer response.")),
     );
     worker.addEventListener("message", (event: MessageEvent<OfficeWorkerResult>) => {
       if (controller.signal.aborted) return;
       clearTimeout(timer);
       if (event.data.type !== "error") handleLoad();
       if (event.data.type === "password") setIncorrectPassword(event.data.incorrect);
-      else if (event.data.type === "error")
-        failure(new Error(previewFailureText(event.data, readMessages())));
+      else if (event.data.type === "error") failure(new Error(previewFailureText(event.data)));
       else if ("bytes" in event.data) {
         setPrepared(event.data);
         worker.terminate();
@@ -126,11 +112,9 @@ export default function OfficeViewer(
         role="alert"
         className="flex min-h-0 flex-1 flex-col items-center justify-center gap-1 px-6 text-center"
       >
-        <p className="text-sm font-medium">
-          <T>No preview for this file</T>
-        </p>
+        <p className="text-sm font-medium">No preview for this file</p>
         <p className="max-w-sm text-xs leading-relaxed text-muted-foreground">
-          {gt`${{ error }} Save it or open it in another app.`}
+          {`${error} Save it or open it in another app.`}
         </p>
       </div>
     );
@@ -152,13 +136,13 @@ export default function OfficeViewer(
         <div className={FILE_SURFACE_SUBHEADER_CLASS}>
           <span className="text-xs text-muted-foreground" aria-live="polite">
             {details}
-            {props.kind !== "xlsx" ? ` · ${gt`Fit to width`}` : ""}
+            {props.kind !== "xlsx" ? " · Fit to width" : ""}
           </span>
         </div>
       ) : null}
       {prepared.truncated ? (
         <FileSurfaceNotice>
-          <T>Preview limited. Save it or open it in another app to read the full document.</T>
+          Preview limited. Save it or open it in another app to read the full document.
         </FileSurfaceNotice>
       ) : null}
       {prepared.view ? (

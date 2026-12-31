@@ -10,7 +10,6 @@ import {
 } from "@maevis/contracts/settings";
 import { acceptsSecretReference } from "@maevis/contracts/settingsSecretValue";
 import type { ProviderClientDefinition } from "@maevis/provider-core/client";
-import { mSource, msg, type M, type Msg } from "gt-i18n";
 
 import { type ArgumentRow, newArgumentRow } from "./argumentRows.ts";
 
@@ -91,60 +90,6 @@ function fieldAcceptsString(
   return (value) => Option.isSome(decode(value));
 }
 
-// Field text authored in contracts and the provider and source-control packages, which the server
-// also imports. Keyed by that English; text not listed here shows as authored.
-const PACKAGE_FIELD_TEXT: ReadonlyMap<string, string | Msg> = new Map([
-  ["Command", msg({ context: "settings field, the program a provider runs" })`Command`],
-  ["Config folder", msg("Config folder")],
-  ["Account folder", msg("Account folder")],
-  ["Launch arguments", msg("Launch arguments")],
-  ["Auto-compact after", msg("Auto-compact after")],
-  ["Compact idle threads", msg("Compact idle threads")],
-  ["Sign-in method", msg("Sign-in method")],
-  ["Agent source", msg("Agent source")],
-  ["Agent ID", msg("Agent ID")],
-  ["Server URL", msg("Server URL")],
-  ["Server password", msg("Server password")],
-  ["API token", msg("API token")],
-  ["Program to run, as a name or a full path.", msg("Program to run, as a name or a full path.")],
-  [
-    "Where Codex keeps its settings, sign-in and sessions. Sets CODEX_HOME.",
-    msg("Where Codex keeps its settings, sign-in and sessions. Sets CODEX_HOME."),
-  ],
-  [
-    "Where Claude keeps its settings, sign-in and sessions. Sets CLAUDE_CONFIG_DIR.",
-    msg("Where Claude keeps its settings, sign-in and sessions. Sets CLAUDE_CONFIG_DIR."),
-  ],
-  ["Separate sign-in for a second account.", msg("Separate sign-in for a second account.")],
-  ["Extra arguments for codex app-server.", msg("Extra arguments for codex app-server.")],
-  ["Extra arguments for claude.", msg("Extra arguments for claude.")],
-  ["From 100,000 to 1,000,000 tokens.", msg("From 100,000 to 1,000,000 tokens.")],
-  ["For idle threads over 200,000 tokens.", msg("For idle threads over 200,000 tokens.")],
-  ["From the ACP Registry, such as devin.", msg("From the ACP Registry, such as devin.")],
-  ["Runs instead of the registry's program.", msg("Runs instead of the registry's program.")],
-  ["ID of a sign-in method the agent offers.", msg("ID of a sign-in method the agent offers.")],
-  ["Leave empty and maevis starts one.", msg("Leave empty and maevis starts one.")],
-  ["Only if that server asks for one.", msg("Only if that server asks for one.")],
-  ["Use API key", msg("Use API key")],
-  ["Sign in, or use an API key.", msg("Sign in, or use an API key.")],
-  ["e.g. --chrome", msg("e.g. --chrome")],
-  ["e.g. 300000", msg("e.g. 300000")],
-  ["Optional", msg({ context: "placeholder of an optional settings field" })`Optional`],
-  ["Automatic", msg({ context: "placeholder, chosen automatically when empty" })`Automatic`],
-  ["Registry default", msg("Registry default")],
-  ["When you return", msg("When you return")],
-  ["Before the cache expires (beta)", msg("Before the cache expires (beta)")],
-  ["Never", msg({ context: "option, never compact idle threads" })`Never`],
-  ["Use default", msg("Use default")],
-  ["Local command", msg("Local command")],
-]);
-
-/** The translated copy of a label, description or placeholder a provider package authored. */
-export function packageFieldText(text: string, resolve: M): string {
-  const entry = PACKAGE_FIELD_TEXT.get(text);
-  return entry === undefined ? text : resolve(entry);
-}
-
 /** An unset select shows, and acts as, its first option. */
 export function readSelectValue(
   config: unknown,
@@ -167,7 +112,6 @@ function hasConfiguredValue(config: unknown, key: string): boolean {
 export function deriveProviderSettingsFields(
   definition: SettingsFormDefinition,
   value?: unknown,
-  resolve: M = mSource,
 ): ReadonlyArray<ProviderSettingsFieldModel> {
   const isLocalAcp =
     definition.driverKind === "acpRegistry" &&
@@ -215,19 +159,19 @@ export function deriveProviderSettingsFields(
           control: formAnnotation.control ?? "text",
           label:
             isLocalAcp && key === "commandPath"
-              ? packageFieldText("Command", resolve)
+              ? "Command"
               : annotatedTitle !== undefined
-                ? packageFieldText(annotatedTitle, resolve)
+                ? annotatedTitle
                 : titleizeFieldKey(key),
           ...(isLocalAcp && key === "commandPath"
-            ? { description: resolve(msg("Program to run, as a name or a full path.")) }
+            ? { description: "Program to run, as a name or a full path." }
             : annotatedDescription !== undefined
-              ? { description: packageFieldText(annotatedDescription, resolve) }
+              ? { description: annotatedDescription }
               : {}),
           ...(isLocalAcp && key === "commandPath"
-            ? { placeholder: resolve(msg("e.g. dsh")) }
+            ? { placeholder: "e.g. dsh" }
             : formAnnotation.placeholder !== undefined
-              ? { placeholder: packageFieldText(formAnnotation.placeholder, resolve) }
+              ? { placeholder: formAnnotation.placeholder }
               : {}),
           clearWhenEmpty: formAnnotation.clearWhenEmpty ?? "omit",
           ...(formAnnotation.short ? { short: true } : {}),
@@ -235,7 +179,7 @@ export function deriveProviderSettingsFields(
           ...(formAnnotation.descriptionLink
             ? {
                 descriptionLink: {
-                  label: packageFieldText(formAnnotation.descriptionLink.label, resolve),
+                  label: formAnnotation.descriptionLink.label,
                   href: formAnnotation.descriptionLink.href,
                 },
               }
@@ -248,10 +192,7 @@ export function deriveProviderSettingsFields(
           accepts: fieldAcceptsString(fieldSchema),
           ...(formAnnotation.control === "select" && formAnnotation.options
             ? {
-                options: formAnnotation.options.map((option) => ({
-                  ...option,
-                  label: packageFieldText(option.label, resolve),
-                })),
+                options: formAnnotation.options,
               }
             : {}),
         } satisfies ProviderSettingsFieldModel,

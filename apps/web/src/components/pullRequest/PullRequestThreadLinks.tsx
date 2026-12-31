@@ -8,7 +8,6 @@ import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import type { PullRequestRef } from "@maevis/contracts/pullRequest";
 import { MessageSquareIcon } from "lucide-react";
-import { useMessages, Select, msg, T, useGT, select, plural, part } from "gt-react";
 import { useState } from "react";
 
 import { threadPullRequestLinkMode } from "@maevis/client-runtime/thread-pull-request-compatibility";
@@ -33,8 +32,6 @@ import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
 import { MenuItem } from "../ui/menu";
 import { toastManager } from "../ui/toast";
 import { PullRequestGlyph } from "./pullRequestIcons";
-
-import { changeRequestTermKind } from "./changeRequestTerm";
 
 interface PullRequestThreadLinksProps {
   environmentId: EnvironmentId;
@@ -66,12 +63,9 @@ function EnabledPullRequestThreadLinks({
   display,
   onPickerOpenChange,
 }: PullRequestThreadLinksProps) {
-  const m = useMessages();
   const parsedUrl = sourceControlClients.parseChangeRequestUrl(url);
   const parsed = parsedUrl?.link ?? null;
-  const term = changeRequestTermKind(
-    (parsedUrl?.definition ?? sourceControlClients.get(undefined)).changeRequest,
-  );
+  const term = (parsedUrl?.definition ?? sourceControlClients.get(undefined)).changeRequest;
   const linking = usePullRequestLinking(environmentId);
   const sameEnvThreadRef = threadRef?.environmentId === environmentId ? threadRef : null;
   const linkState = useQuietThreadShellSelector(sameEnvThreadRef, (shell) => {
@@ -95,7 +89,7 @@ function EnabledPullRequestThreadLinks({
       : null,
   );
   // Retain the last count while refresh temporarily clears query data.
-  const gt = useGT();
+
   const [lastRelations, setLastRelations] = useState(relations.data);
   if (relations.data !== null && relations.data !== lastRelations) {
     setLastRelations(relations.data);
@@ -114,27 +108,9 @@ function EnabledPullRequestThreadLinks({
       toastManager.add({
         type: "error",
         title: remove
-          ? m(
-              msg`Could not unlink the ${select(
-                { term },
-                {
-                  mr: "merge request",
-                  cr: "change request",
-                  other: "pull request",
-                },
-              )}`,
-            )
-          : m(
-              msg`Could not link the ${select(
-                { term },
-                {
-                  mr: "merge request",
-                  cr: "change request",
-                  other: "pull request",
-                },
-              )}`,
-            ),
-        description: thrownErrorMessage(error, m) ?? String(error),
+          ? `Could not unlink the ${term.singular}`
+          : `Could not link the ${term.singular}`,
+        description: thrownErrorMessage(error) ?? String(error),
       });
       return;
     }
@@ -159,14 +135,8 @@ function EnabledPullRequestThreadLinks({
   );
   const linkedThreadsLabel =
     linkedThreads.length > 0
-      ? gt`${plural(
-          { count: linkedThreads.length },
-          {
-            one: part`Linked from ${{ count: linkedThreads.length }} thread`,
-            other: part`Linked from ${{ count: linkedThreads.length }} threads`,
-          },
-        )}`
-      : gt`Linked threads`;
+      ? `Linked from ${linkedThreads.length} ${linkedThreads.length === 1 ? "thread" : "threads"}`
+      : "Linked threads";
   return (
     <>
       {display === "count" && (linkedThreads.length > 0 || relations.error !== null) ? (
@@ -189,7 +159,7 @@ function EnabledPullRequestThreadLinks({
               <span aria-hidden>{linkedThreads.length || "?"}</span>
             </Button>
           }
-          label={gt`${{ label: linkedThreadsLabel }}. Search in the command palette.`}
+          label={`${linkedThreadsLabel}. Search in the command palette.`}
         />
       ) : null}
       {display === "menu-item" ? (
@@ -209,24 +179,16 @@ function EnabledPullRequestThreadLinks({
             <PullRequestGlyph.link aria-hidden className="size-3.5" />
           )}
           {linkedHere
-            ? gt`Unlink from this thread`
+            ? "Unlink from this thread"
             : currentThreadRef
-              ? gt`Link to this thread`
-              : gt`Link to thread`}
+              ? "Link to this thread"
+              : "Link to thread"}
         </MenuItem>
       ) : null}
       {display === "picker" ? (
         <Dialog open onOpenChange={onPickerOpenChange}>
           <DialogPopup className="max-w-md" showCloseButton={false}>
-            <DialogTitle className="sr-only">
-              <T>
-                Link{" "}
-                <Select value={term} mr="merge request" cr="change request">
-                  pull request
-                </Select>{" "}
-                to a thread
-              </T>
-            </DialogTitle>
+            <DialogTitle className="sr-only">Link {term.singular} to a thread</DialogTitle>
             <ThreadLinkPicker
               environmentId={environmentId}
               pending={pending}

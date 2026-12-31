@@ -6,7 +6,6 @@ import {
   PullRequestMediaContext,
 } from "./PullRequestMedia";
 import { PullRequestSectionHeading } from "./PullRequestSectionHeading";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useContext, useMemo, useState, type ComponentProps, type ReactNode } from "react";
 import { Platform, ScrollView, View } from "react-native";
 import { PullRequestBodyToggle } from "./PullRequestBodyToggle";
@@ -38,8 +37,6 @@ export function PullRequestDescription(props: {
 }) {
   const { collapse } = props;
   const expanded = collapse?.expanded ?? true;
-  const gt = useGT();
-  const messages = useMessages();
   const [bodyHeight, setBodyHeight] = useState<number>();
   const mediaContext = useContext(PullRequestMediaContext);
   const changeRequest = useContext(ChangeRequestContext);
@@ -51,20 +48,19 @@ export function PullRequestDescription(props: {
     const content = pullRequestDescriptionContent(
       document,
       splitPullRequestBody(props.markdown, markdownReferenceDefinitions, resolveUrl),
-      messages,
       resolveUrl,
     );
     return {
       ...content,
       attachments: content.attachments.filter((attachment) => !isBotBadgeImage(attachment.uri)),
     };
-  }, [props.markdown, messages, changeRequest]);
+  }, [props.markdown, changeRequest]);
   const gallery: FilePreviewItem[] = content.attachments
     .filter((attachment) => attachment.kind === "image")
     .map((attachment) => {
       return {
         ...pullRequestImageSource(attachment.uri, mediaContext),
-        name: mediaReferenceFileName({ kind: "url", url: attachment.uri }) || gt`Image`,
+        name: mediaReferenceFileName({ kind: "url", url: attachment.uri }) || "Image",
       };
     });
   const hasBody = props.markdown.trim() !== "";
@@ -73,9 +69,7 @@ export function PullRequestDescription(props: {
   return (
     <View className="gap-5">
       <View className="gap-3">
-        <PullRequestSectionHeading>
-          <T>Description</T>
-        </PullRequestSectionHeading>
+        <PullRequestSectionHeading>Description</PullRequestSectionHeading>
         {hasBody ? (
           <View className="overflow-hidden">
             <View
@@ -96,16 +90,14 @@ export function PullRequestDescription(props: {
             </View>
           </View>
         ) : (
-          <Text className="text-sm text-foreground-muted">
-            <T>No description provided.</T>
-          </Text>
+          <Text className="text-sm text-foreground-muted">No description provided.</Text>
         )}
         {showReactions ? props.footer : null}
         {hasBody && collapse && canCollapse ? (
           <PullRequestBodyToggle
             expanded={expanded}
             fadeColor={fadeColor}
-            accessibilityLabel={expanded ? gt`Collapse description` : gt`Expand description`}
+            accessibilityLabel={expanded ? "Collapse description" : "Expand description"}
             onPress={() => {
               if (expanded) collapse.onCollapse();
               collapse.onExpandedChange(!expanded);
@@ -115,9 +107,7 @@ export function PullRequestDescription(props: {
       </View>
       {content.attachments.length ? (
         <View className="gap-3">
-          <PullRequestSectionHeading>
-            <T>Attachments</T>
-          </PullRequestSectionHeading>
+          <PullRequestSectionHeading>Attachments</PullRequestSectionHeading>
           <ScrollView
             horizontal
             keyboardShouldPersistTaps="always"

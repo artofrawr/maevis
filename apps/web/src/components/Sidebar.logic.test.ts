@@ -7,7 +7,6 @@ import {
 import * as DateTime from "effect/DateTime";
 import { describe, expect, it } from "vite-plus/test";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { mSource } from "gt-react";
 import {
   hasUnseenCompletion,
   resolveThreadListStatus,
@@ -256,7 +255,7 @@ describe("resolveThreadStatusPill", () => {
       runtime: { ...failed.runtime, lastErrorClass: "usage_limit" as const },
     };
     expect(resolveThreadListStatus(limited)).toBe("limited");
-    expect(mSource(resolveThreadStatusPill({ thread: limited })?.label)).toBe("Limited");
+    expect(resolveThreadStatusPill({ thread: limited })?.label).toBe("Limited");
   });
 });
 

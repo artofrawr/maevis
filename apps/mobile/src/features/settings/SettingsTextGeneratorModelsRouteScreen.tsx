@@ -10,7 +10,6 @@ import {
   textGeneratorModelRows,
   textGeneratorModelsKey,
 } from "@maevis/client-runtime/text-generators";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Platform, View } from "react-native";
 
@@ -34,10 +33,8 @@ import { textGeneratorCommands, textGeneratorModels } from "./textGenerators";
 export function SettingsTextGeneratorModelsRouteScreen({
   route,
 }: StaticScreenProps<{ readonly generatorKey: string }>) {
-  const gt = useGT();
-  const m = useMessages();
   const { environments } = useProviderAccounts();
-  const generator = buildTextGeneratorRows(environments, m).find(
+  const generator = buildTextGeneratorRows(environments).find(
     ({ key }) => key === route.params.generatorKey,
   );
   const cells = (generator?.cells ?? []).filter(
@@ -56,20 +53,20 @@ export function SettingsTextGeneratorModelsRouteScreen({
   const [query, setQuery] = useState("");
   const [refreshing, setRefreshing] = useState(false);
   const [refreshProblem, setRefreshProblem] = useState<string | null>(null);
-  const { rows, loading, problem: listProblem } = textGeneratorModelRows(cells, results, query, m);
+  const { rows, loading, problem: listProblem } = textGeneratorModelRows(cells, results, query);
   const problem = refreshProblem ?? listProblem;
   const refresh = async () => {
     setRefreshing(true);
     const outcome = await refreshTextGeneratorModels(cells, textGeneratorCommands);
     setRefreshing(false);
-    setRefreshProblem(textGeneratorFailure(outcome, cells.length === 1, m));
+    setRefreshProblem(textGeneratorFailure(outcome, cells.length === 1));
   };
   return (
     <PullRequestSearchSheet
-      title={gt`Models`}
-      placeholder={gt`Search models`}
-      closeAccessibilityLabel={gt`Close models`}
-      clearAccessibilityLabel={gt`Clear model search`}
+      title="Models"
+      placeholder="Search models"
+      closeAccessibilityLabel="Close models"
+      clearAccessibilityLabel="Clear model search"
       query={query}
       onQueryChange={setQuery}
     >
@@ -98,7 +95,7 @@ export function SettingsTextGeneratorModelsRouteScreen({
               <View className="pb-4">
                 <SettingsSection>
                   <ProblemRow
-                    title={gt`Couldn't load the models`}
+                    title="Couldn't load the models"
                     reason={problem}
                     retry={() => void refresh()}
                   />
@@ -122,14 +119,14 @@ export function SettingsTextGeneratorModelsRouteScreen({
               <AppActivityIndicator className="my-8" />
             ) : cells.length === 0 ? (
               <EmptyState
-                title={gt`No models`}
-                detail={gt`Connect a computer that has this text generator turned on.`}
+                title="No models"
+                detail="Connect a computer that has this text generator turned on."
                 variant="plain"
               />
             ) : problem !== null ? null : (
               <EmptyState
-                title={query.trim() === "" ? gt`No models` : gt`No models match`}
-                detail={query.trim() === "" ? gt`The service lists none.` : gt`Try another name.`}
+                title={query.trim() === "" ? "No models" : "No models match"}
+                detail={query.trim() === "" ? "The service lists none." : "Try another name."}
                 variant="plain"
               />
             )
@@ -142,8 +139,6 @@ export function SettingsTextGeneratorModelsRouteScreen({
 
 /** A model, whose ID a tap copies. */
 function ModelRow({ model }: { readonly model: TextGeneratorModelRow }) {
-  const gt = useGT();
-  const m = useMessages();
   const { id, name, where } = model;
   // By ID, since the list reuses a row for another model.
   const [copied, setCopied] = useState<{ readonly id: string; readonly untilMs: number } | null>(
@@ -155,7 +150,7 @@ function ModelRow({ model }: { readonly model: TextGeneratorModelRow }) {
     if (await tryCopyTextWithHaptic(id, { target: "model-id" })) {
       setCopied({ id, untilMs: Date.now() + 1_200 });
     } else {
-      Dialog.alert(gt`Could not copy`, gt`Try again.`);
+      Dialog.alert("Could not copy", "Try again.");
     }
   };
   return (
@@ -164,7 +159,7 @@ function ModelRow({ model }: { readonly model: TextGeneratorModelRow }) {
       note={name === id ? null : { tone: "muted", text: id }}
       oneLine
       cutMiddle
-      {...(where === null ? {} : { value: m(where) })}
+      {...(where === null ? {} : { value: where })}
       // One icon takes the other's place, so nothing moves on a tap.
       trailing={
         <View className="size-11 items-center justify-center">
@@ -176,7 +171,7 @@ function ModelRow({ model }: { readonly model: TextGeneratorModelRow }) {
           />
         </View>
       }
-      accessibilityLabel={showsCopied ? gt`Copied` : gt`${{ name }}, copy model ID ${{ id }}`}
+      accessibilityLabel={showsCopied ? "Copied" : `${name}, copy model ID ${id}`}
       onPress={() => void copy()}
     />
   );

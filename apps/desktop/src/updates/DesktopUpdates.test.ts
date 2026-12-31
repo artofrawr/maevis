@@ -1079,7 +1079,10 @@ describe("DesktopUpdates", () => {
         assert.equal(state.status, "error");
         assert.equal(state.errorContext, "check");
         assert.isTrue(state.canRetry);
-        assert.deepEqual(state.trackMismatch, { buildChannel: "latest" });
+        assert.equal(
+          state.message,
+          "This Stable build can't update from the Nightly track on its own. Switch the update track back to Stable, or use Review beside Update track to retry the switch to Nightly.",
+        );
         assert.deepEqual(harness.checkAllowedDowngrade, [false]);
       }),
     ).pipe(Effect.provide(Layer.merge(TestClock.layer(), harness.layer)));

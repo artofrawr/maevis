@@ -6,7 +6,6 @@ import {
   uniquePastedSecretName,
 } from "@maevis/client-runtime/secret-request";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
-import { useGT } from "gt-react-native";
 import { useRef } from "react";
 
 import * as Dialog from "../../components/ui/Dialog";
@@ -35,7 +34,6 @@ export function useSecurePastedKeys(input: {
   /** The user can answer this thread's secret requests. */
   readonly canFill: boolean;
 }) {
-  const gt = useGT();
   const storeKey = useAtomCommand(serverEnvironment.storePastedSecret, {
     label: "store pasted secret",
     // Failure causes can contain the key.
@@ -92,8 +90,8 @@ export function useSecurePastedKeys(input: {
     }
     if (failed) {
       Dialog.alert(
-        gt`Could not save the secret. Try again.`,
-        gt`The key was taken out of your draft. Paste it again to retry.`,
+        "Could not save the secret. Try again.",
+        "The key was taken out of your draft. Paste it again to retry.",
       );
     }
   };
@@ -132,12 +130,12 @@ export function useSecurePastedKeys(input: {
     const names = paste.secrets.map((secret) => secret.name).join(", ");
     const single = paste.secrets.length === 1;
     void Dialog.confirm({
-      title: single ? gt`Save this key privately?` : gt`Save these keys privately?`,
+      title: single ? "Save this key privately?" : "Save these keys privately?",
       message: single
-        ? gt`${{ names }} looks like an API key. Save it to a private file and the chat shows only its name. The agent's commands can read it for 24 hours.`
-        : gt`${{ names }} look like API keys. Save them to private files and the chat shows only their names. The agent's commands can read them for 24 hours.`,
-      cancelText: gt`Paste as text`,
-      confirmText: gt`Save privately`,
+        ? `${names} looks like an API key. Save it to a private file and the chat shows only its name. The agent's commands can read it for 24 hours.`
+        : `${names} look like API keys. Save them to private files and the chat shows only their names. The agent's commands can read them for 24 hours.`,
+      cancelText: "Paste as text",
+      confirmText: "Save privately",
       onCancel: done,
       onConfirm: () => void secure(paste, next).finally(done),
     });

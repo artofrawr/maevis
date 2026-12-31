@@ -1,6 +1,4 @@
 import type { UsageProviderKind, UsageSummary } from "@maevis/contracts/usage";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 interface UsageProgressEnvironment {
   readonly label: string;
@@ -32,11 +30,10 @@ export function usageEnvironmentProgress(
 export function updatingProvidersLabel(
   providers: readonly UsageProviderKind[],
   providerLabel: (provider: UsageProviderKind) => string,
-  resolve: M = mSource,
 ) {
   return providers.length === 1
-    ? resolve(msg`Updating ${{ provider: providerLabel(providers[0]!) }}…`)
-    : resolve(msg`Updating ${{ count: providers.length }} providers…`);
+    ? `Updating ${providerLabel(providers[0]!)}…`
+    : `Updating ${providers.length} providers…`;
 }
 
 export function usageProgress(
@@ -48,7 +45,6 @@ export function usageProgress(
     readonly refreshing?: boolean;
     readonly providerLabel: (provider: UsageProviderKind) => string;
   },
-  resolve: M = mSource,
 ) {
   const progress = environments.map((environment) => ({
     label: environment.label,
@@ -65,12 +61,12 @@ export function usageProgress(
       waiting.length === 0
         ? providers.length === 0
           ? null
-          : updatingProvidersLabel(providers, providerLabel, resolve)
+          : updatingProvidersLabel(providers, providerLabel)
         : environments.length === 1
-          ? resolve(msg("Updating…"))
+          ? "Updating…"
           : waiting.length === 1
-            ? resolve(msg`Updating ${{ environment: waiting[0]!.label }}…`)
-            : resolve(msg`Updating ${{ count: waiting.length }} environments…`),
+            ? `Updating ${waiting[0]!.label}…`
+            : `Updating ${waiting.length} environments…`,
   };
 }
 

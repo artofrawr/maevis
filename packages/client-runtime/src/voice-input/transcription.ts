@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { MarkedText, translatableMessage } from "../errors/translatable.ts";
 import * as Schema from "effect/Schema";
 
 /** Cancellation is cooperative: settle only after the underlying work has stopped. */
@@ -42,7 +40,6 @@ export class VoiceTranscriptionError extends Schema.TaggedError<VoiceTranscripti
   {
     code: VoiceTranscriptionErrorCode,
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.optional(Schema.Defect()),
   },
 ) {}
@@ -51,7 +48,7 @@ export function throwIfVoiceTranscriptionAborted(signal: AbortSignal): void {
   if (signal.aborted) {
     throw new VoiceTranscriptionError({
       code: "cancelled",
-      ...translatableMessage(msg("Voice transcription was cancelled.")),
+      message: "Voice transcription was cancelled.",
     });
   }
 }

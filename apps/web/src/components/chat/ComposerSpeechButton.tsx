@@ -1,13 +1,11 @@
 import type { VoiceInputState } from "@maevis/client-runtime/voice-input";
 import { speechModelDownloadPercent } from "@maevis/shared/speech";
-import { mSource, msg, useGT, useMessages } from "gt-react";
 import { MicIcon, XIcon } from "lucide-react";
 import { useEffect, useEffectEvent, type PointerEvent } from "react";
 
 import { VoiceInputErrorPill } from "./VoiceInputErrorPill";
 import { VoiceLevelLine } from "./VoiceLevelLine";
 import { VOICE_LEVEL_PILL_METER, VOICE_LEVEL_PILL_SURFACE, VoiceInputPill } from "./VoiceInputPill";
-import type { MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
 import {
@@ -28,36 +26,31 @@ const keepFocus = (event: PointerEvent) => event.preventDefault();
 export function resolveSpeechPresentation(
   state: VoiceInputState,
   progress: DownloadProgress,
-  resolve: MessageResolver = mSource,
 ): { status: string | null; active: boolean } {
   switch (state.phase) {
     case "idle":
       return { status: null, active: false };
     case "error":
-      return { status: state.error ?? resolve(msg("Voice input failed")), active: false };
+      return { status: state.error ?? "Voice input failed", active: false };
     case "preparing":
       return {
         status: progress
-          ? resolve(
-              msg`Downloading model ${{
-                percent: speechModelDownloadPercent(
-                  progress.downloaded,
-                  Math.max(1, progress.total),
-                ),
-              }}%`,
-            )
-          : resolve(msg("Starting…")),
+          ? `Downloading model ${speechModelDownloadPercent(
+              progress.downloaded,
+              Math.max(1, progress.total),
+            )}%`
+          : "Starting…",
         active: true,
       };
     case "recording":
       return {
-        status: resolve(msg({ context: "voice input status" })`Recording`),
+        status: "Recording",
         active: true,
       };
     case "transcribing":
-      return { status: resolve(msg("Transcribing…")), active: true };
+      return { status: "Transcribing…", active: true };
     case "post-processing":
-      return { status: resolve(msg("Cleaning up…")), active: true };
+      return { status: "Cleaning up…", active: true };
   }
 }
 
@@ -103,8 +96,6 @@ type SpeechControlsProps = {
  * dictation starts or the transcript is on its way. It never moves or grows.
  */
 function ComposerSpeechButton(props: SpeechControlsProps) {
-  const gt = useGT();
-  const m = useMessages();
   const { phase } = props.state;
   if (phase === "error" && !props.floatingStatus) return null;
   const download = props.rawAudio ? null : (props.download ?? null);
@@ -116,18 +107,17 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
     !props.rawAudio && phase === "error" && props.state.errorCode === "transcription-failed";
   const label = idle
     ? retries
-      ? gt`Retry transcription`
+      ? "Retry transcription"
       : props.rawAudio
-        ? gt`Record audio`
-        : gt`Start voice input`
+        ? "Record audio"
+        : "Start voice input"
     : recording
-      ? gt`Stop voice input`
+      ? "Stop voice input"
       : phase === "transcribing" && props.rawAudio
-        ? gt`Saving…`
+        ? "Saving…"
         : (resolveSpeechPresentation(
             download ? { ...props.state, phase: "preparing" } : props.state,
             download,
-            m,
           ).status ?? "");
   const showsShortcut = (idle || recording) && props.shortcutLabel;
   const onClick = () => {
@@ -161,7 +151,7 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
             {label}
             {showsShortcut ? ` (${props.shortcutLabel})` : ""}
           </div>
-          {recording ? <div>{gt`Esc discards the recording`}</div> : null}
+          {recording ? <div>Esc discards the recording</div> : null}
         </>
       }
     >
@@ -174,7 +164,6 @@ function ComposerSpeechButton(props: SpeechControlsProps) {
 export function ComposerSpeechControls(
   props: SpeechControlsProps & { onCancel(): void; onSkipPostProcessing(): void },
 ) {
-  const gt = useGT();
   // With a floating status, ComposerSpeechNotice shows (and clears) the note instead.
   const heardNothing = useQuietNoSpeech(
     props.floatingStatus ? IDLE_VOICE_STATE : props.state,
@@ -185,7 +174,7 @@ export function ComposerSpeechControls(
     return (
       <VoiceInputPill size={props.size}>
         <span role="status" className="px-3 text-sm text-muted-foreground">
-          {gt`No speech heard`}
+          No speech heard
         </span>
       </VoiceInputPill>
     );
@@ -215,7 +204,7 @@ export function ComposerSpeechControls(
           onClick={props.onSkipPostProcessing}
           className="shrink-0"
         >
-          {gt({ context: "verb, skips cleaning up the transcript" })`Skip`}
+          Skip
         </Button>
       )}
       <ComposerSpeechButton {...props} />
@@ -228,12 +217,9 @@ function ComposerSpeechDownload(props: {
   progress: NonNullable<DownloadProgress>;
   onCancel(): void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { status } = resolveSpeechPresentation(
     { phase: "preparing", error: null, errorAction: null },
     props.progress,
-    m,
   );
   return (
     <VoiceInputPill>
@@ -243,13 +229,13 @@ function ComposerSpeechDownload(props: {
             type="button"
             size="icon-sm-pill"
             variant="ghost"
-            aria-label={gt`Cancel download`}
+            aria-label="Cancel download"
             onPointerDown={keepFocus}
             onClick={props.onCancel}
             className="shrink-0"
           />
         }
-        label={gt`Cancel download`}
+        label="Cancel download"
       >
         <XIcon />
       </SharedTooltipTrigger>
@@ -337,8 +323,6 @@ export function ComposerSpeechNotice(props: {
   onCancelDownload(): void;
   onSkipPostProcessing(): void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { phase } = props.state;
   const heardNothing = useQuietNoSpeech(props.state, props.onCancel);
 
@@ -348,7 +332,7 @@ export function ComposerSpeechNotice(props: {
     ) : heardNothing ? (
       <VoiceInputPill>
         <span role="status" className="px-3 text-sm text-muted-foreground">
-          {gt`No speech heard`}
+          No speech heard
         </span>
       </VoiceInputPill>
     ) : phase === "error" ? (
@@ -366,7 +350,7 @@ export function ComposerSpeechNotice(props: {
         <div role="status" className="flex min-w-0 items-center gap-2 ps-3">
           <Spinner aria-hidden size="sm" tone="muted" className="shrink-0" />
           <span className="min-w-0 truncate text-sm text-muted-foreground">
-            {resolveSpeechPresentation(props.state, null, m).status}
+            {resolveSpeechPresentation(props.state, null).status}
           </span>
         </div>
         <Button
@@ -377,7 +361,7 @@ export function ComposerSpeechNotice(props: {
           onClick={props.onSkipPostProcessing}
           className="shrink-0"
         >
-          {gt({ context: "verb, skips cleaning up the transcript" })`Skip`}
+          Skip
         </Button>
       </VoiceInputPill>
     ) : null;

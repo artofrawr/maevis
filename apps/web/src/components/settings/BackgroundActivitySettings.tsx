@@ -1,7 +1,6 @@
 import { backgroundActivityOverrideSettings } from "@maevis/client-runtime/provider-advanced";
 import { useScopedSettingsWriteAllowed } from "./useScopedSettings";
 import { SettingsIcon } from "lucide-react";
-import { msg, plural, T, useGT, useMessages, type Msg } from "gt-react";
 import { useRef, useState } from "react";
 import {
   type BackgroundActivityProfile,
@@ -36,31 +35,26 @@ import {
 } from "./SettingsPanels.logic";
 import { IntervalSecondsField } from "./IntervalSecondsField";
 import { PolicyTooltip, SettingResetButton, SettingsRow } from "./settingsLayout";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 const BACKGROUND_ACTIVITY_PROFILE_LABELS: Record<BackgroundActivityProfile, string> = {
-  balanced: msg("Balanced"),
-  performance: msg("Performance"),
-  "battery-saver": msg("Battery saver"),
+  balanced: "Balanced",
+  performance: "Performance",
+  "battery-saver": "Battery saver",
 };
 
 type BackgroundActivityProfileOption = BackgroundActivityProfile | "advanced";
 
-const BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS: Record<
-  BackgroundActivityProfileOption,
-  string | Msg
-> = {
+const BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS: Record<BackgroundActivityProfileOption, string> = {
   ...BACKGROUND_ACTIVITY_PROFILE_LABELS,
-  advanced: msg({ context: "background activity power profile" })`Advanced`,
+  advanced: "Advanced",
 };
 
 const BACKGROUND_ACTIVITY_PROFILE_DESCRIPTIONS: Record<BackgroundActivityProfile, string> = {
-  balanced: msg("Pauses probes for idle clients, locked hosts, or low power mode."),
-  performance: msg(
-    "Allows scoped background probes while any subscribed client remains connected.",
-  ),
-  "battery-saver": msg("Also pauses background probes when the host or client is on battery."),
+  balanced: "Pauses probes for idle clients, locked hosts, or low power mode.",
+  performance: "Allows scoped background probes while any subscribed client remains connected.",
+  "battery-saver": "Also pauses background probes when the host or client is on battery.",
 };
 
 const BACKGROUND_ACTIVITY_BOOLEAN_OVERRIDES: ReadonlyArray<{
@@ -71,10 +65,10 @@ const BACKGROUND_ACTIVITY_BOOLEAN_OVERRIDES: ReadonlyArray<{
     | "pauseWhenOnBattery";
   readonly label: string;
 }> = [
-  { key: "pauseWhenHostLocked", label: msg("Pause when host is locked") },
-  { key: "pauseWhenHostLowPower", label: msg("Pause on host low power") },
-  { key: "pauseWhenClientLowPower", label: msg("Pause on client low power") },
-  { key: "pauseWhenOnBattery", label: msg("Pause on battery") },
+  { key: "pauseWhenHostLocked", label: "Pause when host is locked" },
+  { key: "pauseWhenHostLowPower", label: "Pause on host low power" },
+  { key: "pauseWhenClientLowPower", label: "Pause on client low power" },
+  { key: "pauseWhenOnBattery", label: "Pause on battery" },
 ];
 
 function resetBackgroundActivitySettings() {
@@ -102,9 +96,6 @@ function BackgroundActivityAdvancedDialog({
   readonly onOpenChange: (open: boolean) => void;
   readonly finalFocus: () => HTMLElement | null;
 }) {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const m = useMessages();
   const canWriteSettings = useScopedSettingsWriteAllowed();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
@@ -127,11 +118,9 @@ function BackgroundActivityAdvancedDialog({
     <Dialog open={open && canWriteSettings} onOpenChange={onOpenChange}>
       <DialogPopup className="max-w-xl" finalFocus={finalFocus}>
         <DialogHeader>
-          <DialogTitle>
-            <T>Background Activity</T>
-          </DialogTitle>
+          <DialogTitle>Background Activity</DialogTitle>
           <DialogDescription>
-            <T>Tune the shared power policy and the background intervals that feed it.</T>
+            Tune the shared power policy and the background intervals that feed it.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
@@ -141,11 +130,9 @@ function BackgroundActivityAdvancedDialog({
           >
             <div className="flex flex-col gap-3 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <div className="text-sm font-medium">
-                  <T>Shared policy</T>
-                </div>
+                <div className="text-sm font-medium">Shared policy</div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <T>Controls whether background work may run after a subscribed interval fires.</T>
+                  Controls whether background work may run after a subscribed interval fires.
                 </p>
               </div>
               <Select
@@ -165,19 +152,19 @@ function BackgroundActivityAdvancedDialog({
                 <SelectTrigger
                   size="sm"
                   className="w-full shrink-0 sm:w-auto"
-                  aria-label={gt`Shared background policy`}
+                  aria-label="Shared background policy"
                 >
-                  <SelectValue>{m(BACKGROUND_ACTIVITY_PROFILE_LABELS[activeProfile])}</SelectValue>
+                  <SelectValue>{BACKGROUND_ACTIVITY_PROFILE_LABELS[activeProfile]}</SelectValue>
                 </SelectTrigger>
                 <SelectPopup align="end" alignItemWithTrigger={false}>
                   <SelectItem hideIndicator value="balanced">
-                    {m(BACKGROUND_ACTIVITY_PROFILE_LABELS.balanced)}
+                    {BACKGROUND_ACTIVITY_PROFILE_LABELS.balanced}
                   </SelectItem>
                   <SelectItem hideIndicator value="performance">
-                    {m(BACKGROUND_ACTIVITY_PROFILE_LABELS.performance)}
+                    {BACKGROUND_ACTIVITY_PROFILE_LABELS.performance}
                   </SelectItem>
                   <SelectItem hideIndicator value="battery-saver">
-                    {m(BACKGROUND_ACTIVITY_PROFILE_LABELS["battery-saver"])}
+                    {BACKGROUND_ACTIVITY_PROFILE_LABELS["battery-saver"]}
                   </SelectItem>
                 </SelectPopup>
               </Select>
@@ -189,15 +176,15 @@ function BackgroundActivityAdvancedDialog({
                   {searchableSetting("git-fetch-interval").title}
                 </div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <T>Refresh remote branch status in the background.</T>
+                  Refresh remote branch status in the background.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <IntervalSecondsField
                   labels={{
-                    decrease: gt`Decrease Git fetch interval`,
-                    input: gt`Git fetch interval in seconds`,
-                    increase: gt`Increase Git fetch interval`,
+                    decrease: "Decrease Git fetch interval",
+                    input: "Git fetch interval in seconds",
+                    increase: "Increase Git fetch interval",
                   }}
                   value={automaticGitFetchIntervalSeconds}
                   min={0}
@@ -214,29 +201,25 @@ function BackgroundActivityAdvancedDialog({
                   }
                 />
                 <span className="text-xs text-muted-foreground">
-                  {gt`${plural({ count: automaticGitFetchIntervalSeconds }, { one: "second", other: "seconds" })}`}
+                  {automaticGitFetchIntervalSeconds === 1 ? "second" : "seconds"}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <div className="text-sm font-medium">
-                  <T>Provider health interval</T>
-                </div>
+                <div className="text-sm font-medium">Provider health interval</div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <T>
-                    Refresh provider availability, versions, and auth state. Model catalog updates
-                    follow Provider update checks.
-                  </T>
+                  Refresh provider availability, versions, and auth state. Model catalog updates
+                  follow Provider update checks.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <IntervalSecondsField
                   labels={{
-                    decrease: gt`Decrease provider health interval`,
-                    input: gt`Provider health interval in seconds`,
-                    increase: gt`Increase provider health interval`,
+                    decrease: "Decrease provider health interval",
+                    input: "Provider health interval in seconds",
+                    increase: "Increase provider health interval",
                   }}
                   value={providerHealthRefreshIntervalSeconds}
                   min={0}
@@ -253,26 +236,24 @@ function BackgroundActivityAdvancedDialog({
                   }
                 />
                 <span className="text-xs text-muted-foreground">
-                  {gt`${plural({ count: providerHealthRefreshIntervalSeconds }, { one: "second", other: "seconds" })}`}
+                  {providerHealthRefreshIntervalSeconds === 1 ? "second" : "seconds"}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <div className="text-sm font-medium">
-                  <T>Host power monitor</T>
-                </div>
+                <div className="text-sm font-medium">Host power monitor</div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <T>Poll host power state while clients are active.</T>
+                  Poll host power state while clients are active.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <IntervalSecondsField
                   labels={{
-                    decrease: gt`Decrease active host power interval`,
-                    input: gt`Active host power interval in seconds`,
-                    increase: gt`Increase active host power interval`,
+                    decrease: "Decrease active host power interval",
+                    input: "Active host power interval in seconds",
+                    increase: "Increase active host power interval",
                   }}
                   value={hostPowerMonitorActiveIntervalSeconds}
                   min={5}
@@ -289,26 +270,24 @@ function BackgroundActivityAdvancedDialog({
                   }
                 />
                 <span className="text-xs text-muted-foreground">
-                  {gt`${plural({ count: hostPowerMonitorActiveIntervalSeconds }, { one: "second", other: "seconds" })}`}
+                  {hostPowerMonitorActiveIntervalSeconds === 1 ? "second" : "seconds"}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-3 border-t px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 space-y-1">
-                <div className="text-sm font-medium">
-                  <T>Idle host monitor</T>
-                </div>
+                <div className="text-sm font-medium">Idle host monitor</div>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  <T>Poll host power state when no foreground client is active.</T>
+                  Poll host power state when no foreground client is active.
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
                 <IntervalSecondsField
                   labels={{
-                    decrease: gt`Decrease idle host power interval`,
-                    input: gt`Idle host power interval in seconds`,
-                    increase: gt`Increase idle host power interval`,
+                    decrease: "Decrease idle host power interval",
+                    input: "Idle host power interval in seconds",
+                    increase: "Increase idle host power interval",
                   }}
                   value={hostPowerMonitorIdleIntervalSeconds}
                   min={5}
@@ -325,7 +304,7 @@ function BackgroundActivityAdvancedDialog({
                   }
                 />
                 <span className="text-xs text-muted-foreground">
-                  {gt`${plural({ count: hostPowerMonitorIdleIntervalSeconds }, { one: "second", other: "seconds" })}`}
+                  {hostPowerMonitorIdleIntervalSeconds === 1 ? "second" : "seconds"}
                 </span>
               </div>
             </div>
@@ -336,7 +315,7 @@ function BackgroundActivityAdvancedDialog({
                   key={key}
                   className="flex items-center justify-between gap-3 border-b px-4 py-3 last:border-b-0 sm:border-r sm:even:border-r-0 sm:nth-last-2:odd:border-b-0"
                 >
-                  <span className="text-sm font-medium">{m(label)}</span>
+                  <span className="text-sm font-medium">{label}</span>
                   <Switch
                     checked={resolvedBackgroundActivity[key]}
                     onCheckedChange={(checked) =>
@@ -350,7 +329,7 @@ function BackgroundActivityAdvancedDialog({
                         ),
                       )
                     }
-                    aria-label={m(label)}
+                    aria-label={label}
                   />
                 </label>
               ))}
@@ -363,11 +342,9 @@ function BackgroundActivityAdvancedDialog({
             disabled={!canWriteSettings}
             onClick={() => updateSettings(resetBackgroundActivitySettings())}
           >
-            <T>Reset all</T>
+            Reset all
           </Button>
-          <Button onClick={() => onOpenChange(false)}>
-            <T>Done</T>
-          </Button>
+          <Button onClick={() => onOpenChange(false)}>Done</Button>
         </DialogFooter>
       </DialogPopup>
     </Dialog>
@@ -375,9 +352,6 @@ function BackgroundActivityAdvancedDialog({
 }
 
 export function BackgroundActivitySettingsRow() {
-  const searchableSetting = useSearchableSetting();
-  const gt = useGT();
-  const m = useMessages();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const { scope, environment } = useSettingsScope();
@@ -392,8 +366,8 @@ export function BackgroundActivitySettingsRow() {
   const backgroundActivityProfileOption = resolveBackgroundActivityProfileOption(settings);
   const backgroundActivityDescription =
     backgroundActivityProfileOption === "advanced"
-      ? gt`Uses custom intervals. Shared policy: ${{ profile: m(BACKGROUND_ACTIVITY_PROFILE_LABELS[activeBackgroundActivityProfile]) }}.`
-      : m(BACKGROUND_ACTIVITY_PROFILE_DESCRIPTIONS[resolvedBackgroundActivity.profile]);
+      ? `Uses custom intervals. Shared policy: ${BACKGROUND_ACTIVITY_PROFILE_LABELS[activeBackgroundActivityProfile]}.`
+      : BACKGROUND_ACTIVITY_PROFILE_DESCRIPTIONS[resolvedBackgroundActivity.profile];
   const canResetBackgroundActivity = !Equal.equals(
     settings.backgroundActivity,
     DEFAULT_UNIFIED_SETTINGS.backgroundActivity,
@@ -408,7 +382,8 @@ export function BackgroundActivitySettingsRow() {
         <span className="inline-flex items-center gap-1.5">
           {searchableSetting("background-activity").title}
           <PolicyTooltip>
-            {gt`This shared policy gates background work such as Git refreshes and provider health probes after their individual intervals elapse.`}
+            This shared policy gates background work such as Git refreshes and provider health
+            probes after their individual intervals elapse.
           </PolicyTooltip>
         </span>
       }
@@ -416,7 +391,7 @@ export function BackgroundActivitySettingsRow() {
       resetAction={
         canResetBackgroundActivity ? (
           <SettingResetButton
-            ariaLabel={gt`Reset background activity to default`}
+            ariaLabel="Reset background activity to default"
             onClick={() => updateSettings(resetBackgroundActivitySettings())}
           />
         ) : null
@@ -439,30 +414,28 @@ export function BackgroundActivitySettingsRow() {
               ref={profileTriggerRef}
               size="sm"
               className="w-full sm:w-auto sm:min-w-40"
-              aria-label={gt`Background activity profile`}
+              aria-label="Background activity profile"
             >
               <SelectValue>
                 {(value: BackgroundActivityProfileOption | null) =>
-                  value === null
-                    ? gt({ context: "values differ across targets" })`Mixed`
-                    : m(BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS[value])
+                  value === null ? "Mixed" : BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS[value]
                 }
               </SelectValue>
             </SelectTrigger>
             <SelectPopup align="end" alignItemWithTrigger={false}>
               <SelectItem hideIndicator value="balanced">
-                {m(BACKGROUND_ACTIVITY_PROFILE_LABELS.balanced)}
+                {BACKGROUND_ACTIVITY_PROFILE_LABELS.balanced}
               </SelectItem>
               <SelectItem hideIndicator value="performance">
-                {m(BACKGROUND_ACTIVITY_PROFILE_LABELS.performance)}
+                {BACKGROUND_ACTIVITY_PROFILE_LABELS.performance}
               </SelectItem>
               <SelectItem hideIndicator value="battery-saver">
-                {m(BACKGROUND_ACTIVITY_PROFILE_LABELS["battery-saver"])}
+                {BACKGROUND_ACTIVITY_PROFILE_LABELS["battery-saver"]}
               </SelectItem>
               <SelectItem hideIndicator value="advanced" disabled={!isEnvironmentScope}>
                 {isEnvironmentScope
-                  ? m(BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS.advanced)
-                  : gt`Advanced (one environment)`}
+                  ? BACKGROUND_ACTIVITY_PROFILE_OPTION_LABELS.advanced
+                  : "Advanced (one environment)"}
               </SelectItem>
             </SelectPopup>
           </Select>
@@ -473,17 +446,13 @@ export function BackgroundActivitySettingsRow() {
                   ref={configureButtonRef}
                   size="icon-sm"
                   variant="outline"
-                  aria-label={gt`Configure advanced background activity`}
+                  aria-label="Configure advanced background activity"
                   onClick={() => setBackgroundActivityDialogOpen(true)}
                 >
                   <SettingsIcon className="size-4" />
                 </Button>
               }
-              label={
-                <>
-                  <T>Configure background activity</T>
-                </>
-              }
+              label={<>Configure background activity</>}
             />
           ) : null}
           <BackgroundActivityAdvancedDialog

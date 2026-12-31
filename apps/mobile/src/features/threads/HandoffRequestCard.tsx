@@ -18,7 +18,6 @@ import { AuthAccessWriteScope, type AuthMcpClientAccess } from "@maevis/contract
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { OrchestrationV2ProjectedTurnItem } from "@maevis/contracts/orchestrationV2";
 import * as Result from "effect/Result";
-import { T, msg, useGT, useMessages } from "gt-react-native";
 import { useRef, useState } from "react";
 import { View, type ColorValue } from "react-native";
 
@@ -38,7 +37,7 @@ import { threadHasQueuedMessages, useQueuedThreadKeys } from "../../state/use-th
 import { useHandoffProject } from "./useHandoffProject";
 import { LINK_ACCESS_CHOICES } from "./LinkRequestCard";
 
-const TITLE = msg("Move this thread");
+const TITLE = "Move this thread";
 const LOCK_SYMBOL: AppSymbolName = { ios: "lock", android: "lock" };
 
 /** An agent's ask to move its thread: the user picks the machine and moves it, or declines. */
@@ -47,10 +46,9 @@ export function HandoffRequestCard(props: {
   readonly projectedItem: OrchestrationV2ProjectedTurnItem;
   readonly iconColor: ColorValue;
 }) {
-  const m = useMessages();
   const { item, visibility } = props.projectedItem;
   if (item.type !== "handoff_request") return null;
-  const display = handoffRequestDisplay(item, visibility, m);
+  const display = handoffRequestDisplay(item, visibility);
   if (display.kind === "pending") {
     return <PendingHandoffRequest environmentId={props.environmentId} item={item} />;
   }
@@ -60,7 +58,7 @@ export function HandoffRequestCard(props: {
     <View className="mb-3 min-h-9 flex-row items-center gap-2 px-1">
       <SymbolView name={icon} size={13} tintColor={props.iconColor} type="monochrome" />
       <Text className="flex-1 font-sans text-sm text-foreground-muted" numberOfLines={2}>
-        {m(TITLE)} · {display.label}
+        {TITLE} · {display.label}
       </Text>
     </View>
   );
@@ -70,8 +68,6 @@ function PendingHandoffRequest(props: {
   readonly environmentId: EnvironmentId;
   readonly item: HandoffRequestItem;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { item } = props;
   const canMove = useCanMoveThreads(props.environmentId);
   const targets = useEnvironmentQuery(
@@ -154,7 +150,7 @@ function PendingHandoffRequest(props: {
     });
     if (result._tag !== "Failure" || isAtomCommandInterrupted(result)) return;
     const failure = squashAtomCommandFailure(result);
-    setError(failure instanceof Error ? failure.message : gt`The thread could not be moved.`);
+    setError(failure instanceof Error ? failure.message : "The thread could not be moved.");
   };
 
   /** Links the thread's environment to `machine`; resolves to what went wrong, or null. */
@@ -187,7 +183,7 @@ function PendingHandoffRequest(props: {
     inFlight.current = false;
     setBusy(null);
     if (failure !== null) {
-      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure, m));
+      if (failure !== "interrupted") setError(linkRequestFailureMessage(failure));
       return;
     }
     // Linking took a while; a message queued here meanwhile would be stranded by the move.
@@ -204,16 +200,16 @@ function PendingHandoffRequest(props: {
     <View className="mb-3 gap-3 rounded-[20px] border border-border bg-card-alt p-4">
       <View className="gap-1">
         <Text className="font-maevis-bold text-base text-foreground">
-          <T>Move this thread to another machine?</T>
+          Move this thread to another machine?
         </Text>
         <Text className="font-sans text-xs text-foreground-muted">
           {outboxWaiting
-            ? gt`A message is still waiting to send from this device. Send or discard it first.`
+            ? "A message is still waiting to send from this device. Send or discard it first."
             : targets.data === null
-              ? (targets.error ?? gt`Asking linked machines…`)
+              ? (targets.error ?? "Asking linked machines…")
               : options.length === 0 && linkable.length === 0
-                ? gt`This machine has no linked machines.`
-                : gt`It moves with its conversation and its code, uncommitted changes included. This copy becomes read-only.`}
+                ? "This machine has no linked machines."
+                : "It moves with its conversation and its code, uncommitted changes included. This copy becomes read-only."}
         </Text>
       </View>
       {error !== null ? (
@@ -222,11 +218,11 @@ function PendingHandoffRequest(props: {
         </Text>
       ) : !canMove ? (
         <Text className="font-sans text-xs text-foreground-muted">
-          <T>Only someone who can run agents on this machine can move it or decline.</T>
+          Only someone who can run agents on this machine can move it or decline.
         </Text>
       ) : null}
       {options.length > 0 || linkable.length > 0 ? (
-        <SettingsSection title={gt`Machine`}>
+        <SettingsSection title="Machine">
           {options.map((option, index) => (
             <ListChoiceRow
               key={option.environmentId}
@@ -246,7 +242,7 @@ function PendingHandoffRequest(props: {
             <ListChoiceRow
               key={machine.environmentId}
               label={machine.label}
-              description={gt`Not linked yet`}
+              description="Not linked yet"
               selected={pickedLinkable?.environmentId === machine.environmentId}
               separated={options.length + index > 0}
               disabled={busy !== null || !canMove}
@@ -257,22 +253,22 @@ function PendingHandoffRequest(props: {
       ) : null}
       {pickedLinkable !== undefined && !mayLink ? (
         <Text className="font-sans text-xs text-foreground-muted">
-          {gt`This device may not create a link on ${{ machine: pickedLinkable.label }}. Link it from Settings on a device that can.`}
+          {`This device may not create a link on ${pickedLinkable.label}. Link it from Settings on a device that can.`}
         </Text>
       ) : null}
       {toLink !== undefined ? (
         <>
           <Text className="font-sans text-xs text-foreground-muted">
-            {gt`This machine is not linked to ${{ machine: toLink.label }} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
+            {`This machine is not linked to ${toLink.label} yet. Moving the thread links them first, with a code this device creates there. Choose what agents here may do there.`}
           </Text>
-          <SettingsSection title={gt`What agents here may do there`}>
+          <SettingsSection title="What agents here may do there">
             {/* A thread cannot be moved over a read-only link. */}
             {LINK_ACCESS_CHOICES.filter((choice) => choice.access !== "read-only").map(
               (choice, index) => (
                 <ListChoiceRow
                   key={choice.access}
-                  label={m(choice.label)}
-                  description={m(choice.description)}
+                  label={choice.label}
+                  description={choice.description}
                   selected={choice.access === access}
                   separated={index > 0}
                   disabled={busy !== null}
@@ -286,16 +282,12 @@ function PendingHandoffRequest(props: {
       {project.picker}
       {needsProject && project.picker === null && project.clone === undefined ? (
         <Text className="font-sans text-xs text-foreground-muted">
-          {chosen?.reason ?? gt`No project is available on this machine.`}
+          {chosen?.reason ?? "No project is available on this machine."}
         </Text>
       ) : null}
       <Button
         label={
-          project.clone
-            ? gt`Add project and move`
-            : toLink === undefined
-              ? gt`Move`
-              : gt`Link and move`
+          project.clone ? "Add project and move" : toLink === undefined ? "Move" : "Link and move"
         }
         tone="primary"
         fullWidth
@@ -317,7 +309,7 @@ function PendingHandoffRequest(props: {
         }}
       />
       <Button
-        label={gt`Not now`}
+        label="Not now"
         tone="text"
         loading={busy === "decline"}
         disabled={busy !== null || !canMove}

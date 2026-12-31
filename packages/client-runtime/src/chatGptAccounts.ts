@@ -1,5 +1,4 @@
 import type { ProviderAuthMethod, ProviderAuthState } from "@maevis/contracts/providerSetup";
-import { type Msg, msg } from "gt-i18n";
 
 export const CHATGPT_METHOD = "chatgpt";
 export const OTHER_CHATGPT_ACCOUNT_METHOD = "chatgpt-change-account";
@@ -35,18 +34,18 @@ export function signInChoices(
 export function chatGptSignInHint(
   auth: Pick<ProviderAuthState, "phase" | "methods"> | null,
   methodId: string | null,
-): string | Msg | null {
+): string | null {
   const email = auth?.methods?.find(({ id }) => id === methodId)?.accountEmail;
   return auth?.phase === "waiting" &&
     methodId !== null &&
     isChatGptMethod({ id: methodId }) &&
     email
-    ? msg`Continue as ${{ email }} on OpenAI.`
+    ? `Continue as ${email} on OpenAI.`
     : null;
 }
 
 /** The same, in one line. */
-export const CHATGPT_SIGN_OUT_HINT = msg("Disconnect maevis in ChatGPT's settings too.");
+export const CHATGPT_SIGN_OUT_HINT = "Disconnect maevis in ChatGPT's settings too.";
 
 /** Said after a sign-out that OpenAI did not confirm. */
 export const chatGptSignOutWarning = (
@@ -54,4 +53,4 @@ export const chatGptSignOutWarning = (
 ): string | null =>
   auth?.phase === "idle" && auth.message?.startsWith("Signed out locally.") ? auth.message : null;
 
-export const CHATGPT_ACCOUNT_HINT = msg("On OpenAI, sign in with the account you choose here.");
+export const CHATGPT_ACCOUNT_HINT = "On OpenAI, sign in with the account you choose here.";

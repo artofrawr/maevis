@@ -1,6 +1,5 @@
 import type { ProviderInstanceConfig } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { useMessages } from "gt-react";
 import { ArrowUpCircleIcon, InfoIcon } from "lucide-react";
 
 import { cn } from "../../lib/utils";
@@ -43,9 +42,8 @@ export function ProviderInstanceRow({
   readonly selected: boolean;
   readonly onSelect: () => void;
 }) {
-  const m = useMessages();
   const { name, enabled, tone, summary, version, versionLabel, hasCompatibilityWarning } =
-    providerInstanceView({ instance, provider, projectOverride, isUpdateDispatching }, m);
+    providerInstanceView({ instance, provider, projectOverride, isUpdateDispatching });
   // Next to a green dot, the plan alone says it is signed in.
   const plan = version.progress === null ? summary.account : undefined;
   const versionWarning = version.problem !== null || hasCompatibilityWarning;

@@ -10,7 +10,6 @@ import {
   type ReactNode,
 } from "react";
 import { PasswordResponses, TextLayer, type PDFDocumentProxy } from "pdfjs-dist";
-import { useMessages, msg, useGT, plural, part } from "gt-react";
 
 import { ChevronDownIcon, ChevronUpIcon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -87,9 +86,6 @@ function PdfPage(props: {
   onPageLink: (index: number) => void;
   onOpenLink: ((url: string) => void) | undefined;
 }) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
-  const gt = useGT();
   const [links, setLinks] = useState<readonly PdfLink[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const text = useRef<HTMLDivElement>(null);
@@ -171,11 +167,7 @@ function PdfPage(props: {
       const linkedOrNone = linked.catch(() => undefined);
       await Promise.all([shown, layer.render(), linkedOrNone]);
     })().catch((cause: unknown) => {
-      if (!cancelled)
-        onError(
-          thrownErrorMessage(cause, readMessages()) ??
-            readMessages()(msg("This PDF page could not render.")),
-        );
+      if (!cancelled) onError(thrownErrorMessage(cause) ?? "This PDF page could not render.");
     });
     return () => {
       cancelled = true;
@@ -210,11 +202,7 @@ function PdfPage(props: {
   }, [props.query]);
   return (
     <>
-      <canvas
-        ref={canvas}
-        aria-label={gt`Page ${{ number: String(index + 1) }}`}
-        className="block h-full w-full"
-      />
+      <canvas ref={canvas} aria-label={`Page ${index + 1}`} className="block h-full w-full" />
       <div ref={text} data-pdf-text-layer />
       {links.length ? (
         <div className="pointer-events-none absolute inset-0">
@@ -246,7 +234,7 @@ function PdfPage(props: {
               <a
                 key={key}
                 href={`#page=${link.page + 1}`}
-                aria-label={gt`Page ${{ number: String(link.page + 1) }}`}
+                aria-label={`Page ${link.page + 1}`}
                 className="pointer-events-auto absolute"
                 style={style}
                 onClick={(event) => {
@@ -278,9 +266,6 @@ export default function PdfViewer(props: {
   onOpenLink?: (url: string) => void;
   actions?: ReactNode;
 }) {
-  const m = useMessages();
-  const readMessages = useEffectEvent(() => m);
-  const gt = useGT();
   const view = useOwnerWindow();
   const [savedPosition] = useState(() =>
     props.positionKey === undefined ? undefined : positions.get(props.positionKey),
@@ -404,7 +389,7 @@ export default function PdfViewer(props: {
     let task: ReturnType<typeof openPdf> | undefined;
     const startTimeout = () =>
       setTimeout(() => {
-        setError(readMessages()(msg("This PDF took too long to load. Try again.")));
+        setError("This PDF took too long to load. Try again.");
         controller.abort();
         void task?.destroy();
       }, 30_000);
@@ -429,11 +414,7 @@ export default function PdfViewer(props: {
         };
         const document = await task.promise;
         if (document.numPages > MAX_PAGES)
-          throw new Error(
-            readMessages()(
-              msg("Preview limited to 2,000 pages. Save this PDF to read it in full."),
-            ),
-          );
+          throw new Error("Preview limited to 2,000 pages. Save this PDF to read it in full.");
         const first = (await document.getPage(1)).getViewport({ scale: 1 });
         const sizes = await Promise.all(
           Array.from({ length: Math.min(initialPage + 1, document.numPages) }, async (_, index) => {
@@ -456,9 +437,7 @@ export default function PdfViewer(props: {
       .catch((cause: unknown) => {
         if (!disposed && !controller.signal.aborted) {
           setDownloadTooLarge(previewDownloadFailure(cause));
-          setError(
-            previewErrorText(cause, readMessages()(msg("Unable to open PDF.")), readMessages()),
-          );
+          setError(previewErrorText(cause, "Unable to open PDF."));
         }
       })
       .finally(() => clearTimeout(timeout));
@@ -701,9 +680,7 @@ export default function PdfViewer(props: {
           size += text?.extractedLength ?? extracted.length;
           if (size > MAX_FIND_TEXT)
             throw new Error(
-              readMessages()(
-                msg("This PDF has too much text to search. Save it to search in another app."),
-              ),
+              "This PDF has too much text to search. Save it to search in another app.",
             );
           text ??= { extractedLength: extracted.length, folded: foldPdfPageText(extracted) };
           pages[index] = text;
@@ -721,10 +698,7 @@ export default function PdfViewer(props: {
         .catch((cause: unknown) => {
           if (!cancelled) {
             setMatches([]);
-            setFindError(
-              thrownErrorMessage(cause, readMessages()) ??
-                readMessages()(msg("Could not search this PDF.")),
-            );
+            setFindError(thrownErrorMessage(cause) ?? "Could not search this PDF.");
           }
         })
         .finally(() => {
@@ -766,30 +740,24 @@ export default function PdfViewer(props: {
       {ready ? (
         <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-y-1 border-b border-border/60 px-1 py-1 text-xs">
           <span className="mr-auto px-1 whitespace-nowrap tabular-nums" aria-live="polite">
-            {gt`${plural(
-              { count: pdf.numPages },
-              {
-                one: part`${{ current: String(current + 1) }} / ${{ count: pdf.numPages }} page`,
-                other: part`${{ current: String(current + 1) }} / ${{ count: pdf.numPages }} pages`,
-              },
-            )}`}
+            {`${current + 1} / ${pdf.numPages} ${pdf.numPages === 1 ? "page" : "pages"}`}
           </span>
           <FileSurfaceAction
-            label={gt`Previous page`}
+            label="Previous page"
             disabled={current === 0}
             onPress={() => stepPage(-1)}
           >
             <ChevronUpIcon className="size-3.5" />
           </FileSurfaceAction>
           <FileSurfaceAction
-            label={gt`Next page`}
+            label="Next page"
             disabled={current + 1 >= pdf.numPages}
             onPress={() => stepPage(1)}
           >
             <ChevronDownIcon className="size-3.5" />
           </FileSurfaceAction>
           <FileSurfaceAction
-            label={gt`Zoom out`}
+            label="Zoom out"
             disabled={scale <= PDF_MIN_ZOOM}
             onPress={() => stepZoom(-1)}
           >
@@ -800,16 +768,16 @@ export default function PdfViewer(props: {
             size="xs"
             variant="ghost"
             className="shrink-0"
-            aria-label={gt`Fit width`}
+            aria-label="Fit width"
             onClick={() => {
               changeZoom(null);
               scroll.current?.scrollTo({ left: 0 });
             }}
           >
-            {zoom === null ? gt`Fit width` : `${Math.round(scale * 100)}%`}
+            {zoom === null ? "Fit width" : `${Math.round(scale * 100)}%`}
           </Button>
           <FileSurfaceAction
-            label={gt`Zoom in`}
+            label="Zoom in"
             disabled={scale >= PDF_MAX_ZOOM}
             onPress={() => stepZoom(1)}
           >
@@ -821,14 +789,14 @@ export default function PdfViewer(props: {
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {ready && findOpen ? (
           <div className="absolute top-2 right-3 z-10 w-[min(18rem,calc(100%-1.5rem))]">
-            <InputGroup variant="popover" size="lg" role="search" aria-label={gt`Find in PDF`}>
+            <InputGroup variant="popover" size="lg" role="search" aria-label="Find in PDF">
               <InputGroupInput
                 ref={find}
                 size="sm"
                 type="text"
                 role="searchbox"
-                aria-label={gt`Find in PDF`}
-                placeholder={gt`Find in PDF`}
+                aria-label="Find in PDF"
+                placeholder="Find in PDF"
                 spellCheck={false}
                 autoComplete="off"
                 value={query}
@@ -854,28 +822,21 @@ export default function PdfViewer(props: {
               <InputGroupAddon align="inline-end" inset="pill">
                 {hasQuery && !findError ? (
                   <span role="status" className="pr-1 text-xs tabular-nums text-muted-foreground">
-                    {finding
-                      ? gt`Searching…`
-                      : `${matches.length ? match + 1 : 0}/${matches.length}`}
+                    {finding ? "Searching…" : `${matches.length ? match + 1 : 0}/${matches.length}`}
                   </span>
                 ) : null}
                 {hasQuery ? (
                   <Button
                     size="icon-xs"
                     variant="ghost"
-                    aria-label={gt`Next matching page`}
+                    aria-label="Next matching page"
                     disabled={finding || !matches.length}
                     onClick={() => moveMatch(1)}
                   >
                     <ChevronDownIcon />
                   </Button>
                 ) : null}
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={gt`Close find`}
-                  onClick={closeFind}
-                >
+                <Button size="icon-xs" variant="ghost" aria-label="Close find" onClick={closeFind}>
                   <XIcon />
                 </Button>
               </InputGroupAddon>

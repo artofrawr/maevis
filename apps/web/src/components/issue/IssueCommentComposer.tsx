@@ -8,7 +8,6 @@ import {
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { IssueCommentAudience, IssueRef } from "@maevis/contracts/issue";
-import { useMessages, msg, useGT } from "gt-react";
 import { ArrowUpIcon, ChevronDownIcon } from "lucide-react";
 import { useContext, useRef } from "react";
 import { flushSync } from "react-dom";
@@ -46,8 +45,6 @@ export function IssueCommentComposer({
   /** Each comment is an internal note unless the viewer picks a reply to the customer. */
   audiences: boolean;
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const registry = useContext(RegistryContext);
   const draftAtom = issueCommentDraftAtom(environmentId, issueUrl);
   const { audience, body, posting: submitting } = useAtomValue(draftAtom);
@@ -87,11 +84,8 @@ export function IssueCommentComposer({
     if (result._tag === "Failure") {
       toastManager.add({
         type: "error",
-        title: m(msg("The comment could not be posted")),
-        description: readableFailure(
-          squashAtomCommandFailure(result),
-          m(msg("The tracker refused it.")),
-        ),
+        title: "The comment could not be posted",
+        description: readableFailure(squashAtomCommandFailure(result), "The tracker refused it."),
       });
     }
   };
@@ -123,8 +117,8 @@ export function IssueCommentComposer({
                   // Two full lines above the audience row; the padding counts against min-height.
                   audiences ? "min-h-[calc(2lh+1rem)]" : "min-h-[2lh]",
                 )}
-                aria-label={gt`Add a comment`}
-                placeholder={blocked ?? gt`Leave a comment`}
+                aria-label="Add a comment"
+                placeholder={blocked ?? "Leave a comment"}
                 value={body}
                 // Lock while posting because success clears the draft.
                 disabled={locked}
@@ -158,7 +152,7 @@ export function IssueCommentComposer({
                       />
                     }
                   >
-                    {audience === "internal" ? gt`Internal note` : gt`Reply to customer`}
+                    {audience === "internal" ? "Internal note" : "Reply to customer"}
                     <ChevronDownIcon aria-hidden className="size-3" />
                   </MenuTrigger>
                   <MenuPopup align="start">
@@ -169,10 +163,10 @@ export function IssueCommentComposer({
                       }
                     >
                       <MenuRadioItem value="internal" closeOnClick>
-                        {gt`Internal note`}
+                        Internal note
                       </MenuRadioItem>
                       <MenuRadioItem value="public" closeOnClick>
-                        {gt`Reply to customer`}
+                        Reply to customer
                       </MenuRadioItem>
                     </MenuRadioGroup>
                   </MenuPopup>
@@ -183,11 +177,7 @@ export function IssueCommentComposer({
                 type="submit"
                 className="flex size-8 items-center justify-center rounded-full bg-message-action text-message-action-foreground shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:shadow-message-action/24 enabled:inset-shadow-control-highlight hover:scale-105 hover:bg-message-action-hover active:shadow-none active:inset-shadow-control-pressed disabled:pointer-events-none disabled:bg-foreground/12 disabled:text-muted-foreground disabled:shadow-none"
                 disabled={submitDisabled}
-                aria-label={
-                  submitting
-                    ? gt`Posting comment`
-                    : gt({ context: "verb, posts the comment" })`Comment`
-                }
+                aria-label={submitting ? "Posting comment" : "Comment"}
               >
                 {submitting ? (
                   <Spinner size="sm" aria-hidden />

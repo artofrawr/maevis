@@ -1,6 +1,4 @@
-import { useLocale, useMessages } from "gt-react";
 import { useState } from "react";
-import type { MessageResolver } from "../../i18n/messages";
 import {
   computeStableMessagesTimelineRows,
   handoffRunsSignature,
@@ -44,7 +42,6 @@ export function useStableHandoffRuns(
 
 interface TimelineRowsEntry {
   readonly identity: string;
-  readonly locale: string;
   readonly projection: ReturnType<typeof deriveMessagesTimelineRowsWithState>;
 }
 
@@ -55,23 +52,17 @@ function createRowsProjector() {
     MessagesTimelineRowsInput["timelineEntries"],
     TimelineRowsEntry
   >();
-  return (
-    identity: string,
-    locale: string,
-    input: MessagesTimelineRowsInput,
-    resolve: MessageResolver,
-  ) => {
+  return (identity: string, input: MessagesTimelineRowsInput) => {
     if (current?.identity !== identity) {
       if (current && current.projection.input.timelineEntries.length > 0) {
         cachedByEntries.set(current.projection.input.timelineEntries, current);
       }
       current = cachedByEntries.get(input.timelineEntries);
     }
-    const previous =
-      current?.identity === identity && current.locale === locale ? current.projection : null;
+    const previous = current?.identity === identity ? current.projection : null;
     if (previous && sameRowsInput(previous.input, input)) return previous.rows;
-    const projection = deriveMessagesTimelineRowsWithState(input, previous, resolve);
-    current = { identity, locale, projection };
+    const projection = deriveMessagesTimelineRowsWithState(input, previous);
+    current = { identity, projection };
     return projection.rows;
   };
 }
@@ -84,11 +75,8 @@ export function useIncrementalTimelineRows(
   identity: string,
   input: MessagesTimelineRowsInput,
 ): MessagesTimelineRow[] {
-  // Keyed on the locale: without a GTProvider, useMessages() returns a new function every render.
-  const locale = useLocale();
-  const resolve = useMessages();
   const [project] = useState(createRowsProjector);
-  return project(identity, locale, { ...input, locale }, resolve);
+  return project(identity, input);
 }
 
 function createStableRowsProjector() {

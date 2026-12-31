@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { lazy, Suspense, useSyncExternalStore } from "react";
 
 import { useTheme } from "../../hooks/useTheme";
@@ -25,7 +24,6 @@ function useThemeDefinition(id: string | null | undefined) {
 }
 
 export function ThemeEditorHost() {
-  const m = useMessages();
   const session = useThemeEditorStore((store) => store.session);
   const closeThemeEditor = useThemeEditorStore((store) => store.closeThemeEditor);
   const { theme, setTheme, setThemeHalf, themeHalves, refreshTheme } = useTheme();
@@ -41,8 +39,8 @@ export function ThemeEditorHost() {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Could not save your theme")),
-            description: m(msg("Browser storage is unavailable, so the change was not kept.")),
+            title: "Could not save your theme",
+            description: "Browser storage is unavailable, so the change was not kept.",
           }),
         );
         return false;
@@ -63,8 +61,8 @@ export function ThemeEditorHost() {
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: m(msg("Could not save your theme")),
-          description: m(msg("Browser storage is unavailable, so the change was not kept.")),
+          title: "Could not save your theme",
+          description: "Browser storage is unavailable, so the change was not kept.",
         }),
       );
       return false;

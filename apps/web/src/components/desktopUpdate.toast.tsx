@@ -1,5 +1,4 @@
 import type { DesktopBridge, DesktopUpdateState } from "@maevis/contracts/ipc";
-import { type M, getMessages, msg, T } from "gt-react";
 import { ArrowRightIcon } from "lucide-react";
 
 import {
@@ -19,7 +18,7 @@ export async function openDesktopUpdateReleaseNotes(
   } catch {}
   toastManager.add({
     type: "error",
-    title: (await getMessages())(msg("Unable to open release notes")),
+    title: "Unable to open release notes",
   });
 }
 
@@ -38,7 +37,7 @@ function ReleaseNotesLink({
       }}
       type="button"
     >
-      <T>Read more</T>
+      Read more
       <ArrowRightIcon
         aria-hidden
         className="ml-1 inline size-3 -rotate-45 align-[-0.125em]"
@@ -51,15 +50,14 @@ function ReleaseNotesLink({
 export function showDesktopUpdateDownloadedToast(
   shell: DesktopUpdateShell,
   state: DesktopUpdateState,
-  m: M,
 ): void {
   const releaseUrl = getDesktopUpdateReleaseUrl(getDesktopUpdateDownloadedVersion(state));
   toastManager.add({
     type: "success",
-    title: m(msg("Update downloaded")),
+    title: "Update downloaded",
     description: (
       <>
-        <T>Restart the app from the update button to install it.</T>
+        Restart the app from the update button to install it.
         {releaseUrl ? <ReleaseNotesLink releaseUrl={releaseUrl} shell={shell} /> : null}
       </>
     ),

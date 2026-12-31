@@ -3,7 +3,6 @@ import type { ServerSettings, UsageLimitSourceConfig } from "@maevis/contracts/s
 import { UsageLimitSourceId } from "@maevis/contracts/usageLimitSourceId";
 import { isMachineLocalUrlHost } from "@maevis/shared/hostClassification";
 import { parseUrl } from "@maevis/shared/url";
-import { type M, mSource, msg } from "gt-i18n";
 
 import {
   type EnvironmentFormChoice,
@@ -35,8 +34,8 @@ import type { AtomCommandResult } from "./state/runtime.ts";
 type UsageSources = ServerSettings["usageLimitSources"];
 export type UsageSourceKind = UsageLimitSourceConfig["kind"];
 
-export const usageSourceKindLabel = (kind: UsageSourceKind, resolve: M = mSource): string =>
-  kind === "http" ? resolve(msg("HTTP quota source")) : resolve(msg("CLIProxyAPI hub"));
+export const usageSourceKindLabel = (kind: UsageSourceKind): string =>
+  kind === "http" ? "HTTP quota source" : "CLIProxyAPI hub";
 
 /** The name given to a source, or the host it is read from. */
 export const usageSourceName = ({
@@ -69,15 +68,15 @@ export function usageSourceId(
 }
 
 /** Why a source can't be saved with this address, or null when it can. */
-export function usageSourceUrlProblem(url: string, resolve: M = mSource): string | null {
-  if (url === "") return resolve(msg("Enter the address."));
+export function usageSourceUrlProblem(url: string): string | null {
+  if (url === "") return "Enter the address.";
   const endpoint = parseUrl(url);
   return endpoint !== null &&
     /^https?:$/.test(endpoint.protocol) &&
     !endpoint.username &&
     !endpoint.password
     ? null
-    : resolve(msg("Enter an http:// or https:// URL without a user name or password."));
+    : "Enter an http:// or https:// URL without a user name or password.";
 }
 
 /** The other source an environment reads from this address, which can't be saved twice. */
@@ -93,35 +92,22 @@ export const usageSourceWithUrl = (
 
 export const usageSourceUrlTaken = (
   source: Pick<UsageLimitSourceConfig, "label" | "url">,
-  resolve: M = mSource,
-): string => resolve(msg`${{ name: usageSourceName(source) }} already uses this URL.`);
+): string => `${usageSourceName(source)} already uses this URL.`;
 
 /** Why a source can't be saved with this key, or null when it can. */
-export function usageSourceKeyProblem(
-  kind: UsageSourceKind,
-  key: SecretForUrl,
-  resolve: M = mSource,
-): string | null {
+export function usageSourceKeyProblem(kind: UsageSourceKind, key: SecretForUrl): string | null {
   if (key.refused) {
-    return resolve(
-      msg(
-        "This secret was saved for the old URL. Pick another one, or remove this source and add it again.",
-      ),
-    );
+    return "This secret was saved for the old URL. Pick another one, or remove this source and add it again.";
   }
   if (kind === "http" || key.value !== "") return null;
-  return key.leftBehind
-    ? usageSourceKeyNote(kind, resolve)
-    : resolve(msg("Enter the management key."));
+  return key.leftBehind ? usageSourceKeyNote(kind) : "Enter the management key.";
 }
 
 /** Said while a new address leaves the saved key behind and none is entered. */
-export const usageSourceKeyNote = (kind: UsageSourceKind, resolve: M = mSource): string =>
+export const usageSourceKeyNote = (kind: UsageSourceKind): string =>
   kind === "http"
-    ? resolve(
-        msg("The saved token isn't sent to a new URL. Enter it again if the new URL needs it."),
-      )
-    : resolve(msg("The saved key isn't sent to a new URL. Enter it again."));
+    ? "The saved token isn't sent to a new URL. Enter it again if the new URL needs it."
+    : "The saved key isn't sent to a new URL. Enter it again.";
 
 export interface UsageSourceCell {
   readonly environment: ProvidersEnvironment;
@@ -190,7 +176,7 @@ export function buildUsageSourceRows(
           ...cells.map((cell): readonly [EnvironmentId, MatrixState] => [
             cell.environment.environmentId,
             usageSourceError(cell) !== undefined
-              ? { kind: "failed", text: msg("Couldn't read limits") }
+              ? { kind: "failed", text: "Couldn't read limits" }
               : { kind: cell.source.enabled ? "on" : "off" },
           ]),
         ]),
@@ -201,13 +187,13 @@ export function buildUsageSourceRows(
 }
 
 /** The second line of a plain row: why its limits can't be read, or what it is. */
-export function usageSourceRowNote(
-  { kind, url, cells }: UsageSourceRow,
-  resolve: M = mSource,
-): { readonly tone: "danger" | "muted"; readonly text: string } {
+export function usageSourceRowNote({ kind, url, cells }: UsageSourceRow): {
+  readonly tone: "danger" | "muted";
+  readonly text: string;
+} {
   const error = cells.map(usageSourceError).find((text) => text !== undefined);
   return error === undefined
-    ? { tone: "muted", text: `${usageSourceKindLabel(kind, resolve)} · ${url}` }
+    ? { tone: "muted", text: `${usageSourceKindLabel(kind)} · ${url}` }
     : { tone: "danger", text: error };
 }
 
@@ -294,7 +280,6 @@ const sameSource = (held: UsageLimitSourceConfig, sent: UsageLimitSourceConfig) 
 export function usageSourceView(
   form: UsageSourceForm,
   environments: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M = mSource,
 ) {
   const { editing } = form;
   const { attempt } = form.choice;
@@ -327,9 +312,7 @@ export function usageSourceView(
       : [readSource(environment.config?.settings.usageLimitSources ?? {}, cell.id) ?? cell.source];
   });
   const secretSources =
-    picked.length === 1
-      ? settingSecretSources(picked[0]!.config, saved[0]?.managementKey, resolve)
-      : [];
+    picked.length === 1 ? settingSecretSources(picked[0]!.config, saved[0]?.managementKey) : [];
   const url = form.url.trim();
   const label = form.label.trim();
   const key = secretSettingDraftValue(form.key, secretSources);
@@ -343,8 +326,7 @@ export function usageSourceView(
         cellOn(environment)?.id,
       ) ?? [],
   )[0];
-  const urlProblem =
-    usageSourceUrlProblem(url, resolve) ?? (taken && usageSourceUrlTaken(taken, resolve));
+  const urlProblem = usageSourceUrlProblem(url) ?? (taken && usageSourceUrlTaken(taken));
   if (urlProblem !== undefined) problems.set("url", urlProblem);
   const keys = (saved.length === 0 ? [null] : saved).map((held) =>
     secretForUrlOrSaved(
@@ -357,11 +339,11 @@ export function usageSourceView(
     problems.set(
       "key",
       secretSources.find(({ id }) => id === form.key.sourceId)?.invalidReferenceMessage ??
-        resolve(msg("Enter a valid secret reference.")),
+        "Enter a valid secret reference.",
     );
   } else {
     const keyProblem = keys
-      .map((entry) => usageSourceKeyProblem(form.kind, entry, resolve))
+      .map((entry) => usageSourceKeyProblem(form.kind, entry))
       .find((problem) => problem !== null);
     if (keyProblem !== undefined) problems.set("key", keyProblem);
   }
@@ -373,7 +355,7 @@ export function usageSourceView(
     storedKey: keys.some(({ stored }) => stored),
     keyNote:
       managementKey === "" && keys.some(({ leftBehind }) => leftBehind)
-        ? usageSourceKeyNote(form.kind, resolve)
+        ? usageSourceKeyNote(form.kind)
         : null,
     source:
       problems.size > 0 || managementKey === undefined
@@ -401,7 +383,7 @@ export const sameSentUsageSource = (left: SentUsageSource, right: SentUsageSourc
 const readSource = (sources: UsageSources, id: UsageLimitSourceId) =>
   Object.hasOwn(sources, id) ? sources[id] : undefined;
 
-const REMOVED: RefusedWrite = { refused: msg("This usage source no longer exists.") };
+const REMOVED: RefusedWrite = { refused: "This usage source no longer exists." };
 
 /** Adds the source to each environment, or saves the edited one there. */
 export async function saveUsageSource(

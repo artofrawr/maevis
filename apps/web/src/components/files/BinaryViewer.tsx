@@ -1,13 +1,12 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { FilePasswordPrompt } from "./FilePasswordPrompt";
 /* oxlint-disable react/no-array-index-key -- Read-only cells retain their database row and column positions. */
 import { decodeFilePreviewText, filePreviewKind } from "@maevis/shared/filePreview";
 import { formatAttachmentSize } from "@maevis/client-runtime/state/attachments";
 import { ChevronLeftIcon, ChevronRightIcon, FileIcon, FolderIcon } from "lucide-react";
-import { useStableCallback } from "~/hooks/useStableCallback";
-import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { lazyPanel } from "~/lib/lazyPanel";
 import { textDirection } from "~/textDirection";
 
@@ -45,35 +44,15 @@ type Archive = Extract<BinaryWorkerResult, { type: "archive" }>;
 type Database = Extract<BinaryWorkerResult, { type: "sqlite" }>;
 type Rows = Extract<BinaryWorkerResult, { type: "rows" }>;
 
-const rowsLabel = (count: number, gt: ReturnType<typeof useGT>, format: Intl.NumberFormat) =>
-  gt`${plural(
-    { count },
-    {
-      one: part`${{ formatted: format.format(count) }} row`,
-      other: part`${{ formatted: format.format(count) }} rows`,
-    },
-  )}`;
-const columnsLabel = (count: number, gt: ReturnType<typeof useGT>, format: Intl.NumberFormat) =>
-  gt`${plural(
-    { count },
-    {
-      one: part`${{ formatted: format.format(count) }} column`,
-      other: part`${{ formatted: format.format(count) }} columns`,
-    },
-  )}`;
-const blobLabel = (count: number, gt: ReturnType<typeof useGT>) =>
-  gt`${plural({ count }, { one: part`[blob: ${{ count }} byte]`, other: part`[blob: ${{ count }} bytes]` })}`;
-const entriesLabel = (count: number, gt: ReturnType<typeof useGT>, format: Intl.NumberFormat) =>
-  gt`${plural(
-    { count },
-    {
-      one: part`${{ formatted: format.format(count) }} entry`,
-      other: part`${{ formatted: format.format(count) }} entries`,
-    },
-  )}`;
+const rowsLabel = (count: number, format: Intl.NumberFormat) =>
+  `${format.format(count)} ${count === 1 ? "row" : "rows"}`;
+const columnsLabel = (count: number, format: Intl.NumberFormat) =>
+  `${format.format(count)} ${count === 1 ? "column" : "columns"}`;
+const blobLabel = (count: number) => `[blob: ${count} ${count === 1 ? "byte" : "bytes"}]`;
+const entriesLabel = (count: number, format: Intl.NumberFormat) =>
+  `${format.format(count)} ${count === 1 ? "entry" : "entries"}`;
 
 function ArchiveFile(props: { readonly path: string; readonly bytes: Uint8Array<ArrayBuffer> }) {
-  const gt = useGT();
   const [url, setUrl] = useState<string | null>(null);
   const kind = filePreviewKind({ name: props.path });
   const text = (() => {
@@ -97,16 +76,12 @@ function ArchiveFile(props: { readonly path: string; readonly bytes: Uint8Array<
     return url ? <PreviewImage key={url} src={url} name={props.path} /> : <FileSurfaceLoading />;
   if (!text)
     return (
-      <FileSurfaceFailure
-        message={gt`Only UTF-8 text and images can be opened inside an archive.`}
-      />
+      <FileSurfaceFailure message="Only UTF-8 text and images can be opened inside an archive." />
     );
   return (
     <>
       {text.truncated ? (
-        <FileSurfaceNotice>
-          <T>Preview limited to the first 1 MB.</T>
-        </FileSurfaceNotice>
+        <FileSurfaceNotice>Preview limited to the first 1 MB.</FileSurfaceNotice>
       ) : null}
       <SourcePreview name={props.path} text={text.text} />
     </>
@@ -122,11 +97,7 @@ export default function BinaryViewer(props: {
   readonly allowLargeFile?: boolean;
   readonly onLoadAnyway?: () => void;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
-  const resolve = useStableCallback(messages);
   const handleLoad = useEffectEvent(() => props.onLoad?.());
-  const locale = useFormattingLocale();
   const [sizeBytes, setSizeBytes] = useState<number | null>(null);
   const [archive, setArchive] = useState<Archive | null>(null);
   const [database, setDatabase] = useState<Database | null>(null);
@@ -153,7 +124,7 @@ export default function BinaryViewer(props: {
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => {
       activeEntryIdRef.current = null;
-      setError(resolve(msg("This file took too long to preview. Close it and try again.")));
+      setError("This file took too long to preview. Close it and try again.");
       setBusy(false);
       workerRef.current?.terminate();
       workerRef.current = null;
@@ -178,14 +149,11 @@ export default function BinaryViewer(props: {
       if (timerRef.current) clearTimeout(timerRef.current);
     };
     const startTimeout = () =>
-      setTimeout(
-        () => fail(resolve(msg("This file took too long to preview. Close it and try again."))),
-        30_000,
-      );
+      setTimeout(() => fail("This file took too long to preview. Close it and try again."), 30_000);
     const diskImage = props.kind === "archive" && /\.dmg$/i.test(props.name);
     if (!props.allowLargeFile || diskImage) timerRef.current = startTimeout();
     worker.addEventListener("error", () =>
-      fail(resolve(msg("Could not load the file viewer. Close it and try again."))),
+      fail("Could not load the file viewer. Close it and try again."),
     );
     worker.addEventListener("message", (event: MessageEvent<BinaryWorkerResult>) => {
       if (controller.signal.aborted) return;
@@ -200,7 +168,7 @@ export default function BinaryViewer(props: {
       if (result.type === "password") setIncorrectPassword(result.incorrect);
       else if (result.type === "error") {
         setDownloadTooLarge(result.code === "document-too-large" ? result : null);
-        setError(previewFailureText(result, resolve));
+        setError(previewFailureText(result));
       } else if (result.type === "archive") {
         setArchive(result);
         if (result.sizeBytes !== undefined) setSizeBytes(result.sizeBytes);
@@ -241,7 +209,7 @@ export default function BinaryViewer(props: {
         .catch((cause: unknown) => {
           if (controller.signal.aborted) return;
           setDownloadTooLarge(previewDownloadFailure(cause));
-          fail(previewErrorText(cause, resolve(msg("Could not read this file.")), resolve));
+          fail(previewErrorText(cause, "Could not read this file."));
         });
     return () => {
       controller.abort();
@@ -252,7 +220,7 @@ export default function BinaryViewer(props: {
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- One worker owns this keyed file and its message stream.
   }, [props.src, props.kind, props.name, props.allowLargeFile]);
-  const numberFormat = new Intl.NumberFormat(locale);
+  const numberFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
   const table = database?.tables.find((item) => item.name === selectedTable);
   const selectPage = (next: number, name = selectedTable) => {
     setSelectedTable(name);
@@ -260,9 +228,9 @@ export default function BinaryViewer(props: {
     setRows(null);
     send({ type: "rows", table: name, page: next });
   };
-  const formatArchiveModifiedDate = createArchiveModifiedDateFormatter(locale);
+  const formatArchiveModifiedDate = createArchiveModifiedDateFormatter(FORMATTING_LOCALE);
   const archiveRows = archive ? listArchiveFolderRows(archive.entries, folder) : [];
-  const heading = selectedPath ?? (folder || archive?.volume || gt`Archive contents`);
+  const heading = selectedPath ?? (folder || archive?.volume || "Archive contents");
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
       {archive ? (
@@ -271,7 +239,7 @@ export default function BinaryViewer(props: {
           className="flex h-10 shrink-0 items-center gap-2 border-b border-border/60 px-3 text-xs"
         >
           <FileSurfaceAction
-            label={selectedPath ? gt`Back to archive` : gt`Parent folder`}
+            label={selectedPath ? "Back to archive" : "Parent folder"}
             disabled={!selectedPath && !folder}
             onPress={() => {
               const nextFolder = selectedPath ? folder : folder.replace(/(?:[^/]+)?\/$/, "");
@@ -302,8 +270,8 @@ export default function BinaryViewer(props: {
             {heading}
           </span>
           <span className="shrink-0 text-muted-foreground">
-            {entriesLabel(archive.entries.length, gt, numberFormat)}
-            {sizeBytes !== null ? ` · ${formatAttachmentSize(sizeBytes, messages, locale)}` : ""}
+            {entriesLabel(archive.entries.length, numberFormat)}
+            {sizeBytes !== null ? ` · ${formatAttachmentSize(sizeBytes)}` : ""}
           </span>
         </div>
       ) : null}
@@ -317,27 +285,22 @@ export default function BinaryViewer(props: {
                   if (!busy && value !== null) selectPage(0, value);
                 }}
               >
-                <SelectTrigger
-                  aria-label={gt({ context: "noun, database table picker" })`Table`}
-                  aria-disabled={busy}
-                  aria-busy={busy}
-                  size="xs"
-                >
+                <SelectTrigger aria-label="Table" aria-disabled={busy} aria-busy={busy} size="xs">
                   <SelectValue>
-                    {table.name} ({rowsLabel(table.count, gt, numberFormat)})
+                    {table.name} ({rowsLabel(table.count, numberFormat)})
                   </SelectValue>
                 </SelectTrigger>
                 <SelectPopup>
                   {database.tables.map((item) => (
                     <SelectItem key={item.name} value={item.name}>
-                      {item.name} ({rowsLabel(item.count, gt, numberFormat)})
+                      {item.name} ({rowsLabel(item.count, numberFormat)})
                     </SelectItem>
                   ))}
                 </SelectPopup>
               </Select>
             </div>
             <FileSurfaceAction
-              label={gt`Previous rows`}
+              label="Previous rows"
               disabled={busy || page === 0}
               focusableWhenDisabled
               onPress={() => selectPage(page - 1)}
@@ -346,11 +309,11 @@ export default function BinaryViewer(props: {
             </FileSurfaceAction>
             <span className="shrink-0 tabular-nums" aria-live="polite">
               {table.count === 0
-                ? gt`0 rows`
-                : gt`${{ start: numberFormat.format(page * SQLITE_PAGE_SIZE + 1) }}–${{ end: numberFormat.format(Math.min(table.count, (page + 1) * SQLITE_PAGE_SIZE)) }} of ${{ total: numberFormat.format(table.count) }}`}
+                ? "0 rows"
+                : `${numberFormat.format(page * SQLITE_PAGE_SIZE + 1)}–${numberFormat.format(Math.min(table.count, (page + 1) * SQLITE_PAGE_SIZE))} of ${numberFormat.format(table.count)}`}
             </span>
             <FileSurfaceAction
-              label={gt`Next rows`}
+              label="Next rows"
               disabled={busy || (page + 1) * SQLITE_PAGE_SIZE >= table.count}
               focusableWhenDisabled
               onPress={() => selectPage(page + 1)}
@@ -362,14 +325,12 @@ export default function BinaryViewer(props: {
             className="border-b border-border/60 px-3 py-2 text-xs text-muted-foreground tabular-nums"
             role="status"
           >
-            {rowsLabel(table.count, gt, numberFormat)} ·{" "}
-            {rows ? columnsLabel(rows.columns.length, gt, numberFormat) : gt`… columns`}
-            {sizeBytes !== null ? ` · ${formatAttachmentSize(sizeBytes, messages, locale)}` : ""}
+            {rowsLabel(table.count, numberFormat)} ·{" "}
+            {rows ? columnsLabel(rows.columns.length, numberFormat) : "… columns"}
+            {sizeBytes !== null ? ` · ${formatAttachmentSize(sizeBytes)}` : ""}
           </div>
           <FileSurfaceNotice>
-            <T>
-              Read-only. Up to 50 columns and 1,024 characters per cell. Blob contents are omitted.
-            </T>
+            Read-only. Up to 50 columns and 1,024 characters per cell. Blob contents are omitted.
           </FileSurfaceNotice>
         </>
       ) : null}
@@ -403,19 +364,19 @@ export default function BinaryViewer(props: {
           className="scrollbar-gutter-both min-h-0 flex-1 overflow-auto outline-none"
         >
           <table
-            aria-label={gt`Archive entries`}
+            aria-label="Archive entries"
             className="w-full border-separate border-spacing-0 text-xs"
           >
             <thead className="sticky top-0 bg-background text-muted-foreground">
               <tr>
                 <th scope="col" className="px-3 py-2 text-left font-normal">
-                  <T context="column header, file name">Name</T>
+                  Name
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-normal">
-                  <T context="column header, file size">Size</T>
+                  Size
                 </th>
                 <th scope="col" className="px-3 py-2 text-right font-normal">
-                  <T context="column header, last modified date">Modified</T>
+                  Modified
                 </th>
               </tr>
             </thead>
@@ -472,7 +433,7 @@ export default function BinaryViewer(props: {
                     </button>
                   </td>
                   <td className="w-20 border-b border-border/60 px-3 py-2 text-right whitespace-nowrap text-muted-foreground tabular-nums">
-                    {formatAttachmentSize(item.size, messages, locale)}
+                    {formatAttachmentSize(item.size)}
                   </td>
                   <td className="w-28 border-b border-border/60 px-3 py-2 text-right whitespace-nowrap text-muted-foreground">
                     {formatArchiveModifiedDate(item.modified)}
@@ -482,9 +443,7 @@ export default function BinaryViewer(props: {
             </tbody>
           </table>
           {archiveRows.length === 0 ? (
-            <p className="p-6 text-xs text-muted-foreground">
-              <T>This folder is empty.</T>
-            </p>
+            <p className="p-6 text-xs text-muted-foreground">This folder is empty.</p>
           ) : null}
         </div>
       ) : rows ? (
@@ -519,7 +478,7 @@ export default function BinaryViewer(props: {
                       key={column}
                       className="max-w-80 min-w-32 border-r border-b border-border/60 px-3 py-1.5 align-top whitespace-pre-wrap break-words tabular-nums"
                     >
-                      {typeof cell === "string" ? cell : blobLabel(cell.blob, gt)}
+                      {typeof cell === "string" ? cell : blobLabel(cell.blob)}
                     </td>
                   ))}
                 </tr>
@@ -527,15 +486,11 @@ export default function BinaryViewer(props: {
             </tbody>
           </table>
           {rows.rows.length === 0 ? (
-            <p className="p-6 text-xs text-muted-foreground">
-              <T>This table is empty.</T>
-            </p>
+            <p className="p-6 text-xs text-muted-foreground">This table is empty.</p>
           ) : null}
         </div>
       ) : (
-        <p className="p-6 text-xs text-muted-foreground">
-          <T>This database has no readable tables.</T>
-        </p>
+        <p className="p-6 text-xs text-muted-foreground">This database has no readable tables.</p>
       )}
     </div>
   );

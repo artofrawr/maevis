@@ -26,7 +26,6 @@ import type { OrchestrationV2ProjectedTurnItem } from "@maevis/contracts/orchest
 import * as Option from "effect/Option";
 import * as Result from "effect/Result";
 import { textDirection } from "~/textDirection";
-import { T, useGT, useMessages, Var } from "gt-react";
 import { CheckIcon, LinkIcon, MinusIcon, XIcon } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
@@ -63,12 +62,10 @@ export function LinkRequestCard(props: {
   readonly visibility: OrchestrationV2ProjectedTurnItem["visibility"];
 }) {
   const { item } = props;
-  const messages = useMessages();
   const display = linkRequestDisplay(
     item,
     props.visibility,
-    (access: AuthMcpClientAccess) => messages(accessConfig[access].label),
-    messages,
+    (access: AuthMcpClientAccess) => accessConfig[access].label,
   );
   if (display.kind === "answered" || display.kind === "pending-elsewhere") {
     const Icon =
@@ -95,8 +92,6 @@ function PendingLinkRequest(props: {
   readonly item: LinkRequestItem;
 }) {
   const { item } = props;
-  const gt = useGT();
-  const messages = useMessages();
   const [open, setOpen] = useState(false);
   const [declining, setDeclining] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,7 +103,7 @@ function PendingLinkRequest(props: {
   const canAnswer = useAtomValue(
     peerLinkEnvironment.answerRequest.permissionAtom(props.environmentId),
   );
-  const target = linkRequestTargetName(item, messages);
+  const target = linkRequestTargetName(item);
 
   const decline = async () => {
     const input = linkRequestAnswerInput(item, { type: "decline" });
@@ -121,7 +116,7 @@ function PendingLinkRequest(props: {
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       Function.pipe(
         squashAtomCommandFailure(result),
-        (failure) => linkRequestFailureMessage(failure, messages),
+        (failure) => linkRequestFailureMessage(failure),
         setError,
       );
     }
@@ -135,8 +130,8 @@ function PendingLinkRequest(props: {
       <div className="flex min-w-0 flex-col gap-1">
         <p className="text-sm font-medium text-foreground">
           {item.url === undefined
-            ? gt`Link a machine to this environment`
-            : gt`Link ${{ target }} to this environment`}
+            ? "Link a machine to this environment"
+            : `Link ${target} to this environment`}
         </p>
         {item.reason.trim() ? (
           <p dir={textDirection(item.reason)} className="text-sm text-muted-foreground">
@@ -158,15 +153,15 @@ function PendingLinkRequest(props: {
             disabled={declining}
             onClick={() => void decline()}
           >
-            <T>Decline</T>
+            Decline
           </Button>
           <Button type="button" size="xs" disabled={declining} onClick={() => setOpen(true)}>
-            {picksMachine(item) ? gt`Choose machine…` : gt`Review link…`}
+            {picksMachine(item) ? "Choose machine…" : "Review link…"}
           </Button>
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">
-          <T>Only a session that manages access here can answer this.</T>
+          Only a session that manages access here can answer this.
         </p>
       )}
       <LinkRequestDialog
@@ -189,8 +184,6 @@ function LinkRequestDialog(props: {
   readonly onOpenChange: (open: boolean) => void;
 }) {
   const { item } = props;
-  const gt = useGT();
-  const messages = useMessages();
   const formId = useId();
   const pickMachine = picksMachine(item);
   const listed = useLinkableMachines(props.environmentId, props.open);
@@ -219,9 +212,8 @@ function LinkRequestDialog(props: {
     reportDefect: false,
   });
   const selected = choice ?? linkRequestInitialMachine(item, machines);
-  const target = linkRequestTarget(item, machines, selected, messages);
-  const targetName =
-    target.kind === "machine" ? target.label : linkRequestTargetName(item, messages);
+  const target = linkRequestTarget(item, machines, selected);
+  const targetName = target.kind === "machine" ? target.label : linkRequestTargetName(item);
   // Without a catalog entry or an address, the name is the generic "a machine".
   const unnamed =
     item.url === undefined &&
@@ -234,8 +226,7 @@ function LinkRequestDialog(props: {
   const mayMint = useEnvironmentScope(targetId, AuthAccessWriteScope);
   const mintDenied = useEnvironmentScopeDenied(targetId, AuthAccessWriteScope);
   const machine = machines.find((candidate) => candidate.environmentId === targetId);
-  const blocked =
-    target.kind === "machine" && !target.linked ? linkBlockedReason(target, messages) : null;
+  const blocked = target.kind === "machine" && !target.linked ? linkBlockedReason(target) : null;
   const pairingCode = targetId !== null && pasted.for === targetId ? pasted.code : "";
   const failedHere = targetId !== null && mintFailed.has(targetId);
   const pairingInput = {
@@ -294,7 +285,7 @@ function LinkRequestDialog(props: {
       const minted = await mintPairingCodeOn(targetId, access);
       if (Result.isFailure(minted)) {
         setMintFailed((failed) => new Set(failed).add(targetId));
-        setError(linkRequestFailureMessage(minted.failure, messages));
+        setError(linkRequestFailureMessage(minted.failure));
         return null;
       }
       code = minted.success;
@@ -324,7 +315,7 @@ function LinkRequestDialog(props: {
     } else if (!isAtomCommandInterrupted(result)) {
       Function.pipe(
         squashAtomCommandFailure(result),
-        (failure) => linkRequestFailureMessage(failure, messages),
+        (failure) => linkRequestFailureMessage(failure),
         setError,
       );
     }
@@ -345,15 +336,14 @@ function LinkRequestDialog(props: {
     >
       <WizardPopup>
         <WizardHeader
-          title={pickMachine || unnamed ? gt`Link a machine` : gt`Link ${{ targetName }}`}
-          description={gt`Agents here can then launch, message and wait on threads there. Revoke it in that machine's Sharing & access.`}
+          title={pickMachine || unnamed ? "Link a machine" : `Link ${targetName}`}
+          description={
+            "Agents here can then launch, message and wait on threads there. Revoke it in that machine's Sharing & access."
+          }
         >
           {steps.length > 1 && !useExisting ? (
             <WizardSteps
-              steps={[
-                gt({ context: "wizard step title" })`Machine`,
-                gt({ context: "wizard step title" })`Access`,
-              ]}
+              steps={["Machine", "Access"]}
               currentStep={steps.indexOf(current)}
               summaries={[target.kind === "none" ? null : targetName, null]}
               showSummaries
@@ -418,10 +408,8 @@ function LinkRequestDialog(props: {
             {blocked === null ? null : <p className="text-xs text-muted-foreground">{blocked}</p>}
             {useExisting ? (
               <p className="text-xs text-muted-foreground">
-                <T>
-                  This environment is already linked to <Var>{targetName}</Var>. The agent can use
-                  that link as it is; change its access in Settings → Environments.
-                </T>
+                This environment is already linked to {targetName}. The agent can use that link as
+                it is; change its access in Settings → Environments.
               </p>
             ) : null}
             {error !== null ? (
@@ -442,11 +430,11 @@ function LinkRequestDialog(props: {
                 setError(null);
               }}
             >
-              <T>Back</T>
+              Back
             </Button>
           ) : (
             <Button variant="outline" type="button" disabled={busy} onClick={close}>
-              <T>Cancel</T>
+              Cancel
             </Button>
           )}
           <Button
@@ -454,13 +442,7 @@ function LinkRequestDialog(props: {
             type="submit"
             disabled={busy || (finishesHere ? !ready : !machineReady)}
           >
-            {busy
-              ? gt`Linking…`
-              : useExisting
-                ? gt`Use this link`
-                : finishesHere
-                  ? gt({ context: "verb, button that links two machines" })`Link`
-                  : gt`Continue`}
+            {busy ? "Linking…" : useExisting ? "Use this link" : finishesHere ? "Link" : "Continue"}
           </Button>
         </WizardFooter>
       </WizardPopup>
@@ -475,17 +457,16 @@ function MachinePicker(props: {
   readonly disabled: boolean;
   readonly onChange: (value: EnvironmentId) => void;
 }) {
-  const gt = useGT();
   const labelId = useId();
   return (
     <div className="space-y-2">
       {props.machines.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          <T>Add another computer to your relay first. Then you can link to it here.</T>
+          Add another computer to your relay first. Then you can link to it here.
         </p>
       ) : null}
       <span id={labelId} className="block text-xs font-medium">
-        {gt({ context: "label for a list of machines to choose from" })`Machine`}
+        Machine
       </span>
       <RadioGroup
         aria-labelledby={labelId}

@@ -1,7 +1,6 @@
 import type { OrchestrationV2FileSearchResult } from "@maevis/contracts/orchestrationV2";
 import { groupFileSearchResults } from "@maevis/client-runtime/work-log/item-detail";
 import { splitSearchText, type SearchRange } from "@maevis/shared/paletteSearch";
-import { useGT, plural, part as gtPart } from "gt-react";
 
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
 import { cn } from "../../lib/utils";
@@ -103,7 +102,6 @@ export function FileSearchResults(props: {
   readonly results: ReadonlyArray<OrchestrationV2FileSearchResult>;
   readonly workspaceRoot: string | undefined;
 }) {
-  const gt = useGT();
   // Formatting can give config.py and demo/config.py the same label in a workspace named demo.
   // Show the original file names only for groups whose labels collide.
   const labelCounts = new Map<string, number>();
@@ -151,13 +149,7 @@ export function FileSearchResults(props: {
               <FileToolResultPath path={displayPath(group)} className="min-w-0 truncate" />
               {lines.length > 1 ? (
                 <span className="shrink-0 text-muted-foreground/60 tabular-nums">
-                  {gt`${plural(
-                    { count: lines.length },
-                    {
-                      one: gtPart`${{ count: lines.length }} match`,
-                      other: gtPart`${{ count: lines.length }} matches`,
-                    },
-                  )}`}
+                  {`${lines.length} ${lines.length === 1 ? "match" : "matches"}`}
                 </span>
               ) : null}
               {inlineNote ? (

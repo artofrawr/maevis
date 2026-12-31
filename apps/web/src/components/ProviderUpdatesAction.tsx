@@ -9,7 +9,6 @@ import {
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
 import { useRef, useState } from "react";
-import { useMessages, T, useGT } from "gt-react";
 
 import {
   useEnvironments,
@@ -38,8 +37,6 @@ export const providerUpdateCheckFailedAtom = Atom.make(false).pipe(
 // `refreshModels` always drops the server's hour-long latest-version cache. `modelCatalogOnly`
 // drops it only when the model manifest changed.
 export function useCheckProviderUpdates() {
-  const m = useMessages();
-  const gt = useGT();
   const { environments } = useEnvironments();
   const manageableIds = useEnvironmentsWithScope(environments, AuthProvidersManageScope);
   const refreshProviders = useAtomCommand(serverEnvironment.refreshProviders, {
@@ -69,7 +66,7 @@ export function useCheckProviderUpdates() {
           if (isAtomCommandInterrupted(result)) return null;
           const error = squashAtomCommandFailure(result);
           return {
-            failed: [`${label}: ${thrownErrorMessage(error, m) ?? gt`Refresh failed.`}`],
+            failed: [`${label}: ${thrownErrorMessage(error) ?? "Refresh failed."}`],
             unchecked: [],
           };
         }),
@@ -83,7 +80,7 @@ export function useCheckProviderUpdates() {
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Could not check provider updates`,
+        title: "Could not check provider updates",
         description: <span className="whitespace-pre-line">{lines.join("\n")}</span>,
         data: { copyText: lines.join("\n") },
       }),
@@ -102,7 +99,6 @@ export function useCheckProviderUpdates() {
 }
 
 export function useProviderUpdates() {
-  const m = useMessages();
   const { environments } = useEnvironments();
   const manageableIds = useEnvironmentsWithScope(environments, AuthProvidersManageScope);
   const candidatesByEnvironment = useProviderUpdateCandidates();
@@ -133,7 +129,7 @@ export function useProviderUpdates() {
     ) => void;
   } = {}) => {
     const runs = await updateProvidersOn(machines, updateProvider, onMachineFinished);
-    const view = quiet ? null : getProviderUpdateRunToastView(runs, m);
+    const view = quiet ? null : getProviderUpdateRunToastView(runs);
     if (view) {
       toastManager.add(
         stackedThreadToast({
@@ -151,7 +147,6 @@ export function useProviderUpdates() {
 
 /** Names the machines whose provider versions could not be checked, or null. */
 export function useUncheckedProvidersNote() {
-  const m = useMessages();
   const { environments } = useEnvironments();
   const manageableIds = useEnvironmentsWithScope(environments, AuthProvidersManageScope);
   const uncheckedByEnvironment = useUncheckedProviders();
@@ -161,7 +156,6 @@ export function useUncheckedProvidersNote() {
         ? [{ label, names: uncheckedByEnvironment.get(environmentId) ?? "" }]
         : [],
     ),
-    m,
   );
 }
 
@@ -196,7 +190,7 @@ export function ProviderUpdatesAction() {
           disabled={isPending}
           onClick={() => void handleUpdate()}
         >
-          {isPending ? <T>Updating…</T> : <T>Update all</T>}
+          {isPending ? "Updating…" : "Update all"}
         </Button>
       }
       label={machines.map((machine) => (

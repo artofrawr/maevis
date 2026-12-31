@@ -5,8 +5,6 @@ import { threadContextRecord } from "@maevis/shared/composerContextReferences";
 import { hostedThreadLink } from "@maevis/shared/threadLinks";
 
 import { resolveThreadCurrentPullRequestLink } from "./threadPullRequests.ts";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 export interface ThreadReferenceCopyTarget {
   readonly kind: "pull-request" | "thread";
@@ -30,7 +28,6 @@ export function threadChipCopyTarget(
   threadRef: ScopedThreadRef,
   title: string,
   webAppOrigin: string | undefined,
-  resolve: M = mSource,
 ): ThreadReferenceCopyTarget {
   const record = threadContextRecord(threadRef, title);
   return {
@@ -39,23 +36,20 @@ export function threadChipCopyTarget(
     description: record.title,
     fragment: { version: 1, source: { environmentId: threadRef.environmentId }, records: [record] },
     clipboardTarget: "thread",
-    successTitle: resolve(msg("Thread copied")),
-    failureTitle: resolve(msg("Failed to copy thread")),
+    successTitle: "Thread copied",
+    failureTitle: "Failed to copy thread",
   };
 }
 
-export function resolveThreadReferenceCopyTarget(
-  input: {
-    readonly threadRef: ScopedThreadRef;
-    readonly title: string;
-    /** Undefined means no PR panel; null means its URL is not available yet. */
-    readonly openPanelPullRequestUrl?: string | null | undefined;
-    readonly pullRequests?: ReadonlyArray<ThreadPullRequestLink> | undefined;
-    readonly linkedPullRequestUrl?: string | null;
-    readonly webAppOrigin?: string | undefined;
-  },
-  resolve: M = mSource,
-): ThreadReferenceCopyTarget | null {
+export function resolveThreadReferenceCopyTarget(input: {
+  readonly threadRef: ScopedThreadRef;
+  readonly title: string;
+  /** Undefined means no PR panel; null means its URL is not available yet. */
+  readonly openPanelPullRequestUrl?: string | null | undefined;
+  readonly pullRequests?: ReadonlyArray<ThreadPullRequestLink> | undefined;
+  readonly linkedPullRequestUrl?: string | null;
+  readonly webAppOrigin?: string | undefined;
+}): ThreadReferenceCopyTarget | null {
   if (input.openPanelPullRequestUrl === null) return null;
   const pullRequestUrl =
     input.openPanelPullRequestUrl ??
@@ -67,8 +61,8 @@ export function resolveThreadReferenceCopyTarget(
         value: pullRequestUrl,
         description: pullRequestUrl,
         clipboardTarget: "pull request link",
-        successTitle: resolve(msg("PR link copied")),
-        failureTitle: resolve(msg("Failed to copy PR link")),
+        successTitle: "PR link copied",
+        failureTitle: "Failed to copy PR link",
       }
-    : threadChipCopyTarget(input.threadRef, input.title, input.webAppOrigin, resolve);
+    : threadChipCopyTarget(input.threadRef, input.title, input.webAppOrigin);
 }

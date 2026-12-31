@@ -4,7 +4,6 @@ import {
   getOpenRouterSignInStatus,
   startOpenRouterSignIn,
 } from "@maevis/client-runtime/voice-input";
-import { useGT } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { AppState, TextInput, View } from "react-native";
 import { AppText as Text } from "../../components/ui/AppText";
@@ -30,7 +29,6 @@ export function OpenRouterSignIn({
   readonly prepared: PreparedConnection;
   readonly onSignedIn: () => void;
 }) {
-  const gt = useGT();
   const [phase, setPhase] = useState<Phase>({ kind: "idle" });
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -42,7 +40,7 @@ export function OpenRouterSignIn({
     const opened =
       signIn !== null && (await tryOpenExternalUrl(signIn.authorizationUrl, "provider-auth"));
     if (!signIn || !opened) {
-      setError(gt`Couldn’t start signing in with OpenRouter. Try again.`);
+      setError("Couldn’t start signing in with OpenRouter. Try again.");
       setPhase({ kind: "idle" });
       return;
     }
@@ -62,10 +60,10 @@ export function OpenRouterSignIn({
           if (status === "pending") return;
           setError(
             status === "rejected"
-              ? gt`OpenRouter didn’t accept this sign-in. Sign in again.`
+              ? "OpenRouter didn’t accept this sign-in. Sign in again."
               : status === "unavailable"
-                ? gt`Couldn’t reach OpenRouter. Try again.`
-                : gt`This OpenRouter sign-in expired. Sign in again.`,
+                ? "Couldn’t reach OpenRouter. Try again."
+                : "This OpenRouter sign-in expired. Sign in again.",
           );
           setPhase({ kind: "idle" });
         },
@@ -75,7 +73,7 @@ export function OpenRouterSignIn({
       );
     });
     return () => subscription.remove();
-  }, [waitingFor, prepared, onSignedIn, gt]);
+  }, [waitingFor, prepared, onSignedIn]);
 
   const finish = async (state: string) => {
     setError("");
@@ -86,7 +84,7 @@ export function OpenRouterSignIn({
       setError(
         cause instanceof Error && cause.message
           ? cause.message
-          : gt`OpenRouter didn’t accept this code. Sign in again.`,
+          : "OpenRouter didn’t accept this code. Sign in again.",
       );
     }
   };
@@ -96,8 +94,8 @@ export function OpenRouterSignIn({
       {phase.kind === "code" ? (
         <>
           <TextInput
-            accessibilityLabel={gt`Code from OpenRouter`}
-            placeholder={gt`Code from OpenRouter`}
+            accessibilityLabel="Code from OpenRouter"
+            placeholder="Code from OpenRouter"
             autoCapitalize="none"
             autoCorrect={false}
             autoFocus
@@ -106,7 +104,7 @@ export function OpenRouterSignIn({
             onChangeText={setCode}
           />
           <Button
-            label={gt`Finish`}
+            label="Finish"
             size="compact"
             disabled={!code.trim()}
             onPress={() => void finish(phase.state)}
@@ -114,7 +112,7 @@ export function OpenRouterSignIn({
         </>
       ) : (
         <Button
-          label={phase.kind === "waiting" ? gt`Sign in again` : gt`Sign in with OpenRouter`}
+          label={phase.kind === "waiting" ? "Sign in again" : "Sign in with OpenRouter"}
           tone="contrast"
           size="compact"
           leading={<ProviderIcon provider="openrouter" size={16} />}
@@ -124,7 +122,7 @@ export function OpenRouterSignIn({
       )}
       {phase.kind === "waiting" && (
         <Text textRole="footnote" className="text-foreground-muted">
-          {gt`Finish signing in on OpenRouter, then come back here.`}
+          Finish signing in on OpenRouter, then come back here.
         </Text>
       )}
       {error ? (
@@ -136,7 +134,7 @@ export function OpenRouterSignIn({
       <View className="flex-row items-center gap-3">
         <View className="h-px flex-1 bg-border-subtle" />
         <Text textRole="footnote" className="text-foreground-muted">
-          {gt`or paste an API key`}
+          or paste an API key
         </Text>
         <View className="h-px flex-1 bg-border-subtle" />
       </View>

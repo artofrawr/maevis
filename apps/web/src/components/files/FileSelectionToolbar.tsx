@@ -1,5 +1,4 @@
 import type { EditorSelection } from "@pierre/diffs/edit";
-import { useGT } from "gt-react";
 import { MessageCircleIcon, QuoteIcon } from "lucide-react";
 import {
   useEffect,
@@ -141,7 +140,6 @@ export function FileSelectionToolbar({
   const [activeSelection, setActiveSelection] = useState<ActiveFileSelection | null>(null);
   const toolbarRef = useRef<HTMLDivElement | null>(null);
   const actionsRef = useRef<ReturnType<typeof observeSelectionActions> | null>(null);
-  const gt = useGT();
   const view = useOwnerWindow();
   const portalContainer = usePortalContainer();
 
@@ -250,7 +248,7 @@ export function FileSelectionToolbar({
     <div
       ref={setToolbarRef}
       role="toolbar"
-      aria-label={gt`Selection actions`}
+      aria-label="Selection actions"
       data-file-selection-toolbar=""
       className="fixed z-50 flex flex-wrap gap-0.5 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg"
       onPointerDown={(event) => {
@@ -269,22 +267,22 @@ export function FileSelectionToolbar({
         type="button"
         size="sm"
         variant="ghost"
-        aria-label={gt`Quote selection in composer`}
+        aria-label="Quote selection in composer"
         onClick={handleQuote}
       >
         <QuoteIcon aria-hidden="true" />
-        {gt({ context: "verb, quotes selected code into the prompt" })`Quote`}
+        Quote
       </Button>
       {onComment ? (
         <Button
           type="button"
           size="sm"
           variant="ghost"
-          aria-label={gt`Comment on selection`}
+          aria-label="Comment on selection"
           onClick={handleComment}
         >
           <MessageCircleIcon aria-hidden="true" />
-          {gt({ context: "verb, adds a comment on selected code" })`Comment`}
+          Comment
         </Button>
       ) : null}
     </div>,

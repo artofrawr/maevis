@@ -4,9 +4,6 @@ import type { ThreadId } from "@maevis/contracts/baseSchemas";
 import { resolveMarkdownLinkPresentation } from "../../lib/markdownLinks";
 import type { MarkdownFileContextMenu } from "../../native/SelectableMarkdownText.types";
 import { hostPreviewMimeTypeFromExtension } from "@maevis/shared/filePreview";
-import { mSource, msg } from "gt-react-native";
-
-import type { MessageResolver } from "../../i18n/messages";
 
 import {
   isAbsolutePath,
@@ -73,7 +70,6 @@ export function fileChipShareSource(target: FileChipTarget, threadId: ThreadId) 
 
 export function fileChipMenu(
   target: FileChipTarget,
-  resolve: MessageResolver = mSource,
   resolveLibraryKind?: (mimeType: string) => "image" | "video" | null,
   /** Whether a turn of the thread changed the file, so its diff can open at it. */
   canOpenInDiff = false,
@@ -83,18 +79,15 @@ export function fileChipMenu(
   return {
     title: target.fullPath ?? target.relativePath ?? "",
     actions: [
-      ...(canOpenInDiff ? [{ id: "open-in-diff", title: resolve(msg("Open diff")) }] : []),
-      ...(target.fullPath ? [{ id: "copy-full-path", title: resolve(msg("Copy full path")) }] : []),
-      ...(target.relativePath
-        ? [{ id: "copy-relative-path", title: resolve(msg("Copy relative path")) }]
-        : []),
-      { id: "open-file", title: resolve(msg("Open in file viewer")) },
+      ...(canOpenInDiff ? [{ id: "open-in-diff", title: "Open diff" }] : []),
+      ...(target.fullPath ? [{ id: "copy-full-path", title: "Copy full path" }] : []),
+      ...(target.relativePath ? [{ id: "copy-relative-path", title: "Copy relative path" }] : []),
+      { id: "open-file", title: "Open in file viewer" },
       ...(libraryKind !== null
         ? [
             {
               id: "save-to-library",
-              title:
-                libraryKind === "video" ? resolve(msg("Save video")) : resolve(msg("Save image")),
+              title: libraryKind === "video" ? "Save video" : "Save image",
             },
           ]
         : []),
@@ -102,10 +95,7 @@ export function fileChipMenu(
         ? [
             {
               id: "save",
-              title:
-                libraryKind !== null
-                  ? resolve(msg({ context: "verb, opens the system share sheet" })`Share`)
-                  : resolve(msg("Save or share")),
+              title: libraryKind !== null ? "Share" : "Save or share",
             },
           ]
         : []),

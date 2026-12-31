@@ -1,5 +1,4 @@
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
-import { useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { Linking, Platform, Pressable, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, ReduceMotion } from "react-native-reanimated";
@@ -20,10 +19,8 @@ const ENTERING = FadeIn.duration(180).reduceMotion(ReduceMotion.System);
 
 export function GlobalVoiceInputControl(props: { readonly children: ReactNode }) {
   const voice = useGlobalVoiceInput();
-  const resolveMessage = useMessages();
   const visible =
-    resolveVoiceComposerPresentation(voice.state, resolveMessage).statusLabel !== null &&
-    !voice.ownerFocused;
+    resolveVoiceComposerPresentation(voice.state).statusLabel !== null && !voice.ownerFocused;
   const pill = visible ? <EdgeDictationPill /> : null;
   return (
     <>
@@ -43,17 +40,11 @@ function EdgeDictationPill() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const { fabClearance } = useAndroidControlSizing();
-  const gt = useGT();
-  const resolveMessage = useMessages();
-  const presentation = resolveVoiceComposerPresentation(
-    voice.state,
-    resolveMessage,
-    voice.rawAudio,
-  );
+  const presentation = resolveVoiceComposerPresentation(voice.state, voice.rawAudio);
   const phase = voice.state.phase;
   const isError = phase === "error";
   const openSettings = isError && voice.state.errorAction === "settings";
-  const label = voice.label ?? gt({ context: "noun, the draft being dictated into" })`Draft`;
+  const label = voice.label ?? "Draft";
 
   const bottom =
     Platform.OS === "android"
@@ -88,7 +79,7 @@ function EdgeDictationPill() {
         }}
       >
         <Pressable
-          accessibilityLabel={isError ? gt`Dismiss voice input error` : gt`Cancel dictation`}
+          accessibilityLabel={isError ? "Dismiss voice input error" : "Cancel dictation"}
           accessibilityRole="button"
           className="size-[30px] items-center justify-center active:opacity-70"
           onPress={voice.cancel}
@@ -116,10 +107,10 @@ function EdgeDictationPill() {
               <Pressable
                 accessibilityLabel={
                   openSettings
-                    ? gt`Open microphone settings`
+                    ? "Open microphone settings"
                     : voice.rawAudio
-                      ? gt`Retry`
-                      : gt`Retry dictation`
+                      ? "Retry"
+                      : "Retry dictation"
                 }
                 accessibilityRole="button"
                 className="size-[30px] items-center justify-center active:opacity-70"
@@ -150,7 +141,7 @@ function EdgeDictationPill() {
             </Pressable>
             {phase === "recording" ? (
               <Pressable
-                accessibilityLabel={gt`Stop voice input`}
+                accessibilityLabel="Stop voice input"
                 accessibilityRole="button"
                 className="size-[30px] items-center justify-center active:opacity-70"
                 onPress={voice.stop}

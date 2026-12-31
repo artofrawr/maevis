@@ -1,5 +1,4 @@
 import { newProviderEnvironments, newProviderOptions } from "@maevis/client-runtime/new-provider";
-import { useMessages, T, useGT } from "gt-react-native";
 import {
   type ProviderAccountRow,
   providerCellKey,
@@ -29,8 +28,6 @@ import { pushSettingsPage } from "./settings-navigation";
 
 /** Settings → Providers: every account once, with its state on each environment. */
 export function SettingsProviderAccountsRouteScreen() {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const environmentMenu = useSettingsEnvironmentMenu();
   const { scopeConfigPending } = useSettingsEnvironmentFilter();
@@ -54,7 +51,7 @@ export function SettingsProviderAccountsRouteScreen() {
     }
   };
   return (
-    <SettingsScreen title={gt`Providers`} menus={[environmentMenu]}>
+    <SettingsScreen title="Providers" menus={[environmentMenu]}>
       <ScreenScrollView
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
@@ -64,13 +61,11 @@ export function SettingsProviderAccountsRouteScreen() {
       >
         {online.length === 0 ? (
           <Text className="text-foreground-muted">
-            {scopeConfigPending ? (
-              <T>Loading…</T>
-            ) : projectSelected ? (
-              gt`Select a project with a checkout on a connected environment.`
-            ) : (
-              <T>Select a connected environment.</T>
-            )}
+            {scopeConfigPending
+              ? "Loading…"
+              : projectSelected
+                ? "Select a project with a checkout on a connected environment."
+                : "Select a connected environment."}
           </Text>
         ) : (
           <>
@@ -85,22 +80,22 @@ export function SettingsProviderAccountsRouteScreen() {
               rows={rows}
               environments={online}
               renderIcon={(row) => <ProviderAccountIcon row={row} />}
-              aside={(row) => providerRowVersion(row, m)}
-              note={(row) => providerRowNote(row, m)}
+              aside={(row) => providerRowVersion(row)}
+              note={(row) => providerRowNote(row)}
               onOpen={open}
-              {...(readOnly === undefined ? {} : { footer: m(readOnly) })}
+              {...(readOnly === undefined ? {} : { footer: readOnly })}
             >
               {rows.length > 0 ? null : (
                 <Text textRole="body" className="px-4 py-3 text-foreground-muted">
                   {online.some(({ config }) => config === null)
-                    ? gt`Loading…`
-                    : gt`No providers configured.`}
+                    ? "Loading…"
+                    : "No providers configured."}
                 </Text>
               )}
               {canAdd ? (
                 <SettingsActionRow
                   icon="plus"
-                  label={gt({ context: "verb, adds a provider" })`Add provider`}
+                  label="Add provider"
                   onPress={() => setAdding(true)}
                 />
               ) : null}

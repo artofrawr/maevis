@@ -1,5 +1,4 @@
 import type { PullRequestStack } from "@maevis/contracts/pullRequest";
-import { useMessages } from "gt-react";
 import { cn } from "~/lib/utils";
 import { textDirection } from "~/textDirection";
 import { resolvePullRequestState } from "./pullRequestPresentation";
@@ -11,14 +10,10 @@ export function PullRequestStackLayerContent({
   layer: PullRequestStack["layers"][number];
   compact?: boolean;
 }) {
-  const messages = useMessages();
-  const state = resolvePullRequestState(
-    {
-      state: layer.state,
-      isDraft: layer.isDraft ?? false,
-    },
-    messages,
-  );
+  const state = resolvePullRequestState({
+    state: layer.state,
+    isDraft: layer.isDraft ?? false,
+  });
   return (
     <>
       <state.Icon aria-hidden className={cn("size-4 shrink-0", state.toneClassName)} />

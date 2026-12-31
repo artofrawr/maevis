@@ -1,12 +1,14 @@
-import { useGT } from "gt-react";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { memo } from "react";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { cn } from "~/lib/utils";
 
-let compactFormat: { locale: string | undefined; format: Intl.NumberFormat } | undefined;
-function compactDiffFormat(locale: string | undefined): Intl.NumberFormat {
-  if (compactFormat === undefined || compactFormat.locale !== locale) {
-    compactFormat = { locale, format: new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }) };
+let compactFormat: { format: Intl.NumberFormat } | undefined;
+function compactDiffFormat(): Intl.NumberFormat {
+  if (compactFormat === undefined) {
+    compactFormat = {
+      format: new Intl.NumberFormat(FORMATTING_LOCALE, { maximumFractionDigits: 1 }),
+    };
   }
   return compactFormat.format;
 }
@@ -25,16 +27,16 @@ function formatCompactDiffCount(value: number, decimal: Intl.NumberFormat): stri
   return `${decimal.format(b < 10 ? Math.round(value / 100_000_000) / 10 : Math.round(b))}b`;
 }
 
+const exactDiffFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
+
 /**
  * Exact counts below 100,000, then the short form (123k, 2.3m). For rows that keep their totals
  * on one line beside a label, where a seven-digit count would run out of the row.
  */
-export function useDiffTotalFormat(): (count: number) => string {
-  const locale = useFormattingLocale();
-  const exact = new Intl.NumberFormat(locale);
-  const decimal = compactDiffFormat(locale);
-  return (count) =>
-    count < 100_000 ? exact.format(count) : formatCompactDiffCount(count, decimal);
+export function formatDiffTotal(count: number): string {
+  return count < 100_000
+    ? exactDiffFormat.format(count)
+    : formatCompactDiffCount(count, compactDiffFormat());
 }
 
 export const DiffStatLabel = memo(function DiffStatLabel(props: {
@@ -44,12 +46,11 @@ export const DiffStatLabel = memo(function DiffStatLabel(props: {
   layout?: "aligned" | "inline";
 }) {
   const { additions, deletions, className, layout = "aligned" } = props;
-  const gt = useGT();
-  const decimal = compactDiffFormat(useFormattingLocale());
+  const decimal = compactDiffFormat();
   return (
     <span
       role="group"
-      aria-label={gt`${{ additions }} additions, ${{ deletions }} deletions`}
+      aria-label={`${additions} additions, ${deletions} deletions`}
       className={cn(
         layout === "inline"
           ? "inline-flex items-center gap-1 tabular-nums align-middle"

@@ -42,7 +42,7 @@ import { Button } from "../ui/button";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ThemeImportDialog } from "./ThemeImportDialog";
-import { useSearchableSetting } from "./settingsSearch";
+import { searchableSetting } from "./settingsSearch";
 import { useThemeEditorStore } from "./themeEditorStore";
 import {
   STANDARD_THEME_CARDS,
@@ -54,7 +54,6 @@ import {
   type ThemeMode,
 } from "./ThemePreviewCircles";
 import { ThemeWireframe } from "./ThemeWireframe";
-import { T, useGT, plural, part } from "gt-react";
 
 const MAINTAINER_THEMES: ReadonlyArray<ThemeDefinition> = [
   MAEVIS_CHAT_THEME,
@@ -135,7 +134,6 @@ function ThemeLibraryCard({
     onSelectAndUse: (themeIndex: number, mode: ThemeAppearance) => void;
   };
 }) {
-  const gt = useGT();
   const cardModes = theme.previews.map((preview) => preview.mode);
   const [radialModeOpen, setRadialModeOpen] = useState<ThemeAppearance | null>(null);
   const radialModeGroups = (["light", "dark"] as const).map((mode) => {
@@ -168,7 +166,7 @@ function ThemeLibraryCard({
           <div className="relative">
             {variantNavigation ? (
               <div
-                aria-label={gt`Light and dark theme variants`}
+                aria-label="Light and dark theme variants"
                 className="relative h-20"
                 role="group"
                 onBlurCapture={(event) => {
@@ -195,7 +193,7 @@ function ThemeLibraryCard({
                   const rootOffsetX = mode === "light" ? -52 : 52;
                   const isOpen = radialModeOpen === mode;
                   const isActive = selected.option.activeModes.includes(mode);
-                  const modeLabel = mode === "light" ? gt`Light` : gt`Dark`;
+                  const modeLabel = mode === "light" ? "Light" : "Dark";
                   return (
                     <div className="contents" key={mode}>
                       <ThemeVariantTooltip label={`${modeLabel}: ${selected.option.label}`}>
@@ -203,11 +201,11 @@ function ThemeLibraryCard({
                           aria-label={
                             options.length > 1
                               ? mode === "light"
-                                ? gt`Choose light variant, ${{ length: options.length }} options, currently ${{ label: selected.option.label }}`
-                                : gt`Choose dark variant, ${{ length: options.length }} options, currently ${{ label: selected.option.label }}`
+                                ? `Choose light variant, ${options.length} options, currently ${selected.option.label}`
+                                : `Choose dark variant, ${options.length} options, currently ${selected.option.label}`
                               : mode === "light"
-                                ? gt`Use light variant, currently ${{ label: selected.option.label }}`
-                                : gt`Use dark variant, currently ${{ label: selected.option.label }}`
+                                ? `Use light variant, currently ${selected.option.label}`
+                                : `Use dark variant, currently ${selected.option.label}`
                           }
                           aria-pressed={isActive}
                           className="absolute left-1/2 top-2 z-20 flex size-14 items-center justify-center rounded-full outline-none focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-5 focus-visible:outline-foreground/60"
@@ -269,19 +267,19 @@ function ThemeLibraryCard({
                                 holdPositionOnExit
                                 label={
                                   mode === "light"
-                                    ? gt`Use ${{ label: option.label }} for light mode`
-                                    : gt`Use ${{ label: option.label }} for dark mode`
+                                    ? `Use ${option.label} for light mode`
+                                    : `Use ${option.label} for dark mode`
                                 }
                               >
                                 <button
                                   aria-label={
                                     mode === "light"
                                       ? optionIsActive
-                                        ? gt`Use ${{ label: option.label }} for light mode, currently active`
-                                        : gt`Use ${{ label: option.label }} for light mode`
+                                        ? `Use ${option.label} for light mode, currently active`
+                                        : `Use ${option.label} for light mode`
                                       : optionIsActive
-                                        ? gt`Use ${{ label: option.label }} for dark mode, currently active`
-                                        : gt`Use ${{ label: option.label }} for dark mode`
+                                        ? `Use ${option.label} for dark mode, currently active`
+                                        : `Use ${option.label} for dark mode`
                                   }
                                   aria-pressed={optionIsActive}
                                   className={cn(
@@ -335,11 +333,11 @@ function ThemeLibraryCard({
                   aria-label={
                     variantNavigation
                       ? isActive
-                        ? gt`Use ${{ collection: variantNavigation.collectionLabel }}, ${{ label: theme.label }} variant, currently active`
-                        : gt`Use ${{ collection: variantNavigation.collectionLabel }}, ${{ label: theme.label }} variant`
+                        ? `Use ${variantNavigation.collectionLabel}, ${theme.label} variant, currently active`
+                        : `Use ${variantNavigation.collectionLabel}, ${theme.label} variant`
                       : isActive
-                        ? gt`Use ${{ label: theme.label }} theme, currently active`
-                        : gt`Use ${{ label: theme.label }} theme`
+                        ? `Use ${theme.label} theme, currently active`
+                        : `Use ${theme.label} theme`
                   }
                   aria-pressed={isActive}
                   className="min-w-0 cursor-pointer truncate rounded-sm text-left text-sm font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
@@ -360,7 +358,7 @@ function ThemeLibraryCard({
                   <SharedTooltipTrigger
                     render={
                       <Button
-                        aria-label={gt`Duplicate ${{ label: theme.label }}`}
+                        aria-label={`Duplicate ${theme.label}`}
                         size="icon-xs"
                         variant="ghost"
                         onClick={(event) => {
@@ -371,18 +369,14 @@ function ThemeLibraryCard({
                         <CopyIcon />
                       </Button>
                     }
-                    label={
-                      <>
-                        <T>Duplicate theme</T>
-                      </>
-                    }
+                    label={<>Duplicate theme</>}
                   />
                 ) : null}
                 {onEdit ? (
                   <SharedTooltipTrigger
                     render={
                       <Button
-                        aria-label={gt`Edit ${{ label: theme.label }}`}
+                        aria-label={`Edit ${theme.label}`}
                         size="icon-xs"
                         variant="ghost"
                         onClick={(event) => {
@@ -393,18 +387,14 @@ function ThemeLibraryCard({
                         <PenLineIcon />
                       </Button>
                     }
-                    label={
-                      <>
-                        <T>Edit theme</T>
-                      </>
-                    }
+                    label={<>Edit theme</>}
                   />
                 ) : null}
                 {onDownload ? (
                   <SharedTooltipTrigger
                     render={
                       <Button
-                        aria-label={gt`Export ${{ label: theme.label }}`}
+                        aria-label={`Export ${theme.label}`}
                         size="icon-xs"
                         variant="ghost"
                         onClick={(event) => {
@@ -415,11 +405,7 @@ function ThemeLibraryCard({
                         <UploadIcon />
                       </Button>
                     }
-                    label={
-                      <>
-                        <T>Export theme file</T>
-                      </>
-                    }
+                    label={<>Export theme file</>}
                   />
                 ) : null}
                 {onRemove ? (
@@ -428,8 +414,8 @@ function ThemeLibraryCard({
                       <Button
                         aria-label={
                           variantNavigation
-                            ? gt`Remove themes from ${{ collectionLabel: variantNavigation.collectionLabel }}`
-                            : gt`Remove ${{ label: theme.label }}`
+                            ? `Remove themes from ${variantNavigation.collectionLabel}`
+                            : `Remove ${theme.label}`
                         }
                         size="icon-xs"
                         variant="ghost-destructive"
@@ -441,7 +427,7 @@ function ThemeLibraryCard({
                         <Trash2Icon />
                       </Button>
                     }
-                    label={variantNavigation ? gt`Remove themes` : gt`Remove theme`}
+                    label={variantNavigation ? "Remove themes" : "Remove theme"}
                   />
                 ) : null}
               </div>
@@ -451,12 +437,12 @@ function ThemeLibraryCard({
       }
       label={
         variantNavigation
-          ? gt`Use the first variants for light and dark`
+          ? "Use the first variants for light and dark"
           : cardModes.length > 1
-            ? gt`Use for both light and dark`
+            ? "Use for both light and dark"
             : cardModes[0] === "light"
-              ? gt`Use for light mode only`
-              : gt`Use for dark mode only`
+              ? "Use for light mode only"
+              : "Use for dark mode only"
       }
     />
   );
@@ -566,8 +552,6 @@ export function ThemeLibrary({
   themeHalves: ThemeHalves | null;
   setThemeHalf: (appearance: ThemeAppearance, themeId: string | null) => boolean;
 }) {
-  const setting = useSearchableSetting();
-  const gt = useGT();
   const openThemeEditor = useThemeEditorStore((store) => store.openThemeEditor);
   const environmentThemes = useEnvironmentThemeDefinitions();
   const [themeRemovalTarget, setThemeRemovalTarget] = useState<{
@@ -587,8 +571,8 @@ export function ThemeLibrary({
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Couldn’t save theme selection`,
-        description: gt`Try again.`,
+        title: "Couldn’t save theme selection",
+        description: "Try again.",
       }),
     );
   };
@@ -597,8 +581,8 @@ export function ThemeLibrary({
     toastManager.add(
       stackedThreadToast({
         type: "error",
-        title: gt`Couldn’t remove theme`,
-        description: gt`Try again.`,
+        title: "Couldn’t remove theme",
+        description: "Try again.",
       }),
     );
   };
@@ -718,17 +702,17 @@ export function ThemeLibrary({
   );
 
   const renderModeTiles = () => (
-    <div aria-label={gt`Appearance mode`} className="grid w-full grid-cols-3 gap-3" role="group">
+    <div aria-label="Appearance mode" className="grid w-full grid-cols-3 gap-3" role="group">
       {(["system", "light", "dark"] as const).map((mode) => {
         const isActive = appearanceMode === mode;
         return (
           <button
             aria-label={
               mode === "system"
-                ? gt`Follow the system appearance`
+                ? "Follow the system appearance"
                 : mode === "light"
-                  ? gt`Use light mode`
-                  : gt`Use dark mode`
+                  ? "Use light mode"
+                  : "Use dark mode"
             }
             aria-pressed={isActive}
             className={cn(
@@ -749,7 +733,7 @@ export function ThemeLibrary({
                 isActive ? "text-foreground" : "text-muted-foreground",
               )}
             >
-              {mode === "system" ? gt`System` : mode === "light" ? gt`Light` : gt`Dark`}
+              {mode === "system" ? "System" : mode === "light" ? "Light" : "Dark"}
             </span>
           </button>
         );
@@ -785,7 +769,7 @@ export function ThemeLibrary({
             openThemeEditor({
               editingThemeId: null,
               seedThemeId: null,
-              seedName: gt`${{ label: standardTheme.label }} copy`,
+              seedName: `${standardTheme.label} copy`,
               initialAppearance,
             })
           }
@@ -805,7 +789,7 @@ export function ThemeLibrary({
               openThemeEditor({
                 editingThemeId: null,
                 seedThemeId: maintainerTheme.id,
-                seedName: gt`${{ label: maintainerTheme.label }} copy`,
+                seedName: `${maintainerTheme.label} copy`,
                 initialAppearance,
               })
             }
@@ -829,7 +813,7 @@ export function ThemeLibrary({
               openThemeEditor({
                 editingThemeId: null,
                 seedThemeId: environmentTheme.id,
-                seedName: gt`${{ label: environmentTheme.label }} copy`,
+                seedName: `${environmentTheme.label} copy`,
                 initialAppearance,
               })
             }
@@ -853,7 +837,7 @@ export function ThemeLibrary({
             openThemeEditor({
               editingThemeId: null,
               seedThemeId: customTheme.id,
-              seedName: gt`${{ label: customTheme.label }} copy`,
+              seedName: `${customTheme.label} copy`,
               initialAppearance,
             })
           }
@@ -881,11 +865,13 @@ export function ThemeLibrary({
   return (
     <div className="space-y-3">
       <h3 className="flex min-h-7 items-center px-3 text-base font-semibold text-foreground sm:px-4">
-        {setting("color-scheme").title}
+        {searchableSetting("color-scheme").title}
       </h3>
       {renderModeTiles()}
       <div className="flex min-h-8 flex-wrap items-center justify-between gap-3 px-3 pt-5 sm:px-4">
-        <h3 className="text-base font-semibold text-foreground">{setting("theme").title}</h3>
+        <h3 className="text-base font-semibold text-foreground">
+          {searchableSetting("theme").title}
+        </h3>
         <div className="flex flex-wrap items-center justify-end gap-2">
           <Button
             size="xs"
@@ -900,11 +886,11 @@ export function ThemeLibrary({
             }
           >
             <PaintbrushIcon />
-            <T>Create theme</T>
+            Create theme
           </Button>
           <Button size="xs" variant="outline" onClick={() => onImportOpenChange(true)}>
             <PlusIcon />
-            <T>Add theme</T>
+            Add theme
           </Button>
         </div>
       </div>
@@ -913,20 +899,8 @@ export function ThemeLibrary({
         onImportedMany={(importedThemes, { updated }) => {
           if (updated) refreshTheme();
           const title = updated
-            ? gt`${plural(
-                { count: importedThemes.length },
-                {
-                  "=1": part`${{ label: importedThemes[0]!.label }} updated`,
-                  other: part`${{ count: importedThemes.length }} themes updated`,
-                },
-              )}`
-            : gt`${plural(
-                { count: importedThemes.length },
-                {
-                  "=1": part`${{ label: importedThemes[0]!.label }} added`,
-                  other: part`${{ count: importedThemes.length }} themes added`,
-                },
-              )}`;
+            ? `${importedThemes.length === 1 ? importedThemes[0]!.label : `${importedThemes.length} themes`} updated`
+            : `${importedThemes.length === 1 ? importedThemes[0]!.label : `${importedThemes.length} themes`} added`;
           toastManager.add(
             stackedThreadToast({
               type: "success",
@@ -942,11 +916,9 @@ export function ThemeLibrary({
             toastManager.add(
               stackedThreadToast({
                 type: "success",
-                title: gt`${{ label: importedTheme.label }} added`,
+                title: `${importedTheme.label} added`,
                 description:
-                  modes[0] === "light"
-                    ? gt`It’s now your light theme.`
-                    : gt`It’s now your dark theme.`,
+                  modes[0] === "light" ? "It’s now your light theme." : "It’s now your dark theme.",
               }),
             );
             return true;
@@ -955,8 +927,8 @@ export function ThemeLibrary({
           toastManager.add(
             stackedThreadToast({
               type: "success",
-              title: gt`${{ label: importedTheme.label }} added`,
-              description: gt`It’s now active.`,
+              title: `${importedTheme.label} added`,
+              description: "It’s now active.",
             }),
           );
           return true;
@@ -969,13 +941,13 @@ export function ThemeLibrary({
           <AlertDialogHeader>
             <AlertDialogTitle>
               {canRemoveCollection
-                ? gt`Remove themes from “${{ removeDialogCollectionLabel }}”?`
-                : gt`Remove “${{ label: removeDialogTheme?.label }}”?`}
+                ? `Remove themes from “${removeDialogCollectionLabel ?? ""}”?`
+                : `Remove “${removeDialogTheme?.label ?? ""}”?`}
             </AlertDialogTitle>
             <AlertDialogDescription>
               {canRemoveCollection
-                ? gt`Select the variants you want to remove. You can restore them by importing the extension again.`
-                : gt`You can bring it back anytime by importing its JSON file.`}
+                ? "Select the variants you want to remove. You can restore them by importing the extension again."
+                : "You can bring it back anytime by importing its JSON file."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {canRemoveCollection ? (
@@ -1032,9 +1004,7 @@ export function ThemeLibrary({
             </div>
           ) : null}
           <AlertDialogFooter>
-            <AlertDialogClose render={<Button variant="outline" />}>
-              <T>Cancel</T>
-            </AlertDialogClose>
+            <AlertDialogClose render={<Button variant="outline" />}>Cancel</AlertDialogClose>
             <Button
               disabled={themeIdsToRemove.length === 0}
               variant="destructive"
@@ -1042,9 +1012,9 @@ export function ThemeLibrary({
             >
               {canRemoveCollection
                 ? themeIdsToRemove.length > 0
-                  ? gt`Remove selected (${{ count: themeIdsToRemove.length }})`
-                  : gt`Remove selected`
-                : gt`Remove theme`}
+                  ? `Remove selected (${themeIdsToRemove.length})`
+                  : "Remove selected"
+                : "Remove theme"}
             </Button>
           </AlertDialogFooter>
         </AlertDialogPopup>

@@ -3,7 +3,6 @@ import { mediaReferenceFileName, mediaUrlReference } from "@maevis/client-runtim
 import { makePullRequestMediaKindAtom } from "@maevis/client-runtime/pull-request-markdown";
 import { assetImageCacheKey } from "@maevis/client-runtime/state/asset-image-cache-key";
 import { fetch } from "expo/fetch";
-import { useGT } from "gt-react-native";
 import { createContext, useContext, useState } from "react";
 import {
   pullRequestMediaSource,
@@ -61,7 +60,6 @@ export function PullRequestMedia(props: {
   readonly compact?: boolean;
 }) {
   const media = usePullRequestMediaUrl(props.url);
-  const gt = useGT();
   const visible = useContext(PullRequestMediaVisibleContext);
   const context = useContext(PullRequestMediaContext);
   const withGallery = useFilePreviewGallery();
@@ -73,7 +71,7 @@ export function PullRequestMedia(props: {
   const detectedKind = detected._tag === "Success" ? detected.value : null;
   if (kind === null && detectedKind !== null) setKnownKind(detectedKind);
   const name =
-    props.caption || mediaReferenceFileName({ kind: "url", url: props.url }) || gt`Attachment`;
+    props.caption || mediaReferenceFileName({ kind: "url", url: props.url }) || "Attachment";
   if (kind === null) {
     return (
       <Pressable
@@ -169,13 +167,12 @@ export function PullRequestImageAttachment(props: {
   readonly gallery: readonly FilePreviewItem[];
 }) {
   const media = usePullRequestMediaUrl(props.url);
-  const gt = useGT();
   const [preview, setPreview] = useState<FilePreviewSource | null>(null);
   return (
     <>
       <Pressable
         accessibilityRole="imagebutton"
-        accessibilityLabel={gt`View attachment: ${{ caption: props.caption }}`}
+        accessibilityLabel={`View attachment: ${props.caption}`}
         onPress={() => setPreview({ ...props.source, gallery: props.gallery })}
         className="gap-2 active:opacity-70"
         style={{ width: 176 }}

@@ -97,7 +97,7 @@
   "apps/mobile/src/features/voice-input/voiceDestination.test.ts",
   "apps/mobile/src/features/voice-input/voiceInputSession.test.ts",
   "apps/mobile/src/features/voice-input/voiceRecordingPermission.test.ts",
-  "apps/mobile/src/i18n/intl-polyfills.test.ts",
+  "apps/mobile/src/lib/intl-polyfills.test.ts",
   "apps/mobile/src/lib/appState.test.ts",
   "apps/mobile/src/lib/atomic-file.test.ts",
   "apps/mobile/src/lib/attachmentDownload.test.ts",

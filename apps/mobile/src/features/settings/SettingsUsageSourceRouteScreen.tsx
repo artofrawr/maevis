@@ -18,7 +18,6 @@ import {
   usageSourceSwitchTargets,
 } from "@maevis/client-runtime/usage-sources";
 import { type StaticScreenProps, useNavigation } from "@react-navigation/native";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -29,7 +28,7 @@ import { ListActionRow } from "../../components/ui/ListActionRow";
 import { ListRow } from "../../components/ui/ListRow";
 import { ScreenScrollView } from "../../components/ui/ScreenScrollView";
 import { MatrixListRow } from "./components/EnvironmentMatrix";
-import { useReasonAlert } from "./components/ProblemRow";
+import { showReason } from "./components/ProblemRow";
 import { ScopedSettingSwitch } from "./components/ScopedSettingSwitch";
 import { SettingsScreen } from "./components/SettingsScreen";
 import { SettingsSection } from "./components/SettingsSection";
@@ -41,11 +40,8 @@ import { UsageSourceSheet } from "./UsageSourcesSection";
 export function SettingsUsageSourceRouteScreen({
   route,
 }: StaticScreenProps<{ readonly sourceKey: string }>) {
-  const gt = useGT();
-  const m = useMessages();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const showReason = useReasonAlert();
   const { environments, online } = useProviderAccounts();
   const [page, setPage] = useState(() => matrixPage(route.params.sourceKey));
   const { row, page: shown } = followMatrixRow(buildUsageSourceRows(environments), page);
@@ -61,15 +57,15 @@ export function SettingsUsageSourceRouteScreen({
   const remove = () => {
     const last = editable.length === row?.cells.length;
     void Dialog.confirm({
-      title: gt`Remove ${{ label: page.name }}?`,
-      message: gt`The saved connection and its credentials are removed from ${{ environments: editable.map(({ environment }) => environment.label).join(", ") }}.`,
-      confirmText: gt`Remove`,
+      title: `Remove ${page.name}?`,
+      message: `The saved connection and its credentials are removed from ${editable.map(({ environment }) => environment.label).join(", ")}.`,
+      confirmText: "Remove",
       destructive: true,
       onConfirm: () => {
         setRemoving(true);
         void removeUsageSource(editable, updateUsageSources).then((outcome) => {
           setRemoving(false);
-          const failure = environmentWriteFailure(outcome, m);
+          const failure = environmentWriteFailure(outcome);
           if (failure !== null) Dialog.alert(failure.title, failure.message);
           else if (last && navigation.isFocused()) navigation.goBack();
         });
@@ -77,7 +73,7 @@ export function SettingsUsageSourceRouteScreen({
     });
   };
   return (
-    <SettingsScreen title={page.name || gt`Usage source`}>
+    <SettingsScreen title={page.name || "Usage source"}>
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         className="flex-1"
@@ -87,29 +83,27 @@ export function SettingsUsageSourceRouteScreen({
         {row === undefined ? (
           <Text className="px-2 text-base text-foreground-muted">
             {online.length === 0
-              ? gt`Connect a computer to change its settings.`
-              : gt`This usage source no longer exists.`}
+              ? "Connect a computer to change its settings."
+              : "This usage source no longer exists."}
           </Text>
         ) : (
           <>
             <SettingsSection separated>
               <ScopedSettingSwitch
-                label={gt`Enabled`}
+                label="Enabled"
                 targets={usageSourceSwitchTargets(row)}
                 write={(environment, on) =>
                   setUsageSourceEnabled(row, environment, on, updateUsageSources)
                 }
               />
               <ListRow
-                label={usageSourceKindLabel(row.kind, m)}
+                label={usageSourceKindLabel(row.kind)}
                 description={row.url}
                 oneLine
-                onPress={() =>
-                  editable.length > 0 ? setEditing(row) : showReason(gt`URL`, row.url)
-                }
+                onPress={() => (editable.length > 0 ? setEditing(row) : showReason("URL", row.url))}
               />
             </SettingsSection>
-            <SettingsSection separated title={gt`Environments`}>
+            <SettingsSection separated title="Environments">
               {sortMatrixEnvironments(row, environments).map((environment) => {
                 const cell = cellOn(environment);
                 const lock = cell === undefined ? null : usageSourceLock(environment, cell.id);
@@ -130,12 +124,12 @@ export function SettingsUsageSourceRouteScreen({
                         ? { tone: "danger", text: error }
                         : lock === null
                           ? null
-                          : { tone: "muted", text: m(lock) }
+                          : { tone: "muted", text: lock }
                     }
                     oneLine
                     value={
                       error === undefined
-                        ? m(matrixStateLabel(matrixState(row, environment)))
+                        ? matrixStateLabel(matrixState(row, environment))
                         : undefined
                     }
                     dimmed={!environment.online}
@@ -151,7 +145,7 @@ export function SettingsUsageSourceRouteScreen({
                 <ListActionRow
                   icon="trash"
                   tone="danger"
-                  label={gt`Remove usage source`}
+                  label="Remove usage source"
                   loading={removing}
                   onPress={remove}
                 />

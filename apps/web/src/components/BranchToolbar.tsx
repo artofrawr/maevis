@@ -13,7 +13,6 @@ import { stackedThreadToast, toastManager } from "./ui/toast";
 import { ComposerContextLabel } from "./ComposerContextLabel";
 import { scopeProjectRef, scopeThreadRef } from "@maevis/client-runtime/environment";
 import type { EnvironmentId, ProjectId, ThreadId } from "@maevis/contracts/baseSchemas";
-import { type M, msg, T, useGT, useMessages } from "gt-react";
 import { FolderGit2Icon, FolderGitIcon, FolderIcon, PlusIcon, ScaleIcon } from "lucide-react";
 import {
   Fragment,
@@ -172,14 +171,14 @@ interface BranchToolbarProps {
   onEnvironmentChange?: (environmentId: EnvironmentId) => void;
 }
 
-function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string, m: M) {
+function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string) {
   const api = readLocalApi();
   if (!api) return;
   event.preventDefault();
   event.stopPropagation();
   void api.contextMenu
     .show(
-      [{ id: "copy-path", label: m(msg("Copy full path")), icon: "copy" }],
+      [{ id: "copy-path", label: "Copy full path", icon: "copy" }],
       { x: event.clientX, y: event.clientY },
       contextMenuSourceOf(event),
     )
@@ -188,18 +187,18 @@ function showWorkspaceContextMenu(event: ReactMouseEvent, workspacePath: string,
       const clipboardPath = formatFilePathForClipboard(workspacePath);
       void writeTextToClipboard(clipboardPath, {
         target: "workspace path",
-        unavailableMessage: msg("Clipboard API is unavailable while copying workspace path."),
-        failureMessage: msg("Failed to copy workspace path to the clipboard."),
+        unavailableMessage: "Clipboard API is unavailable while copying workspace path.",
+        failureMessage: "Failed to copy workspace path to the clipboard.",
       }).then(undefined, (error: unknown) => {
         toastManager.add(
           stackedThreadToast({
             type: "error",
-            title: m(msg("Failed to copy path")),
+            title: "Failed to copy path",
             description: isClipboardApiUnavailableError(error)
-              ? m(msg("Clipboard API is unavailable while copying workspace path."))
+              ? "Clipboard API is unavailable while copying workspace path."
               : isClipboardWriteError(error)
-                ? m(msg("Failed to copy workspace path to the clipboard."))
-                : (thrownErrorMessage(error, m) ?? m(msg("An error occurred."))),
+                ? "Failed to copy workspace path to the clipboard."
+                : (thrownErrorMessage(error) ?? "An error occurred."),
           }),
         );
       });
@@ -256,8 +255,6 @@ const RunContextSelector = memo(function RunContextSelector({
   addTargets,
   onAddToMachine,
 }: RunContextSelectorProps) {
-  const gt = useGT();
-  const m = useMessages();
   const [menuOpen, setMenuOpen] = useState(false);
   const setEnvironmentPinned = useSetEnvironmentPinned();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
@@ -280,12 +277,12 @@ const RunContextSelector = memo(function RunContextSelector({
         ? FolderGitIcon
         : FolderIcon;
   const workspaceLabel = forceNewWorktree
-    ? resolveEnvModeLabel("worktree", m)
+    ? resolveEnvModeLabel("worktree")
     : envModeLocked
-      ? resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode, m)
+      ? resolveLockedWorkspaceLabel(activeWorktreePath, effectiveEnvMode)
       : effectiveEnvMode === "worktree"
-        ? resolveEnvModeLabel("worktree", m)
-        : resolveCurrentWorkspaceLabel(activeWorktreePath, m);
+        ? resolveEnvModeLabel("worktree")
+        : resolveCurrentWorkspaceLabel(activeWorktreePath);
   const isPanel = mode !== "toolbar";
   const showMachineMenu = mode !== "workspace" && (showEnvironmentPicker || addTargets.length > 0);
   const showWorkspaceMenu =
@@ -293,16 +290,16 @@ const RunContextSelector = memo(function RunContextSelector({
   const isLocked =
     envLocked || (mode === "machine" ? !showMachineMenu : envModeLocked || !showWorkspaceMenu);
   const showEnvironmentIndicator = mode === "machine" || (mode === "toolbar" && showToolbarMachine);
-  const machineLabel = autoEnvironmentLabel ?? activeEnvironment?.label ?? gt`Run on`;
+  const machineLabel = autoEnvironmentLabel ?? activeEnvironment?.label ?? "Run on";
   const context = showEnvironmentIndicator ? machineLabel : workspaceLabel;
-  const panelLabel = isPanel ? gt`Run context: ${{ context }}` : undefined;
+  const panelLabel = isPanel ? `Run context: ${context}` : undefined;
   const workspacePath =
     forceNewWorktree || (effectiveEnvMode === "worktree" && !activeWorktreePath)
       ? null
       : (activeWorktreePath ?? workspaceRoot);
   const handleContextMenu = (event: ReactMouseEvent) => {
     if (isPanel && workspacePath) {
-      showWorkspaceContextMenu(event, workspacePath, m);
+      showWorkspaceContextMenu(event, workspacePath);
     }
   };
   const workspaceIcon = (
@@ -311,7 +308,7 @@ const RunContextSelector = memo(function RunContextSelector({
       label={
         isPanel ? (
           forceNewWorktree ? (
-            gt`Each model starts in its own worktree.`
+            "Each model starts in its own worktree."
           ) : workspacePath ? (
             <bdi dir="ltr">{workspacePath}</bdi>
           ) : (
@@ -433,9 +430,7 @@ const RunContextSelector = memo(function RunContextSelector({
         {showMachineMenu ? (
           <>
             <MenuGroup>
-              <MenuGroupLabel>
-                <T>Run on</T>
-              </MenuGroupLabel>
+              <MenuGroupLabel>Run on</MenuGroupLabel>
               <MenuRadioGroup
                 value={autoEnvironmentLabel ? "auto" : environmentId}
                 onValueChange={(value) =>
@@ -456,7 +451,7 @@ const RunContextSelector = memo(function RunContextSelector({
                     <span className="flex min-w-0 items-center gap-1.5">
                       <ScaleIcon className="size-3" aria-hidden="true" />
                       <span className="min-w-0 truncate">
-                        {autoEnvironmentLabel ?? gt`Auto balance`}
+                        {autoEnvironmentLabel ?? "Auto balance"}
                       </span>
                     </span>
                   </MenuRadioItem>
@@ -500,9 +495,7 @@ const RunContextSelector = memo(function RunContextSelector({
                   <MenuSubTrigger>
                     <span className={ADD_TO_MACHINE_LABEL_CLASS}>
                       <PlusIcon className="size-3" />
-                      <span className="min-w-0 truncate">
-                        <T>Add to another machine</T>
-                      </span>
+                      <span className="min-w-0 truncate">Add to another machine</span>
                     </span>
                   </MenuSubTrigger>
                   <MenuSubPopup {...(!isPanel ? composerFloatingLayerProps : {})}>
@@ -528,9 +521,7 @@ const RunContextSelector = memo(function RunContextSelector({
         ) : null}
         {showWorkspaceMenu ? (
           <MenuGroup>
-            <MenuGroupLabel>
-              <T>Workspace</T>
-            </MenuGroupLabel>
+            <MenuGroupLabel>Workspace</MenuGroupLabel>
             <MenuRadioGroup
               value={effectiveEnvMode}
               onValueChange={(value) => {
@@ -552,13 +543,13 @@ const RunContextSelector = memo(function RunContextSelector({
                   ) : (
                     <FolderIcon className="size-3" />
                   )}
-                  <MiddleTruncate value={resolveCurrentWorkspaceLabel(activeWorktreePath, m)} />
+                  <MiddleTruncate value={resolveCurrentWorkspaceLabel(activeWorktreePath)} />
                 </span>
               </MenuRadioItem>
               <MenuRadioItem disabled={envModeLocked} value="worktree" closeOnClick>
                 <span className="flex min-w-0 items-center gap-1.5">
                   <FolderGit2Icon className="size-3" />
-                  <span className="min-w-0 truncate">{resolveEnvModeLabel("worktree", m)}</span>
+                  <span className="min-w-0 truncate">{resolveEnvModeLabel("worktree")}</span>
                 </span>
               </MenuRadioItem>
               {previousWorktreeLabel ? (
@@ -767,7 +758,6 @@ export const BranchToolbar = memo(function BranchToolbar({
   onEnvironmentChange,
   trailing,
 }: BranchToolbarProps) {
-  const m = useMessages();
   const branchSelectorRef = useRef<BranchToolbarBranchSelectorHandle>(null);
   const threadRef = scopeThreadRef(environmentId, threadId);
   const setDraftThreadContext = useComposerDraftStore((store) => store.setDraftThreadContext);
@@ -787,7 +777,7 @@ export const BranchToolbar = memo(function BranchToolbar({
       : EMPTY_PREVIOUS_WORKTREE_SEED_ATOM,
   );
   const previousWorktreeLabel = previousWorktreeSeed
-    ? resolvePreviousWorktreeLabel(previousWorktreeSeed, m)
+    ? resolvePreviousWorktreeLabel(previousWorktreeSeed)
     : null;
   const onUsePreviousWorktree = () => {
     if (!previousWorktreeSeed) return;
@@ -984,10 +974,8 @@ export const BranchToolbar = memo(function BranchToolbar({
             data-composer-context-control
           >
             {plainProjectBaseBranch === ""
-              ? m(msg("Each repository starts from its own default branch"))
-              : m(
-                  msg`Repositories start from ${{ branch: plainProjectBaseBranch }} where they have it`,
-                )}
+              ? "Each repository starts from its own default branch"
+              : `Repositories start from ${plainProjectBaseBranch} where they have it`}
           </span>
         ) : null
       ) : (

@@ -1,5 +1,3 @@
-import { MarkedText, markedTextEnglish, translatableMessage } from "../errors/translatable.ts";
-import { msg, type Msg } from "gt-i18n";
 import type { EnvironmentScopeRequiredError } from "@maevis/contracts/environmentConnectHttp";
 import {
   EnvironmentHttpApi,
@@ -28,7 +26,6 @@ export class RemoteEnvironmentAuthFetchError extends Schema.TaggedError<RemoteEn
   "RemoteEnvironmentAuthFetchError",
   {
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.Defect(),
   },
 ) {}
@@ -37,7 +34,6 @@ class RemoteEnvironmentAuthInvalidJsonError extends Schema.TaggedError<RemoteEnv
   "RemoteEnvironmentAuthInvalidJsonError",
   {
     message: Schema.String,
-    i18nMessage: Schema.optionalKey(MarkedText),
     cause: Schema.Defect(),
   },
 ) {}
@@ -50,13 +46,7 @@ export class RemoteEnvironmentAuthUndeclaredStatusError extends Schema.TaggedErr
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Remote environment endpoint ${{ url: this.requestUrl }} returned undeclared status ${{ status: String(this.status) }}.`,
-    ];
+    return `Remote environment endpoint ${this.requestUrl} returned undeclared status ${this.status}.`;
   }
 }
 
@@ -68,13 +58,7 @@ export class RemoteEnvironmentAuthTimeoutError extends Schema.TaggedError<Remote
   },
 ) {
   override get message(): string {
-    return markedTextEnglish(this.i18nMessage);
-  }
-
-  get i18nMessage(): MarkedText {
-    return [
-      msg`Remote environment endpoint ${{ url: this.requestUrl }} timed out after ${{ timeoutMs: String(this.timeoutMs) }}ms.`,
-    ];
+    return `Remote environment endpoint ${this.requestUrl} timed out after ${this.timeoutMs}ms.`;
   }
 }
 
@@ -90,14 +74,11 @@ const isUnexpectedAnswer = Schema.is(
  * A request to `environment` that failed on the way, without the address and status its error is
  * worded with. Null for an error the environment itself explained.
  */
-export const environmentRequestFailure = (
-  error: unknown,
-  environment: string,
-): string | Msg | null =>
+export const environmentRequestFailure = (error: unknown, environment: string): string | null =>
   isUnansweredRequest(error)
-    ? msg`${{ environment }} didn't answer.`
+    ? `${environment} didn't answer.`
     : isUnexpectedAnswer(error)
-      ? msg`${{ environment }} gave an unexpected answer.`
+      ? `${environment} gave an unexpected answer.`
       : null;
 
 export type RemoteEnvironmentRequestError =
@@ -194,9 +175,7 @@ const failRemoteRequest = (
   if (Schema.isSchemaError(cause)) {
     return Effect.fail(
       new RemoteEnvironmentAuthInvalidJsonError({
-        ...translatableMessage(
-          msg`Remote environment endpoint returned an invalid response from ${{ url: requestUrl }}.`,
-        ),
+        message: `Remote environment endpoint returned an invalid response from ${requestUrl}.`,
         cause,
       }),
     );
@@ -210,18 +189,14 @@ const failRemoteRequest = (
     }
     return Effect.fail(
       new RemoteEnvironmentAuthInvalidJsonError({
-        ...translatableMessage(
-          msg`Remote environment endpoint returned an invalid response from ${{ url: requestUrl }}.`,
-        ),
+        message: `Remote environment endpoint returned an invalid response from ${requestUrl}.`,
         cause,
       }),
     );
   }
   return Effect.fail(
     new RemoteEnvironmentAuthFetchError({
-      ...translatableMessage(
-        msg`Failed to fetch remote environment endpoint ${{ url: requestUrl }} (${{ cause: String(cause) }}).`,
-      ),
+      message: `Failed to fetch remote environment endpoint ${requestUrl} (${cause}).`,
       cause,
     }),
   );

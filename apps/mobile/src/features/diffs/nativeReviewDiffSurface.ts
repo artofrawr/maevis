@@ -11,7 +11,6 @@ import {
 } from "react";
 import { StyleSheet, View, type NativeSyntheticEvent, type ViewProps } from "react-native";
 import { requireNativeView } from "expo";
-import { msg, useMessages } from "gt-react-native";
 
 import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
 import { EmptyState } from "../../components/ui/EmptyState";
@@ -296,7 +295,6 @@ function getExpoViewConfig(moduleName: string) {
 }
 
 function NativeReviewDiffView(props: NativeReviewDiffViewProps) {
-  const messages = useMessages();
   const [failedRowsJson, setFailedRowsJson] = useState<string | null>(null);
   const onRowsFailure = useCallback(() => setFailedRowsJson(props.rowsJson), [props.rowsJson]);
   if (failedRowsJson !== null && failedRowsJson !== props.rowsJson) setFailedRowsJson(null);
@@ -315,10 +313,10 @@ function NativeReviewDiffView(props: NativeReviewDiffViewProps) {
         ],
       },
       createElement(EmptyState, {
-        title: messages(msg("Could not display diff")),
-        detail: messages(msg("Try loading the diff view again.")),
+        title: "Could not display diff",
+        detail: "Try loading the diff view again.",
         variant: "plain",
-        actionLabel: messages(msg("Retry diff")),
+        actionLabel: "Retry diff",
         onAction: () => {
           props.onDebug?.({
             nativeEvent: { message: "surface-retry" },

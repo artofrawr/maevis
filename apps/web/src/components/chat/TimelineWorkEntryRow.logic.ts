@@ -1,9 +1,7 @@
-import { mSource, msg } from "gt-react";
 import type { MarkdownExtensions } from "~/markdown/wordsHast";
 import { splitsSurrogatePair } from "@maevis/shared/assistantCitations";
 import { markdownProseDirection, type TextDirection } from "~/textDirection";
 import { formatWorkspaceRelativePath } from "../../filePathDisplay";
-import type { MessageResolver } from "../../i18n/messages";
 import { type TimelineWorkEntry } from "./timelineRowContext";
 
 export function workToneIconClassName(tone: TimelineWorkEntry["tone"]): string {
@@ -27,7 +25,6 @@ export function buildToolCallExpandedBody(
   workspaceRoot: string | undefined,
   visibleLabel: string,
   viewedImagePath: string | null,
-  resolve: MessageResolver = mSource,
 ): string | null {
   const blocks: string[] = [];
   const seen = new Set<string>([visibleLabel.trim()]);
@@ -48,8 +45,8 @@ export function buildToolCallExpandedBody(
           : undefined;
     if (input !== undefined) {
       addBlock(
-        resolve(msg`Tool input
-${{ input: JSON.stringify(input, null, 2) }}`),
+        `Tool input
+${JSON.stringify(input, null, 2)}`,
       );
     }
   }

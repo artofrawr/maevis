@@ -1,5 +1,4 @@
 import { plainTypedText } from "@maevis/client-runtime/typed-text";
-import { useGT } from "gt-react-native";
 import { useRef } from "react";
 import { Pressable, useWindowDimensions, View } from "react-native";
 
@@ -40,12 +39,11 @@ type ListInputRowProps = {
 
 /** A text field as a row of a ListSection: its label leading, and no box around the input. */
 export function ListInputRow(props: ListInputRowProps) {
-  const gt = useGT();
   const { fontScale } = useWindowDimensions();
   const input = useRef<{ readonly focus: () => void } | null>(null);
   const { label, disabled = false, multiline = false } = props;
   const accessibilityLabel = props.accessibilityLabel ?? props.label ?? "";
-  const placeholder = props.stored ? gt`Saved. Type to replace it.` : (props.placeholder ?? "");
+  const placeholder = props.stored ? "Saved. Type to replace it." : (props.placeholder ?? "");
   const verbatim = props.keyboard !== undefined;
   const stacked = fontScale >= 1.5;
   const change = (next: string) => {

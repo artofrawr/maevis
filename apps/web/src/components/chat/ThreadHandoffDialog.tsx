@@ -7,7 +7,6 @@ import {
 import type { EnvironmentId, ProjectId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
 import { Link } from "@tanstack/react-router";
-import { T, useGT, Var } from "gt-react";
 import { useState } from "react";
 
 import { useOwnerWindow } from "~/lib/ownerWindow";
@@ -50,7 +49,6 @@ function ThreadHandoffDialog({
   readonly threadRef: ScopedThreadRef;
   readonly onClose: () => void;
 }) {
-  const gt = useGT();
   const view = useOwnerWindow();
   const machines = useEnvironmentMachines();
   const targets = useEnvironmentQuery(
@@ -89,7 +87,7 @@ function ThreadHandoffDialog({
       toastManager.add(
         stackedThreadToast({
           type: "error",
-          title: gt`Could not move the thread to ${{ machine: chosen.label }}`,
+          title: `Could not move the thread to ${chosen.label}`,
           ...(error instanceof Error ? { description: error.message } : {}),
         }),
       );
@@ -105,21 +103,17 @@ function ThreadHandoffDialog({
     >
       <DialogPopup className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>
-            <T>Continue on another machine</T>
-          </DialogTitle>
+          <DialogTitle>Continue on another machine</DialogTitle>
           <DialogDescription>
-            <T>
-              The thread moves with its conversation and its code, including commits you have not
-              pushed and uncommitted changes. This copy becomes read-only.
-            </T>
+            The thread moves with its conversation and its code, including commits you have not
+            pushed and uncommitted changes. This copy becomes read-only.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
           {targets.data === null && targets.error === null ? (
             <p className="flex items-center gap-2 text-muted-foreground text-sm">
               <Spinner size="sm" />
-              <T>Asking linked machines…</T>
+              Asking linked machines…
             </p>
           ) : targets.data === null ? (
             <p role="alert" className="text-destructive text-sm">
@@ -127,7 +121,7 @@ function ThreadHandoffDialog({
             </p>
           ) : options.length === 0 ? (
             <p className="text-muted-foreground text-sm">
-              {gt`This machine has no linked machines.`}{" "}
+              This machine has no linked machines.{" "}
               <Link
                 to="/settings/connections"
                 className="underline"
@@ -136,12 +130,12 @@ function ThreadHandoffDialog({
                   onClose();
                 }}
               >
-                {gt`Link one in Settings`}
+                Link one in Settings
               </Link>
             </p>
           ) : (
             <RadioGroup
-              aria-label={gt`Machine to continue on`}
+              aria-label="Machine to continue on"
               value={chosen?.environmentId ?? ""}
               onValueChange={(value) => setPicked(value as EnvironmentId)}
             >
@@ -161,9 +155,7 @@ function ThreadHandoffDialog({
                         kind={machines.get(option.environmentId) ?? "server"}
                         className="size-3.5 shrink-0"
                       />
-                      <span className="truncate">
-                        <Var>{option.label}</Var>
-                      </span>
+                      <span className="truncate">{option.label}</span>
                     </span>
                     {option.reason === null ? null : (
                       <span className="text-muted-foreground text-xs">{option.reason}</span>
@@ -177,7 +169,7 @@ function ThreadHandoffDialog({
         </DialogPanel>
         <DialogFooter>
           <Button variant="outline" size="sm" onClick={onClose}>
-            <T>Cancel</T>
+            Cancel
           </Button>
           <Button
             size="sm"
@@ -190,10 +182,10 @@ function ThreadHandoffDialog({
             }
           >
             {project.clone
-              ? gt`Add project and move`
+              ? "Add project and move"
               : chosen === undefined
-                ? gt`Move thread`
-                : gt`Move to ${{ machine: chosen.label }}`}
+                ? "Move thread"
+                : `Move to ${chosen.label}`}
           </Button>
         </DialogFooter>
       </DialogPopup>

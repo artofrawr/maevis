@@ -1,4 +1,3 @@
-import { useMessages, msg, plural, part } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import { useAtomValue } from "@effect/atom-react";
@@ -16,7 +15,6 @@ import { toastManager } from "../ui/toast";
 
 /** Force stop for an agent that no longer answers Stop; shared by every place that offers it. */
 export function useForceStopThread(environmentId: EnvironmentId) {
-  const m = useMessages();
   const forceStop = useAtomCommand(orchestrationEnvironment.forceStopThread);
   const permitted = useAtomValue(
     orchestrationEnvironment.forceStopThread.permissionAtom(environmentId),
@@ -39,8 +37,8 @@ export function useForceStopThread(environmentId: EnvironmentId) {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: m(msg("Could not force stop the agent")),
-        description: thrownErrorMessage(error, m) ?? undefined,
+        title: "Could not force stop the agent",
+        description: thrownErrorMessage(error) ?? undefined,
       });
       return;
     }
@@ -48,23 +46,14 @@ export function useForceStopThread(environmentId: EnvironmentId) {
     if (result.value.outcome === "releasing") {
       toastManager.add({
         type: "info",
-        title: m(msg("Turn stopped; the agent is still shutting down")),
+        title: "Turn stopped; the agent is still shutting down",
       });
     }
     if (result.value.outcome === "shared") {
       toastManager.add({
         type: "info",
-        title: m(msg("Turn stopped; the agent process kept running")),
-        description: m(
-          msg`${plural(
-            { others },
-            {
-              "=0": "It is shared with other working threads. Stop those to free it.",
-              one: part`It is shared with ${{ others }} working thread. Stop that thread to free it.`,
-              other: part`It is shared with ${{ others }} working threads. Stop those to free it.`,
-            },
-          )}`,
-        ),
+        title: "Turn stopped; the agent process kept running",
+        description: `It is shared with ${others === 0 ? "other working threads. Stop those" : others === 1 ? `${others} working thread. Stop that thread` : `${others} working threads. Stop those`} to free it.`,
       });
     }
   };

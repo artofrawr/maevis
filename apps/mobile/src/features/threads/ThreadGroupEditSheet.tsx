@@ -10,7 +10,6 @@ import type { ThreadGroup } from "@maevis/contracts/orchestrationV2";
 import { ProjectIconColor, type ProjectIconOverride } from "@maevis/contracts/project";
 import { PROJECT_ICON_COLORS } from "@maevis/shared/mobileTheme";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 import { Pressable, View } from "react-native";
 import { SvgXml } from "react-native-svg";
@@ -65,19 +64,17 @@ export function ThreadGroupIcon({ icon, size }: { icon: ProjectIconOverride; siz
 export function ThreadGroupEditSheet({ route }: StaticScreenProps<ThreadGroup>) {
   const group = route.params;
   const navigation = useNavigation();
-  const gt = useGT();
-  const m = useMessages();
   const [draft, setDraft] = useState(() => threadGroupDraft(group));
   const [search, setSearch] = useState("");
   const next = editedThreadGroup(draft);
   const modes = [
-    { value: "lucide", label: gt`Icon` },
-    { value: "emoji", label: gt`Emoji` },
-    { value: "monogram", label: gt`Monogram` },
+    { value: "lucide", label: "Icon" },
+    { value: "emoji", label: "Emoji" },
+    { value: "monogram", label: "Monogram" },
   ] as const;
   const field = draft.mode === "emoji" ? "emoji" : "letters";
   const inputLabel =
-    draft.mode === "lucide" ? gt`Search` : draft.mode === "emoji" ? gt`Emoji` : gt`Letters`;
+    draft.mode === "lucide" ? "Search" : draft.mode === "emoji" ? "Emoji" : "Letters";
   const inputStyle = "min-h-12 rounded-xl bg-subtle px-4 text-base";
   const names = draft.mode === "lucide" ? groupIconNames(search) : [];
   return (
@@ -87,14 +84,14 @@ export function ThreadGroupEditSheet({ route }: StaticScreenProps<ThreadGroup>) 
       keyboardDismissMode="on-drag"
       header={
         <SheetHeader
-          title={gt`Edit group`}
+          title="Edit group"
           onCancel={() => navigation.goBack()}
           confirm={{
-            label: gt`Save`,
+            label: "Save",
             disabled: !next,
             onPress: () => {
               if (!next) return;
-              editThreadGroup(draft, m);
+              editThreadGroup(draft);
               navigation.goBack();
             },
           }}
@@ -105,7 +102,7 @@ export function ThreadGroupEditSheet({ route }: StaticScreenProps<ThreadGroup>) 
           <Button
             fullWidth
             tone="text"
-            label={gt`Remove icon`}
+            label="Remove icon"
             onPress={() => setDraft({ ...draft, mode: "lucide", iconName: undefined })}
           />
         ) : null
@@ -115,8 +112,8 @@ export function ThreadGroupEditSheet({ route }: StaticScreenProps<ThreadGroup>) 
         {next?.icon ? <ThreadGroupIcon icon={next.icon} size={28} /> : null}
         <AppTextInput
           className={`${inputStyle} flex-1`}
-          accessibilityLabel={gt`Group name`}
-          placeholder={gt`Group name`}
+          accessibilityLabel="Group name"
+          placeholder="Group name"
           maxLength={80}
           value={draft.name}
           onChangeText={(name) => setDraft({ ...draft, name })}
@@ -145,7 +142,7 @@ export function ThreadGroupEditSheet({ route }: StaticScreenProps<ThreadGroup>) 
             <Pressable
               key={color}
               accessibilityRole="button"
-              accessibilityLabel={m(groupIconColorLabels[color])}
+              accessibilityLabel={groupIconColorLabels[color]}
               accessibilityState={{ selected: draft.color === color }}
               className="size-[44px] items-center justify-center"
               onPress={() =>
@@ -171,7 +168,7 @@ export function ThreadGroupEditSheet({ route }: StaticScreenProps<ThreadGroup>) 
       {draft.mode === "lucide" ? (
         <View className="flex-row flex-wrap">
           {names.length === 0 ? (
-            <AppText className="text-sm text-foreground-muted">{gt`No results`}</AppText>
+            <AppText className="text-sm text-foreground-muted">No results</AppText>
           ) : null}
           {names.map((name) => (
             <Pressable

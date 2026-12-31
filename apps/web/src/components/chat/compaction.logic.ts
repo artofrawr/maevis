@@ -1,7 +1,5 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import type { ProviderDriverKind, ProviderInstanceId } from "@maevis/contracts/providerInstance";
-import { mSource, msg } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 import {
   resolveSelectableProviderInstanceEntry,
   type ProviderInstanceEntry,
@@ -37,15 +35,9 @@ export function hasAvailableCompactionProvider(input: {
   );
 }
 
-export function formatContextWindowCompactionMessage(
-  autoCompactThreshold?: number | null,
-  resolve: MessageResolver = mSource,
-  locale?: string,
-): string {
+export function formatContextWindowCompactionMessage(autoCompactThreshold?: number | null): string {
   if (typeof autoCompactThreshold === "number" && autoCompactThreshold > 0) {
-    return resolve(
-      msg`Compacts automatically at about ${{ tokens: autoCompactThreshold.toLocaleString(locale) }} tokens.`,
-    );
+    return `Compacts automatically at about ${autoCompactThreshold.toLocaleString(FORMATTING_LOCALE)} tokens.`;
   }
-  return resolve(msg("Context compacts automatically when needed."));
+  return "Context compacts automatically when needed.";
 }

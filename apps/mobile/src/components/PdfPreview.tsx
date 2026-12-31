@@ -1,4 +1,3 @@
-import { useGT } from "gt-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 import { WebView } from "react-native-webview";
@@ -15,11 +14,10 @@ export interface PdfPreviewProps {
 }
 
 export function PdfPreview(props: PdfPreviewProps) {
-  const gt = useGT();
   const [error, setError] = useState<string | null>(null);
   return (
     <View className="flex-1 bg-card">
-      {error ? <FilePreviewNotice title={gt`Could not load PDF`}>{error}</FilePreviewNotice> : null}
+      {error ? <FilePreviewNotice title="Could not load PDF">{error}</FilePreviewNotice> : null}
       <WebView
         source={{ uri: props.uri }}
         originWhitelist={["*"]}
@@ -28,12 +26,12 @@ export function PdfPreview(props: PdfPreviewProps) {
         contentInsetAdjustmentBehavior="never"
         startInLoadingState
         onError={(event) =>
-          setError(event.nativeEvent.description || gt`The PDF could not be loaded.`)
+          setError(event.nativeEvent.description || "The PDF could not be loaded.")
         }
         onHttpError={(event) =>
-          setError(gt`The server returned HTTP ${{ statusCode: event.nativeEvent.statusCode }}.`)
+          setError(`The server returned HTTP ${event.nativeEvent.statusCode}.`)
         }
-        renderLoading={() => <FilePreviewLoading message={gt`Loading PDF...`} background="card" />}
+        renderLoading={() => <FilePreviewLoading message="Loading PDF..." background="card" />}
         style={{ flex: 1, backgroundColor: "transparent" }}
       />
     </View>

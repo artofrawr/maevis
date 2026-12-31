@@ -1,7 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import * as Atom from "effect/reactivity/Atom";
-import { useMessages } from "gt-react-native";
 import { useMemo } from "react";
 import { threadKey } from "@maevis/client-runtime/state/entities";
 import type { EnvironmentThreadShell } from "@maevis/client-runtime/state/shell";
@@ -51,7 +50,6 @@ const threadOutboxSendGateAtom = Atom.make((get): ThreadOutboxSendGate => {
 }).pipe(Atom.withLabel("mobile:pending-new-tasks:send-gate"));
 
 export function usePendingNewTasks(): ReadonlyArray<PendingNewTask> {
-  const resolve = useMessages();
   const queuedMessagesByThreadKey = useThreadOutboxMessages();
   const drafts = useAtomValue(newTaskComposerDraftsAtom);
   const hiddenKeys = useAtomValue(environmentThreadShells.hiddenThreadKeysAtom);
@@ -60,21 +58,17 @@ export function usePendingNewTasks(): ReadonlyArray<PendingNewTask> {
   const queuedMessages = flattenQueuedThreadMessages(queuedMessagesByThreadKey).filter(
     (message) => !hiddenKeys.has(threadKey(message)),
   );
-  return buildPendingNewTasks(
-    {
-      queuedMessages,
-      drafts,
-      sendGate,
-    },
-    resolve,
-  );
+  return buildPendingNewTasks({
+    queuedMessages,
+    drafts,
+    sendGate,
+  });
 }
 
 /** The list's threads, with creations the outbox is sending placed as working. */
 export function useLaunchingThreads(
   threads: ReadonlyArray<EnvironmentThreadShell>,
 ): ReadonlyArray<EnvironmentThreadShell> {
-  const resolve = useMessages();
   const queuedMessagesByThreadKey = useThreadOutboxMessages();
   const outcomes = useAtomValue(pendingThreadCreationOutcomesAtom);
   const hiddenThreadKeys = useAtomValue(environmentThreadShells.hiddenThreadKeysAtom);
@@ -88,6 +82,6 @@ export function useLaunchingThreads(
         outcome.kind === "delivered" ? [outcome.message] : [],
       ),
     ];
-    return withLaunchingThreads({ threads, launches, hiddenThreadKeys }, resolve);
-  }, [threads, queuedMessagesByThreadKey, outcomes, hiddenThreadKeys, sendGate, resolve]);
+    return withLaunchingThreads({ threads, launches, hiddenThreadKeys });
+  }, [threads, queuedMessagesByThreadKey, outcomes, hiddenThreadKeys, sendGate]);
 }

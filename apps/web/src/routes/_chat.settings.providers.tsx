@@ -3,7 +3,6 @@ import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import { useGT } from "gt-react";
 
 import { ProviderSettingsPanel } from "../components/settings/ProviderSettingsPanel";
 import {
@@ -18,7 +17,6 @@ const decodeProviderInstanceId = Schema.decodeUnknownOption(ProviderInstanceId);
 function SettingsProvidersRoute() {
   const target = Route.useSearch();
   const { environment, scope, configPending } = useSettingsScope();
-  const gt = useGT();
   if (!environment && configPending) {
     return (
       <SettingsPageContainer>
@@ -30,8 +28,8 @@ function SettingsProvidersRoute() {
     return (
       <p className="p-8 text-sm text-muted-foreground">
         {scope.kind === "environment"
-          ? gt`Reconnect ${{ label: scope.label }} to set up its providers.`
-          : gt`Connect an environment to set up its providers.`}
+          ? `Reconnect ${scope.label} to set up its providers.`
+          : "Connect an environment to set up its providers."}
       </p>
     );
   }

@@ -14,7 +14,6 @@ import type { EnvironmentMachineKind } from "@maevis/contracts/environment";
 import { isMacPlatform } from "@maevis/shared/keybindings";
 import { threadRecentUse } from "@maevis/shared/paletteSearch";
 import { useRouter, type AnyRouter } from "@tanstack/react-router";
-import { T, useGT, useMessages } from "gt-react";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
 import { use, useId, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -335,9 +334,7 @@ function RecentThreadList(props: {
         }}
       >
         <div className="flex min-h-0 flex-col p-2">
-          <CommandListHeading id={headingId}>
-            <T>Recent threads</T>
-          </CommandListHeading>
+          <CommandListHeading id={headingId}>Recent threads</CommandListHeading>
           <div
             role="listbox"
             aria-labelledby={headingId}
@@ -363,15 +360,11 @@ function RecentThreadList(props: {
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
             <KbdGroup>
               <Kbd>{isMacPlatform(navigator.platform) ? "⌃" : "Ctrl"}</Kbd>
-              <span>
-                <T>Release to open</T>
-              </span>
+              <span>Release to open</span>
             </KbdGroup>
             <KbdGroup>
               <Kbd>Esc</Kbd>
-              <span>
-                <T>Cancel</T>
-              </span>
+              <span>Cancel</span>
             </KbdGroup>
           </div>
         </CommandFooter>
@@ -400,18 +393,16 @@ function RecentThreadRow(props: {
   const draft = useComposerDraftStore((store) =>
     draftId === null ? undefined : store.draftThreadsByThreadKey[draftId],
   );
-  const resolve = useMessages();
   const draftText = useComposerDraftStore((store) => {
     const composer = draftId === null ? undefined : store.draftsByThreadKey[draftId];
-    return composer ? composerDraftPreview(composer, resolve) : "";
+    return composer ? composerDraftPreview(composer) : "";
   });
-  const gt = useGT();
   const localLastVisitedAt = useUiStateStore((state) => state.threadLastVisitedAtById[threadKey]);
   const target = thread ?? draft;
   if (!target || (thread !== null && thread.archivedAt !== null)) return null;
   const current = index === 0 && !view.open.covered;
   const selected = index === view.open.highlight;
-  const title = thread?.title ?? (draftText || gt`Unsent draft`);
+  const title = thread?.title ?? (draftText || "Unsent draft");
   const projectKey = `${target.environmentId}:${target.projectId}`;
   const project = props.projectLookups.projectByKey.get(projectKey) ?? null;
   const environmentLabel = props.environmentLabelById.get(target.environmentId) ?? null;
@@ -421,15 +412,14 @@ function RecentThreadRow(props: {
       thread,
       resolveThreadLastVisitedAt(thread.lastVisitedAt, localLastVisitedAt),
       threadWokeAt(thread, { now: view.now }),
-      gt,
     );
   const spoken = [
     title,
     project?.title,
     environmentLabel,
-    draftText ? gt`Unsent draft` : threadStatus?.topStatus?.label,
-    current ? gt({ context: "the thread you are on now" })`current` : null,
-    gt`${{ position: index + 1 }} of ${{ count: view.open.order.length }}`,
+    draftText ? "Unsent draft" : threadStatus?.topStatus?.label,
+    current ? "current" : null,
+    `${index + 1} of ${view.open.order.length}`,
   ]
     .filter(Boolean)
     .join(", ");
@@ -469,11 +459,11 @@ function RecentThreadRow(props: {
                 thread={thread}
               />
             ) : current ? (
-              gt({ context: "the thread you are on now" })`Current`
+              "Current"
             ) : thread ? (
               <RelativeTimeLabel timestamp={resolveThreadActivityTimestamp(thread)} />
             ) : draftText ? (
-              gt`Unsent draft`
+              "Unsent draft"
             ) : null}
           </span>
         </span>

@@ -1,4 +1,4 @@
-import { errorDisplayMessage, thrownErrorMessage } from "@maevis/client-runtime/errors";
+import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 import { useRef, useSyncExternalStore, use } from "react";
 import { useSyncExternalStoreWithSelector } from "use-sync-external-store/with-selector";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
@@ -50,7 +50,6 @@ import { primaryServerSettingsAtom, serverEnvironment } from "~/state/server";
 import { useEnvironments, usePrimaryEnvironment } from "~/state/environments";
 import { useAtomCommand } from "~/state/use-atom-command";
 import { useTheme } from "./useTheme";
-import { type M, useMessages, msg } from "gt-react";
 import { readEnvironmentScope, useEnvironmentScope } from "~/state/session";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 
@@ -442,7 +441,6 @@ export async function prepareModelPreferencesPatch(
 }
 
 export function useUpdateEnvironmentModelPreferences(environmentId: EnvironmentId | null) {
-  const m = useMessages();
   const settings = useAtomValue(
     environmentId ? serverEnvironment.settingsValueAtom(environmentId) : noEnvironmentSettingsAtom,
   );
@@ -455,8 +453,8 @@ export function useUpdateEnvironmentModelPreferences(environmentId: EnvironmentI
     } catch {
       toastManager.add({
         type: "error",
-        title: m(msg("Model preferences not saved")),
-        description: m(msg("Could not load saved model preferences. Try again.")),
+        title: "Model preferences not saved",
+        description: "Could not load saved model preferences. Try again.",
       });
       return;
     }
@@ -465,9 +463,8 @@ export function useUpdateEnvironmentModelPreferences(environmentId: EnvironmentI
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: m(msg("Model preferences not saved")),
-        description:
-          error instanceof Error ? (errorDisplayMessage(error, m) ?? error.message) : undefined,
+        title: "Model preferences not saved",
+        description: error instanceof Error ? error.message : undefined,
       });
     }
     return result;
@@ -476,7 +473,6 @@ export function useUpdateEnvironmentModelPreferences(environmentId: EnvironmentI
 
 /** Send the desired state so two clients adding a favorite do not cancel each other. */
 export function useToggleEnvironmentModelFavorite(environmentId: EnvironmentId | null) {
-  const m = useMessages();
   const registry = use(RegistryContext);
   const pendingFavorites = useRef(
     new Map<string, { favorite: boolean; settings: ServerSettings; pending: boolean }>(),
@@ -493,8 +489,8 @@ export function useToggleEnvironmentModelFavorite(environmentId: EnvironmentId |
       } catch {
         toastManager.add({
           type: "error",
-          title: m(msg("Favorites not saved")),
-          description: m(msg("Could not load saved model preferences. Try again.")),
+          title: "Favorites not saved",
+          description: "Could not load saved model preferences. Try again.",
         });
         return;
       }
@@ -581,9 +577,8 @@ export function usePrimarySettings<T = UnifiedSettings>(
   return useMergedSettings(settings, selector);
 }
 
-export const PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE = msg(
-  "This setting is saved on a server, and the hosted app is not anchored to one. Change it from the desktop app or from the server's own address.",
-);
+export const PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE =
+  "This setting is saved on a server, and the hosted app is not anchored to one. Change it from the desktop app or from the server's own address.";
 
 /** Hosted clients have no primary: usePrimarySettings reads defaults and cannot write. */
 export function usePrimarySettingsAvailable(): boolean {
@@ -591,16 +586,13 @@ export function usePrimarySettingsAvailable(): boolean {
   return primaryEnvironment !== null || !isRelayHostedOrigin();
 }
 
-function deniedSettingsDescription(environmentLabel: string | null | undefined, m: M): string {
+function deniedSettingsDescription(environmentLabel: string | null | undefined): string {
   return environmentLabel == null
-    ? m(msg("This connection lacks permission to change settings on the selected environment."))
-    : m(
-        msg`This connection lacks permission to change settings on ${{ environments: environmentLabel }}.`,
-      );
+    ? "This connection lacks permission to change settings on the selected environment."
+    : `This connection lacks permission to change settings on ${environmentLabel}.`;
 }
 
 function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
-  const m = useMessages();
   useEnvironmentScope(environmentId, AuthSettingsWriteScope);
   const persist = useAtomCommand(serverEnvironment.updateSettings, {
     label: "server settings update",
@@ -620,14 +612,11 @@ function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
       const error = squashAtomCommandFailure(result);
       toastManager.add({
         type: "error",
-        title: m(msg("Setting not saved")),
-        description: m(
-          msg`Could not save on ${{ label }}: ${{
-            error:
-              (error instanceof Error ? thrownErrorMessage(error, m) : null) ??
-              m(msg("The save failed. Try reconnecting and saving again.")),
-          }}`,
-        ),
+        title: "Setting not saved",
+        description: `Could not save on ${label}: ${
+          (error instanceof Error ? thrownErrorMessage(error) : null) ??
+          "The save failed. Try reconnecting and saving again."
+        }`,
       });
     }
     return result;
@@ -647,10 +636,9 @@ function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
       options?.onFailed?.();
       toastManager.add({
         type: "warning",
-        title: m(msg("Setting not saved")),
+        title: "Setting not saved",
         description: deniedSettingsDescription(
           environments.find((target) => target.environmentId === environmentId)?.label,
-          m,
         ),
       });
     }
@@ -667,8 +655,8 @@ function useUpdateSettingsTarget(environmentId: EnvironmentId | null) {
         options?.onFailed?.();
         toastManager.add({
           type: "warning",
-          title: m(msg("Setting not saved")),
-          description: m(PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE),
+          title: "Setting not saved",
+          description: PRIMARY_SETTINGS_UNAVAILABLE_MESSAGE,
         });
       }
     }

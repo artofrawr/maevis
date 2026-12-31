@@ -7,7 +7,6 @@ import {
 } from "@maevis/client-runtime/state/runtime";
 import { useNavigation } from "@react-navigation/native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useEffectEvent, useState } from "react";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,8 +26,6 @@ import { leaveSettingsPage } from "./settings-navigation";
 
 /** Shows the one command that brings a new computer onto the relay, and waits for it to arrive. */
 export function SettingsAddComputerRouteScreen() {
-  const gt = useGT();
-  const m = useMessages();
   const insets = useSafeAreaInsets();
   const setup = useAtomValue(relaySetupStateAtom);
   const readyUrl = setup?.kind === "ready" ? setup.relayUrl : null;
@@ -44,8 +41,7 @@ export function SettingsAddComputerRouteScreen() {
     if (result._tag === "Success") return setJoin(result.value);
     if (isAtomCommandInterrupted(result)) return;
     setError(
-      errorDisplayMessage(squashAtomCommandFailure(result), m) ??
-        gt`Could not make a link. Try again.`,
+      errorDisplayMessage(squashAtomCommandFailure(result)) ?? "Could not make a link. Try again.",
     );
   };
   const inviteAgain = (url: string) => {
@@ -60,7 +56,7 @@ export function SettingsAddComputerRouteScreen() {
   }, [relayUrl]);
 
   return (
-    <SettingsScreen title={gt`Add a computer`}>
+    <SettingsScreen title="Add a computer">
       <ScreenScrollView
         contentInsetAdjustmentBehavior="automatic"
         showsVerticalScrollIndicator={false}
@@ -70,7 +66,7 @@ export function SettingsAddComputerRouteScreen() {
       >
         {relayUrl === null ? (
           <Text className="px-2 text-base text-foreground-muted">
-            <T>Connect this device to your relay first.</T>
+            Connect this device to your relay first.
           </Text>
         ) : join !== null ? (
           <Invitation join={join} onNewLink={() => inviteAgain(relayUrl)} />
@@ -79,7 +75,7 @@ export function SettingsAddComputerRouteScreen() {
             <Text accessibilityRole="alert" className="px-2 text-base text-danger-foreground">
               {error}
             </Text>
-            <Button label={gt`Try again`} fullWidth onPress={() => inviteAgain(relayUrl)} />
+            <Button label="Try again" fullWidth onPress={() => inviteAgain(relayUrl)} />
           </View>
         ) : (
           <View className="items-center py-8">
@@ -93,7 +89,6 @@ export function SettingsAddComputerRouteScreen() {
 
 function Invitation(props: { readonly join: ComputerJoin; readonly onNewLink: () => void }) {
   const { join } = props;
-  const gt = useGT();
   const navigation = useNavigation();
   const arrival = AsyncResult.getOrElse(useAtomValue(relaySetup.computerArrival(join)), () => null);
   if (arrival?.kind === "arrived") {
@@ -106,10 +101,10 @@ function Invitation(props: { readonly join: ComputerJoin; readonly onNewLink: ()
           type="monochrome"
         />
         <Text className="text-center text-xl font-maevis-bold text-foreground">
-          {gt`${{ computer: arrival.label }} is ready`}
+          {`${arrival.label} is ready`}
         </Text>
         <Button
-          label={gt`Done`}
+          label="Done"
           tone="primary"
           fullWidth
           onPress={() =>
@@ -122,18 +117,16 @@ function Invitation(props: { readonly join: ComputerJoin; readonly onNewLink: ()
   if (arrival?.kind === "expired") {
     return (
       <View accessibilityLiveRegion="polite" className="gap-4">
-        <Text className="px-2 text-base text-foreground">
-          <T>This link has expired.</T>
-        </Text>
-        <Button label={gt`New link`} tone="primary" fullWidth onPress={props.onNewLink} />
+        <Text className="px-2 text-base text-foreground">This link has expired.</Text>
+        <Button label="New link" tone="primary" fullWidth onPress={props.onNewLink} />
       </View>
     );
   }
   return (
     <>
       <SettingsSection
-        title={gt`Run this on the new computer`}
-        footer={gt`Install ${{ product: "maevis" }} there first, from ${{ site: "maevis.ai" }}. The command works once, for 15 minutes.`}
+        title="Run this on the new computer"
+        footer="Install maevis there first, from maevis.ai. The command works once, for 15 minutes."
       >
         <Text selectable className="px-4 py-4 font-mono text-sm leading-normal text-foreground">
           {join.command}
@@ -146,9 +139,7 @@ function Invitation(props: { readonly join: ComputerJoin; readonly onNewLink: ()
         className="flex-row items-center justify-center gap-2.5"
       >
         <AppActivityIndicator size="small" colorClassName="accent-icon-muted" />
-        <Text className="text-base text-foreground-muted">
-          <T>Waiting for the computer…</T>
-        </Text>
+        <Text className="text-base text-foreground-muted">Waiting for the computer…</Text>
       </View>
     </>
   );

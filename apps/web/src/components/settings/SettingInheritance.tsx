@@ -14,9 +14,6 @@ import {
 } from "@maevis/contracts/maevisProjectFile";
 import { CheckIcon, ChevronRightIcon, LayersIcon } from "lucide-react";
 import * as Equal from "effect/Equal";
-import { mSource, msg, T, useGT, useMessages, plural, part, type Msg } from "gt-react";
-
-import type { MessageResolver } from "../../i18n/messages";
 import { cn } from "../../lib/utils";
 import type { EnvironmentPresentation } from "../../state/environments";
 import { EnvironmentMachineIcon } from "../EnvironmentMachineIcon";
@@ -46,116 +43,92 @@ interface InheritanceLayer {
 }
 
 const WRITING_STYLE_LABELS: Record<string, string> = {
-  repo_conventions: msg("Repository conventions"),
-  conventional_commits: msg("Conventional Commits"),
-  custom: msg("Custom instructions"),
+  repo_conventions: "Repository conventions",
+  conventional_commits: "Conventional Commits",
+  custom: "Custom instructions",
 };
 
 const AGENT_FEEDBACK_MODE_LABELS: Record<string, string> = {
-  off: msg("Off"),
-  "on-request": msg("When I ask"),
-  auto: msg("Automatic"),
+  off: "Off",
+  "on-request": "When I ask",
+  auto: "Automatic",
 };
 
-const BACKGROUND_ACTIVITY_PROFILE_LABELS: Record<string, string | Msg> = {
-  balanced: msg("Balanced"),
-  performance: msg("Performance"),
-  "battery-saver": msg("Battery saver"),
-  custom: msg({ context: "background activity power profile" })`Advanced`,
+const BACKGROUND_ACTIVITY_PROFILE_LABELS: Record<string, string> = {
+  balanced: "Balanced",
+  performance: "Performance",
+  "battery-saver": "Battery saver",
+  custom: "Advanced",
 };
 
-function formatValue(
-  key: keyof ServerSettings,
-  value: unknown,
-  resolve: MessageResolver = mSource,
-): string {
+function formatValue(key: keyof ServerSettings, value: unknown): string {
   if (value === null || value === undefined) {
     return key === "pullRequestMergeMethod"
-      ? resolve(msg("Last selected"))
+      ? "Last selected"
       : key === "sidebarAutoSettleAfterDays"
-        ? resolve(msg("Never"))
+        ? "Never"
         : key === "defaultModelSelection"
-          ? resolve(msg("Automatic"))
+          ? "Automatic"
           : key === "sourceControlWriterModelSelection"
-            ? resolve(msg("Text generation model"))
+            ? "Text generation model"
             : key === "reviewGuideModelSelection"
-              ? resolve(msg("Source control writer model"))
+              ? "Source control writer model"
               : key === "defaultThreadEnvMode" || key === "worktreeSubmodules"
-                ? resolve(msg("Inherit"))
-                : resolve(msg("Not set"));
+                ? "Inherit"
+                : "Not set";
   }
   if (typeof value === "boolean") {
-    return value
-      ? resolve(msg({ context: "setting value" })`On`)
-      : resolve(msg({ context: "setting value" })`Off`);
+    return value ? "On" : "Off";
   }
   if (typeof value === "number") {
     return key === "sidebarAutoSettleAfterDays"
-      ? resolve(
-          msg`${plural(
-            { count: value },
-            {
-              one: part`${{ count: value }} day`,
-              other: part`${{ count: value }} days`,
-            },
-          )}`,
-        )
+      ? `${value} ${value === 1 ? "day" : "days"}`
       : String(value);
   }
   if (typeof value === "string") {
     if (key === "defaultThreadEnvMode" && (value === "local" || value === "worktree")) {
-      return resolveEnvModeLabel(value, resolve);
+      return resolveEnvModeLabel(value);
     }
     if (key === "worktreeSubmodules" && value in WORKTREE_SUBMODULES_LABELS) {
-      return resolve(WORKTREE_SUBMODULES_LABELS[value as WorktreeSubmodules]);
+      return WORKTREE_SUBMODULES_LABELS[value as WorktreeSubmodules];
     }
     if (key === "pullRequestMergeMethod" && value in PULL_REQUEST_MERGE_METHOD_LABELS) {
-      return resolve(
-        PULL_REQUEST_MERGE_METHOD_LABELS[value as keyof typeof PULL_REQUEST_MERGE_METHOD_LABELS],
-      );
+      return PULL_REQUEST_MERGE_METHOD_LABELS[
+        value as keyof typeof PULL_REQUEST_MERGE_METHOD_LABELS
+      ];
     }
     if (key === "idleCompaction" || key === "compactIdleThreads") {
       const mode = IdleCompactionMode.literals.find((candidate) => candidate === value);
-      if (mode) return idleCompactionModeLabel(mode, resolve);
+      if (mode) return idleCompactionModeLabel(mode);
     }
-    return value === "" ? resolve(msg("Empty")) : value;
+    return value === "" ? "Empty" : value;
   }
   if (Array.isArray(value)) {
-    return resolve(
-      msg`${plural(
-        { count: value.length },
-        {
-          one: part`${{ count: value.length }} item`,
-          other: part`${{ count: value.length }} items`,
-        },
-      )}`,
-    );
+    return `${value.length} ${value.length === 1 ? "item" : "items"}`;
   }
   if (typeof value === "object") {
     if (key === "backgroundActivity" && "profile" in value && typeof value.profile === "string") {
       const label = BACKGROUND_ACTIVITY_PROFILE_LABELS[value.profile];
-      return label ? resolve(label) : value.profile;
+      return label ? label : value.profile;
     }
     if ("model" in value && typeof value.model === "string") return value.model;
     if ("mode" in value && typeof value.mode === "string") {
       if (key === "worktreeCleanup") {
-        return value.mode === "off"
-          ? resolve(msg({ context: "setting value" })`Off`)
-          : resolve(msg({ context: "setting value" })`Custom`);
+        return value.mode === "off" ? "Off" : "Custom";
       }
       if (key === "agentFeedback") {
         const label = AGENT_FEEDBACK_MODE_LABELS[value.mode];
-        return label ? resolve(label) : value.mode;
+        return label ? label : value.mode;
       }
       return key === "sourceControlWritingStyle"
         ? (() => {
             const label = WRITING_STYLE_LABELS[value.mode];
-            return label ? resolve(label) : value.mode;
+            return label ? label : value.mode;
           })()
         : value.mode;
     }
   }
-  return resolve(msg({ context: "setting value" })`Custom`);
+  return "Custom";
 }
 
 function settingValueForLayer(settings: ServerSettings, key: keyof ServerSettings): unknown {
@@ -180,7 +153,6 @@ export function settingInheritanceLayers(
   target: ScopedSettingsTarget,
   environmentSettings: ServerSettings,
   key: keyof ServerSettings,
-  resolve: MessageResolver = mSource,
   field?: SettingField,
 ): readonly InheritanceLayer[] {
   const pick = (value: unknown): unknown => pickSettingField(value, field);
@@ -202,11 +174,8 @@ export function settingInheritanceLayers(
   if (target.projectId !== null && isProjectScopedSettingKey(key)) {
     layers.push({
       key: "project",
-      label: resolve(msg("Project")),
-      value:
-        source === "project"
-          ? formatValue(key, pick(target.settings[key]), resolve)
-          : resolve(msg("Inherits")),
+      label: "Project",
+      value: source === "project" ? formatValue(key, pick(target.settings[key])) : "Inherits",
       effective: source === "project",
       set: source === "project",
     });
@@ -214,7 +183,7 @@ export function settingInheritanceLayers(
   layers.push({
     key: "environment",
     label: target.label,
-    value: environmentSet ? formatValue(key, environmentValue, resolve) : resolve(msg("Inherits")),
+    value: environmentSet ? formatValue(key, environmentValue) : "Inherits",
     effective: source === "environment" && environmentSet,
     set: environmentSet,
   });
@@ -222,10 +191,7 @@ export function settingInheritanceLayers(
     layers.push({
       key: "maevis.json",
       label: "maevis.json",
-      value:
-        source === "maevis.json"
-          ? formatValue(key, pick(target.settings[key]), resolve)
-          : resolve(msg("Inherits")),
+      value: source === "maevis.json" ? formatValue(key, pick(target.settings[key])) : "Inherits",
       effective: source === "maevis.json",
       set: source === "maevis.json",
     });
@@ -234,8 +200,8 @@ export function settingInheritanceLayers(
   const builtIn = fileBacked ? pick(PROJECT_FILE_BACKED_SETTINGS[key].builtIn) : defaultValue;
   layers.push({
     key: "built-in",
-    label: resolve(msg({ context: "built-in default value" })`Default`),
-    value: formatValue(key, builtIn, resolve),
+    label: "Default",
+    value: formatValue(key, builtIn),
     effective: source === "environment" && !environmentSet,
     set: true,
   });
@@ -276,7 +242,7 @@ function ApplyToAll({
   };
   return (
     <Button size="xs" variant="outline" onClick={() => updateSettings(patch, { source })}>
-      <T>Apply to all</T>
+      Apply to all
     </Button>
   );
 }
@@ -305,21 +271,13 @@ export function SettingInheritance({
   overridingProjects?: readonly SettingOverridingProject[];
   onClearOverrides?: (entries: readonly ProjectOverrideEntry[]) => void;
 }) {
-  const messages = useMessages();
-  const gt = useGT();
   const scopeContext = useOptionalSettingsScope();
   const key = keys[0];
   if (!key || targets.length === 0) return null;
   const hasMultipleEnvironments = new Set(targets.map((target) => target.environmentId)).size > 1;
   const overrideSummary =
     overridingProjects.length > 0
-      ? gt`${{ summary }} · ${plural(
-          { count: overridingProjects.length },
-          {
-            one: part`${{ count: overridingProjects.length }} project override`,
-            other: part`${{ count: overridingProjects.length }} project overrides`,
-          },
-        )}`
+      ? `${summary} · ${overridingProjects.length} project ${overridingProjects.length === 1 ? "override" : "overrides"}`
       : summary;
   const chains = targets.flatMap((target) => {
     const environment = environments.find(
@@ -333,13 +291,7 @@ export function SettingInheritance({
     const secondary = [labels.secondary, path?.split(/[\\/]/).filter(Boolean).slice(-2).join("/")]
       .filter(Boolean)
       .join(" · ");
-    const layers = settingInheritanceLayers(
-      target,
-      environment.serverConfig.settings,
-      key,
-      messages,
-      field,
-    );
+    const layers = settingInheritanceLayers(target, environment.serverConfig.settings, key, field);
     const winningLayer = layers.find((layer) => layer.effective);
     return [
       {
@@ -389,7 +341,7 @@ export function SettingInheritance({
               <Button
                 size="icon-micro"
                 variant="ghost-muted"
-                aria-label={gt`${{ overrideSummary }}. Show where this value comes from`}
+                aria-label={`${overrideSummary}. Show where this value comes from`}
               />
             }
           />
@@ -426,7 +378,7 @@ export function SettingInheritance({
                         layer.effective ? "font-medium text-foreground" : "text-muted-foreground",
                       )}
                     >
-                      {layer.key === "environment" ? gt`Environment` : layer.label}
+                      {layer.key === "environment" ? "Environment" : layer.label}
                     </span>
                     <span
                       className={cn(
@@ -486,7 +438,7 @@ export function SettingInheritance({
                           </span>
                           <span className="text-xs text-muted-foreground">
                             {winningLayer?.key === "environment"
-                              ? gt`Environment`
+                              ? "Environment"
                               : winningLayer?.label}
                           </span>
                           <ChevronRightIcon
@@ -522,7 +474,7 @@ export function SettingInheritance({
                     {chain}
                     {hasMultipleEnvironments ? (
                       <p className="px-2 pt-1.5 text-xs text-muted-foreground">
-                        <T>Same on all machines</T>
+                        Same on all machines
                       </p>
                     ) : null}
                   </>
@@ -552,16 +504,14 @@ export function SettingInheritance({
                             aria-hidden
                             className="size-3 [[data-panel-open]_&]:rotate-90"
                           />
-                          <T>Overridden by</T>
+                          Overridden by
                         </CollapsibleTrigger>
                       ) : (
-                        <span>
-                          <T>Overridden by</T>
-                        </span>
+                        <span>Overridden by</span>
                       )}
                       {onClearOverrides ? (
                         <InlineButton onClick={() => onClearOverrides(overriding)}>
-                          {overriding.length === 1 ? gt`Reset it` : gt`Reset all`}
+                          {overriding.length === 1 ? "Reset it" : "Reset all"}
                         </InlineButton>
                       ) : null}
                     </div>
@@ -608,7 +558,6 @@ export function SettingInheritance({
                                     )?.overrides[project.projectId]?.[key],
                                     field,
                                   ),
-                                  messages,
                                 )
                               : null}
                           </span>

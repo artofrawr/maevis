@@ -6,57 +6,23 @@ import {
   type UsageSummaryInput,
 } from "@maevis/contracts/usage";
 
-import { sourceIdentity } from "./usageMerge.ts";
+import { sourceIdentity, type CostQuality, type UsageContractMismatch } from "./usageMerge.ts";
+
+const LOCALE = "en-US";
 
 let currencyFormatter: Intl.NumberFormat | undefined;
 let integerFormatter: Intl.NumberFormat | undefined;
 
-function getCurrencyFormatter(): Intl.NumberFormat {
-  return (currencyFormatter ??= new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }));
-}
-
 function getIntegerFormatter(): Intl.NumberFormat {
-  return (integerFormatter ??= new Intl.NumberFormat("en-US"));
+  return (integerFormatter ??= new Intl.NumberFormat(LOCALE));
 }
 
-// Clients pass their UI locale; English (and the server, which passes none) keeps en-US.
-function formatLocale(locale: string | undefined): string {
-  return locale === undefined || locale === "en" ? "en-US" : locale;
-}
-
-const numberFormatters = new Map<string, Intl.NumberFormat>();
-
-function numberFormatter(locale: string, currency: boolean): Intl.NumberFormat {
-  if (locale === "en-US") return currency ? getCurrencyFormatter() : getIntegerFormatter();
-  const key = `${locale}:${currency}`;
-  let formatter = numberFormatters.get(key);
-  if (formatter === undefined) {
-    formatter = currency
-      ? new Intl.NumberFormat(locale, {
-          style: "currency",
-          currency: "USD",
-          minimumFractionDigits: 2,
-          maximumFractionDigits: 2,
-        })
-      : new Intl.NumberFormat(locale);
-    numberFormatters.set(key, formatter);
-  }
-  return formatter;
-}
-
+/** The warning servers append to a source's message. */
 export function formatMalformedUsageWarning(count: number): string {
   return `${count} malformed or inconsistent usage record(s) were skipped; usage may be incomplete.`;
 }
 
-export function usageSourceMessages(
-  sources: readonly UsageSource[],
-  malformedWarning: (count: number) => string = formatMalformedUsageWarning,
-): readonly string[] {
+export function usageSourceMessages(sources: readonly UsageSource[]): readonly string[] {
   const sourceKey = sourceIdentity(sources.map((source) => source.fingerprint));
   const messages = new Set<string>();
   const malformedBySource = new Map<string, number>();
@@ -85,21 +51,31 @@ export function usageSourceMessages(
     (total, count) => total + count,
     0,
   );
-  if (malformedRecords > 0) messages.add(malformedWarning(malformedRecords));
+  if (malformedRecords > 0) {
+    messages.add(
+      `${malformedRecords} malformed or inconsistent usage ${malformedRecords === 1 ? "record was" : "records were"} skipped; usage may be incomplete.`,
+    );
+  }
   return [...messages];
 }
 
-export function formatUsd(value: number, locale?: string): string {
-  return numberFormatter(formatLocale(locale), true).format(value);
+export function formatUsd(value: number): string {
+  currencyFormatter ??= new Intl.NumberFormat(LOCALE, {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return currencyFormatter.format(value);
 }
 
-export function formatCount(value: number, locale?: string): string {
-  return numberFormatter(formatLocale(locale), false).format(Math.round(value));
+export function formatCount(value: number): string {
+  return getIntegerFormatter().format(Math.round(value));
 }
 
 const TOKEN_SUFFIXES = ["K", "M", "B", "T"] as const;
 
-export function formatTokens(value: number, locale?: string): string {
+export function formatTokens(value: number): string {
   if (Math.abs(Math.round(value)) < 1e3) return getIntegerFormatter().format(Math.round(value));
   let unit = 0;
   // Choose the unit after rounding, so 999,999 reads 1M rather than 1000K.
@@ -113,50 +89,27 @@ export function formatTokens(value: number, locale?: string): string {
   const rounded =
     (Math.sign(value) * Math.round(Math.abs(value) / 10 ** (3 * (unit + 1) - digits))) /
     10 ** digits;
-  return `${trim(rounded, digits, formatLocale(locale))}${TOKEN_SUFFIXES[unit]}`;
+  return `${rounded.toFixed(digits).replace(/\.0+$/, "")}${TOKEN_SUFFIXES[unit]}`;
 }
 
-const tokenFormatters = new Map<string, Intl.NumberFormat>();
+const percentFormatters = new Map<number, Intl.NumberFormat>();
 
-function tokenFormatter(locale: string, digits: number): Intl.NumberFormat {
-  const key = `${locale}:${digits}`;
-  let formatter = tokenFormatters.get(key);
+function percentFormatter(digits: number): Intl.NumberFormat {
+  let formatter = percentFormatters.get(digits);
   if (formatter === undefined) {
-    formatter = new Intl.NumberFormat(locale, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-      useGrouping: false,
-    });
-    tokenFormatters.set(key, formatter);
-  }
-  return formatter;
-}
-
-function trim(value: number, digits: number, locale: string): string {
-  const fixed = value.toFixed(digits).replace(/\.0+$/, "");
-  if (locale === "en-US") return fixed;
-  return tokenFormatter(locale, fixed.includes(".") ? digits : 0).format(Number(fixed));
-}
-
-const percentFormatters = new Map<string, Intl.NumberFormat>();
-
-function percentFormatter(locale: string, digits: number): Intl.NumberFormat {
-  const key = `${locale}:${digits}`;
-  let formatter = percentFormatters.get(key);
-  if (formatter === undefined) {
-    formatter = new Intl.NumberFormat(locale, {
+    formatter = new Intl.NumberFormat(LOCALE, {
       style: "percent",
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
     });
-    percentFormatters.set(key, formatter);
+    percentFormatters.set(digits, formatter);
   }
   return formatter;
 }
 
-export function formatPercent(share: number, digits = 1, locale?: string): string {
+export function formatPercent(share: number, digits = 1): string {
   const format = (percent: number) =>
-    percentFormatter(formatLocale(locale), digits).format(Number(percent.toFixed(digits)) / 100);
+    percentFormatter(digits).format(Number(percent.toFixed(digits)) / 100);
   const percent = share * 100;
   const smallest = 10 ** -digits;
   if (percent > 0 && percent < smallest) return `<${format(smallest)}`;
@@ -166,18 +119,9 @@ export function formatPercent(share: number, digits = 1, locale?: string): strin
   return format(percent);
 }
 
-export function formatDayShort(day: string, locale?: string): string {
+export function formatDayShort(day: string): string {
   const [year, month, dayOfMonth] = day.split("-").map((part) => Number(part));
   if (year === undefined || month === undefined || dayOfMonth === undefined) return day;
-  const intlLocale = formatLocale(locale);
-  if (intlLocale !== "en-US") {
-    const date = new Date(Date.UTC(year, month - 1, dayOfMonth));
-    return Number.isNaN(date.getTime())
-      ? day
-      : dateTimeFormatter(intlLocale, { timeZone: "UTC", month: "short", day: "numeric" }).format(
-          date,
-        );
-  }
   const MONTHS = [
     "Jan",
     "Feb",
@@ -264,17 +208,11 @@ function formatHour(formatter: Intl.DateTimeFormat, date: Date, hour12: boolean)
  * Repeated wall-clock hours during a fall-back transition include their short zone name so the
  * two distinct buckets remain distinguishable.
  */
-export function formatHourShort(
-  hourStart: string,
-  timeZone?: string,
-  hour12 = true,
-  locale?: string,
-): string {
+export function formatHourShort(hourStart: string, timeZone?: string, hour12 = true): string {
   const instant = new Date(hourStart);
   if (Number.isNaN(instant.getTime())) return hourStart;
   const options = timeZone === undefined ? {} : { timeZone };
-  const intlLocale = formatLocale(locale);
-  const hourFormat = dateTimeFormatter(intlLocale, {
+  const hourFormat = dateTimeFormatter(LOCALE, {
     ...options,
     ...hourOptions(hour12),
   });
@@ -292,7 +230,7 @@ export function formatHourShort(
   );
 
   if (!isRepeatedHour) return formatHour(hourFormat, instant, hour12);
-  const zonedHourFormat = dateTimeFormatter(intlLocale, {
+  const zonedHourFormat = dateTimeFormatter(LOCALE, {
     ...options,
     ...hourOptions(hour12),
     timeZoneName: "short",
@@ -300,15 +238,10 @@ export function formatHourShort(
   return formatHour(zonedHourFormat, instant, hour12);
 }
 
-export function formatDateTimeShort(
-  instant: string,
-  timeZone?: string,
-  hour12 = true,
-  locale?: string,
-): string {
+export function formatDateTimeShort(instant: string, timeZone?: string, hour12 = true): string {
   const date = new Date(instant);
   if (Number.isNaN(date.getTime())) return instant;
-  const dateHourFormat = dateTimeFormatter(formatLocale(locale), {
+  const dateHourFormat = dateTimeFormatter(LOCALE, {
     ...(timeZone === undefined ? {} : { timeZone }),
     month: "short",
     day: "numeric",
@@ -322,14 +255,11 @@ export function formatRelativeHourShort(
   relativeTo: string,
   timeZone?: string,
   hour12 = true,
-  relativeDay: (hour: string, daysAgo: 0 | 1) => string = (hour, daysAgo) =>
-    daysAgo === 0 ? `${hour} today` : `${hour} yesterday`,
-  locale?: string,
 ): string {
   const instant = new Date(hourStart);
   const reference = new Date(relativeTo);
   if (Number.isNaN(instant.getTime()) || Number.isNaN(reference.getTime())) {
-    return formatDateTimeShort(hourStart, timeZone, hour12, locale);
+    return formatDateTimeShort(hourStart, timeZone, hour12);
   }
 
   const dayFormat = dateTimeFormatter("en-CA", {
@@ -341,10 +271,11 @@ export function formatRelativeHourShort(
   const instantDay = Date.parse(`${formatUsageDay(dayFormat, instant)}T00:00:00Z`);
   const referenceDay = Date.parse(`${formatUsageDay(dayFormat, reference)}T00:00:00Z`);
   const calendarDaysAgo = Math.round((referenceDay - instantDay) / (24 * HOUR_MS));
-  const hour = formatHourShort(hourStart, timeZone, hour12, locale);
+  const hour = formatHourShort(hourStart, timeZone, hour12);
 
-  if (calendarDaysAgo === 0 || calendarDaysAgo === 1) return relativeDay(hour, calendarDaysAgo);
-  return formatDateTimeShort(hourStart, timeZone, hour12, locale);
+  if (calendarDaysAgo === 0 || calendarDaysAgo === 1)
+    return `${hour} ${calendarDaysAgo === 0 ? "today" : "yesterday"}`;
+  return formatDateTimeShort(hourStart, timeZone, hour12);
 }
 
 export function makeWindow(
@@ -396,4 +327,19 @@ export function makeWindow(
     timeZone,
     resolution,
   };
+}
+
+export function formatCacheSavings(quality: CostQuality): string {
+  if (quality.cacheSavingsStatus === "unavailable") return "Unavailable";
+  const amount = formatUsd(quality.cacheSavingsUsd);
+  return quality.cacheSavingsStatus === "partial" ? `${amount} (partial)` : amount;
+}
+
+export function formatUsageContractMismatch(
+  environmentLabel: string,
+  mismatch: Pick<UsageContractMismatch, "direction">,
+): string {
+  return mismatch.direction === "serverBehind"
+    ? `${environmentLabel} runs an older server version and is excluded from totals.`
+    : `This client is older than the server on ${environmentLabel}; its usage is excluded from totals.`;
 }

@@ -20,10 +20,9 @@ import {
   pickedQuery,
   threadRecentUse,
 } from "@maevis/shared/paletteSearch";
-import { searchMatchHintLabel } from "@maevis/shared/paletteSearchCopy";
+import { searchMatchHintLabel } from "@maevis/shared/paletteSearch";
 import { POP_DIRECTIONAL_ISOLATE, textDirectionIsolate } from "@maevis/shared/textDirection";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { T, useGT, useMessages } from "gt-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
@@ -136,7 +135,6 @@ function PaletteRow(props: {
   const mutedForegroundClassName = props.selected
     ? "text-thread-selected-foreground-muted"
     : "text-foreground-muted";
-  const m = useMessages();
   const detail = props.searchMatch ? (
     <ThreadSearchMatchExcerpt
       match={props.searchMatch}
@@ -146,7 +144,7 @@ function PaletteRow(props: {
     />
   ) : props.item.matchHint ? (
     <Text numberOfLines={1} className={cn("text-sm", mutedForegroundClassName)}>
-      {searchMatchHintLabel(props.item.matchHint.field, m)}:{" "}
+      {searchMatchHintLabel(props.item.matchHint.field)}:{" "}
       {textDirectionIsolate(props.item.matchHint.text)}
       {splitSearchText(props.item.matchHint.text, props.item.matchHint.ranges).map((part) => (
         <Text key={part.start} className={cn("text-sm", part.highlighted && "font-maevis-bold")}>
@@ -248,7 +246,6 @@ export function CommandPalette(props: {
   readonly onCommand: (command: HardwareKeyboardCommand) => void;
 }) {
   const navigation = useNavigation();
-  const gt = useGT();
   const selectTab = useSelectWorkspaceTab();
   const { themeVariables } = useAppearancePreferences();
   const selectDetail = useSelectWorkspaceDetail();
@@ -336,35 +333,35 @@ export function CommandPalette(props: {
       {
         key: "newTask",
         kind: "action",
-        title: gt`New thread in…`,
+        title: "New thread in…",
         searchTerms: ["new task", "chat", "create", "project"],
         run: () => runCommand("newTask"),
       },
       {
         key: "addProject",
         kind: "action",
-        title: gt`Add project`,
+        title: "Add project",
         searchTerms: ["folder", "clone", "repository", "git"],
         run: () => navigation.navigate("AddProject"),
       },
       {
         key: "settings",
         kind: "action",
-        title: gt`Open settings`,
+        title: "Open settings",
         searchTerms: ["preferences", "configuration"],
         run: () => selectTab("settings"),
       },
       {
         key: "appearance",
         kind: "action",
-        title: gt`Appearance`,
+        title: "Appearance",
         searchTerms: ["theme", "colors", "dark", "light"],
         run: () => openSettings(navigation, "SettingsAppearance"),
       },
       {
         key: "threadRows",
         kind: "action",
-        title: gt`Thread rows`,
+        title: "Thread rows",
         searchTerms: [
           "customize",
           "layout",
@@ -380,28 +377,28 @@ export function CommandPalette(props: {
       {
         key: "environments",
         kind: "action",
-        title: gt`Manage environments`,
+        title: "Manage environments",
         searchTerms: ["connections", "server", "remote"],
         run: () => openSettings(navigation, "SettingsEnvironments"),
       },
       {
         key: "tools",
         kind: "action",
-        title: gt`MCP servers`,
+        title: "MCP servers",
         searchTerms: ["tools", "mcp", "sign in", "oauth"],
         run: () => openSettings(navigation, "SettingsTools"),
       },
       {
         key: "usage",
         kind: "action",
-        title: gt({ context: "command, opens usage settings" })`Usage`,
+        title: "Usage",
         searchTerms: ["limits", "accounts", "quota"],
         run: () => openSettings(navigation, "SettingsUsage"),
       },
       {
         key: "archive",
         kind: "action",
-        title: gt`Archived threads`,
+        title: "Archived threads",
         searchTerms: ["restore", "history"],
         run: () => openSettings(navigation, "SettingsArchive"),
       },
@@ -410,12 +407,12 @@ export function CommandPalette(props: {
       actions.push({
         key: "toggleBoringSidebar",
         kind: "action",
-        title: boringSidebarEnabled ? gt`Turn off boring sidebar` : gt`Turn on boring sidebar`,
+        title: boringSidebarEnabled ? "Turn off boring sidebar" : "Turn on boring sidebar",
         searchTerms: [
           "toggle boring sidebar",
           "group by project",
           "project folders",
-          gt`Boring sidebar (group by project)`,
+          "Boring sidebar (group by project)",
         ],
         run: () => void savePreferences({ boringSidebarEnabled: !boringSidebarEnabled }),
       });
@@ -425,12 +422,10 @@ export function CommandPalette(props: {
       actions.push({
         key: "triage",
         kind: "action",
-        title: gt`Triage an issue`,
+        title: "Triage an issue",
         // Mobile has no triage hero, so name the machine before it starts.
         detail:
-          triageEnvironmentLabel !== undefined
-            ? gt`On ${{ environment: triageEnvironmentLabel }}`
-            : gt`On this machine`,
+          triageEnvironmentLabel !== undefined ? `On ${triageEnvironmentLabel}` : "On this machine",
         searchTerms: ["triage", "bug", "issue", "report", "broken", "debug", "help", "support"],
         run: () => void startTriage(triageEnvironmentId),
       });
@@ -445,7 +440,7 @@ export function CommandPalette(props: {
       actions.unshift({
         key: "newThread",
         kind: "action",
-        title: gt`New thread in ${{ project: activeProject.title }}`,
+        title: `New thread in ${activeProject.title}`,
         searchTerms: ["new task", "chat", "create"],
         run: () => {
           const project = readNewThreadProject(activeProject);
@@ -465,11 +460,11 @@ export function CommandPalette(props: {
     }
     if (activeThreadRef) {
       const threadActions = [
-        ["files", gt`Go to file`, ["open", "files", "browse", "search"]],
-        ["agents", gt`Agents`, ["subagents", "agents", "workers"]],
-        ["terminal", gt`Open terminal`, ["shell", "console"]],
-        ["review", gt`Review changes`, ["diff", "git", "pull request", "merge request"]],
-        ["copyThreadReference", gt`Copy PR link or thread`, ["mr", "reference", "clipboard"]],
+        ["files", "Go to file", ["open", "files", "browse", "search"]],
+        ["agents", "Agents", ["subagents", "agents", "workers"]],
+        ["terminal", "Open terminal", ["shell", "console"]],
+        ["review", "Review changes", ["diff", "git", "pull request", "merge request"]],
+        ["copyThreadReference", "Copy PR link or thread", ["mr", "reference", "clipboard"]],
       ] as const;
       actions.push(
         ...threadActions.map(([command, title, searchTerms]) => ({
@@ -489,7 +484,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "moveWorkspace",
           kind: "action",
-          title: gt`Move to project…`,
+          title: "Move to project…",
           searchTerms: ["move", "project", "workspace", "folder"],
           run: () =>
             navigation.navigate("ThreadWorkspace", { ...activeThreadRef, mode: "project" }),
@@ -504,7 +499,7 @@ export function CommandPalette(props: {
         actions.push({
           key: "continueElsewhere",
           kind: "action",
-          title: gt`Continue on another machine`,
+          title: "Continue on another machine",
           searchTerms: ["continue", "move", "hand off", "handoff", "machine", "environment"],
           run: () => navigation.navigate("ThreadHandoff", activeThreadRef),
         });
@@ -519,7 +514,7 @@ export function CommandPalette(props: {
           kind: "project",
           project,
           title: project.title,
-          detail: gt`New thread · ${{ environment: savedConnectionsById[project.environmentId]?.environmentLabel ?? project.environmentId }}`,
+          detail: `New thread · ${savedConnectionsById[project.environmentId]?.environmentLabel ?? project.environmentId}`,
           searchTerms: [...(pathTerm ? [pathTerm] : []), "new thread", "project"],
           run: () =>
             selectDetail({
@@ -542,7 +537,7 @@ export function CommandPalette(props: {
       return {
         key: scopedThreadKey(thread.environmentId, thread.id),
         kind: "thread",
-        title: thread.title || gt`Untitled thread`,
+        title: thread.title || "Untitled thread",
         // First-strong isolates keep right-to-left names from reordering across the dot.
         detail: [project?.title, environment]
           .filter(Boolean)
@@ -591,7 +586,6 @@ export function CommandPalette(props: {
     startTriage,
     threads,
     triageEnvironmentId,
-    gt,
   ]);
   const rankedMessageKeys = useMemo(() => {
     const subjectByKey = new Map(
@@ -754,7 +748,7 @@ export function CommandPalette(props: {
           >
             <Pressable
               className="absolute inset-0 bg-backdrop"
-              accessibilityLabel={gt`Close command palette`}
+              accessibilityLabel="Close command palette"
               onPress={() => close()}
             />
             <GlassSurface
@@ -779,8 +773,8 @@ export function CommandPalette(props: {
                   />
                   <TextInput
                     ref={inputRef}
-                    accessibilityLabel={gt`Search commands, projects, and threads`}
-                    placeholder={gt`Search commands, projects, and threads…`}
+                    accessibilityLabel="Search commands, projects, and threads"
+                    placeholder="Search commands, projects, and threads…"
                     placeholderTextColorClassName="accent-placeholder"
                     autoCorrect={false}
                     autoCapitalize="none"
@@ -820,17 +814,17 @@ export function CommandPalette(props: {
                 ListEmptyComponent={
                   <Text className="p-5 text-center text-foreground-muted">
                     {search.isPending
-                      ? gt`Searching…`
+                      ? "Searching…"
                       : search.failed
-                        ? gt`Couldn't search messages`
-                        : gt`No results`}
+                        ? "Couldn't search messages"
+                        : "No results"}
                   </Text>
                 }
                 // Message results from slower environments may still arrive below.
                 ListFooterComponent={
                   results.length > 0 && search.isPending && !query.startsWith(">") ? (
                     <Text className="px-5 pt-2 text-xs text-foreground-muted">
-                      <T>Searching messages…</T>
+                      Searching messages…
                     </Text>
                   ) : undefined
                 }
@@ -841,7 +835,7 @@ export function CommandPalette(props: {
                         className="px-5 pt-2 text-xs text-foreground-muted"
                         style={{ minHeight: 26 }}
                       >
-                        <T>In messages</T>
+                        In messages
                       </Text>
                     ) : null}
                     <PaletteRow

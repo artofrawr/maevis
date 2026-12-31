@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableMessage } from "../errors/translatable.ts";
 import { remapComposerContextAttachments } from "@maevis/shared/composerContextReferences";
 import type { ThreadToolOverrides } from "@maevis/contracts/agentTools";
 import {
@@ -453,9 +451,7 @@ const dispatchMessage = Effect.fn("EnvironmentCommands.dispatchMessage")(functio
           new EnvironmentRpcUnavailableError({
             environmentId: supervisor.target.environmentId,
             outcomeUnknown: true,
-            ...translatableMessage(
-              msg`${{ host: supervisor.target.label }} did not confirm the message within 60 seconds.`,
-            ),
+            message: `${supervisor.target.label} did not confirm the message within 60 seconds.`,
           }),
         ),
     }),

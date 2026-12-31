@@ -17,11 +17,7 @@ import type {
   PromptLinkResult,
   PromptLinkSourceControl,
 } from "@maevis/shared/promptLinks";
-import {
-  type PromptLinkFormatOptions,
-  parseNewThreadLink as parseNewThreadLinkWith,
-} from "@maevis/shared/promptLinksCopy";
-import { mSource, type M } from "gt-i18n";
+import { parseNewThreadLink as parseNewThreadLinkWith } from "@maevis/shared/promptLinks";
 import { sourceControlClients } from "./sourceControlClients.ts";
 import {
   threadPullRequestKeyOf,
@@ -129,12 +125,8 @@ export const promptLinkSourceControl: PromptLinkSourceControl = {
   },
 };
 
-export function parseNewThreadLink(
-  search: string,
-  resolve: M = mSource,
-  options?: PromptLinkFormatOptions,
-): PromptLinkResult<NewThreadLink> {
-  return parseNewThreadLinkWith(search, promptLinkSourceControl, resolve, options);
+export function parseNewThreadLink(search: string): PromptLinkResult<NewThreadLink> {
+  return parseNewThreadLinkWith(search, promptLinkSourceControl);
 }
 
 // GitCafe syncs a repository two-way with GitHub under the same path, so a checkout cloned from

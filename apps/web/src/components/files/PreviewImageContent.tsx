@@ -1,8 +1,8 @@
-import { useMessages, useGT } from "gt-react";
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { MaximizeIcon, MinusIcon, PlusIcon, ScanIcon } from "lucide-react";
 import { ExpandedImageDialog } from "~/components/chat/ExpandedImageDialog";
-import { useFormattingLocale } from "~/i18n/I18nProvider";
+
 import { observeResize } from "~/lib/observeResize";
 import { AttachmentImage } from "../media/AttachmentImage";
 import { cancelDetachedImage } from "../media/cancelDetachedImage";
@@ -19,9 +19,7 @@ export default function PreviewImageContent(props: {
   readonly onError?: (message: string) => void;
   readonly isLocalFile?: boolean;
 }) {
-  const m = useMessages();
-  const gt = useGT();
-  const sizeFormat = new Intl.NumberFormat(useFormattingLocale());
+  const sizeFormat = new Intl.NumberFormat(FORMATTING_LOCALE);
   const [error, setError] = useState<string | null>(null);
   const [downloadTooLarge, setDownloadTooLarge] = useState<PreviewFailure | null>(null);
   const [loadAnyway, setLoadAnyway] = useState(false);
@@ -119,11 +117,11 @@ export default function PreviewImageContent(props: {
         <span className="tabular-nums">
           {natural.width
             ? `${sizeFormat.format(natural.width)} × ${sizeFormat.format(natural.height)}`
-            : gt`Loading image…`}
+            : "Loading image…"}
         </span>
         <div className="flex flex-wrap items-center gap-1">
           <FileSurfaceAction
-            label={gt`Zoom out`}
+            label="Zoom out"
             disabled={!natural.width || scale <= MIN_ZOOM}
             onPress={() => changeZoom(1 / 1.25)}
           >
@@ -131,21 +129,21 @@ export default function PreviewImageContent(props: {
           </FileSurfaceAction>
           <span className="min-w-10 text-center tabular-nums">{Math.round(scale * 100)}%</span>
           <FileSurfaceAction
-            label={gt`Zoom in`}
+            label="Zoom in"
             disabled={!natural.width || scale >= 8}
             onPress={() => changeZoom(1.25)}
           >
             <PlusIcon className="size-3.5" />
           </FileSurfaceAction>
           <FileSurfaceAction
-            label={gt`Fit image`}
+            label="Fit image"
             pressed={zoom === null}
             onPress={() => setZoom(null)}
           >
             <ScanIcon className="size-3.5" />
           </FileSurfaceAction>
           <FileSurfaceAction
-            label={gt`Actual image size`}
+            label="Actual image size"
             pressed={zoom === 1}
             onPress={() => setZoom(1)}
           >
@@ -163,7 +161,7 @@ export default function PreviewImageContent(props: {
         >
           <button
             type="button"
-            aria-label={gt`Zoom ${{ name: props.name }}`}
+            aria-label={`Zoom ${props.name}`}
             className="shrink-0 cursor-zoom-in"
             onClick={() => setExpanded(true)}
           >
@@ -191,13 +189,13 @@ export default function PreviewImageContent(props: {
                 })
               }
               onError={() => {
-                const message = gt`Unable to load image.`;
+                const message = "Unable to load image.";
                 setError(message);
                 props.onError?.(message);
               }}
               onDecodeError={(cause) => {
                 const tooLarge = previewDownloadFailure(cause);
-                const message = previewErrorText(cause, gt`Unable to load image.`, m);
+                const message = previewErrorText(cause, "Unable to load image.");
                 setDownloadTooLarge(tooLarge);
                 setError(message);
                 if (!tooLarge) props.onError?.(message);

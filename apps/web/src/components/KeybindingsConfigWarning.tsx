@@ -3,7 +3,6 @@ import { AuthOrchestrationOperateScope } from "@maevis/contracts/auth";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { EditorId } from "@maevis/contracts/editor";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
-import { useMessages, T, useGT, Var } from "gt-react";
 
 import { useOpenInPreferredEditor } from "../editorPreferences";
 import { useEnvironmentScope } from "../state/session";
@@ -21,8 +20,6 @@ export function KeybindingsConfigWarning({
   configPath: string | null;
   availableEditors: readonly EditorId[];
 }) {
-  const m = useMessages();
-  const gt = useGT();
   const canOpenEditor = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
   const openInEditor = useOpenInPreferredEditor(environmentId, availableEditors);
 
@@ -42,15 +39,13 @@ export function KeybindingsConfigWarning({
             toastManager.add(
               stackedThreadToast({
                 type: "error",
-                title: gt`Unable to open keybindings file`,
-                description: thrownErrorMessage(error, m) ?? gt`Unknown error opening file.`,
+                title: "Unable to open keybindings file",
+                description: thrownErrorMessage(error) ?? "Unknown error opening file.",
               }),
             );
           }}
         >
-          <T>
-            Open <Var>keybindings.json</Var>
-          </T>
+          Open keybindings.json
         </Button>
       </span>
     </>

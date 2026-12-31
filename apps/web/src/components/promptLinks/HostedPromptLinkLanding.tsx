@@ -5,14 +5,10 @@ import {
   promptLinkDeepLink,
   promptLinkRepositoryName,
 } from "@maevis/shared/promptLinks";
-import { parseThreadLinkPrompt } from "@maevis/shared/promptLinksCopy";
+import { parseThreadLinkPrompt } from "@maevis/shared/promptLinks";
 import { useRouter } from "@tanstack/react-router";
 import * as Schema from "effect/Schema";
-import { msg, T, useGT, useMessages, plural, part } from "gt-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-
-import { useFormattingLocale } from "../../i18n/I18nProvider";
-import type { MessageResolver } from "../../i18n/messages";
 
 import { DESKTOP_DOWNLOAD_URL } from "~/branding";
 import { useLocalStorage } from "~/hooks/useLocalStorage";
@@ -59,37 +55,33 @@ interface LinkSummary {
 
 function summarize(
   appPath: string,
-  resolve: MessageResolver,
-  locale: string | undefined,
 ): { ok: true; value: LinkSummary } | { ok: false; error: string } {
   const PROMPT_HEADER = {
-    title: resolve(msg("Open this prompt")),
-    description: resolve(msg("It opens as a draft. Nothing runs until you press Send.")),
+    title: "Open this prompt",
+    description: "It opens as a draft. Nothing runs until you press Send.",
   };
   const url = new URL(appPath, window.location.origin);
   if (url.pathname !== "/new") {
-    const prompt = parseThreadLinkPrompt(url.search, resolve, { locale });
+    const prompt = parseThreadLinkPrompt(url.search);
     if (!prompt.ok) return prompt;
     return {
       ok: true,
       value:
         prompt.value === null
           ? {
-              title: resolve(msg("Open this thread")),
-              description: resolve(
-                msg("It opens in maevis if you're connected to the machine it runs on."),
-              ),
+              title: "Open this thread",
+              description: "It opens in maevis if you're connected to the machine it runs on.",
               prompt: null,
               details: [],
             }
           : {
               ...PROMPT_HEADER,
               prompt: prompt.value,
-              details: [resolve(msg("Opens one of your threads."))],
+              details: ["Opens one of your threads."],
             },
     };
   }
-  const link = parseNewThreadLink(url.search, resolve, { locale });
+  const link = parseNewThreadLink(url.search);
   if (!link.ok) return link;
   if (link.value.kind === "pull-request") {
     const { repository, number } = link.value.pullRequest;
@@ -98,11 +90,7 @@ function summarize(
       value: {
         ...PROMPT_HEADER,
         prompt: link.value.prompt,
-        details: [
-          resolve(
-            msg`Pull request ${{ pullRequest: `${promptLinkRepositoryName(repository)}#${number}` }}`,
-          ),
-        ],
+        details: [`Pull request ${promptLinkRepositoryName(repository)}#${number}`],
       },
     };
   }
@@ -113,12 +101,8 @@ function summarize(
       ...PROMPT_HEADER,
       prompt: link.value.prompt,
       details: [
-        repository
-          ? resolve(msg`Repository ${{ repository: promptLinkRepositoryName(repository) }}`)
-          : resolve(msg("No project")),
-        ...(provider
-          ? [resolve(msg`Model ${{ model: model ? `${provider} ${model}` : provider }}`)]
-          : []),
+        repository ? `Repository ${promptLinkRepositoryName(repository)}` : "No project",
+        ...(provider ? [`Model ${model ? `${provider} ${model}` : provider}`] : []),
       ],
     },
   };
@@ -165,10 +149,7 @@ function HostedPromptLinkLanding({
   readonly onOpenerChange: (opener: Opener) => void;
   readonly onContinue: () => void;
 }) {
-  const gt = useGT();
-  const m = useMessages();
-  const locale = useFormattingLocale();
-  const summary = summarize(appPath, m, locale);
+  const summary = summarize(appPath);
   const historyEntryKey = useRouter().history.location.state.__TSR_key;
   // Only a choice remembered before this page opened launches the app; remembering it here must not.
   const [openOnLoad] = useState(() => opener === "app" && !wasLaunched(historyEntryKey));
@@ -196,7 +177,7 @@ function HostedPromptLinkLanding({
   if (!summary.ok) {
     return (
       <StandalonePage>
-        <StandalonePageHeader title={gt`Could not open the link`} description={summary.error} />
+        <StandalonePageHeader title="Could not open the link" description={summary.error} />
       </StandalonePage>
     );
   }
@@ -207,17 +188,9 @@ function HostedPromptLinkLanding({
       <StandalonePageHeader title={title} description={description} />
       {prompt !== null && prompt.hiddenCharacters > 0 ? (
         <Alert className="mt-5" variant="error">
-          <AlertTitle>
-            <T>This prompt had hidden characters, it may be malicious</T>
-          </AlertTitle>
+          <AlertTitle>This prompt had hidden characters, it may be malicious</AlertTitle>
           <AlertDescription>
-            {gt`${plural(
-              { count: prompt.hiddenCharacters },
-              {
-                one: part`maevis removed ${{ count: prompt.hiddenCharacters }} hidden character. Read the prompt before you send it.`,
-                other: part`maevis removed ${{ count: prompt.hiddenCharacters }} hidden characters. Read the prompt before you send it.`,
-              },
-            )}`}
+            {`maevis removed ${prompt.hiddenCharacters} hidden ${prompt.hiddenCharacters === 1 ? "character" : "characters"}. Read the prompt before you send it.`}
           </AlertDescription>
         </Alert>
       ) : null}
@@ -231,7 +204,7 @@ function HostedPromptLinkLanding({
       ) : null}
       <div className="mt-6 flex flex-wrap gap-2">
         <Button render={<a href={deepLink} />} onClick={() => choose("app")}>
-          {onPhone ? gt`Open in app` : gt`Open in desktop app`}
+          {onPhone ? "Open in app" : "Open in desktop app"}
         </Button>
         {canContinue ? (
           <Button
@@ -241,11 +214,11 @@ function HostedPromptLinkLanding({
               onContinue();
             }}
           >
-            <T>Continue here</T>
+            Continue here
           </Button>
         ) : null}
         <Button variant="ghost" render={<a href={DESKTOP_DOWNLOAD_URL} />}>
-          <T>Get maevis</T>
+          Get maevis
         </Button>
       </div>
       <label className="mt-4 flex items-center gap-2 text-sm text-muted-foreground">
@@ -256,7 +229,7 @@ function HostedPromptLinkLanding({
             onOpenerChange(checked ? lastChoice : null);
           }}
         />
-        <T>Remember my choice</T>
+        Remember my choice
       </label>
     </StandalonePage>
   );

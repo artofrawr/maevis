@@ -4,7 +4,6 @@ import type { ServerProviderSkill } from "@maevis/contracts/server";
 import { assistantCitationLabel } from "@maevis/shared/assistantCitations";
 import { formatProviderSkillDisplayName } from "@maevis/shared/inlineSkills";
 import { voiceMessageDuration } from "@maevis/shared/speech";
-import { msg, useMessages } from "gt-react";
 import { fileDisplayName } from "@maevis/shared/path";
 import {
   CircleDashedIcon,
@@ -68,13 +67,10 @@ export function CollapsedComposerPromptPreview(props: {
   contextRecords: ComposerDraftContextRecords;
   theme: Theme;
 }) {
-  return renderSegments(props, useMessages());
+  return renderSegments(props);
 }
 
-function renderSegments(
-  props: Parameters<typeof CollapsedComposerPromptPreview>[0],
-  m: ReturnType<typeof useMessages>,
-): ReactNode[] {
+function renderSegments(props: Parameters<typeof CollapsedComposerPromptPreview>[0]): ReactNode[] {
   let offset = 0;
   return splitPromptIntoComposerSegments(props.prompt).map((segment) => {
     const key = offset;
@@ -114,7 +110,7 @@ function renderSegments(
             icon={CONTEXT_REFERENCE_ICONS[entry.kind](segment.label, props.theme)}
             label={
               entry.kind === "file" && voiceMessageDuration(entry.record) !== null
-                ? m(msg("Voice"))
+                ? "Voice"
                 : segment.label
             }
           />

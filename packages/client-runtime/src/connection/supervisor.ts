@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableDetail } from "../errors/translatable.ts";
 import * as Cause from "effect/Cause";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -250,7 +248,7 @@ function failureFromCause(
 function unexpectedFailure(target: ConnectionTarget): ConnectionAttemptError {
   return new ConnectionTransientError({
     reason: "transport",
-    ...translatableDetail(msg`${{ host: target.label }} connection failed unexpectedly.`),
+    detail: `${target.label} connection failed unexpectedly.`,
   });
 }
 
@@ -286,8 +284,8 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
   | ConnectionWakeups.ConnectionWakeups
 > {
   const target = entry.target;
-  const setupTimeout = msg`${{ host: target.label }} did not respond during connection setup.`;
-  const setupTimeoutDetail = translatableDetail(setupTimeout);
+  const setupTimeout = `${target.label} did not respond during connection setup.`;
+  const setupTimeoutDetail = { detail: setupTimeout };
   yield* annotateTarget(target);
 
   const connectivity = yield* Connectivity.Connectivity;
@@ -837,9 +835,7 @@ export const make = Effect.fn("EnvironmentSupervisor.make")(function* (
           if (longResume) return true;
           return yield* new ConnectionTransientError({
             reason: "timeout",
-            ...translatableDetail(
-              msg`${{ host: target.label }} did not respond to a connection health check.`,
-            ),
+            detail: `${target.label} did not respond to a connection health check.`,
           });
         }
         if (probeEvent._tag === "ProbeCompleted") {

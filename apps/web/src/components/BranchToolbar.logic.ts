@@ -4,18 +4,14 @@ import type { VcsRef } from "@maevis/contracts/git";
 import { gitCommandErrorDetail, thrownErrorMessage } from "@maevis/client-runtime/errors";
 import type { ThreadStructureRuntime } from "@maevis/client-runtime/state/shell";
 import * as Schema from "effect/Schema";
-import { type M, mSource, msg } from "gt-react";
 import { refSearchMatches, sanitizeNewRefName } from "@maevis/shared/git";
 import { workspaceRelativeFilePath } from "@maevis/shared/path";
 import { toSortableTimestamp } from "@maevis/client-runtime/state/thread-sort";
-import type { MessageResolver } from "../i18n/messages";
 import { deriveCanInterruptRunningThread } from "../session-logic";
 export { deriveLocalBranchNameFromRemoteRef, sanitizeNewRefName } from "@maevis/shared/git";
 
-export function toBranchActionErrorMessage(error: unknown, m: M): string {
-  return (
-    gitCommandErrorDetail(error) ?? thrownErrorMessage(error, m) ?? m(msg("An error occurred."))
-  );
+export function toBranchActionErrorMessage(error: unknown): string {
+  return gitCommandErrorDetail(error) ?? thrownErrorMessage(error) ?? "An error occurred.";
 }
 
 export interface EnvironmentOption {
@@ -41,15 +37,12 @@ function normalizeDisplayLabel(value: string | null | undefined): string | null 
   return trimmed && trimmed.length > 0 ? trimmed : null;
 }
 
-export function resolveEnvironmentOptionLabel(
-  input: {
-    isPrimary: boolean;
-    environmentId: EnvironmentId;
-    runtimeLabel?: string | null;
-    savedLabel?: string | null;
-  },
-  resolve: MessageResolver = mSource,
-): string {
+export function resolveEnvironmentOptionLabel(input: {
+  isPrimary: boolean;
+  environmentId: EnvironmentId;
+  runtimeLabel?: string | null;
+  savedLabel?: string | null;
+}): string {
   const runtimeLabel = normalizeDisplayLabel(input.runtimeLabel);
   const savedLabel = normalizeDisplayLabel(input.savedLabel);
 
@@ -58,7 +51,7 @@ export function resolveEnvironmentOptionLabel(
       if (!label) return false;
       return !GENERIC_LOCAL_ENVIRONMENT_LABELS.has(label.toLowerCase());
     });
-    return preferredLocalLabel ?? resolve(msg("This device"));
+    return preferredLocalLabel ?? "This device";
   }
 
   return runtimeLabel ?? savedLabel ?? input.environmentId;
@@ -111,35 +104,26 @@ export function resolveContextStripLabelsCompact(input: {
     : input.neededWidth > input.availableWidth;
 }
 
-export function resolveEnvModeLabel(mode: EnvMode, resolve: MessageResolver = mSource): string {
-  return mode === "worktree" ? resolve(msg("New worktree")) : resolve(msg("Current checkout"));
+export function resolveEnvModeLabel(mode: EnvMode): string {
+  return mode === "worktree" ? "New worktree" : "Current checkout";
 }
 
 export const WORKTREE_SUBMODULES_LABELS: Record<WorktreeSubmodules, string> = {
-  recursive: msg("Recursive"),
-  "top-level": msg("Top level only"),
-  none: msg("Skip"),
+  recursive: "Recursive",
+  "top-level": "Top level only",
+  none: "Skip",
 };
 
-export function resolveCurrentWorkspaceLabel(
-  activeWorktreePath: string | null,
-  resolve: MessageResolver = mSource,
-): string {
-  return activeWorktreePath
-    ? resolve(msg("Current worktree"))
-    : resolveEnvModeLabel("local", resolve);
+export function resolveCurrentWorkspaceLabel(activeWorktreePath: string | null): string {
+  return activeWorktreePath ? "Current worktree" : resolveEnvModeLabel("local");
 }
 
 export function resolveLockedWorkspaceLabel(
   activeWorktreePath: string | null,
   effectiveEnvMode: EnvMode,
-  resolve: MessageResolver = mSource,
 ): string {
-  if (activeWorktreePath)
-    return activeWorktreePath.split(/[\\/]/).findLast(Boolean) ?? resolve(msg("Worktree"));
-  return effectiveEnvMode === "worktree"
-    ? resolveEnvModeLabel("worktree", resolve)
-    : resolve(msg("Local checkout"));
+  if (activeWorktreePath) return activeWorktreePath.split(/[\\/]/).findLast(Boolean) ?? "Worktree";
+  return effectiveEnvMode === "worktree" ? resolveEnvModeLabel("worktree") : "Local checkout";
 }
 
 export interface PreviousWorktreeSeed {
@@ -180,13 +164,8 @@ export function resolvePreviousWorktreeSeed(input: {
   return latest === null ? null : { branch: latest.branch, worktreePath: latest.worktreePath };
 }
 
-export function resolvePreviousWorktreeLabel(
-  seed: PreviousWorktreeSeed,
-  resolve: MessageResolver = mSource,
-): string {
-  return seed.branch
-    ? resolve(msg`Previous worktree (${{ branch: seed.branch }})`)
-    : resolve(msg("Previous worktree"));
+export function resolvePreviousWorktreeLabel(seed: PreviousWorktreeSeed): string {
+  return seed.branch ? `Previous worktree (${seed.branch})` : "Previous worktree";
 }
 
 export function resolveEffectiveEnvMode(input: {
@@ -275,16 +254,13 @@ export function isBranchHoldCurrent(
   );
 }
 
-export function resolveBranchTriggerLabel(
-  input: {
-    activeWorktreePath: string | null;
-    effectiveEnvMode: EnvMode;
-    resolvedActiveBranch: string | null;
-    resolvedActiveBranchIsRemote: boolean | null;
-    startFromOrigin: boolean;
-  },
-  resolve: MessageResolver = mSource,
-): string {
+export function resolveBranchTriggerLabel(input: {
+  activeWorktreePath: string | null;
+  effectiveEnvMode: EnvMode;
+  resolvedActiveBranch: string | null;
+  resolvedActiveBranchIsRemote: boolean | null;
+  startFromOrigin: boolean;
+}): string {
   const {
     activeWorktreePath,
     effectiveEnvMode,
@@ -293,13 +269,13 @@ export function resolveBranchTriggerLabel(
     startFromOrigin,
   } = input;
   if (!resolvedActiveBranch) {
-    return resolve(msg("Select ref"));
+    return "Select ref";
   }
   if (effectiveEnvMode === "worktree" && !activeWorktreePath) {
     // Only the server can determine a local branch's configured remote.
     return startFromOrigin && resolvedActiveBranchIsRemote === false
-      ? resolve(msg`From ${{ branch: resolvedActiveBranch }} (remote)`)
-      : resolve(msg`From ${{ branch: resolvedActiveBranch }}`);
+      ? `From ${resolvedActiveBranch} (remote)`
+      : `From ${resolvedActiveBranch}`;
   }
   return resolvedActiveBranch;
 }

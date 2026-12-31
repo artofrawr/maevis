@@ -11,7 +11,6 @@ import {
 import type { ProvidersEnvironment } from "@maevis/client-runtime/providers-matrix";
 import { runAtomCommand } from "@maevis/client-runtime/state/runtime";
 import { idleCompactionPatch, type ServerSettingsPatch } from "@maevis/contracts/settings";
-import { useGT, useMessages } from "gt-react-native";
 
 import { appAtomRegistry } from "../../state/atom-registry";
 import { serverEnvironment } from "../../state/server";
@@ -33,8 +32,6 @@ export function ProvidersAdvancedSection({
 }: {
   readonly online: ReadonlyArray<ProvidersEnvironment>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   // The write starts from the environment's settings now, not when the row last rendered.
   const current = (environment: ProvidersEnvironment) =>
     appAtomRegistry.get(serverEnvironment.settingsValueAtom(environment.environmentId)) ??
@@ -43,30 +40,30 @@ export function ProvidersAdvancedSection({
   if (checks.length === 0) return null;
   return (
     <SettingsSection
-      title={gt({ context: "settings section" })`Advanced`}
+      title="Advanced"
       separated
-      footer={gt`For Claude threads over 200,000 tokens. “Before cache expires” is in beta.`}
+      footer="For Claude threads over 200,000 tokens. “Before cache expires” is in beta."
     >
       <ScopedSettingSwitch
-        label={gt`Automatic updates`}
-        description={gt`While no agent is working`}
+        label="Automatic updates"
+        description="While no agent is working"
         targets={autoUpdateTargets(online)}
         write={(environment, on) => update(environment, { autoUpdateProviders: on })}
       />
       <ScopedSettingChoice
-        label={gt`Status checks`}
+        label="Status checks"
         targets={checks}
         options={statusCheckOptions(checks)}
-        text={(seconds) => statusCheckLabel(seconds, m)}
+        text={(seconds) => statusCheckLabel(seconds)}
         write={(environment, seconds) =>
           update(environment, statusCheckPatch(current(environment), seconds))
         }
       />
       <ScopedSettingChoice
-        label={gt`Compact idle threads`}
+        label="Compact idle threads"
         targets={idleCompactionTargets(online)}
         options={idleCompactionOptions(online)}
-        text={(mode) => idleCompactionShortLabel(mode, m)}
+        text={(mode) => idleCompactionShortLabel(mode)}
         write={(environment, mode) =>
           update(environment, idleCompactionPatch(current(environment), mode))
         }

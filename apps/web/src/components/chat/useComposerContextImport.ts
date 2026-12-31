@@ -1,5 +1,3 @@
-import { useMessages, msg } from "gt-react";
-
 import {
   ConnectionBlockedError,
   ConnectionTransientError,
@@ -127,7 +125,6 @@ export function useComposerContextImport(input: {
   readonly removedQueuedAttachments?: ReadonlyArray<QueuedAttachmentContextBinding> | undefined;
   readonly onRestoreQueuedAttachment?: ((attachment: ChatAttachment) => void) | undefined;
 }) {
-  const m = useStableCallback(useMessages());
   const {
     environmentId,
     linkedEnvironments,
@@ -223,7 +220,7 @@ export function useComposerContextImport(input: {
     if (!file) {
       const sourceConnection = readPreparedConnection(sourceEnvironmentId);
       if (!sourceConnection) {
-        fail(m(msg("The environment it came from is not connected.")));
+        fail("The environment it came from is not connected.");
         return;
       }
       const result = await createAssetUrl({
@@ -238,14 +235,14 @@ export function useComposerContextImport(input: {
         const cause = result._tag === "Failure" ? Cause.squash(result.cause) : null;
         fail(
           isUnreachable(cause)
-            ? m(msg("The environment it came from is not reachable right now."))
-            : m(msg("The original attachment is no longer available.")),
+            ? "The environment it came from is not reachable right now."
+            : "The original attachment is no longer available.",
         );
         return;
       }
       const blob = await downloadAttachmentBlob(url);
       if (!blob) {
-        fail(m(msg("Downloading it from the source failed.")));
+        fail("Downloading it from the source failed.");
         return;
       }
       file = new File([blob], record.name, { type: record.mimeType || blob.type });
@@ -339,7 +336,7 @@ export function useComposerContextImport(input: {
           composerFileMatchesReattachMarker(candidate, metadata),
       );
     if (!replacesFileMarker && countReservedAttachments() >= PROVIDER_SEND_TURN_MAX_ATTACHMENTS) {
-      fail(m(msg("The attachment limit has been reached.")));
+      fail("The attachment limit has been reached.");
       return;
     }
     questionPreparation?.release();
@@ -350,7 +347,7 @@ export function useComposerContextImport(input: {
         addition,
       });
       if (!accepted.includes(localId)) {
-        fail(m(msg("The draft rejected this attachment (duplicate or attachment limit reached).")));
+        fail("The draft rejected this attachment (duplicate or attachment limit reached).");
         return;
       }
       await useComposerDraftStore
@@ -362,7 +359,7 @@ export function useComposerContextImport(input: {
         { allowDuplicates: heldDifferentBytes, addition },
       );
       if (!committedIds.includes(localId))
-        fail(m(msg("The draft rejected this attachment (duplicate or attachment limit reached).")));
+        fail("The draft rejected this attachment (duplicate or attachment limit reached).");
     }
   };
   const importAttachmentRecord = async (
@@ -383,8 +380,8 @@ export function useComposerContextImport(input: {
       invalidatePendingSubmit(attachmentTargetKey);
       toastManager.add({
         type: "error",
-        title: m(msg`Couldn't bring ${{ name: record.name }} into this message`),
-        description: m(msg`${{ reason }} Remove the chip or attach the file again.`),
+        title: `Couldn't bring ${record.name} into this message`,
+        description: `${reason} Remove the chip or attach the file again.`,
       });
     };
     // Pasted now, downloaded later: what joins the draft meanwhile goes behind it.
@@ -397,7 +394,7 @@ export function useComposerContextImport(input: {
       fail,
       addition,
     )
-      .catch(() => fail(m(msg("Downloading it from the source failed."))))
+      .catch(() => fail("Downloading it from the source failed."))
       .finally(() => {
         endAttachmentAddition(addition);
         questionPreparation?.release();

@@ -1,6 +1,5 @@
 import { readAloudShownText } from "@maevis/shared/read-aloud";
 import { useRef, useState, useSyncExternalStore } from "react";
-import { useGT } from "gt-react-native";
 import { View, type ViewInstance } from "react-native";
 import type {
   HighlightLayoutEvent,
@@ -60,7 +59,6 @@ export function ReadAloudMarkdownText(
   const reading = useSyncExternalStore(readAloudController.subscribe, () =>
     readAloudController.isReading(readAloud.id),
   );
-  const gt = useGT();
   const { themeAppearance, mathRenderingEnabled: math } = useAppearancePreferences();
   const [shown, setShown] = useState<RenderedTextChangeEvent | null>(null);
   const container = useRef<ViewInstance>(null);
@@ -104,7 +102,7 @@ export function ReadAloudMarkdownText(
                   : place.word
                     ? readAloudController.seek(readAloud.id, place.from)
                     : readAloudController.jump(readAloud.id, place.from);
-                void moved?.then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
+                void moved?.then(() => alertReadAloudError(readAloud.id, "Could not read aloud"));
               }
             : undefined
         }
@@ -124,7 +122,7 @@ export function ReadAloudMarkdownText(
                     undefined,
                     { windowsDrivePaths: markdownProps.windowsDrivePaths },
                   )
-                  .then(() => alertReadAloudError(readAloud.id, gt`Could not read aloud`));
+                  .then(() => alertReadAloudError(readAloud.id, "Could not read aloud"));
               }
             : undefined
         }

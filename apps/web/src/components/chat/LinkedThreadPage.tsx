@@ -1,7 +1,6 @@
 import { scopeThreadRef } from "@maevis/client-runtime/environment";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import { Navigate } from "@tanstack/react-router";
-import { useGT } from "gt-react";
 
 import { isElectron } from "~/env";
 import { textDirection } from "~/textDirection";
@@ -24,7 +23,6 @@ export function LinkedThreadPage(props: {
   readonly threadId: ThreadId;
 }) {
   const { viaEnvironmentId, environmentId, threadId } = props;
-  const gt = useGT();
   const ownLabel = useEnvironmentLabel(environmentId);
   const connected = useEnvironmentConnected(environmentId);
   const linkedLabel = useLinkedEnvironments(connected ? null : viaEnvironmentId, environmentId).get(
@@ -43,7 +41,7 @@ export function LinkedThreadPage(props: {
     viaEnvironmentId,
     environmentId,
     threadId,
-    label: ownLabel ?? linkedLabel ?? gt`a linked environment`,
+    label: ownLabel ?? linkedLabel ?? "a linked environment",
     title: null,
   });
   return (
@@ -55,7 +53,7 @@ export function LinkedThreadPage(props: {
         visible
         renderHeader={(title) => (
           <WorkspacePageHeader electron={isElectron} className="relative bg-background">
-            <WorkspaceBreadcrumb ariaLabel={gt`Thread breadcrumb`}>
+            <WorkspaceBreadcrumb ariaLabel="Thread breadcrumb">
               <WorkspaceBreadcrumbItem current>
                 <h1 className="truncate" dir={textDirection(title)}>
                   {title}

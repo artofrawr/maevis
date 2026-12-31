@@ -23,7 +23,6 @@ import {
 import type { SnoozePresetSetting } from "@maevis/contracts/settings";
 import { foldSearchQuery } from "@maevis/shared/paletteSearch";
 import * as Schema from "effect/Schema";
-import { mSource, msg, type M } from "gt-i18n";
 
 import { formatCompactRelativeElapsed, relativeTimeElapsedMs } from "../relativeTime.ts";
 import { resolveThreadProviderStack, type EnvironmentThreadShell } from "./models.ts";
@@ -147,13 +146,13 @@ export function threadTitleActions(thread: EnvironmentThreadShell, now: string) 
   } as const;
 }
 
-export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSetting[], resolve: M) {
-  const shown = resolveSnoozePresets(now, { presets }, resolve);
+export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSetting[]) {
+  const shown = resolveSnoozePresets(now, { presets });
   return shown.map(({ id, label, whenLabel }) => ({
     id,
     title: label,
     subtitle: whenLabel,
-    pick: () => pickSnoozePreset({ id, shown, now: new Date(), presets, resolve })?.snoozedUntil,
+    pick: () => pickSnoozePreset({ id, shown, now: new Date(), presets })?.snoozedUntil,
   }));
 }
 
@@ -162,16 +161,13 @@ export function threadTitleSnoozes(now: Date, presets: readonly SnoozePresetSett
  * clock: the compiler keys a row's memo on its inputs, so a clock read inside
  * it would keep the times from the row's first render.
  */
-export function resolveThreadListSnoozePresets(
-  input: {
-    readonly secondary: "snooze" | null;
-    readonly now: string;
-    readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
-  },
-  resolve: M = mSource,
-): ReadonlyArray<SnoozePreset> {
+export function resolveThreadListSnoozePresets(input: {
+  readonly secondary: "snooze" | null;
+  readonly now: string;
+  readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
+}): ReadonlyArray<SnoozePreset> {
   return input.secondary === "snooze"
-    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets), resolve)
+    ? resolveSnoozePresets(new Date(input.now), presetOptions(input.presets))
     : [];
 }
 
@@ -184,7 +180,6 @@ export function resolveThreadListSnoozeMenuSelection(input: {
   readonly displayedPresets: ReadonlyArray<SnoozePreset>;
   readonly now: Date;
   readonly presets: ReadonlyArray<SnoozePresetSetting> | undefined;
-  readonly resolve?: M;
 }):
   | { readonly _tag: "selected"; readonly preset: SnoozePreset }
   | { readonly _tag: "expired" }
@@ -195,7 +190,6 @@ export function resolveThreadListSnoozeMenuSelection(input: {
     id: input.event.slice("snooze:".length),
     now: input.now,
     ...presetOptions(input.presets),
-    resolve: input.resolve ?? mSource,
   });
   return preset ? { _tag: "selected", preset } : { _tag: "expired" };
 }
@@ -298,25 +292,20 @@ function submenuOrSingle<A extends ThreadListMenuAction>(
 
 // Keeps row menus short on both platforms; on iOS a taller menu scrolls and
 // cancels press-drag-release selection, and on Android it covers the screen.
-export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
-  input: {
-    readonly direct: readonly A[];
-    readonly secondary?: readonly A[];
-    readonly organize?: readonly A[];
-    readonly handOff?: readonly A[];
-    readonly trailing?: readonly A[];
-    readonly destructive?: readonly A[];
-  },
-  resolve: M = mSource,
-): ThreadListMenuGroup<A>[] {
+export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(input: {
+  readonly direct: readonly A[];
+  readonly secondary?: readonly A[];
+  readonly organize?: readonly A[];
+  readonly handOff?: readonly A[];
+  readonly trailing?: readonly A[];
+  readonly destructive?: readonly A[];
+}): ThreadListMenuGroup<A>[] {
   const moreSubactions: ThreadListMenuGroup<A>[] = [
     ...(input.secondary ?? []),
     ...submenuOrSingle(
       {
         id: "organize-menu",
-        title: resolve(
-          msg({ context: "submenu of thread actions that move or arrange a thread" })`Organize`,
-        ),
+        title: "Organize",
         image: "folder",
       },
       input.organize ?? [],
@@ -329,7 +318,7 @@ export function layoutThreadListRowMenuActions<A extends ThreadListMenuAction>(
     ...submenuOrSingle(
       {
         id: "more",
-        title: resolve(msg({ context: "menu that holds more thread actions" })`More`),
+        title: "More",
         image: "ellipsis.circle",
       },
       moreSubactions,
@@ -608,9 +597,9 @@ function snoozeBlockedReason(thread: EnvironmentThreadShell) {
     thread.pendingSubagentRequest != null ||
     (request != null && request.kind !== "user_input")
   ) {
-    return msg("This thread is waiting on you. Respond to the pending request before snoozing it.");
+    return "This thread is waiting on you. Respond to the pending request before snoozing it.";
   }
-  return msg("This thread is still starting a turn. Try again once it's running.");
+  return "This thread is still starting a turn. Try again once it's running.";
 }
 
 /** Which of a group heading's menu items this connection may use on every machine under it. */
@@ -1066,25 +1055,12 @@ function threadTimeLabelTimestamp(
   return timestamp;
 }
 
-/**
- * Resolves row time labels for one list build. Rows share few distinct elapsed times, so each
- * is translated once per resolver; make a new one per build so the clock and language stay current.
- */
-function createThreadListTimeLabelResolver(resolve: M) {
-  const elapsedLabels = new Map<number, string>();
-  return (item: ThreadListItem, showSnoozeWakeLabel: boolean): string => {
-    if (showSnoozeWakeLabel || (item.variant !== "slim" && item.wokeAt !== null)) return "";
-    const timestamp = threadTimeLabelTimestamp(item.thread, item.variant, item.snoozed);
-    if (timestamp === null) return "";
-    const elapsedMs = relativeTimeElapsedMs(timestamp);
-    if (elapsedMs === null) return "";
-    let label = elapsedLabels.get(elapsedMs);
-    if (label === undefined) {
-      label = formatCompactRelativeElapsed(elapsedMs, resolve);
-      elapsedLabels.set(elapsedMs, label);
-    }
-    return label;
-  };
+function threadListTimeLabel(item: ThreadListItem, showSnoozeWakeLabel: boolean): string {
+  if (showSnoozeWakeLabel || (item.variant !== "slim" && item.wokeAt !== null)) return "";
+  const timestamp = threadTimeLabelTimestamp(item.thread, item.variant, item.snoozed);
+  if (timestamp === null) return "";
+  const elapsedMs = relativeTimeElapsedMs(timestamp);
+  return elapsedMs === null ? "" : formatCompactRelativeElapsed(elapsedMs);
 }
 
 export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: {
@@ -1109,23 +1085,20 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
   readonly moveAvailability?: ReadonlyMap<string, ThreadMoveAvailability>;
   readonly shelfPreferencesLoading?: boolean;
   readonly groupHeadings?: ThreadListLayout["groupHeadings"];
-  readonly resolve?: M;
 }): ThreadListRowItem<P>[] {
-  const resolve = input.resolve ?? mSource;
   const queuedThreadKeys = input.queuedThreadKeys?.size ? input.queuedThreadKeys : undefined;
   const headings = input.groupHeadings ?? [];
   // A Snoozed heading that shows one wake time for its rows replaces their own labels.
   const sharedWakeGroups = new Set(
     headings.flatMap(({ heading }) => (heading.sharedWakeAt !== null ? [heading.group.id] : [])),
   );
-  const timeLabel = createThreadListTimeLabelResolver(resolve);
   const threadItems = input.items.map((item): ThreadListRowItem<P> => {
     const snoozeWakeLabelText =
       item.snoozed &&
       item.thread.snoozedUntil != null &&
       input.snoozeLabelNow !== undefined &&
       !(item.thread.group && sharedWakeGroups.has(item.thread.group.id))
-        ? snoozeWakeLabel(item.thread.snoozedUntil, { now: input.snoozeLabelNow }, resolve)
+        ? snoozeWakeLabel(item.thread.snoozedUntil, { now: input.snoozeLabelNow })
         : undefined;
     const move =
       item.variant === "card"
@@ -1142,7 +1115,7 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
       key: `list-thread:${item.thread.environmentId}:${item.thread.id}`,
       item,
       snoozeWakeLabelText,
-      timeLabel: timeLabel(item, snoozeWakeLabelText !== undefined),
+      timeLabel: threadListTimeLabel(item, snoozeWakeLabelText !== undefined),
       showTrailingDivider: false,
       hasQueuedMessages:
         queuedThreadKeys?.has(`${item.thread.environmentId}:${item.thread.id}`) === true,
@@ -1174,7 +1147,7 @@ export function buildThreadListRowItems<P extends ThreadListPendingTask>(input: 
     heading,
     sharedWakeLabelText:
       heading.sharedWakeAt !== null && input.snoozeLabelNow !== undefined
-        ? snoozeWakeLabel(heading.sharedWakeAt, { now: input.snoozeLabelNow }, resolve)
+        ? snoozeWakeLabel(heading.sharedWakeAt, { now: input.snoozeLabelNow })
         : undefined,
   });
   const section = (start: number, end: number, sections: ReadonlyArray<ThreadListSection>) =>

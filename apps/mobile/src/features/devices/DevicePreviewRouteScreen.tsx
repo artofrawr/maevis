@@ -9,7 +9,6 @@ import {
 import { atomCommandFailureMessage } from "@maevis/client-runtime/state/runtime";
 import { useIsFocused, useNavigation, type StaticScreenProps } from "@react-navigation/native";
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
-import { useMessages, msg, T, useGT } from "gt-react-native";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import * as Haptics from "expo-haptics";
 import { Accelerometer } from "expo-sensors";
@@ -89,7 +88,6 @@ export function DevicePreviewScreen({
   readonly onMaximize?: (deviceKey: string | null) => void;
   readonly initialDeviceKey?: string;
 }) {
-  const m = useMessages();
   const embedded = onMaximize !== undefined;
   const insets = useSafeAreaInsets();
   // In a pane the stream sits below the pane's bar, which content otherwise slides under.
@@ -101,7 +99,6 @@ export function DevicePreviewScreen({
   const foreground = useAppForeground();
   const [selectedKey, setSelectedKey] = useState<string | null>(initialDeviceKey ?? null);
   const [inputConnected, setInputConnected] = useState(false);
-  const gt = useGT();
   const [streamAttempt, setStreamAttempt] = useState(0);
   const [shuttingDown, setShuttingDown] = useState(false);
   const [controlsVisible, setControlsVisible] = useState(true);
@@ -148,7 +145,7 @@ export function DevicePreviewScreen({
       },
     }).finally(() => setShuttingDown(false));
     if (result._tag === "Failure") {
-      Dialog.alert(m(msg("Could not shut down device")), atomCommandFailureMessage(result, m));
+      Dialog.alert("Could not shut down device", atomCommandFailureMessage(result));
     }
   };
 
@@ -160,7 +157,7 @@ export function DevicePreviewScreen({
       )
       .map((host) => ({
         id: `retry-${host.id}`,
-        title: gt`Retry ${{ host: host.label }}`,
+        title: `Retry ${host.label}`,
         icon: "arrow.clockwise" as const,
         onPress: () => {
           void retryHost({ environmentId, input: { retryHostId: host.id } });
@@ -170,7 +167,7 @@ export function DevicePreviewScreen({
       ? [
           {
             id: "check-device-tools",
-            title: gt`Check device tool versions`,
+            title: "Check device tool versions",
             icon: "arrow.clockwise" as const,
             onPress: () => {
               void retryHost({ environmentId, input: { inspectOnly: true } });
@@ -180,21 +177,19 @@ export function DevicePreviewScreen({
       : []),
     {
       id: "device-tools",
-      title: gt`Device tool versions`,
+      title: "Device tool versions",
       icon: "info.circle",
       onPress: () =>
         Dialog.alert(
-          m(msg("Device tool versions")),
-          m(deviceToolUpdateOwnership) +
+          "Device tool versions",
+          deviceToolUpdateOwnership +
             "\n\n" +
             deviceToolUpdatePolicy(
               state.data?.hosts.find((host) => host.id === preview?.session.hostId)?.tools,
-              m,
             ) +
             "\n\n" +
             deviceToolVersionLabels(
               state.data?.hosts.find((host) => host.id === preview?.session.hostId)?.tools,
-              m,
             ).join("\n") +
             "\n" +
             (state.data?.hosts.find((host) => host.id === preview?.session.hostId)
@@ -205,7 +200,7 @@ export function DevicePreviewScreen({
     },
     {
       id: "reload",
-      title: gt`Reload stream`,
+      title: "Reload stream",
       icon: "arrow.clockwise" as const,
       disabled: !preview || shuttingDown,
       onPress: () => {
@@ -217,7 +212,7 @@ export function DevicePreviewScreen({
       ? [
           {
             id: "back",
-            title: gt({ context: "Android back button" })`Back`,
+            title: "Back",
             icon: "arrow.left",
             disabled: !inputConnected,
             onPress: () => streamRef.current?.back(),
@@ -226,7 +221,7 @@ export function DevicePreviewScreen({
       : []),
     {
       id: "app-switcher",
-      title: gt`App switcher`,
+      title: "App switcher",
       icon: "square.on.square",
       disabled: !inputConnected,
       onPress: () => streamRef.current?.appSwitcher(),
@@ -235,7 +230,7 @@ export function DevicePreviewScreen({
       ? [
           {
             id: "rotate",
-            title: gt`Rotate device`,
+            title: "Rotate device",
             icon: "arrow.clockwise" as const,
             disabled: !inputConnected,
             onPress: () => streamRef.current?.rotate(),
@@ -244,7 +239,7 @@ export function DevicePreviewScreen({
       : []),
     {
       id: "shutdown",
-      title: shuttingDown ? gt`Shutting down…` : gt`Shut down device`,
+      title: shuttingDown ? "Shutting down…" : "Shut down device",
       icon: "power",
       disabled: !preview || shuttingDown,
       onPress: () => void shutDownDevice(),
@@ -256,7 +251,7 @@ export function DevicePreviewScreen({
       ? [
           {
             id: "devices",
-            title: gt({ context: "device list heading" })`Devices`,
+            title: "Devices",
             inline: true,
             items: previews.map((device) => ({
               id: device.key,
@@ -275,21 +270,21 @@ export function DevicePreviewScreen({
       {embedded ? (
         <>
           <AppBar
-            title={preview?.name ?? gt({ context: "screen title" })`Devices`}
+            title={preview?.name ?? "Devices"}
             actions={[
               {
-                accessibilityLabel: gt({ context: "device home button" })`Home`,
+                accessibilityLabel: "Home",
                 icon: "house",
                 disabled: !inputConnected,
                 onPress: pressHome,
               },
               {
-                accessibilityLabel: gt`Maximize device`,
+                accessibilityLabel: "Maximize device",
                 icon: "arrow.up.left.and.arrow.down.right",
                 onPress: () => onMaximize(preview?.key ?? null),
               },
             ]}
-            menus={[{ title: gt`Device options`, icon: "ellipsis", items: menuItems }]}
+            menus={[{ title: "Device options", icon: "ellipsis", items: menuItems }]}
           />
           <View style={{ height: barOverlap }} />
         </>
@@ -310,7 +305,7 @@ export function DevicePreviewScreen({
                 {state.error}
               </AppText>
               <View className="items-center">
-                <Button label={gt`Retry`} tone="secondary" onPress={state.refresh} />
+                <Button label="Retry" tone="secondary" onPress={state.refresh} />
               </View>
             </>
           ) : focused && foreground ? (
@@ -327,22 +322,22 @@ export function DevicePreviewScreen({
         >
           {inputConnected ? (
             <Pressable
-              accessibilityLabel={gt`Hide device controls`}
+              accessibilityLabel="Hide device controls"
               className="absolute inset-0 bg-black/30"
               onPress={() => setControlsVisible(false)}
             />
           ) : null}
           <View className="px-3" style={{ paddingTop: Math.max(insets.top, 12) }}>
             <GlassSurface className="flex-row items-center gap-1 p-1">
-              <SheetCloseButton accessibilityLabel={gt`Close device preview`} onClose={onClose} />
+              <SheetCloseButton accessibilityLabel="Close device preview" onClose={onClose} />
               <AppText
                 numberOfLines={1}
                 className="flex-1 text-center font-maevis-medium text-base"
               >
-                {preview?.name ?? gt({ context: "screen title" })`Devices`}
+                {preview?.name ?? "Devices"}
               </AppText>
               <ControlPill
-                accessibilityLabel={gt({ context: "device home button" })`Home`}
+                accessibilityLabel="Home"
                 icon="house"
                 disabled={!inputConnected}
                 onPress={pressHome}
@@ -361,9 +356,9 @@ export function DevicePreviewScreen({
           }}
         >
           <GlassSurface className="flex-row items-center gap-1 p-1">
-            <SheetCloseButton accessibilityLabel={gt`Close device preview`} onClose={onClose} />
+            <SheetCloseButton accessibilityLabel="Close device preview" onClose={onClose} />
             <ControlPill
-              accessibilityLabel={gt`Show device controls`}
+              accessibilityLabel="Show device controls"
               icon="chevron.down"
               onPress={() => setControlsVisible(true)}
             />
@@ -375,18 +370,17 @@ export function DevicePreviewScreen({
 }
 
 function DeviceOptionsMenu({ items }: { readonly items: ReadonlyArray<AppBarMenuItem> }) {
-  const gt = useGT();
   return (
     <Menu
       actions={menuActionsFromAppBarItems(items)}
       isAnchoredToRight
-      title={gt`Device options`}
+      title="Device options"
       onPressAction={({ nativeEvent }) => {
         const action = findAppBarMenuItem(items, nativeEvent.event);
         if (action && !action.disabled) action.onPress();
       }}
     >
-      <ControlPill icon="ellipsis" accessibilityLabel={gt`Device options`} />
+      <ControlPill icon="ellipsis" accessibilityLabel="Device options" />
     </Menu>
   );
 }
@@ -404,7 +398,6 @@ function OpenDevicePreview({
 }) {
   const { session } = preview;
   const { themeVariables } = useAppearancePreferences();
-  const gt = useGT();
   const [viewer] = useState(uuidv4);
   const { access, error, refresh } = useDeviceHubAccess(environmentId, session.hostId, viewer);
   const onUnauthorized = async () => refresh();
@@ -434,15 +427,13 @@ function OpenDevicePreview({
             {error}
           </AppText>
           <View className="items-center">
-            <Button label={gt`Retry`} tone="secondary" onPress={refresh} />
+            <Button label="Retry" tone="secondary" onPress={refresh} />
           </View>
         </>
       ) : (
         <>
           <AppActivityIndicator color={themeVariables["--color-icon"]} />
-          <AppText className="text-sm text-foreground-muted">
-            <T>Connecting to device...</T>
-          </AppText>
+          <AppText className="text-sm text-foreground-muted">Connecting to device...</AppText>
         </>
       )}
     </View>

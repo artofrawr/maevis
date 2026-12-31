@@ -6,9 +6,8 @@ import {
   type ProviderInstanceId,
 } from "@maevis/contracts/providerInstance";
 import type { ServerProvider } from "@maevis/contracts/server";
-import { type M, mSource, msg, part, plural } from "gt-i18n";
 
-import { thrownErrorMessage } from "./errors/translatable.ts";
+import { thrownErrorMessage } from "./errors/errorText.ts";
 import {
   getProviderRestartNotice,
   isProviderUpdateActive,
@@ -124,10 +123,10 @@ export const providerUpdateTargets = (
     canOneClickUpdateProviderCandidate(candidate, providers),
   );
 
-export function getProviderUpdatedDescription(providerCount: number, resolve: M): string {
+export function getProviderUpdatedDescription(providerCount: number): string {
   return providerCount === 1
-    ? resolve(msg("New sessions will use the updated provider."))
-    : resolve(msg("New sessions will use the updated providers."));
+    ? "New sessions will use the updated provider."
+    : "New sessions will use the updated providers.";
 }
 
 export interface ProviderUpdateRun {
@@ -150,17 +149,14 @@ export type ProviderUpdateRunOutcome =
     }
   | { readonly status: "failed"; readonly line: string };
 
-export function getProviderUpdateRunOutcome(
-  run: ProviderUpdateRun,
-  resolve: M = mSource,
-): ProviderUpdateRunOutcome {
+export function getProviderUpdateRunOutcome(run: ProviderUpdateRun): ProviderUpdateRunOutcome {
   if (isAtomCommandInterrupted(run.result)) return { status: "interrupted" };
   const label = `${run.machineLabel} · ${PROVIDER_DISPLAY_NAMES[run.driver] ?? run.driver}`;
   if (run.result._tag === "Failure") {
     const error = squashAtomCommandFailure(run.result);
     return {
       status: "failed",
-      line: `${label}: ${thrownErrorMessage(error, resolve) ?? resolve(msg("Provider update failed."))}`,
+      line: `${label}: ${thrownErrorMessage(error) ?? "Provider update failed."}`,
     };
   }
   const provider = run.result.value.providers.find(
@@ -176,7 +172,7 @@ export function getProviderUpdateRunOutcome(
       }
     : {
         status: "failed",
-        line: `${label}: ${updateState?.message ?? resolve(msg("Provider update did not finish."))}`,
+        line: `${label}: ${updateState?.message ?? "Provider update did not finish."}`,
       };
 }
 
@@ -186,16 +182,13 @@ export function countUpdatedProviders(outcomes: ReadonlyArray<ProviderUpdateRunO
   ).size;
 }
 
-export function getProviderUpdateRunToastView(
-  runs: ReadonlyArray<ProviderUpdateRun>,
-  resolve: M = mSource,
-): {
+export function getProviderUpdateRunToastView(runs: ReadonlyArray<ProviderUpdateRun>): {
   readonly type: "success" | "error";
   readonly title: string;
   readonly description: string;
 } | null {
   const settled = runs
-    .map((run) => getProviderUpdateRunOutcome(run, resolve))
+    .map((run) => getProviderUpdateRunOutcome(run))
     .filter((outcome) => outcome.status !== "interrupted");
   if (settled.length === 0) {
     return null;
@@ -214,37 +207,18 @@ export function getProviderUpdateRunToastView(
     const count = countUpdatedProviders(settled);
     return {
       type: "success",
-      title:
-        count === 1
-          ? resolve(msg("Provider updated"))
-          : resolve(
-              msg`${plural(
-                { count },
-                {
-                  one: part`${{ count }} providers updated`,
-                  other: part`${{ count }} providers updated`,
-                },
-              )}`,
-            ),
-      description: successMessages.join("\n") || getProviderUpdatedDescription(count, resolve),
+      title: count === 1 ? "Provider updated" : `${count} providers updated`,
+      description: successMessages.join("\n") || getProviderUpdatedDescription(count),
     };
   }
   return {
     type: "error",
     title:
       failureLines.length < settled.length
-        ? resolve(
-            msg`${plural(
-              { total: settled.length },
-              {
-                one: part`${{ failed: failureLines.length }} of ${{ total: settled.length }} provider updates failed`,
-                other: part`${{ failed: failureLines.length }} of ${{ total: settled.length }} provider updates failed`,
-              },
-            )}`,
-          )
+        ? `${failureLines.length} of ${settled.length} provider updates failed`
         : settled.length === 1
-          ? resolve(msg("Provider update failed"))
-          : resolve(msg("Provider updates failed")),
+          ? "Provider update failed"
+          : "Provider updates failed",
     description: [...failureLines, ...successMessages].join("\n"),
   };
 }
@@ -280,25 +254,22 @@ export const uncheckedProviderNames = (providers: ReadonlyArray<ServerProvider>)
 /** Says which machines "Update all" may leave out because it could not check them, or null. */
 export function uncheckedProvidersNote(
   machines: ReadonlyArray<{ readonly label: string; readonly names: string }>,
-  resolve: M = mSource,
 ): string | null {
   const unchecked = machines.filter(({ names }) => names !== "");
   if (unchecked.length === 0) return null;
   const list = unchecked.map(({ label, names }) => `${label} (${names})`).join(", ");
-  return resolve(msg`Could not check for provider updates: ${{ machines: list }}`);
+  return `Could not check for provider updates: ${list}`;
 }
 
 /** What "Update all" says on a page: what it updates, if anything, then what it could not check. */
 export function providerUpdateFooter(
   summary: string | null,
   environments: ReadonlyArray<ProvidersEnvironment>,
-  resolve: M = mSource,
 ): string | null {
   const note = uncheckedProvidersNote(
     environments.flatMap(({ label, online, canManage, providers }) =>
       online && canManage ? [{ label, names: uncheckedProviderNames(providers) }] : [],
     ),
-    resolve,
   );
   return [summary, note].filter((line) => line !== null).join("\n") || null;
 }
@@ -340,27 +311,10 @@ export async function updateProvidersOn(
 }
 
 /** One line on what "Update all" is about to update: "3 updates on Mac mini." */
-export function providerUpdateSummary(
-  machines: ReadonlyArray<ProviderUpdateMachine>,
-  resolve: M = mSource,
-): string {
+export function providerUpdateSummary(machines: ReadonlyArray<ProviderUpdateMachine>): string {
   const count = machines.reduce((total, { candidates }) => total + candidates.length, 0);
   const [only] = machines;
-  return resolve(
-    machines.length === 1 && only !== undefined
-      ? msg`${plural(
-          { count },
-          {
-            one: part`${{ count }} update on ${{ environment: only.label }}.`,
-            other: part`${{ count }} updates on ${{ environment: only.label }}.`,
-          },
-        )}`
-      : msg`${plural(
-          { count },
-          {
-            one: part`${{ count }} update on ${{ environments: machines.length }} environments.`,
-            other: part`${{ count }} updates on ${{ environments: machines.length }} environments.`,
-          },
-        )}`,
-  );
+  return machines.length === 1 && only !== undefined
+    ? `${count} ${count === 1 ? "update" : "updates"} on ${only.label}.`
+    : `${count} ${count === 1 ? "update" : "updates"} on ${machines.length} environments.`;
 }

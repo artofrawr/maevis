@@ -1,4 +1,3 @@
-import { getMessages } from "gt-react-native";
 import * as QuickActions from "expo-quick-actions";
 import { Platform } from "react-native";
 import type { NavigationState } from "@react-navigation/native";
@@ -99,18 +98,10 @@ export function createRecentThreadShortcuts(dependencies: RecentThreadShortcutsD
       const kept = recents.filter(isSaved);
       if (kept.length !== recents.length) commit(kept);
     },
-    /** Publishes the current list again, for titles that follow the UI language. */
-    republish(): void {
-      if (recents !== null) publish(recents);
-    },
   };
 }
 
 let installedRecents: ReturnType<typeof createRecentThreadShortcuts> | null = null;
-
-export function republishAppShortcuts(): void {
-  installedRecents?.republish();
-}
 
 const activeThreadRefAtom = Atom.make<ScopedThreadRef | null>(null).pipe(
   Atom.keepAlive,
@@ -188,7 +179,7 @@ export function installAppShortcuts(navigate: (href: string) => void): () => voi
   const recents = createRecentThreadShortcuts({
     load: loadRecentThreadShortcuts,
     save: saveRecentThreadShortcuts,
-    publish: async (list) => QuickActions.setItems(buildShortcutActions(list, await getMessages())),
+    publish: async (list) => QuickActions.setItems(buildShortcutActions(list)),
   });
   installedRecents = recents;
   const unsubscribe = appAtomRegistry.subscribe(

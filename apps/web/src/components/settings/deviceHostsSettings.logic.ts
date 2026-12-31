@@ -1,8 +1,5 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { SshDeviceHostConfig } from "@maevis/contracts/device";
-import { msg } from "gt-react";
-
-import { translatableError } from "@maevis/client-runtime/errors";
 
 export interface DeviceHostEnvironment {
   readonly environmentId: EnvironmentId;
@@ -88,8 +85,8 @@ export function updateDeviceHosts(
   const findDestination = (destination: SshDeviceHostConfig) => {
     const matches = hosts.filter((candidate) => sameDestination(candidate, destination));
     if (matches.length > 1) {
-      throw translatableError(
-        msg("Multiple hosts match this SSH destination. Select the environment to edit its hosts."),
+      throw new Error(
+        "Multiple hosts match this SSH destination. Select the environment to edit its hosts.",
       );
     }
     return matches[0];
@@ -98,7 +95,7 @@ export function updateDeviceHosts(
   const byOriginalDestination = byId ? undefined : findDestination(original);
   // An edited host found only by destination under another name was replaced, not renamed.
   if (edited && byOriginalDestination && byOriginalDestination.label !== original.label) {
-    throw translatableError(msg("This device host no longer exists."));
+    throw new Error("This device host no longer exists.");
   }
   const existing = byId ?? byOriginalDestination ?? (remove ? undefined : findDestination(host));
   if (remove) return hosts.filter((candidate) => candidate.id !== existing?.id);

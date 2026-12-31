@@ -6,7 +6,6 @@ import type { ThreadId } from "@maevis/contracts/baseSchemas";
 import { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import { useNavigate, useParams } from "@tanstack/react-router";
 import { useEffect, useEffectEvent, useState } from "react";
-import { useMessages, T, useGT, Var } from "gt-react";
 
 import { connectPairing } from "~/connection/onboarding";
 import { newMessageId, newThreadId } from "~/lib/utils";
@@ -30,8 +29,6 @@ const DEV_REPLAY_INSTANCE_ID = ProviderInstanceId.make("devReplay");
  * `window.maevisDev.addComputer(link)` adds a second dev server on this computer without a relay.
  */
 export function DevReplayHost() {
-  const m = useMessages();
-  const gt = useGT();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const environmentId = usePrimaryEnvironmentId();
@@ -53,10 +50,10 @@ export function DevReplayHost() {
   const replay = async (scenario?: string): Promise<ThreadId> => {
     const model = scenario ?? scenarios[0]?.slug;
     if (environmentId === null || project === undefined || model === undefined) {
-      throw new Error(gt`Replay needs a dev server with a project and the Replay (dev) provider.`);
+      throw new Error("Replay needs a dev server with a project and the Replay (dev) provider.");
     }
     if (!scenarios.some((candidate) => candidate.slug === model)) {
-      throw new Error(gt`Unknown replay scenario "${{ model }}".`);
+      throw new Error(`Unknown replay scenario "${model}".`);
     }
     const threadId = newThreadId();
     const modelSelection = { instanceId: DEV_REPLAY_INSTANCE_ID, model };
@@ -127,8 +124,8 @@ export function DevReplayHost() {
     replay(scenario).catch((error: unknown) =>
       toastManager.add({
         type: "error",
-        title: gt`Replay failed`,
-        description: thrownErrorMessage(error, m) ?? String(error),
+        title: "Replay failed",
+        description: thrownErrorMessage(error) ?? String(error),
       }),
     );
   };
@@ -138,19 +135,13 @@ export function DevReplayHost() {
       <DialogPopup className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>
-            {project === undefined ? (
-              <T>Replay a recorded turn</T>
-            ) : (
-              <T>
-                Replay in <Var>{project.title}</Var>
-              </T>
-            )}
+            {project === undefined ? "Replay a recorded turn" : <>Replay in {project.title}</>}
           </DialogTitle>
         </DialogHeader>
         <DialogPanel>
           {scenarios.length === 0 || project === undefined ? (
             <p className="text-sm text-muted-foreground">
-              <T>Needs a project and the Replay (dev) provider, which dev servers start.</T>
+              Needs a project and the Replay (dev) provider, which dev servers start.
             </p>
           ) : (
             <div className="flex flex-col items-start gap-1">

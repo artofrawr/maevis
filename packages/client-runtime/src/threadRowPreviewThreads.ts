@@ -11,7 +11,6 @@ import { IssueTrackerKind } from "@maevis/contracts/issue";
 import type { OrchestrationV2ThreadShell } from "@maevis/contracts/orchestrationV2";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import * as DateTime from "effect/DateTime";
-import { mSource, msg, type M } from "gt-i18n";
 
 /** The states a sample thread can be in; each maps to the status the sidebar row derives. */
 export type PreviewStatus =
@@ -52,16 +51,14 @@ export interface PreviewThread {
 }
 
 const TITLES = [
-  msg("Add dynamic workflows to mobile"),
-  msg("Quick question about the sidebar"),
-  msg({ context: "sample thread title" })`Fix the flaky deploy check`,
-  msg({ context: "sample thread title" })`Rename the settings sections`,
-  msg({ context: "sample thread title" })`Speed up the build cache`,
-  msg({ context: "sample thread title" })`Review the onboarding copy`,
-  msg({ context: "sample thread title" })`Upgrade the editor to the new API`,
-  msg({
-    context: "sample thread title, deliberately long",
-  })`Find out why the sidebar jumps when the window is resized in split view`,
+  "Add dynamic workflows to mobile",
+  "Quick question about the sidebar",
+  "Fix the flaky deploy check",
+  "Rename the settings sections",
+  "Speed up the build cache",
+  "Review the onboarding copy",
+  "Upgrade the editor to the new API",
+  "Find out why the sidebar jumps when the window is resized in split view",
 ] as const;
 
 const BRANCHES = [
@@ -256,14 +253,13 @@ function previewThread(
     readonly environmentId: EnvironmentId;
     readonly providerInstanceId: ProviderInstanceId;
     readonly projects: readonly [EnvironmentProject, EnvironmentProject];
-    readonly resolve: M;
     readonly now: number;
   },
 ): PreviewThread {
   const { environmentId, providerInstanceId, now } = context;
   const project = context.projects[spec.project];
   const id = ThreadId.make(`preview-thread-${index}`);
-  const title = context.resolve(TITLES[spec.title]) ?? "";
+  const title = TITLES[spec.title] ?? "";
   const at = (minutesAgo: number) => DateTime.makeUnsafe(iso(now, minutesAgo));
   const ran = spec.status !== "idle" || spec.minutesAgo < 600;
   const running =
@@ -369,13 +365,11 @@ function previewThread(
 export function previewThreads(input: {
   readonly environmentId: EnvironmentId;
   readonly providerInstanceId: ProviderInstanceId;
-  readonly resolve?: M;
   readonly now: number;
   readonly random: (() => number) | null;
 }): ReadonlyArray<PreviewThread> {
   const context = {
     ...input,
-    resolve: input.resolve ?? mSource,
     projects: previewProjects(input.environmentId),
   };
   const specs = input.random === null ? EXAMPLES : randomSpecs(input.random);

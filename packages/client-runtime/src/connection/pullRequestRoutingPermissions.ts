@@ -1,5 +1,3 @@
-import { msg } from "gt-i18n";
-import { translatableDetail } from "../errors/translatable.ts";
 import { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -92,9 +90,7 @@ export class PullRequestRoutingPermissions extends Context.Reference<{
       Effect.fail(
         new ConnectionBlockedError({
           reason: "unsupported",
-          ...translatableDetail(
-            msg("Pull request routing preferences are unavailable on this client."),
-          ),
+          detail: "Pull request routing preferences are unavailable on this client.",
         }),
       ),
     forget: () => Effect.void,
@@ -140,9 +136,7 @@ export const makePullRequestRoutingPermissions = Effect.fn("makePullRequestRouti
           return Effect.fail(
             new ConnectionBlockedError({
               reason: "configuration",
-              ...translatableDetail(
-                msg("This environment does not have a saved connection endpoint."),
-              ),
+              detail: "This environment does not have a saved connection endpoint.",
             }),
           );
         return update((current) => [

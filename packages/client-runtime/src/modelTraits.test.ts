@@ -33,7 +33,7 @@ describe("buildTraitsTriggerDisplay", () => {
     expect(getDescriptorStringValue(descriptor)).toBe(input.value);
   });
 
-  it("keeps the Fast indicator when a custom preset's tier labels are translated", () => {
+  it("keeps the Fast indicator when a custom preset's tier has its own id", () => {
     const display = buildTraitsTriggerDisplay({
       descriptors: [
         {

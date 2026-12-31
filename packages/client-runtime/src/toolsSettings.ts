@@ -15,7 +15,6 @@ import type { ServerSettings, ServerSettingsPatch } from "@maevis/contracts/sett
 import { isAgentMcpServerOff, isMaevisMcpServer } from "@maevis/shared/agentTools";
 import { fileDisplayName } from "@maevis/shared/path";
 import * as Atom from "effect/reactivity/Atom";
-import { msg, type Msg } from "gt-i18n";
 
 import type { EnvironmentPresentation } from "./connection/presentation.ts";
 import type { AtomCommandResult } from "./state/runtime.ts";
@@ -214,13 +213,11 @@ export async function removeMcpServer(
 /** What the Remove confirmation says will happen. */
 export function removeMcpServerCopy(source: McpServerSource): string {
   if (source === "agent") {
-    return msg(
-      "Agents in maevis will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.",
-    );
+    return "Agents in maevis will stop loading this server. The original config stays in place. You can turn it back on under Found in your agents.";
   }
   return source.transport.type === "http"
-    ? msg("maevis signs out unless another configuration uses this sign-in.")
-    : msg("Agents stop getting it from maevis.");
+    ? "maevis signs out unless another configuration uses this sign-in."
+    : "Agents stop getting it from maevis.";
 }
 
 /**
@@ -525,20 +522,19 @@ export function formatAgentSourcesDetail(sources: ReadonlyArray<AgentMcpServerSo
   return lines.join("\n");
 }
 
-export const MCP_SERVER_GROUP_LABELS: Readonly<Record<McpServerGroup, string | Msg>> = {
-  "signed-in": msg({ context: "MCP server group heading" })`Signed in`,
-  "needs-sign-in": msg({ context: "MCP server group heading" })`Needs sign-in`,
-  other: msg({ context: "MCP server group heading" })`Other servers`,
+export const MCP_SERVER_GROUP_LABELS: Readonly<Record<McpServerGroup, string>> = {
+  "signed-in": "Signed in",
+  "needs-sign-in": "Needs sign-in",
+  other: "Other servers",
 };
 
 export const GATEWAY_OFF_MESSAGES: Readonly<
-  Record<NonNullable<ReturnType<typeof gatewayOffImpact>>, string | Msg>
+  Record<NonNullable<ReturnType<typeof gatewayOffImpact>>, string>
 > = {
-  "sign-in": msg("The MCP gateway is off, so you can't sign in here."),
-  use: msg("The MCP gateway is off, so agents don't use these sign-ins."),
-  "sign-in-and-use": msg(
+  "sign-in": "The MCP gateway is off, so you can't sign in here.",
+  use: "The MCP gateway is off, so agents don't use these sign-ins.",
+  "sign-in-and-use":
     "The MCP gateway is off, so you can't sign in here and agents don't use these sign-ins.",
-  ),
 };
 
 /** A row note's short label and the full explanation behind it. */
@@ -546,66 +542,64 @@ export function mcpServerNoteCopy(
   note: McpServerNote,
   /** One of a project's own servers, which only that project's agents get. */
   project: boolean,
-): { readonly label: string | Msg; readonly detail: string | Msg } {
+): { readonly label: string; readonly detail: string } {
   switch (note.kind) {
     case "signed-in-turned-off":
       return {
-        label: msg({ context: "MCP server status" })`Turned off`,
-        detail: msg("Turned off in settings. maevis still holds its sign-in."),
+        label: "Turned off",
+        detail: "Turned off in settings. maevis still holds its sign-in.",
       };
     case "signed-in-local":
       return {
-        label: msg({ context: "MCP server runs locally as a command" })`Local`,
-        detail: msg("Runs on this machine. maevis still holds its sign-in."),
+        label: "Local",
+        detail: "Runs on this machine. maevis still holds its sign-in.",
       };
     case "signed-in-insecure":
       return {
-        label: msg({ context: "MCP server uses unencrypted HTTP" })`Plain HTTP`,
-        detail: msg(
+        label: "Plain HTTP",
+        detail:
           "Plain HTTP to another machine; maevis won't send it a sign-in. maevis still holds its sign-in.",
-        ),
       };
     case "unreachable":
       if (note.unreachableReason === "untrusted-certificate") {
         return {
-          label: msg({ context: "MCP server status" })`Untrusted certificate`,
-          detail: msg(
+          label: "Untrusted certificate",
+          detail:
             "maevis couldn't verify the MCP server's TLS certificate when checking for sign-in. If you use a private CA, set NODE_EXTRA_CA_CERTS to its PEM file and restart the maevis server.",
-          ),
         };
       }
       return {
-        label: msg({ context: "MCP server did not answer" })`Unreachable`,
-        detail: msg("Couldn't reach it to check for a sign-in."),
+        label: "Unreachable",
+        detail: "Couldn't reach it to check for a sign-in.",
       };
     case "headers":
       return {
-        label: msg({ context: "MCP server authenticates via custom HTTP headers" })`Uses headers`,
+        label: "Uses headers",
         detail: project
-          ? msg("Uses the headers set here. Every agent in this project gets it.")
-          : msg("Uses the headers set here. Every agent gets it."),
+          ? "Uses the headers set here. Every agent in this project gets it."
+          : "Uses the headers set here. Every agent gets it.",
       };
     case "no-sign-in":
       return {
-        label: msg({ context: "MCP server needs no OAuth sign-in" })`No sign-in`,
+        label: "No sign-in",
         detail: project
-          ? msg("Needs no sign-in. Every agent in this project gets it.")
-          : msg("Needs no sign-in. Every agent gets it."),
+          ? "Needs no sign-in. Every agent in this project gets it."
+          : "Needs no sign-in. Every agent gets it.",
       };
     case "local":
       return {
-        label: msg({ context: "MCP server runs locally as a command" })`Local`,
-        detail: msg("Runs on this machine."),
+        label: "Local",
+        detail: "Runs on this machine.",
       };
     case "insecure":
       return {
-        label: msg({ context: "MCP server uses unencrypted HTTP" })`Plain HTTP`,
-        detail: msg("Plain HTTP to another machine; maevis won't send it a sign-in."),
+        label: "Plain HTTP",
+        detail: "Plain HTTP to another machine; maevis won't send it a sign-in.",
       };
     case "turned-off":
       return {
-        label: msg({ context: "MCP server status" })`Turned off`,
-        detail: msg("Turned off in settings."),
+        label: "Turned off",
+        detail: "Turned off in settings.",
       };
   }
 }

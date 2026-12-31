@@ -3,7 +3,6 @@ import { readAloudController } from "../../speech/readAloud";
 import { setReadAloudRevealer } from "../../speech/readAloudHighlight";
 import { readAloudSourceAt } from "../../speech/readAloudHighlight";
 import { toastReadAloudError } from "./ReadAloudButton";
-import { T, useGT, useMessages, Var } from "gt-react";
 import type { SideThreadOpenIntent } from "@maevis/client-runtime/side-thread";
 import type { ThreadRunSummary } from "@maevis/client-runtime/state/models";
 import {
@@ -508,7 +507,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
   topFadeEnabled = false,
   historyControls,
 }: MessagesTimelineProps) {
-  const m = useMessages();
   const windowsHost = useAtomValue(
     serverEnvironment.configValueAtom(activeThreadEnvironmentId),
     (config) => config?.environment.platform.os === "windows",
@@ -517,7 +515,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     serverEnvironment.configValueAtom(activeThreadEnvironmentId),
     (config) => config?.environment.capabilities.windowsDrivePaths,
   );
-  const gt = useGT();
   const canvas = use(ChatCanvasTimelineContext);
   const previewEndInset = canvas?.previewEndInset;
   const contentInsetEndAdjustment =
@@ -670,19 +667,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const revealedMessageId = citationRequest?.citation.messageId ?? null;
   // Imported turns and post-steer work fold under synthetic keys, not the entries' run ids.
   const findFoldRunIds = findActive
-    ? timelineTurnFoldRunIdsByEntryId(
-        {
-          timelineEntries,
-          latestRun,
-          runningRunId,
-          isWorking,
-          runlessWorkActive,
-          toolCallVisibility,
-          foldBackgroundUpdates,
-          revealedMessageId,
-        },
-        m,
-      )
+    ? timelineTurnFoldRunIdsByEntryId({
+        timelineEntries,
+        latestRun,
+        runningRunId,
+        isWorking,
+        runlessWorkActive,
+        toolCallVisibility,
+        foldBackgroundUpdates,
+        revealedMessageId,
+      })
     : null;
   const activeFindRunId =
     findActive && activeFindMatch ? findFoldRunIds?.get(activeFindMatch.entryId) : undefined;
@@ -719,19 +713,16 @@ const ConversationTimeline = memo(function ConversationTimeline({
   if (citationRequest && citedEntry) {
     const citedRunId = (
       findFoldRunIds ??
-      timelineTurnFoldRunIdsByEntryId(
-        {
-          timelineEntries,
-          latestRun,
-          runningRunId,
-          isWorking,
-          runlessWorkActive,
-          toolCallVisibility,
-          foldBackgroundUpdates,
-          revealedMessageId,
-        },
-        m,
-      )
+      timelineTurnFoldRunIdsByEntryId({
+        timelineEntries,
+        latestRun,
+        runningRunId,
+        isWorking,
+        runlessWorkActive,
+        toolCallVisibility,
+        foldBackgroundUpdates,
+        revealedMessageId,
+      })
     ).get(citedEntry.id);
     setCitationExpandedFor(citationRequest.key);
     if (citedRunId) {
@@ -867,7 +858,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 windowsDrivePaths,
                 appOrigins: threadLinkOrigins(activeThreadEnvironmentId),
               })
-              .then(() => toastReadAloudError(id, gt`Could not read aloud`));
+              .then(() => toastReadAloudError(id, "Could not read aloud"));
           },
         };
   const matchedApprovalRequestIds = new Set<string>();
@@ -1634,24 +1625,18 @@ const ConversationTimeline = memo(function ConversationTimeline({
           <TimelineSystemDivider
             label={
               parentThreadLink.relation?.label ??
-              (parentThreadLink.sideChat
-                ? gt({
-                    context: "divider label; the parent thread title follows as a link",
-                  })`Context from`
-                : gt({
-                    context: "divider label; the parent thread title follows as a link",
-                  })`Subagent of`)
+              (parentThreadLink.sideChat ? "Context from" : "Subagent of")
             }
             detail={
               parentThreadLink.environmentLabel === undefined
                 ? parentThreadLink.title
-                : gt`${{ title: parentThreadLink.title }} on ${{ environment: parentThreadLink.environmentLabel }}`
+                : `${parentThreadLink.title} on ${parentThreadLink.environmentLabel}`
             }
             icon={parentThreadLink.sideChat ? MessagesSquareIcon : BotIcon}
             {...(parentThreadLink.open === undefined
               ? {}
               : {
-                  actionLabel: parentThreadLink.relation?.actionLabel ?? gt`Open parent thread`,
+                  actionLabel: parentThreadLink.relation?.actionLabel ?? "Open parent thread",
                   onAction: parentThreadLink.open,
                 })}
           />
@@ -1921,12 +1906,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
                 <MessageSquareIcon />
               </EmptyMedia>
               <EmptyHeader>
-                <EmptyTitle>
-                  <T>No messages yet</T>
-                </EmptyTitle>
-                <EmptyDescription>
-                  <T>Send a message to start the conversation.</T>
-                </EmptyDescription>
+                <EmptyTitle>No messages yet</EmptyTitle>
+                <EmptyDescription>Send a message to start the conversation.</EmptyDescription>
               </EmptyHeader>
             </Empty>
           )}
@@ -2035,8 +2016,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
 });
 
 function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
-  const gt = useGT();
-  const messages = useMessages();
   if (!props.hasMoreHistory && props.error === null) {
     return null;
   }
@@ -2046,15 +2025,15 @@ function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
         {props.hasMoreHistory ? (
           <TimelineHistoryDivider
             disabled={props.loading}
-            aria-label={gt`Load earlier turns`}
+            aria-label="Load earlier turns"
             onClick={() => props.onLoadEarlier()}
           >
-            {props.loading ? gt`Loading earlier turns…` : gt`Load earlier turns`}
+            {props.loading ? "Loading earlier turns…" : "Load earlier turns"}
           </TimelineHistoryDivider>
         ) : null}
         {props.error !== null ? (
           <p role="status" className="wrap-anywhere text-center text-muted-foreground text-xs">
-            {threadErrorText(props.error, messages)}
+            {threadErrorText(props.error)}
           </p>
         ) : null}
       </div>
@@ -2069,7 +2048,6 @@ function TimelineHistoryGap({
   loading?: boolean;
   onLoad: () => Promise<unknown>;
 }) {
-  const gt = useGT();
   return (
     <div className="messages-timeline-row-frame">
       <div className="chat-content-lane pb-4">
@@ -2080,7 +2058,7 @@ function TimelineHistoryGap({
             void onLoad();
           }}
         >
-          {loading ? gt`Loading skipped items…` : gt`Load skipped items`}
+          {loading ? "Loading skipped items…" : "Load skipped items"}
         </TimelineHistoryDivider>
       </div>
     </div>
@@ -2305,11 +2283,10 @@ function ContextCompactionTimelineRow({
 }: {
   row: Extract<TimelineRow, { kind: "context-compaction" }>;
 }) {
-  const gt = useGT();
   const label =
     row.title && row.compacted
       ? row.tokenCounts
-        ? gt`${{ title: row.title }} ${{ before: row.tokenCounts.before }} → ${{ after: row.tokenCounts.after }} tokens`
+        ? `${row.title} ${row.tokenCounts.before} → ${row.tokenCounts.after} tokens`
         : row.title
       : row.label;
   const Icon = row.failed ? CircleAlertIcon : Minimize2Icon;
@@ -2317,16 +2294,11 @@ function ContextCompactionTimelineRow({
     <>
       {row.tokenCounts ? (
         <>
-          {row.title ?? <T>Context compacted</T>}{" "}
+          {row.title ?? "Context compacted"}{" "}
           <span className="ml-1 text-muted-foreground text-xs tabular-nums">
-            <T>
-              (<Var>{row.tokenCounts.before}</Var>
-              <ArrowRightIcon
-                aria-hidden="true"
-                className="mx-0.5 inline size-3 align-[-0.125em]"
-              />
-              <Var>{row.tokenCounts.after}</Var> tokens)
-            </T>
+            ({row.tokenCounts.before}
+            <ArrowRightIcon aria-hidden="true" className="mx-0.5 inline size-3 align-[-0.125em]" />
+            {row.tokenCounts.after} tokens)
           </span>
         </>
       ) : (
@@ -2380,7 +2352,6 @@ function useDeferredWorkLoading(
   row: { expanded: boolean; deferredWorkItemIds?: ReadonlyArray<string> },
   onToggle: () => void,
 ) {
-  const gt = useGT();
   const ctx = use(TimelineRowCtx);
   const loadWork = useAtomCommand(threadEnvironment.loadEarlierHistory, { reportFailure: false });
   const ref = parseScopedThreadKey(ctx.routeThreadKey);
@@ -2405,7 +2376,7 @@ function useDeferredWorkLoading(
   useEffect(() => {
     if (row.expanded && anchorsKey && environmentId && threadId) loadOnExpand();
   }, [row.expanded, anchorsKey, environmentId, threadId]);
-  const error = anchorsKey && failed ? gt`Couldn't load work. Click to retry.` : null;
+  const error = anchorsKey && failed ? "Couldn't load work. Click to retry." : null;
   const loading = ref !== null && row.expanded && anchorsKey !== "" && !failed;
   const toggle = () => {
     setFailed(false);
@@ -2417,9 +2388,8 @@ function useDeferredWorkLoading(
 }
 
 function WorkHistorySkeleton() {
-  const gt = useGT();
   return (
-    <div role="status" aria-label={gt`Loading work history`} className="space-y-2 px-1 pb-1 pt-3">
+    <div role="status" aria-label="Loading work history" className="space-y-2 px-1 pb-1 pt-3">
       {[0, 1, 2].map((index) => (
         <div key={index} className="flex items-center gap-2" aria-hidden="true">
           <Skeleton className="size-3 shrink-0" />
@@ -2488,7 +2458,7 @@ function AttemptFoldTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "at
         </span>
         {error ? null : (
           <span id={reasonId} className="min-w-0 wrap-anywhere text-xs text-muted-foreground">
-            <T>Cut off by a steer</T>
+            Cut off by a steer
           </span>
         )}
       </button>

@@ -4,7 +4,6 @@ import {
   DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT,
   MAX_WORKFLOW_SKIPPED_RUNS_KEPT,
 } from "@maevis/contracts/settings";
-import { T, useGT, useMessages } from "gt-react";
 
 import { isElectron } from "~/env";
 import {
@@ -25,7 +24,7 @@ import {
   SettingsRow,
   SettingsSection,
 } from "./settingsLayout";
-import { useSearchableSetting, useSettingsSubsection } from "./settingsSearch";
+import { settingsSubsection, searchableSetting } from "./settingsSearch";
 import {
   useScopedSettings,
   useScopedSettingsMixed,
@@ -37,10 +36,9 @@ import { threadPopoutsSupported } from "~/threadPopoutStore";
 import { useNotificationMode } from "./useNotificationMode";
 
 export function LabsSettingsPanel() {
-  const subsection = useSettingsSubsection();
   return (
     <SettingsPageContainer banner={<LabsNotice />}>
-      <SettingsSection {...subsection("beta")}>
+      <SettingsSection {...settingsSubsection("beta")}>
         <BoringSidebarRow />
         <ThreadGroupsRow />
         <ThreadGroupTintRow />
@@ -59,22 +57,17 @@ export function LabsSettingsPanel() {
 }
 
 function LabsNotice() {
-  const gt = useGT();
   const hydrationStatus = useClientSettingsHydrationStatus();
   const dismissed = useClientSettings((settings) => settings.labsWarningAccepted);
   if (hydrationStatus === "pending" || dismissed) return null;
   return (
     <Alert variant="warning" controlAlignment="first-line">
       <TriangleAlertIcon />
-      <AlertTitle>
-        <T>These are EXPERIMENTAL features.</T>
-      </AlertTitle>
-      <AlertDescription>
-        <T>Things here can break, change and disappear at any point</T>
-      </AlertDescription>
+      <AlertTitle>These are EXPERIMENTAL features.</AlertTitle>
+      <AlertDescription>Things here can break, change and disappear at any point</AlertDescription>
       <AlertAction>
         <Button
-          aria-label={gt`Dismiss`}
+          aria-label="Dismiss"
           onClick={() => void updateClientSettings({ labsWarningAccepted: true })}
           size="icon-xs"
           variant="ghost-muted"
@@ -87,20 +80,18 @@ function LabsNotice() {
 }
 
 function BoringSidebarRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       {...searchableSetting("boring-sidebar")}
       devicePreference
-      description={gt`Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders.`}
+      description="Group sidebar threads into project folders. Pinned threads stay on top, and Snoozed and Settled stay below the folders."
       control={
         <Switch
           checked={settings.boringSidebarEnabled}
           onCheckedChange={(checked) => updateSettings({ boringSidebarEnabled: Boolean(checked) })}
-          aria-label={gt`Boring sidebar (group by project)`}
+          aria-label="Boring sidebar (group by project)"
         />
       }
     >
@@ -114,22 +105,20 @@ function BoringSidebarRow() {
 }
 
 function ThreadGroupsRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       serverScoped
       {...searchableSetting("thread-groups")}
       settingKeys={["threadGroupsEnabled"]}
-      description={gt`In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate.`}
+      description="In the sidebar, choose Add to group… or Move to group… (under Organize if shown). Forks and agent-started threads join automatically. Subagents stay separate."
       control={
         <ScopedSwitch
           settingKeys={["threadGroupsEnabled"]}
           checked={settings.threadGroupsEnabled}
           onCheckedChange={(checked) => updateSettings({ threadGroupsEnabled: Boolean(checked) })}
-          aria-label={gt`Thread groups`}
+          aria-label="Thread groups"
         />
       }
     />
@@ -137,22 +126,20 @@ function ThreadGroupsRow() {
 }
 
 function ThreadGroupTintRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       {...searchableSetting("thread-group-tint")}
       devicePreference
-      description={gt`Tint a thread group and its threads with the group's icon color.`}
+      description="Tint a thread group and its threads with the group's icon color."
       control={
         <Switch
           checked={settings.sidebarThreadGroupTint}
           onCheckedChange={(checked) =>
             updateSettings({ sidebarThreadGroupTint: Boolean(checked) })
           }
-          aria-label={gt`Group color background`}
+          aria-label="Group color background"
         />
       }
     />
@@ -160,23 +147,21 @@ function ThreadGroupTintRow() {
 }
 
 function BoringSidebarMultilineRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       {...searchableSetting("boring-sidebar-multiline")}
       devicePreference
       className="px-0 py-2 sm:px-0"
-      description={gt`Show folder threads on two lines: the title, then the items you place on the sidebar thread card in Appearance.`}
+      description="Show folder threads on two lines: the title, then the items you place on the sidebar thread card in Appearance."
       control={
         <Switch
           checked={settings.boringSidebarMultilineRows}
           onCheckedChange={(checked) =>
             updateSettings({ boringSidebarMultilineRows: Boolean(checked) })
           }
-          aria-label={gt`Two-line folder rows`}
+          aria-label="Two-line folder rows"
         />
       }
     />
@@ -184,15 +169,13 @@ function BoringSidebarMultilineRow() {
 }
 
 function BroadcastModeRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       {...searchableSetting("broadcast-mode")}
       devicePreference
-      description={gt`Hide detected emails, IP addresses and API keys on screen. Some details may still be visible. Sent and copied text stays unchanged.`}
+      description="Hide detected emails, IP addresses and API keys on screen. Some details may still be visible. Sent and copied text stays unchanged."
       control={
         <Switch
           checked={settings.broadcastMode}
@@ -205,9 +188,7 @@ function BroadcastModeRow() {
 }
 
 function KeepRunningInTrayRow() {
-  const searchableSetting = useSearchableSetting();
   const { mode, setMode, requesting, permissionMessage } = useNotificationMode();
-  const gt = useGT();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   return (
@@ -216,8 +197,8 @@ function KeepRunningInTrayRow() {
       devicePreference
       description={
         navigator.platform.toLowerCase().includes("linux")
-          ? gt`Closing the window keeps maevis running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon. If your desktop has no system tray, closing the window quits maevis.`
-          : gt`Closing the window keeps maevis running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon.`
+          ? "Closing the window keeps maevis running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon. Without a system tray, closing the window quits maevis."
+          : "Closing the window keeps maevis running in the system tray, so agents and remote connections keep working. Open or quit it from the tray icon."
       }
       status={permissionMessage}
       control={
@@ -233,13 +214,13 @@ function KeepRunningInTrayRow() {
                 )
               }
             >
-              <T>Turn on notifications</T>
+              Turn on notifications
             </Button>
           ) : null}
           <Switch
             checked={settings.keepRunningInTray}
             onCheckedChange={(checked) => updateSettings({ keepRunningInTray: Boolean(checked) })}
-            aria-label={gt`Keep running in tray`}
+            aria-label="Keep running in tray"
           />
         </>
       }
@@ -248,22 +229,20 @@ function KeepRunningInTrayRow() {
 }
 
 function ThreadPopoutWindowsRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       {...searchableSetting("thread-popout-windows")}
       devicePreference
-      description={gt`Open a thread in its own window, from its title or right-click menu.`}
+      description="Open a thread in its own window, from its title or right-click menu."
       control={
         <Switch
           checked={settings.threadPopoutWindowsEnabled}
           onCheckedChange={(checked) =>
             updateSettings({ threadPopoutWindowsEnabled: Boolean(checked) })
           }
-          aria-label={gt`Thread pop-out windows`}
+          aria-label="Thread pop-out windows"
         />
       }
     />
@@ -271,20 +250,18 @@ function ThreadPopoutWindowsRow() {
 }
 
 function FoldBackgroundUpdatesRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       {...searchableSetting("fold-background-updates")}
       devicePreference
-      description={gt`Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again.`}
+      description="Fold short subagent and pull request updates once a newer reply replaces them. Expand the work duration to see them again."
       control={
         <Switch
           checked={settings.foldBackgroundUpdates}
           onCheckedChange={(checked) => updateSettings({ foldBackgroundUpdates: Boolean(checked) })}
-          aria-label={gt`Fold background updates`}
+          aria-label="Fold background updates"
         />
       }
     />
@@ -292,22 +269,20 @@ function FoldBackgroundUpdatesRow() {
 }
 
 function WorkflowsRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   return (
     <SettingsRow
       serverScoped
       {...searchableSetting("workflows-beta")}
       settingKeys={["workflowsEnabled"]}
-      description={gt`Run multi-step workflows from files in the workflows folder of this server's maevis home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again.`}
+      description="Run multi-step workflows from files in the workflows folder of this server's maevis home. Open them from the command palette. While off, nothing in that folder runs; runs wait until it is on again."
       control={
         <ScopedSwitch
           settingKeys={["workflowsEnabled"]}
           checked={settings.workflowsEnabled}
           onCheckedChange={(checked) => updateSettings({ workflowsEnabled: Boolean(checked) })}
-          aria-label={gt`Workflows`}
+          aria-label="Workflows"
         />
       }
     />
@@ -317,11 +292,9 @@ function WorkflowsRow() {
 const NO_GROUPING: Intl.NumberFormatOptions = { useGrouping: false };
 
 function WorkflowSkippedRunsRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
   const mixed = useScopedSettingsMixed(["workflowSkippedRunsKept"]);
-  const gt = useGT();
   if (!settings.workflowsEnabled) return null;
   const kept = settings.workflowSkippedRunsKept;
   return (
@@ -329,11 +302,11 @@ function WorkflowSkippedRunsRow() {
       serverScoped
       {...searchableSetting("workflow-skipped-runs")}
       settingKeys={["workflowSkippedRunsKept"]}
-      description={gt`How many skipped runs each workflow keeps in its history. Older skipped runs are deleted; runs that did something are always kept.`}
+      description="How many skipped runs each workflow keeps in its history. Older skipped runs are deleted; runs that did something are always kept."
       resetAction={
         mixed || kept !== DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT ? (
           <SettingResetButton
-            ariaLabel={gt`Reset skipped runs kept to default`}
+            ariaLabel="Reset skipped runs kept to default"
             onClick={() =>
               updateSettings({ workflowSkippedRunsKept: DEFAULT_WORKFLOW_SKIPPED_RUNS_KEPT })
             }
@@ -355,8 +328,8 @@ function WorkflowSkippedRunsRow() {
           >
             <NumberFieldGroup>
               <NumberFieldInput
-                aria-label={gt`Skipped runs kept`}
-                placeholder={mixed ? gt`Mixed` : undefined}
+                aria-label="Skipped runs kept"
+                placeholder={mixed ? "Mixed" : undefined}
                 onKeyDown={commitNumberFieldOnEnter}
               />
             </NumberFieldGroup>
@@ -368,17 +341,14 @@ function WorkflowSkippedRunsRow() {
 }
 
 function BackgroundCompactionRow() {
-  const searchableSetting = useSearchableSetting();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
-  const m = useMessages();
   return (
     <SettingsRow
       serverScoped
       {...searchableSetting("background-compaction-beta")}
       settingKeys={["backgroundCompactionEnabled"]}
-      description={m(backgroundCompactionDescription)}
+      description={backgroundCompactionDescription}
       control={
         <ScopedSwitch
           settingKeys={["backgroundCompactionEnabled"]}
@@ -386,7 +356,7 @@ function BackgroundCompactionRow() {
           onCheckedChange={(checked) =>
             updateSettings({ backgroundCompactionEnabled: Boolean(checked) })
           }
-          aria-label={gt`Background compaction`}
+          aria-label="Background compaction"
         />
       }
     />
@@ -395,11 +365,9 @@ function BackgroundCompactionRow() {
 
 /** Shows only when every machine in scope honors it; older Windows and Linux servers do not. */
 function FastWorktreeCheckoutRow() {
-  const searchableSetting = useSearchableSetting();
   const { scope, connectedEnvironments } = useSettingsScope();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   if (
     scope.kind === "project" ||
     scope.kind === "checkout" ||
@@ -415,13 +383,13 @@ function FastWorktreeCheckoutRow() {
       serverScoped
       {...searchableSetting("worktree-fast-checkout")}
       settingKeys={["fastWorktreeCheckout"]}
-      description={gt`On Windows and Linux, prepares a new thread’s worktree while you type. If you don’t send, it’s deleted after five minutes. On a Mac, clones new worktrees from a cached checkout, which is deleted when you turn this off.`}
+      description="On Windows and Linux, prepares a new thread’s worktree while you type and deletes it after five minutes if you don’t send. On a Mac, clones worktrees from a cached checkout, deleted when turned off."
       control={
         <ScopedSwitch
           settingKeys={["fastWorktreeCheckout"]}
           checked={settings.fastWorktreeCheckout}
           onCheckedChange={(checked) => updateSettings({ fastWorktreeCheckout: Boolean(checked) })}
-          aria-label={gt`Fast worktree checkout`}
+          aria-label="Fast worktree checkout"
         />
       }
     />
@@ -429,11 +397,9 @@ function FastWorktreeCheckoutRow() {
 }
 
 function DeleteOldToolCallsRow() {
-  const searchableSetting = useSearchableSetting();
   const { scope, connectedEnvironments } = useSettingsScope();
   const settings = useScopedSettings();
   const updateSettings = useUpdateScopedSettings();
-  const gt = useGT();
   if (
     scope.kind === "project" ||
     scope.kind === "checkout" ||
@@ -449,13 +415,13 @@ function DeleteOldToolCallsRow() {
       serverScoped
       {...searchableSetting("delete-old-tool-calls")}
       settingKeys={["deleteOldToolCalls"]}
-      description={gt`Permanently delete tool calls and reasoning after a subagent is idle for 2 days or another thread for 30 days, and long tool input and output from before a compaction after 2 days. Messages and answers stay. Runs only when the database is over 1 GiB.`}
+      description="Permanently delete tool calls and reasoning after a subagent is idle for 2 days or a thread for 30, and long tool input and output 2 days after a compaction. Messages stay. Runs only above 1 GiB."
       control={
         <ScopedSwitch
           settingKeys={["deleteOldToolCalls"]}
           checked={settings.deleteOldToolCalls}
           onCheckedChange={(checked) => updateSettings({ deleteOldToolCalls: Boolean(checked) })}
-          aria-label={gt`Delete old tool calls`}
+          aria-label="Delete old tool calls"
         />
       }
     />

@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import {
   editHeldPullRequestListEntries,
   pullRequestHostAnswer,
@@ -19,7 +18,6 @@ import * as Effect from "effect/Effect";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { type M, getMessages, msg, useMessages } from "gt-react-native";
 import { use, useMemo, useState } from "react";
 import { environmentCatalog } from "../../connection/catalog";
 import {
@@ -100,7 +98,6 @@ async function loadNextPages(
   retry: boolean,
   signal: AbortSignal,
 ) {
-  const m = await getMessages();
   const responses = await Promise.allSettled(
     continuations(registry, targets).map(async ({ target, pages, input }) => {
       const response = await executeAtomQuery(
@@ -130,10 +127,10 @@ async function loadNextPages(
       }
       registry.set(pagesAtom, next);
       if (input.cursors && Object.keys(next.nextCursors).length && sameAsSent)
-        throw new Error((await getMessages())(msg("Couldn't advance the list. Try again.")));
+        throw new Error("Couldn't advance the list. Try again.");
     }),
   );
-  return requestErrors(responses, m);
+  return requestErrors(responses);
 }
 
 async function refreshHeads(
@@ -141,7 +138,6 @@ async function refreshHeads(
   targets: readonly ListTarget[],
   signal: AbortSignal,
 ) {
-  const m = await getMessages();
   const responses = await Promise.allSettled(
     targets.map(async (target) => {
       await runAtomCommand(
@@ -168,7 +164,7 @@ async function refreshHeads(
       );
     }),
   );
-  return requestErrors(responses, m);
+  return requestErrors(responses);
 }
 
 // One load of each kind per list scope. The atoms are not kept alive, so leaving a scope (a
@@ -199,7 +195,6 @@ const settledError = (result: AsyncResult.AsyncResult<string | null, never>) =>
   AsyncResult.isSuccess(result) && !result.waiting ? result.value : null;
 
 export function usePullRequestList(targets: readonly ListTarget[]) {
-  const messages = useMessages();
   const registry = use(RegistryContext);
   const scopeKey = JSON.stringify(targets);
   const sources = useAtomValue(sourcesFamily(scopeKey));
@@ -353,14 +348,11 @@ export function usePullRequestList(targets: readonly ListTarget[]) {
           {
             environmentId: target.environmentId,
             projectTitle: "",
-            message:
-              cause instanceof Error
-                ? (errorDisplayMessage(cause, messages) ?? cause.message)
-                : messages(msg("Couldn't load pull requests.")),
+            message: cause instanceof Error ? cause.message : "Couldn't load pull requests.",
           },
         ];
       }),
-    [sources, messages],
+    [sources],
   );
   const answeredHeads = useMemo(
     () =>
@@ -402,15 +394,15 @@ export function usePullRequestList(targets: readonly ListTarget[]) {
   };
 }
 
-function requestErrors(results: readonly PromiseSettledResult<unknown>[], m: M) {
+function requestErrors(results: readonly PromiseSettledResult<unknown>[]) {
   return (
     results
       .flatMap((result) =>
         result.status === "rejected"
           ? [
               result.reason instanceof Error
-                ? (errorDisplayMessage(result.reason, m) ?? result.reason.message)
-                : m(msg("Couldn't load pull requests.")),
+                ? result.reason.message
+                : "Couldn't load pull requests.",
             ]
           : [],
       )

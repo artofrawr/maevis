@@ -4,7 +4,6 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import { vi } from "vite-plus/test";
 import { ConnectionTransientError } from "../connection/model.ts";
-import { translatableError } from "../errors/translatable.ts";
 
 import {
   attachmentUploadError,
@@ -218,7 +217,7 @@ describe("attachment upload registry", () => {
         report(0.12);
         report(0.13);
         report(1.1);
-        throw translatableError("Server unavailable");
+        throw new Error("Server unavailable");
       },
     );
     const queue = createQueue({
@@ -236,7 +235,6 @@ describe("attachment upload registry", () => {
     expect(states[uploadKey(environmentId, "file")]).toEqual({
       status: "failed",
       reason: "Server unavailable",
-      i18nMessage: ["Server unavailable"],
     });
     expect(progress).toEqual([0, 0.1, 1]);
     upload.mockImplementationOnce(async (_request, _signal, report) => {

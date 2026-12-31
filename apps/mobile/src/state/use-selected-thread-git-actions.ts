@@ -18,7 +18,6 @@ import {
 import type { GitRunStackedActionResult } from "@maevis/contracts/git";
 import { sanitizeNewRefName } from "@maevis/shared/git";
 import * as Cause from "effect/Cause";
-import { type M, useMessages, msg } from "gt-react-native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 
 import { useBranches } from "./queries";
@@ -41,9 +40,9 @@ import {
 import { useThreadSelection } from "./use-thread-selection";
 import { useSelectedThreadWorktree } from "./use-selected-thread-worktree";
 
-function refreshFailureMessage(cause: Cause.Cause<unknown>, m: M): string {
+function refreshFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.squash(cause);
-  return errorDisplayMessage(error, m) ?? m(msg("Failed to refresh git status."));
+  return errorDisplayMessage(error) ?? "Failed to refresh git status.";
 }
 
 // Selecting a thread or reconnecting its environment refreshes the checkout's
@@ -54,9 +53,7 @@ const selectedThreadStatusRevalidation = createVcsStatusRevalidationAtomFamily({
   connected: environmentConnectedAtom,
   onRefreshed: (result) =>
     setPendingConnectionError(
-      AsyncResult.isFailure(result)
-        ? { resolve: (m) => refreshFailureMessage(result.cause, m) }
-        : null,
+      AsyncResult.isFailure(result) ? { resolve: () => refreshFailureMessage(result.cause) } : null,
     ),
 });
 
@@ -65,7 +62,6 @@ const selectedThreadStatusRevalidation = createVcsStatusRevalidationAtomFamily({
  * keeps the thread as the owner of the work but never writes its branch back onto the thread.
  */
 export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
-  const m = useMessages();
   const updateThreadMetadata = useAtomCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
@@ -127,7 +123,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
         Cause.fail(
           new EnvironmentAuthorizationError({
             requiredScope: AuthOrchestrationOperateScope,
-            message: m(msg("This connection cannot update the thread's branch.")),
+            message: "This connection cannot update the thread's branch.",
           }),
         ),
       );
@@ -169,12 +165,12 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
           target,
           {
             operation: "refresh_status",
-            label: m(msg("Refreshing source control status")),
+            label: "Refreshing source control status",
           },
           execute,
         );
     if (AsyncResult.isFailure(result)) {
-      setPendingConnectionError(refreshFailureMessage(result.cause, m));
+      setPendingConnectionError(refreshFailureMessage(result.cause));
       return null;
     }
     setPendingConnectionError(null);
@@ -235,13 +231,11 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
     if (AsyncResult.isFailure(result)) {
       const error = Cause.squash(result.cause);
       const message =
-        gitCommandErrorDetail(error) ??
-        errorDisplayMessage(error, m) ??
-        m(msg("Git action failed."));
+        gitCommandErrorDetail(error) ?? errorDisplayMessage(error) ?? "Git action failed.";
       setPendingConnectionError(message);
       reportGitActionResult({
         type: "error",
-        title: m(msg("Git action failed")),
+        title: "Git action failed",
         description: message,
       });
       return null;
@@ -262,11 +256,11 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
       });
       if (AsyncResult.isFailure(page)) {
         const error = Cause.squash(page.cause);
-        const message = errorDisplayMessage(error, m) ?? m(msg("Failed to refresh branches."));
+        const message = errorDisplayMessage(error) ?? "Failed to refresh branches.";
         setPendingConnectionError(message);
         reportGitActionResult({
           type: "error",
-          title: m(msg("Git action failed")),
+          title: "Git action failed",
           description: message,
         });
         return null;
@@ -302,7 +296,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
   const onCheckoutSelectedThreadBranch = async (branch: string) => {
     return runSelectedThreadGitMutation(
       "switch_ref",
-      m(msg("Switching branch")),
+      "Switching branch",
       async ({ thread, cwd }) => {
         const result = await switchRef({
           environmentId: thread.environmentId,
@@ -328,7 +322,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
   const onCreateSelectedThreadBranch = async (branch: string) => {
     return runSelectedThreadGitMutation(
       "create_ref",
-      m(msg("Creating branch")),
+      "Creating branch",
       async ({ thread, cwd }) => {
         const result = await createRef({
           environmentId: thread.environmentId,
@@ -359,7 +353,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
     if (!followsThreadBranch) return null;
     return runSelectedThreadGitMutation(
       "create_worktree",
-      m(msg("Creating worktree")),
+      "Creating worktree",
       async ({ thread, project }) => {
         const result = await createWorktree({
           environmentId: thread.environmentId,
@@ -390,7 +384,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
   const onPullSelectedThreadBranch = async () => {
     await runSelectedThreadGitMutation(
       "pull",
-      m(msg("Pulling latest changes")),
+      "Pulling latest changes",
       async ({ thread, cwd }) => {
         const result = await pull({
           environmentId: thread.environmentId,
@@ -404,8 +398,8 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
           type: "success",
           title:
             result.value.status === "skipped_up_to_date"
-              ? m(msg("Already up to date"))
-              : m(msg`Pulled latest on ${{ branch: result.value.refName }}`),
+              ? "Already up to date"
+              : `Pulled latest on ${result.value.refName}`,
         });
         return result;
       },
@@ -418,7 +412,7 @@ export function useSelectedThreadGitActions(repository?: GitRepositoryTarget) {
     const actionId = uuidv4();
     return await runSelectedThreadGitMutation(
       "run_change_request",
-      m(msg("Running source control action")),
+      "Running source control action",
       async ({ thread, cwd }) => {
         const result = await runStackedAction({
           actionId,

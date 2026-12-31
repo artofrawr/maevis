@@ -1,7 +1,7 @@
+import { capitalizeTerm } from "@maevis/client-runtime/source-control-clients";
 import { squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { PullRequestDetail, PullRequestRef } from "@maevis/contracts/pullRequest";
-import { useMessages, msg, T, useGT, select } from "gt-react";
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { sourceControlClients } from "@maevis/client-runtime/source-control-clients";
@@ -18,8 +18,6 @@ import { PullRequestEditButton } from "./PullRequestEditButton";
 import { readableFailure } from "./pullRequestDetail.logic";
 import { canEditPullRequestChangeRequest } from "@maevis/client-runtime/pull-request-editing";
 
-import { changeRequestTermKind } from "./changeRequestTerm";
-
 /** The pull request title, which the reader can rename in place when the host allows it. */
 export function PullRequestTitleEditor({
   environmentId,
@@ -34,14 +32,12 @@ export function PullRequestTitleEditor({
   detail: PullRequestDetail;
   canWriteSourceControl: boolean;
 }) {
-  const m = useMessages();
   const update = useAtomCommand(pullRequestEnvironment.update, { reportFailure: false });
   const [titleScope, setTitleScope] = useState<{
     readonly pullRequestKey: string;
     readonly text: string;
   } | null>(null);
   const titleDraft = titleScope?.pullRequestKey === pullRequestKey ? titleScope.text : null;
-  const gt = useGT();
   const [titleSaving, setTitleSaving] = useState(false);
   const editButtonRef = useRef<HTMLButtonElement>(null);
   const closeTitleEditor = () => {
@@ -65,10 +61,10 @@ export function PullRequestTitleEditor({
       setTitleScope({ pullRequestKey, text: title });
       toastManager.add({
         type: "error",
-        title: m(msg("The title could not be saved")),
+        title: "The title could not be saved",
         description: readableFailure(
           squashAtomCommandFailure(result),
-          m(msg("The host refused the new title.")),
+          "The host refused the new title.",
         ),
       });
     }
@@ -91,7 +87,7 @@ export function PullRequestTitleEditor({
         {canEditPullRequestChangeRequest(detail) ? (
           <PullRequestEditButton
             ref={editButtonRef}
-            aria-label={gt`Edit title`}
+            aria-label="Edit title"
             onClick={() => setTitleScope({ pullRequestKey, text: detail.title })}
           />
         ) : null}
@@ -116,14 +112,7 @@ export function PullRequestTitleEditor({
         disabled={titleSaving}
         value={titleDraft}
         dir={textDirection(titleDraft) ?? "auto"}
-        aria-label={gt`${select(
-          { term: changeRequestTermKind(sourceControlClients.get(detail.provider).changeRequest) },
-          {
-            mr: "Merge request",
-            cr: "Change request",
-            other: "Pull request",
-          },
-        )} title`}
+        aria-label={`${capitalizeTerm(sourceControlClients.get(detail.provider).changeRequest.singular)} title`}
         onChange={(event) => setTitleScope({ pullRequestKey, text: event.target.value })}
         onKeyDown={(event) => {
           if (event.nativeEvent.isComposing || event.keyCode === 229) return;
@@ -135,7 +124,7 @@ export function PullRequestTitleEditor({
       />
       <div className="flex justify-end gap-2">
         <Button size="xs" variant="ghost" disabled={titleSaving} onClick={closeTitleEditor}>
-          <T>Cancel</T>
+          Cancel
         </Button>
         <Button
           size="xs"
@@ -143,7 +132,7 @@ export function PullRequestTitleEditor({
           disabled={!canWriteSourceControl || titleSaving || titleDraft.trim().length === 0}
           onClick={() => void saveTitle(titleDraft)}
         >
-          {titleSaving ? gt`Saving...` : gt`Save`}
+          {titleSaving ? "Saving..." : "Save"}
         </Button>
       </div>
     </div>

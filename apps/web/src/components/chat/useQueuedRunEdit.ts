@@ -1,4 +1,3 @@
-import { getMessages, useMessages, msg } from "gt-react";
 import { trimMessageText } from "@maevis/shared/model";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
@@ -154,24 +153,19 @@ async function submitQueuedRunEdit(input: {
   readonly editQueuedRun: ReturnType<typeof useEditQueuedRunCommand>;
   readonly draftChanged: () => boolean;
 }): Promise<string | null> {
-  const m = await getMessages();
   const { environmentId, draftTarget, editing, content } = input;
   const editText = trimMessageText(content.prompt);
   const newAttachments = [...content.images, ...content.files];
   const uploadFiles = async (files: ReadonlyArray<ComposerFileAttachment>) => {
-    const m = await getMessages();
     const validateFiles = () => {
       const config = appAtomRegistry.get(environmentServerConfigsAtom).get(environmentId) ?? null;
-      const reason = fileAttachmentCapabilityBlockReason(
-        {
-          files,
-          environmentId,
-          attachmentUploadsCapabilityKnown: config !== null,
-          supportsAttachmentUploads: config !== null,
-          ...environmentFileUploadLimit(config, readPreparedConnection(environmentId)),
-        },
-        m,
-      );
+      const reason = fileAttachmentCapabilityBlockReason({
+        files,
+        environmentId,
+        attachmentUploadsCapabilityKnown: config !== null,
+        supportsAttachmentUploads: config !== null,
+        ...environmentFileUploadLimit(config, readPreparedConnection(environmentId)),
+      });
       if (reason !== null) throw new Error(reason);
     };
     validateFiles();
@@ -180,8 +174,7 @@ async function submitQueuedRunEdit(input: {
     await refreshExpiredAttachmentUploads({ environmentId, images: files, draftTarget });
     validateFiles();
     const uploaded = getUploadedAttachments({ environmentId, images: files });
-    if (uploaded === null)
-      throw new Error((await getMessages())(msg("Retry or remove failed uploads before saving.")));
+    if (uploaded === null) throw new Error("Retry or remove failed uploads before saving.");
     return uploaded;
   };
   try {
@@ -193,7 +186,7 @@ async function submitQueuedRunEdit(input: {
       uploadFiles,
     });
     if (input.draftChanged())
-      return m(msg("Draft changed while preparing this message. Review it and save again."));
+      return "Draft changed while preparing this message. Review it and save again.";
     const keptRecords = (editing.context?.records ?? []).filter(
       (record) =>
         !isOwnedByEditDraft(record, editing.originalReplyContextId) &&
@@ -247,9 +240,9 @@ async function submitQueuedRunEdit(input: {
         },
       },
     });
-    return result._tag === "Failure" ? m(msg("Could not save the edited queued message.")) : null;
+    return result._tag === "Failure" ? "Could not save the edited queued message." : null;
   } catch (error) {
-    return thrownErrorMessage(error, m) ?? m(msg("Could not save the edited queued message."));
+    return thrownErrorMessage(error) ?? "Could not save the edited queued message.";
   }
 }
 
@@ -269,7 +262,6 @@ export function useQueuedRunEdit(input: {
   readonly promptRef: { current: string };
   readonly composerRef: RefObject<ChatComposerHandle | null>;
 }) {
-  const m = useMessages();
   const {
     environmentId,
     routeThreadRef,
@@ -476,15 +468,15 @@ export function useQueuedRunEdit(input: {
           toastManager.add(
             stackedThreadToast({
               type: recovery === "kept" ? "info" : "warning",
-              title: m(msg("Queued message is no longer queued")),
+              title: "Queued message is no longer queued",
               description:
                 title === undefined
                   ? recovery === "kept"
-                    ? m(msg("Your unsaved edit was kept in the composer."))
-                    : m(msg("Your unsaved edit was discarded."))
+                    ? "Your unsaved edit was kept in the composer."
+                    : "Your unsaved edit was discarded."
                   : recovery === "kept"
-                    ? m(msg`Your unsaved edit in “${{ title }}” was kept in the composer.`)
-                    : m(msg`Your unsaved edit in “${{ title }}” was discarded.`),
+                    ? `Your unsaved edit in “${title}” was kept in the composer.`
+                    : `Your unsaved edit in “${title}” was discarded.`,
             }),
           );
         },
@@ -550,8 +542,8 @@ export function useQueuedRunEdit(input: {
       finishRemoval(false);
       toastManager.add({
         type: "error",
-        title: m(msg("Could not move the queued message to the stash")),
-        description: m(msg("The message is still queued.")),
+        title: "Could not move the queued message to the stash",
+        description: "The message is still queued.",
       });
       return false;
     }
@@ -653,9 +645,7 @@ export function useQueuedRunEdit(input: {
     ) {
       setThreadError(
         editing.threadId,
-        m(
-          msg`A message can have at most ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} attachments.`,
-        ),
+        `A message can have at most ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} attachments.`,
       );
       return;
     }
@@ -703,7 +693,7 @@ export function useQueuedRunEdit(input: {
       setThreadError(
         editing.threadId,
         changedAfterSave
-          ? m(msg("The earlier edit was saved. Review your newer changes and save again."))
+          ? "The earlier edit was saved. Review your newer changes and save again."
           : error,
       );
     }

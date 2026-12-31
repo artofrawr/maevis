@@ -10,9 +10,6 @@ import {
 } from "@maevis/client-runtime/operations";
 import { splitsSurrogatePair } from "@maevis/shared/assistantCitations";
 import { graphemeCutIndex, trimCutPrefix } from "@maevis/shared/String";
-import { mSource, msg, plural, part } from "gt-react-native";
-
-import type { MessageResolver } from "../i18n/messages";
 import type { UploadedMobileAttachment } from "./attachmentUpload";
 
 export interface ProjectThreadStartTurnSpec {
@@ -39,14 +36,11 @@ export interface ProjectThreadStartTurnSpec {
   readonly group?: ThreadGroup;
 }
 
-export function buildProjectThreadStartTurnInput(
-  spec: ProjectThreadStartTurnSpec,
-  resolve: MessageResolver = mSource,
-) {
-  const title = deriveThreadTitleSeed(
-    { text: spec.titleText ?? spec.text, attachments: spec.uploadedAttachments },
-    resolve,
-  );
+export function buildProjectThreadStartTurnInput(spec: ProjectThreadStartTurnSpec) {
+  const title = deriveThreadTitleSeed({
+    text: spec.titleText ?? spec.text,
+    attachments: spec.uploadedAttachments,
+  });
   const isWorktree = spec.workspaceMode === "worktree";
   return {
     commandId: CommandId.make(spec.commandId),
@@ -94,11 +88,8 @@ export function buildProjectThreadStartTurnInput(
   };
 }
 
-export function deriveThreadTitleFromPrompt(
-  value: string,
-  resolve: MessageResolver = mSource,
-): string {
-  const title = threadTitleTextFromPrompt(value, resolve) || resolve(msg("New thread"));
+export function deriveThreadTitleFromPrompt(value: string): string {
+  const title = threadTitleTextFromPrompt(value) || "New thread";
   if (title.length <= 72) return title;
   const characters = Array.from(title.slice(0, 71));
   const cut = Array.from(title.slice(0, splitsSurrogatePair(title, 69) ? 68 : 69)).length;
@@ -107,20 +98,12 @@ export function deriveThreadTitleFromPrompt(
 }
 
 /** Titles a new task the server has not created yet; one with only attachments shows their count. */
-export function deriveUnsentThreadTitle(
-  input: { readonly text: string; readonly attachments: ReadonlyArray<unknown> },
-  resolve: MessageResolver = mSource,
-): string {
+export function deriveUnsentThreadTitle(input: {
+  readonly text: string;
+  readonly attachments: ReadonlyArray<unknown>;
+}): string {
   if (input.text.trim().length > 0 || input.attachments.length === 0) {
-    return deriveThreadTitleFromPrompt(input.text, resolve);
+    return deriveThreadTitleFromPrompt(input.text);
   }
-  return resolve(
-    msg`${plural(
-      { count: input.attachments.length },
-      {
-        one: part`${{ count: input.attachments.length }} attachment`,
-        other: part`${{ count: input.attachments.length }} attachments`,
-      },
-    )}`,
-  );
+  return `${input.attachments.length} ${input.attachments.length === 1 ? "attachment" : "attachments"}`;
 }

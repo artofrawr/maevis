@@ -12,7 +12,6 @@ import {
 import type { AccessEnvironment } from "@maevis/client-runtime/access-matrix";
 import { environmentWriteFailure } from "@maevis/client-runtime/environment-matrix";
 import { scopedSwitch } from "@maevis/client-runtime/scoped-switch";
-import { msg, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 
 import type { AppSymbolName } from "../../../components/ui/AppSymbol";
@@ -45,21 +44,19 @@ export function AccessSettingsSection(props: {
   /** Rows below the switches. */
   readonly children: ReactNode;
 }) {
-  const gt = useGT();
-  const messages = useMessages();
   const all = useAtomValue(settingsAtom);
   const settings = all.filter(({ environment }) =>
     props.environments.some(({ environmentId }) => environmentId === environment.environmentId),
   );
   return (
-    <SettingsSection separated title={gt`Settings`}>
+    <SettingsSection separated title="Settings">
       {ACCESS_SETTINGS.map(({ id, label, description }) =>
         isAccessSettingShown(id, settings) ? (
           <AccessSwitch
             key={id}
             id={id}
-            label={messages(label)}
-            description={messages(description)}
+            label={label}
+            description={description}
             settings={settings}
           />
         ) : null,
@@ -75,22 +72,18 @@ function AccessSwitch(props: {
   readonly description: string;
   readonly settings: ReadonlyArray<AccessSettingsEnvironment>;
 }) {
-  const messages = useMessages();
   const { id, label, settings } = props;
-  const state = scopedSwitch(
-    settings.flatMap((entry) => accessSettingTarget(id, entry) ?? []),
-    messages,
-  );
+  const state = scopedSwitch(settings.flatMap((entry) => accessSettingTarget(id, entry) ?? []));
   const saving = isAccessSettingSaving(id, settings);
 
   const save = async (environments: ReadonlyArray<AccessEnvironment>, on: boolean) => {
     const outcome = await saveSwitch(id, environments, on);
-    const failure = environmentWriteFailure(outcome, messages);
+    const failure = environmentWriteFailure(outcome);
     if (failure === null) return;
     Dialog.alert(failure.title, failure.message, [
-      { text: messages(msg("Close")), style: "cancel" },
+      { text: "Close", style: "cancel" },
       {
-        text: messages(msg("Try again")),
+        text: "Try again",
         onPress: () =>
           void save(
             outcome.failed.map(({ environment }) => environment),

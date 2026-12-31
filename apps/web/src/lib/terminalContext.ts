@@ -1,11 +1,9 @@
 import { draftPromptPreview } from "@maevis/client-runtime/composer-editor/inline-context-references";
 import type { ThreadId } from "@maevis/contracts/baseSchemas";
-import { msg } from "gt-react";
 import {
   formatComposerContextReference,
   toKindScopedComposerContextId,
 } from "@maevis/shared/composerContextReferences";
-import type { MessageResolver } from "~/i18n/messages";
 
 export interface TerminalContextSelection {
   terminalId: string;
@@ -70,40 +68,33 @@ export function formatTerminalContextLabel(selection: {
   return `${selection.terminalLabel} ${formatTerminalContextRange(selection)}`;
 }
 
-export function terminalContextDisplayLabel(
-  {
-    terminalLabel,
-    lineStart,
-    lineEnd,
-  }: Pick<TerminalContextSelection, "terminalLabel" | "lineStart" | "lineEnd">,
-  resolve: MessageResolver,
-): string {
+export function terminalContextDisplayLabel({
+  terminalLabel,
+  lineStart,
+  lineEnd,
+}: Pick<TerminalContextSelection, "terminalLabel" | "lineStart" | "lineEnd">): string {
   return lineStart === lineEnd
-    ? resolve(msg`${{ terminalLabel }} line ${{ lineStart }}`)
-    : resolve(msg`${{ terminalLabel }} lines ${{ lineStart }}-${{ lineEnd }}`);
+    ? `${terminalLabel} line ${lineStart}`
+    : `${terminalLabel} lines ${lineStart}-${lineEnd}`;
 }
 
 export function terminalContextDisplayLabels(
   contexts: ReadonlyArray<TerminalContextReferenceSource>,
-  resolve: MessageResolver,
 ): ReadonlyMap<string, string> {
   return new Map(
     contexts.map((context) => [
       toKindScopedComposerContextId("terminal", context.id),
-      terminalContextDisplayLabel(context, resolve),
+      terminalContextDisplayLabel(context),
     ]),
   );
 }
 
 /** An unsent draft's row text, its terminal chips named in the user's language. */
-export function composerDraftPreview(
-  draft: {
-    readonly prompt: string;
-    readonly terminalContexts: ReadonlyArray<TerminalContextReferenceSource>;
-  },
-  resolve: MessageResolver,
-): string {
-  const terminalLabels = terminalContextDisplayLabels(draft.terminalContexts, resolve);
+export function composerDraftPreview(draft: {
+  readonly prompt: string;
+  readonly terminalContexts: ReadonlyArray<TerminalContextReferenceSource>;
+}): string {
+  const terminalLabels = terminalContextDisplayLabels(draft.terminalContexts);
   return draftPromptPreview(
     draft.prompt,
     (reference) =>

@@ -1,6 +1,5 @@
 import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { TimestampFormat } from "@maevis/contracts/settings";
-import { mSource, msg } from "gt-react";
 import {
   pickSnoozePreset as pickSharedSnoozePreset,
   resolveSnoozePresets as resolveSharedSnoozePresets,
@@ -8,8 +7,6 @@ import {
   type SnoozePreset,
 } from "@maevis/client-runtime/state/thread-settled";
 
-import type { MessageResolver } from "../i18n/messages";
-import { getFormattingLocale } from "../i18n/runtime";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import { serverEnvironment } from "../state/server";
 import { formatShortTimestamp } from "../timestampFormat";
@@ -22,9 +19,8 @@ export function resolveSnoozePresets(
   now: Date,
   timestampFormat: TimestampFormat,
   environmentId: EnvironmentId,
-  resolve: MessageResolver = mSource,
 ): ReadonlyArray<SnoozePreset> {
-  return resolveSharedSnoozePresets(now, snoozeOptions(timestampFormat, environmentId), resolve);
+  return resolveSharedSnoozePresets(now, snoozeOptions(timestampFormat, environmentId));
 }
 
 /** A shown menu choice as picked; see the shared `pickSnoozePreset`. */
@@ -33,33 +29,29 @@ export function pickSnoozePreset(
   id: string,
   timestampFormat: TimestampFormat,
   environmentId: EnvironmentId,
-  resolve: MessageResolver = mSource,
 ): SnoozePreset | undefined {
   const picked = pickSharedSnoozePreset({
     shown,
     id,
     now: new Date(),
     ...snoozeOptions(timestampFormat, environmentId),
-    resolve,
   });
   if (!picked) {
     toastManager.add({
       type: "warning",
-      title: resolve(msg("Could not snooze thread")),
-      description: resolve(msg("That snooze time has passed. Choose another time.")),
+      title: "Could not snooze thread",
+      description: "That snooze time has passed. Choose another time.",
     });
   }
   return picked;
 }
 
 function snoozeOptions(timestampFormat: TimestampFormat, environmentId: EnvironmentId) {
-  const locale = getFormattingLocale();
   const presets = appAtomRegistry.get(
     serverEnvironment.settingsValueAtom(environmentId),
   )?.snoozePresets;
   return {
     ...(presets ? { presets } : {}),
-    formatTime: (date: Date) => formatShortTimestamp(date.toISOString(), timestampFormat, locale),
-    locale,
+    formatTime: (date: Date) => formatShortTimestamp(date.toISOString(), timestampFormat),
   };
 }

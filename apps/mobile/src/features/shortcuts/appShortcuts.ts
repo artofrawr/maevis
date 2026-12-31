@@ -1,5 +1,4 @@
 import type { Action } from "expo-quick-actions";
-import { type M, msg } from "gt-react-native";
 import type { NavigationState } from "@react-navigation/native";
 import { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ScopedThreadRef } from "@maevis/contracts/environment";
@@ -56,11 +55,9 @@ export function activeThreadRef(state: NavigationState): ScopedThreadRef | null 
   }
 }
 
-function threadShortcutLabel(thread: RecentThreadShortcut, m: M): string {
+function threadShortcutLabel(thread: RecentThreadShortcut): string {
   const title = thread.title.trim();
-  return title.length > 0
-    ? title
-    : m(msg({ context: "fallback name for an untitled thread" })`Thread`);
+  return title.length > 0 ? title : "Thread";
 }
 
 /** Launcher shortcuts survive updates; allowlist destinations so malformed or stale paths cannot navigate. */
@@ -92,18 +89,18 @@ export function withRecentThreadShortcut(
   ].slice(0, MAX_RECENT_THREAD_SHORTCUTS);
 }
 
-export function buildShortcutActions(recents: ReadonlyArray<RecentThreadShortcut>, m: M): Action[] {
+export function buildShortcutActions(recents: ReadonlyArray<RecentThreadShortcut>): Action[] {
   return [
     {
       id: NEW_TASK_SHORTCUT_ID,
-      title: m(msg("New task")),
+      title: "New task",
       icon: SHORTCUT_ICON,
       params: { href: NEW_TASK_SHORTCUT_HREF },
     },
     ...recents.slice(0, MAX_RECENT_THREAD_SHORTCUTS).map((thread): Action => ({
       // URI-encoded hrefs avoid env/thread id collisions that plain hyphen joins allow.
       id: `thread:${threadShortcutHref(thread)}`,
-      title: threadShortcutLabel(thread, m),
+      title: threadShortcutLabel(thread),
       icon: SHORTCUT_ICON,
       params: { href: threadShortcutHref(thread) },
     })),

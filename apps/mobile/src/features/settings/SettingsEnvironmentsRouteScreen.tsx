@@ -2,7 +2,6 @@ import { useAtomValue } from "@effect/atom-react";
 import { relaySetupStateAtom, relayViewsAtom } from "@maevis/client-runtime/state/relay-setup";
 import type { MachineView, RelayView } from "@maevis/relay-link";
 import { useNavigation } from "@react-navigation/native";
-import { T, useGT } from "gt-react-native";
 import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -31,7 +30,6 @@ import { SettingsSection } from "./components/SettingsSection";
 
 /** The computers this app works on and the devices that share them. */
 export function SettingsEnvironmentsRouteScreen() {
-  const gt = useGT();
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
   const { connectedEnvironments } = useRemoteConnections();
@@ -42,7 +40,7 @@ export function SettingsEnvironmentsRouteScreen() {
     connectedEnvironments.length === 0 && (setup === null || setup.kind === "none");
 
   return (
-    <SettingsScreen title={gt`Environments`}>
+    <SettingsScreen title="Environments">
       <ScreenScrollView
         alwaysBounceVertical
         automaticallyAdjustKeyboardInsets={nothingConnected}
@@ -59,11 +57,7 @@ export function SettingsEnvironmentsRouteScreen() {
           <>
             {setup?.kind === "waiting" ? <WaitingForApproval code={setup.code} /> : null}
             {setup?.kind === "problem" ? (
-              <Notice
-                tone="warning"
-                title={gt`Your relay does not answer`}
-                message={setup.problem}
-              />
+              <Notice tone="warning" title="Your relay does not answer" message={setup.problem} />
             ) : null}
             <ComputersSection ready={setup?.kind === "ready"} />
             {views.map((relay) => (
@@ -73,7 +67,7 @@ export function SettingsEnvironmentsRouteScreen() {
               <SettingsSection>
                 <ListActionRow
                   icon="qrcode.viewfinder"
-                  label={gt`Scan a code or paste a link`}
+                  label="Scan a code or paste a link"
                   onPress={() => navigation.navigate("SettingsEnvironmentNew")}
                 />
               </SettingsSection>
@@ -91,14 +85,12 @@ function WaitingForApproval({ code }: { readonly code: string | null }) {
     <SettingsSection>
       <View accessibilityLiveRegion="polite" className="gap-2 px-4 py-4">
         <Text className="text-lg font-maevis-bold text-foreground">
-          <T>Approve this device on a device you already use</T>
+          Approve this device on a device you already use
         </Text>
         {code === null ? null : <DeviceCode code={code} />}
         <Text textRole="footnote" className="text-foreground-muted">
-          <T>
-            Check that both show this code. Until then, this device reaches only the computer it
-            paired with.
-          </T>
+          Check that both show this code. Until then, this device reaches only the computer it
+          paired with.
         </Text>
       </View>
     </SettingsSection>
@@ -106,7 +98,6 @@ function WaitingForApproval({ code }: { readonly code: string | null }) {
 }
 
 function ComputersSection({ ready }: { readonly ready: boolean }) {
-  const gt = useGT();
   const navigation = useNavigation();
   const { connectedEnvironments } = useRemoteConnections();
   const { missing } = useRelayComputers();
@@ -116,7 +107,7 @@ function ComputersSection({ ready }: { readonly ready: boolean }) {
   ];
   if (ordered.length === 0 && missing.length === 0 && !ready) return null;
   return (
-    <SettingsSection title={gt`Computers`} separated>
+    <SettingsSection title="Computers" separated>
       {ordered.map((environment) => (
         <ComputerRow
           key={environment.environmentId}
@@ -134,7 +125,7 @@ function ComputersSection({ ready }: { readonly ready: boolean }) {
       {ready ? (
         <ListActionRow
           icon="plus"
-          label={gt`Add a computer`}
+          label="Add a computer"
           onPress={() => navigation.navigate("SettingsAddComputer")}
         />
       ) : null}
@@ -145,7 +136,6 @@ function ComputersSection({ ready }: { readonly ready: boolean }) {
 /** A computer the relay lists that this app has not reached yet, or no longer holds. */
 function MissingComputerRow(props: { readonly relay: RelayView; readonly machine: MachineView }) {
   const { relay, machine } = props;
-  const gt = useGT();
   const { remove } = useRemoveComputer();
   const add = useAtomCommand(addRelayComputer, "computer add");
   const chooseRemove = () =>
@@ -157,14 +147,12 @@ function MissingComputerRow(props: { readonly relay: RelayView; readonly machine
     <ListRow
       icon="desktopcomputer"
       label={machine.name}
-      description={
-        machine.online ? gt`Not in this app` : gt({ context: "connection status" })`Offline`
-      }
+      description={machine.online ? "Not in this app" : "Offline"}
       onPress={() =>
         machine.online
           ? void Dialog.choose(machine.name, [
-              { text: gt`Add to this app`, onPress: () => void add({ id: machine.id }) },
-              { text: gt`Remove`, style: "destructive", onPress: chooseRemove },
+              { text: "Add to this app", onPress: () => void add({ id: machine.id }) },
+              { text: "Remove", style: "destructive", onPress: chooseRemove },
             ])
           : chooseRemove()
       }
@@ -174,7 +162,6 @@ function MissingComputerRow(props: { readonly relay: RelayView; readonly machine
 
 function DevicesSection(props: { readonly relay: RelayView; readonly named: boolean }) {
   const { relay } = props;
-  const gt = useGT();
   const navigation = useNavigation();
   const pairingComputer = usePairingComputer();
   const host = new URL(relay.url).host;
@@ -183,8 +170,8 @@ function DevicesSection(props: { readonly relay: RelayView; readonly named: bool
   const approved = relay.devices.filter((device) => device.approved || device.current);
   return (
     <SettingsSection
-      title={props.named ? gt`Devices on ${{ relay: host }}` : gt`Devices`}
-      footer={gt`Your relay: ${{ relay: host }}`}
+      title={props.named ? `Devices on ${host}` : "Devices"}
+      footer={`Your relay: ${host}`}
       separated
     >
       {waiting.map((device) => (
@@ -196,23 +183,24 @@ function DevicesSection(props: { readonly relay: RelayView; readonly named: bool
       {relay.approved ? (
         <ListActionRow
           icon="plus"
-          label={gt`Add a device`}
+          label="Add a device"
           disabled={pairingComputer === null}
           {...(pairingComputer === null
-            ? { description: gt`One of your computers must be connected.` }
+            ? { description: "One of your computers must be connected." }
             : {})}
           onPress={() => navigation.navigate("SettingsAddDevice")}
         />
       ) : null}
       <ListActionRow
         icon="xmark.circle"
-        label={gt`Disconnect this device`}
+        label="Disconnect this device"
         tone="danger"
         onPress={() =>
           void Dialog.confirm({
-            title: gt`Disconnect from ${{ relay: host }}?`,
-            message: gt`This device forgets the relay and its computers. To come back, connect again.`,
-            confirmText: gt`Disconnect`,
+            title: `Disconnect from ${host}?`,
+            message:
+              "This device forgets the relay and its computers. To come back, connect again.",
+            confirmText: "Disconnect",
             destructive: true,
             onConfirm: () => void relayClient.forgetRelay(relay.url).then(syncRelays),
           })

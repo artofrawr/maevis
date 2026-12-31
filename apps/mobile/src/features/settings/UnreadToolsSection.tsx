@@ -4,7 +4,6 @@ import {
   type ToolsEnvironment,
   unreadToolsEnvironments,
 } from "@maevis/client-runtime/tools-matrix";
-import { useGT, useMessages } from "gt-react-native";
 
 import { appAtomRegistry } from "../../state/atom-registry";
 import { serverEnvironment } from "../../state/server";
@@ -15,8 +14,6 @@ import { SettingsSection } from "./components/SettingsSection";
 export function UnreadToolsSection(props: {
   readonly environments: ReadonlyArray<ToolsEnvironment>;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const unread = unreadToolsEnvironments(props.environments);
   if (unread.length === 0) return null;
   const named = props.environments.length > 1;
@@ -25,15 +22,15 @@ export function UnreadToolsSection(props: {
       {unread.map(({ environment, error, pending, title }) => (
         <MatrixListRow
           key={environment.environmentId}
-          title={named ? environment.label : m(title)}
+          title={named ? environment.label : title}
           note={{
             tone: "muted",
             text: [
-              ...(named ? [m(title)] : []),
-              errorDisplayMessage(error, m) ?? gt`The environment request failed.`,
+              ...(named ? [title] : []),
+              errorDisplayMessage(error) ?? "The environment request failed.",
             ].join("\n"),
           }}
-          action={pending ? gt`Checking…` : gt`Try again`}
+          action={pending ? "Checking…" : "Try again"}
           disabled={pending}
           onPress={() => refreshToolsEnvironment(appAtomRegistry, serverEnvironment, environment)}
         />

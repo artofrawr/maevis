@@ -18,14 +18,11 @@ import * as SubscriptionRef from "effect/SubscriptionRef";
 import * as HttpClient from "effect/http/HttpClient";
 import * as Atom from "effect/reactivity/Atom";
 import type * as AtomRegistry from "effect/reactivity/AtomRegistry";
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 
 import type { ConnectionCatalogEntry } from "../connection/catalog.ts";
 import { ConnectionBlockedError, ConnectionTransientError } from "../connection/model.ts";
 import * as EnvironmentRegistry from "../connection/registry.ts";
 import { relayAddress } from "../connection/routes.ts";
-import { translatableDetail } from "../errors/translatable.ts";
 import { RelayTunnel, syncRelayMachines } from "../relayMachines.ts";
 import { createAtomCommandScheduler, createRuntimeCommand } from "./runtime.ts";
 
@@ -65,7 +62,7 @@ export type RelaySetupInput =
   | { readonly kind: "address"; readonly relayUrl: string }
   | { readonly kind: "invalid"; readonly message: string };
 
-export function readRelaySetupInput(text: string, resolve: M = mSource): RelaySetupInput {
+export function readRelaySetupInput(text: string): RelaySetupInput {
   const typed = text.trim();
   if (typed === "") return { kind: "empty" };
   // The whole command is what the other device offers to copy.
@@ -75,11 +72,8 @@ export function readRelaySetupInput(text: string, resolve: M = mSource): RelaySe
   if (readPairingLink(value) !== null) {
     return {
       kind: "invalid",
-      message: resolve(
-        msg(
-          "This link adds a phone or a browser. Choose Add a computer to get one for a computer.",
-        ),
-      ),
+      message:
+        "This link adds a phone or a browser. Choose Add a computer to get one for a computer.",
     };
   }
   try {
@@ -90,12 +84,12 @@ export function readRelaySetupInput(text: string, resolve: M = mSource): RelaySe
   } catch {
     return {
       kind: "invalid",
-      message: resolve(msg("Enter your relay's address, such as relay.example.com.")),
+      message: "Enter your relay's address, such as relay.example.com.",
     };
   }
   return {
     kind: "invalid",
-    message: resolve(msg("This join link is not complete. Copy it again.")),
+    message: "This join link is not complete. Copy it again.",
   };
 }
 
@@ -114,23 +108,19 @@ const joinError = (cause: unknown) => {
   if (cause instanceof LinkError && cause.code === "outdated") {
     return new ConnectionBlockedError({
       reason: "unsupported",
-      ...translatableDetail(
-        msg("Your relay is too old to add a computer this way. Update the relay, then try again."),
-      ),
+      detail: "Your relay is too old to add a computer this way. Update the relay, then try again.",
     });
   }
   if (cause instanceof LinkError && cause.code === "not-approved") {
     return new ConnectionBlockedError({
       reason: "permission",
-      ...translatableDetail(
-        msg("This device is not approved yet. Approve it on a device you already use."),
-      ),
+      detail: "This device is not approved yet. Approve it on a device you already use.",
     });
   }
   if (cause instanceof RelayRequestError && cause.status === 0) {
     return new ConnectionTransientError({
       reason: "remote-unavailable",
-      ...translatableDetail(msg("Your relay does not answer. Check that it is running.")),
+      detail: "Your relay does not answer. Check that it is running.",
     });
   }
   return new ConnectionTransientError({
@@ -146,7 +136,7 @@ export const createComputerJoin = Effect.fn("clientRuntime.relaySetup.createComp
     if (client === null) {
       return yield* new ConnectionBlockedError({
         reason: "unsupported",
-        ...translatableDetail(msg("This app cannot connect through a relay.")),
+        detail: "This app cannot connect through a relay.",
       });
     }
     const now = yield* Clock.currentTimeMillis;

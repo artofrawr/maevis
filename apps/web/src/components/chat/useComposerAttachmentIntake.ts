@@ -1,6 +1,3 @@
-import { useMessages, msg } from "gt-react";
-
-import { getFormattingLocale } from "~/i18n/runtime";
 import type { ChatComposerProps } from "./ChatComposer";
 import {
   type ChatFileAttachment,
@@ -149,7 +146,6 @@ export function useComposerAttachmentIntake(input: {
     readonly draftLeft?: boolean;
   }>;
 }) {
-  const m = useMessages();
   const {
     activeThreadId,
     activePendingProgress,
@@ -203,7 +199,7 @@ export function useComposerAttachmentIntake(input: {
     ) {
       toastManager.add({
         type: "error",
-        title: m(msg("This question cannot accept attachments.")),
+        title: "This question cannot accept attachments.",
       });
       return notStaged;
     }
@@ -235,9 +231,7 @@ export function useComposerAttachmentIntake(input: {
     const acceptedImages: File[] = [];
     const acceptedFiles: ComposerFileAttachment[] = [];
     let error: string | null = null;
-    const attachmentLimitError = m(
-      msg`You can attach up to ${{ max: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }} files per message.`,
-    );
+    const attachmentLimitError = `You can attach up to ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS} files per message.`;
     // Where each attachment sat in the selection, by id.
     const selectionIndexes = new Map<string, number>();
     const fileAttachment = (file: File): ComposerFileAttachment => {
@@ -264,27 +258,24 @@ export function useComposerAttachmentIntake(input: {
         attachmentKind === "file" ? composerFileAttachmentMimeType(file) : file.type;
       // Rejected before it reserves a slot that a readable image later in the batch needs.
       if (attachmentKind === "image" && file.size === 0) {
-        error = m(msg`'${{ name: file.name }}' could not be read as an image.`);
+        error = `'${file.name}' could not be read as an image.`;
         continue;
       }
       const normalizedImage =
         attachmentKind === "image" ? normalizeComposerImageFileMimeType(file) : null;
       const unstageableError =
         attachmentKind === "file" && fileStagingLimit === null
-          ? m(msg("This server does not support file attachments."))
+          ? "This server does not support file attachments."
           : attachmentKind === "file" && fileStagingLimit !== null && file.size > fileStagingLimit
             ? uploadTooLargeMessage(
                 { name: file.name, sizeBytes: file.size },
                 fileStagingLimit,
                 indirectUploadRoute,
-                m,
               )
             : attachmentKind === "unsupported-image"
-              ? m(
-                  msg`'${{ name: file.name }}' is not a supported image type. Attach GIF, HEIC, HEIF, JPEG, PNG, or WebP images.`,
-                )
+              ? `'${file.name}' is not a supported image type. Attach GIF, HEIC, HEIF, JPEG, PNG, or WebP images.`
               : normalizedImage !== null && file.size > MAX_COMPRESSIBLE_SOURCE_BYTES
-                ? m(msg`'${{ name: file.name }}' is too large to attach, even after compression.`)
+                ? `'${file.name}' is too large to attach, even after compression.`
                 : null;
       const matchingReattachMarker =
         attachmentKind === "file"
@@ -306,7 +297,7 @@ export function useComposerAttachmentIntake(input: {
         (attachmentKind === "file" &&
         file.size > PROVIDER_SEND_TURN_MAX_FILE_BYTES &&
         !matchingReattachMarker
-          ? fileAttachmentTooLargeMessage(file.name, PROVIDER_SEND_TURN_MAX_FILE_BYTES, m)
+          ? fileAttachmentTooLargeMessage(file.name, PROVIDER_SEND_TURN_MAX_FILE_BYTES)
           : null);
       if (fallbackError !== null && insertLocalFileFallbackPaths && file.size > 0) {
         if (resolveFallbackPath === undefined) {
@@ -341,7 +332,7 @@ export function useComposerAttachmentIntake(input: {
           continue;
         }
         if (file.size <= 0) {
-          error = m(msg`'${{ name: file.name }}' is empty or could not be read.`);
+          error = `'${file.name}' is empty or could not be read.`;
           continue;
         }
         if (file.size > fileStagingLimit) {
@@ -437,10 +428,8 @@ export function useComposerAttachmentIntake(input: {
         const attached = storedFiles[0]!;
         toastManager.add({
           type: "info",
-          title: m(msg`Large paste attached as ${{ name: attached.name }}`),
-          description: m(
-            msg`${{ size: formatAttachmentSize(attached.sizeBytes, m, getFormattingLocale()) }} · Use ${{ shortcut: isMacPlatform(navigator.platform) ? "⌘⇧V" : "Ctrl+Shift+V" }} to keep a large paste inline.`,
-          ),
+          title: `Large paste attached as ${attached.name}`,
+          description: `${formatAttachmentSize(attached.sizeBytes)} · Use ${isMacPlatform(navigator.platform) ? "⌘⇧V" : "Ctrl+Shift+V"} to keep a large paste inline.`,
           data: { hideCopyButton: true },
         });
       }
@@ -605,8 +594,8 @@ export function useComposerAttachmentIntake(input: {
         compressionErrors.set(
           id,
           result.reason === "unreadable"
-            ? m(msg`'${{ name: file.name }}' could not be read as an image.`)
-            : m(msg`'${{ name: file.name }}' is too large to attach, even after compression.`),
+            ? `'${file.name}' could not be read as an image.`
+            : `'${file.name}' is too large to attach, even after compression.`,
         );
         continue;
       }
@@ -692,9 +681,7 @@ export function useComposerAttachmentIntake(input: {
     // swallow that message.
     if (unrestoredImageNames.length > 0) {
       completionErrors.push(
-        m(
-          msg`${{ names: unrestoredImageNames.join(", ") }} could not be restored: the composer is at its ${{ limit: PROVIDER_SEND_TURN_MAX_ATTACHMENTS }}-attachment limit.`,
-        ),
+        `${unrestoredImageNames.join(", ")} could not be restored: the composer is at its ${PROVIDER_SEND_TURN_MAX_ATTACHMENTS}-attachment limit.`,
       );
     }
     if (completionErrors.length > 0) {
@@ -779,8 +766,8 @@ export function useComposerAttachmentIntake(input: {
       }
       toastManager.add({
         type: "error",
-        title: m(msg("Pasted text is too large for this message")),
-        description: m(msg("Remove some text or an attachment, then paste again.")),
+        title: "Pasted text is too large for this message",
+        description: "Remove some text or an attachment, then paste again.",
         data: { hideCopyButton: true },
       });
       return true;
@@ -799,8 +786,8 @@ export function useComposerAttachmentIntake(input: {
       if (!wouldExceedInputLimit) return false;
       toastManager.add({
         type: "error",
-        title: m(msg("Pasted text is too large to attach")),
-        description: m(msg("Reduce the clipboard contents or save a smaller excerpt as a file.")),
+        title: "Pasted text is too large to attach",
+        description: "Reduce the clipboard contents or save a smaller excerpt as a file.",
         data: { hideCopyButton: true },
       });
       return true;

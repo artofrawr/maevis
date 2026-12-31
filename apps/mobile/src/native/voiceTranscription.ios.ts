@@ -1,7 +1,5 @@
 import * as Schema from "effect/Schema";
 import { requireOptionalNativeModule } from "expo";
-import { getNativeLocales, msg } from "gt-react-native";
-import { translatableMessage } from "@maevis/client-runtime/errors";
 
 import {
   VoiceTranscriptionError,
@@ -13,6 +11,8 @@ import {
 
 interface AppleSpeechModule {
   isAppleSpeechAvailable?: () => boolean;
+  /** The device's languages, most preferred first. */
+  preferredLanguages?: () => ReadonlyArray<string>;
   prepareAppleSpeech: (locale: string) => Promise<string | null>;
   transcribeWithAppleSpeech: (uri: string, locale: string) => Promise<string>;
 }
@@ -29,14 +29,17 @@ function wrapError(
     return cause;
   }
 
-  return new VoiceTranscriptionError({ code, ...translatableMessage(message), cause });
+  return new VoiceTranscriptionError({ code, message, cause });
 }
 
 export async function getLocalVoiceTranscriber(): Promise<VoiceTranscriber | null> {
   // Availability is a device and OS check; which languages have a model only `prepare` knows.
   if (!native?.isAppleSpeechAvailable?.()) return null;
   const locales = [
-    ...new Set([...getNativeLocales(), Intl.DateTimeFormat().resolvedOptions().locale]),
+    ...new Set([
+      ...(native.preferredLanguages?.() ?? []),
+      Intl.DateTimeFormat().resolvedOptions().locale,
+    ]),
   ];
   return { prepare: (options) => prepareVoiceTranscription(native, locales, options) };
 }
@@ -50,9 +53,7 @@ async function prepareVoiceTranscription(
   if (!native?.isAppleSpeechAvailable?.()) {
     throw new VoiceTranscriptionError({
       code: "unavailable",
-      ...translatableMessage(
-        msg`Voice transcription requires a supported device with ${{ platform: "iOS 26" }} or later.`,
-      ),
+      message: "Voice transcription requires a supported device with iOS 26 or later.",
     });
   }
 
@@ -119,7 +120,7 @@ async function prepareLocale(
     throwIfVoiceTranscriptionAborted(signal);
     throw wrapError(
       "preparation-failed",
-      msg("Voice transcription could not prepare this language."),
+      "Voice transcription could not prepare this language.",
       error,
     );
   }
@@ -127,7 +128,7 @@ async function prepareLocale(
   if (supportedLocale === null) {
     throw new VoiceTranscriptionError({
       code: "unsupported-locale",
-      ...translatableMessage(msg("Voice transcription does not support any of your languages.")),
+      message: "Voice transcription does not support any of your languages.",
     });
   }
   return supportedLocale;
@@ -146,6 +147,6 @@ async function transcribeVoiceRecording(
     return text;
   } catch (error) {
     throwIfVoiceTranscriptionAborted(signal);
-    throw wrapError("transcription-failed", msg("Voice transcription failed."), error);
+    throw wrapError("transcription-failed", "Voice transcription failed.", error);
   }
 }

@@ -30,18 +30,15 @@ import {
   type ServerSettingsPatch,
 } from "@maevis/contracts/settings";
 import type { ProviderSignInKey } from "@maevis/provider-core/client";
-import { mSource, msg, type M } from "gt-i18n";
 
 import {
-  connectionErrorText,
   connectionStatusTitle,
   type EnvironmentConnectionPhase,
   type EnvironmentConnectionPresentation,
 } from "./connection/index.ts";
-import { thrownErrorMessage } from "./errors/index.ts";
 import { providerClients } from "./providerClients.ts";
 import { providerEnvironmentWithoutNames } from "./providerEnvironmentVariables.ts";
-import { deriveProviderSettingsFields, packageFieldText } from "./providerSettingsForm.ts";
+import { deriveProviderSettingsFields } from "./providerSettingsForm.ts";
 import { getProviderInstanceSummary, installedProviderVersion } from "./providerStatus.ts";
 import {
   type AtomCommandResult,
@@ -141,25 +138,24 @@ export function classifyProviderEnvironmentAccess(input: {
 export function providerEnvironmentUnavailableText(
   access: Exclude<ProviderEnvironmentAccess, { kind: "editable" | "read-only" }>,
   environment: { readonly label: string; readonly connection: EnvironmentConnectionPresentation },
-  resolve: M = mSource,
 ): { readonly title: string; readonly description: string; readonly error: string | null } {
   if (access.kind === "loading") {
     return {
-      title: resolve(msg("Loading provider settings")),
+      title: "Loading provider settings",
       description:
         access.reason === "permissions"
-          ? resolve(msg("Checking what this session is allowed to change."))
-          : resolve(msg`Waiting for ${{ environment: environment.label }}'s configuration.`),
+          ? "Checking what this session is allowed to change."
+          : `Waiting for ${environment.label}'s configuration.`,
       error: null,
     };
   }
   return {
     title:
       access.kind === "error"
-        ? resolve(msg("Could not connect to this device"))
-        : resolve(msg("Provider settings are unavailable")),
-    description: connectionStatusTitle(environment.connection, resolve),
-    error: connectionErrorText(environment.connection, resolve),
+        ? "Could not connect to this device"
+        : "Provider settings are unavailable",
+    description: connectionStatusTitle(environment.connection),
+    error: environment.connection.error,
   };
 }
 
@@ -177,7 +173,6 @@ export interface ManagedInstanceLocks {
 export function managedInstanceLocks(
   policy: ManagedPolicySummary | undefined,
   driver: ProviderDriverKind,
-  resolve: M = mSource,
 ): ManagedInstanceLocks | undefined {
   const paths = policy?.limits?.providers?.lockedInstanceFields?.[driver];
   if (policy === undefined || paths === undefined || paths.length === 0) return undefined;
@@ -187,7 +182,7 @@ export function managedInstanceLocks(
     configKeys: fieldsUnder("config."),
     environmentNames: fieldsUnder("environment."),
     wholeEnvironment: paths.includes("environment"),
-    reason: resolve(msg`Managed by ${{ organization: policy.organization }}.`),
+    reason: `Managed by ${policy.organization}.`,
   };
 }
 
@@ -545,56 +540,49 @@ export type ProviderInstanceSave =
 export function settleProviderInstanceSave(
   result: AtomCommandResult<Pick<ServerSettings, "providerInstances">, unknown>,
   sent: ProviderInstanceUpsert,
-  resolve: M = mSource,
 ): ProviderInstanceSave {
   if (result._tag === "Failure") {
-    return { saved: false, error: providerInstanceFailureText(result, resolve) };
+    return { saved: false, error: providerInstanceFailureText(result) };
   }
   const instance = result.value.providerInstances?.[sent.instanceId];
   return providerInstanceFieldsDropped(sent.instance, instance)
     ? {
         saved: false,
-        error: resolve(msg("This environment does not support this setting. Update maevis on it.")),
+        error: "This environment does not support this setting. Update maevis on it.",
       }
     : { saved: true, instance };
 }
 
 export function providerInstanceFailureText(
   result: Extract<AtomCommandResult<unknown, unknown>, { readonly _tag: "Failure" }>,
-  resolve: M = mSource,
 ): string | null {
   if (isAtomCommandInterrupted(result)) return null;
   const error = squashAtomCommandFailure(result);
-  return error instanceof Error
-    ? (thrownErrorMessage(error, resolve) ?? error.message)
-    : resolve(msg("The settings update failed."));
+  return error instanceof Error ? error.message : "The settings update failed.";
 }
 
 /** What confirming a delete, or a default instance's reset, asks. */
-export function providerInstanceRemovalPrompt(
-  { explicitInstance, driver, isDefault }: ProviderInstanceRow,
-  resolve: M = mSource,
-): { readonly question: string; readonly consequence: string } {
+export function providerInstanceRemovalPrompt({
+  explicitInstance,
+  driver,
+  isDefault,
+}: ProviderInstanceRow): { readonly question: string; readonly consequence: string } {
   const instance = explicitInstance ?? { driver };
   const provider = providerInstanceName(instance);
-  const removed = msg("Its saved settings, including any custom command, will be removed.");
+  const removed = "Its saved settings, including any custom command, will be removed.";
   if (!isDefault) {
     return {
-      question: resolve(msg`Remove the ${{ provider }} provider?`),
-      consequence: resolve(removed),
+      question: `Remove the ${provider} provider?`,
+      consequence: removed,
     };
   }
   const turnsOff =
     resolveProviderInstanceEnabled(instance) && !resolveProviderInstanceEnabled({ driver });
   return {
-    question: resolve(msg`Reset the ${{ provider }} provider to its defaults?`),
-    consequence: resolve(
-      turnsOff
-        ? msg(
-            "Its saved settings, including any custom command, will be removed. It will also be turned off.",
-          )
-        : removed,
-    ),
+    question: `Reset the ${provider} provider to its defaults?`,
+    consequence: turnsOff
+      ? "Its saved settings, including any custom command, will be removed. It will also be turned off."
+      : removed,
   };
 }
 
@@ -613,17 +601,13 @@ export function removedInstanceManagedAgent(instance: ProviderInstanceConfig): s
  * Why a provider's program didn't start, said next to the field that sets it. Null when that field
  * can't be the reason, where the environment's own message has to do.
  */
-export function missingProviderProgram(
-  provider: ServerProvider | undefined,
-  config: unknown,
-  resolve: M = mSource,
-) {
+export function missingProviderProgram(provider: ServerProvider | undefined, config: unknown) {
   if (provider === undefined || provider.installed) return null;
   if (provider.driver === "codex" && readCodexSetupMode(config) === "managed") return null;
   if (readProviderConfigText(config, "serverUrl") !== null) return null;
   const definition = providerClients.get(provider.driver);
   if (definition === undefined) return null;
-  const usual = deriveProviderSettingsFields(definition, config ?? {}, resolve).find(
+  const usual = deriveProviderSettingsFields(definition, config ?? {}).find(
     ({ key }) => key === "binaryPath",
   )?.placeholder;
   if (usual === undefined) return null;
@@ -632,35 +616,30 @@ export function missingProviderProgram(
   const command = `\`${configured}\``;
   const usualCommand = `\`${usual}\``;
   return {
-    title: resolve(msg`Can't start ${{ command }}`),
+    title: `Can't start ${command}`,
     detail: isUsual
-      ? resolve(msg`Install ${{ provider: definition.label }}, or enter the full path to it.`)
-      : resolve(msg`Change the command, or clear it to use ${{ command: usualCommand }}.`),
+      ? `Install ${definition.label}, or enter the full path to it.`
+      : `Change the command, or clear it to use ${usualCommand}.`,
     installCommand: isUsual ? definition.installCommand : undefined,
   };
 }
 
-export const signInKeyText = (key: ProviderSignInKey, resolve: M): ProviderSignInKey => ({
+export const signInKeyText = (key: ProviderSignInKey): ProviderSignInKey => ({
   ...key,
-  label: packageFieldText(key.label, resolve),
-  action: packageFieldText(key.action, resolve),
-  choice: packageFieldText(key.choice, resolve),
-  placeholder: packageFieldText(key.placeholder, resolve),
-  ...(key.description === undefined
-    ? {}
-    : { description: packageFieldText(key.description, resolve) }),
+  label: key.label,
+  action: key.action,
+  choice: key.choice,
+  placeholder: key.placeholder,
+  ...(key.description === undefined ? {} : { description: key.description }),
 });
 
-export function describeProviderInstance(
-  input: {
-    readonly config: Pick<ServerConfig, "environment" | "managedPolicy" | "settings">;
-    readonly providers: ReadonlyArray<ServerProvider>;
-    readonly row: ProviderInstanceRow;
-    /** From `selectedProjectIds`. */
-    readonly projectIds: ReadonlyArray<ProjectId> | null;
-  },
-  resolve: M = mSource,
-) {
+export function describeProviderInstance(input: {
+  readonly config: Pick<ServerConfig, "environment" | "managedPolicy" | "settings">;
+  readonly providers: ReadonlyArray<ServerProvider>;
+  readonly row: ProviderInstanceRow;
+  /** From `selectedProjectIds`. */
+  readonly projectIds: ReadonlyArray<ProjectId> | null;
+}) {
   const { config, providers, row, projectIds } = input;
   const { managedPolicy, settings } = config;
   const { instanceId, driver } = row;
@@ -686,37 +665,35 @@ export function describeProviderInstance(
     /** Explains the switch when the project's choice needs it. */
     enablementNote:
       enablement.projectDenial === "no-checkout"
-        ? resolve(
-            msg`The selected project has no checkout on ${{ environment: config.environment.label }}.`,
-          )
+        ? `The selected project has no checkout on ${config.environment.label}.`
         : enablement.projectDenial === "unsupported"
-          ? resolve(msg("This environment does not support this setting. Update maevis on it."))
+          ? "This environment does not support this setting. Update maevis on it."
           : enablement.mixed
-            ? resolve(msg("On in some of this project's checkouts, off in others."))
+            ? "On in some of this project's checkouts, off in others."
             : enablement.overridden
-              ? resolve(msg("Overridden for this project"))
+              ? "Overridden for this project"
               : undefined,
-    summary: getProviderInstanceSummary(provider, enablement.enabled || enablement.mixed, resolve),
+    summary: getProviderInstanceSummary(provider, enablement.enabled || enablement.mixed),
     versionLabel: installedProviderVersion(provider),
     enableDenial: managedProviderEnableDenial(managedPolicy, driver),
-    locks: managedInstanceLocks(managedPolicy, driver, resolve),
+    locks: managedInstanceLocks(managedPolicy, driver),
     /** Set when the policy pins this very instance, so it can be neither deleted nor reset. */
     removalDenial:
       managedPolicy !== undefined &&
       isManagedSettingPath(managedPolicy, `providerInstances.${instanceId}`)
-        ? resolve(msg`Managed by ${{ organization: managedPolicy.organization }}.`)
+        ? `Managed by ${managedPolicy.organization}.`
         : undefined,
     /** A managed Codex runtime takes its path and home from maevis, so it has no fields. */
     configFields:
       definition === undefined ||
       (driver === "codex" && readCodexSetupMode(instance.config) === "managed")
         ? []
-        : deriveProviderSettingsFields(definition, instance.config ?? {}, resolve),
+        : deriveProviderSettingsFields(definition, instance.config ?? {}),
     hasCommandArguments:
       driver === ACP_REGISTRY_DRIVER &&
       readProviderConfigText(instance.config, "source") === "local",
     /** Used in place of a sign-in. */
-    signInKey: key && signInKeyText(key, resolve),
+    signInKey: key && signInKeyText(key),
     /** Variables without a dedicated field above. */
     environment: providerEnvironmentWithoutNames(instance.environment, environmentFieldNames),
     environmentFieldNames,

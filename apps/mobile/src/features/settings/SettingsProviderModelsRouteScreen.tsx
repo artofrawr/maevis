@@ -20,7 +20,6 @@ import type { EnvironmentId } from "@maevis/contracts/baseSchemas";
 import type { ProviderInstanceId } from "@maevis/contracts/providerInstance";
 import type { StaticScreenProps } from "@react-navigation/native";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
-import { useGT, useMessages } from "gt-react-native";
 import { useState } from "react";
 
 import { AppText as Text } from "../../components/ui/AppText";
@@ -45,8 +44,6 @@ export function SettingsProviderModelsRouteScreen({
   readonly instanceId: ProviderInstanceId;
 }>) {
   const { environmentId, instanceId } = route.params;
-  const gt = useGT();
-  const m = useMessages();
   const { environments } = useEnvironments();
   const environment = environments.find((entry) => entry.environmentId === environmentId);
   const session = useAtomValue(environmentSession.sessionStateAtom(environmentId));
@@ -76,13 +73,13 @@ export function SettingsProviderModelsRouteScreen({
   const notice =
     environment === undefined || access === null
       ? {
-          title: gt`Device unavailable`,
-          description: gt`This environment is no longer saved on this device.`,
+          title: "Device unavailable",
+          description: "This environment is no longer saved on this device.",
           error: null,
         }
       : access.kind === "editable" || access.kind === "read-only"
         ? null
-        : providerEnvironmentUnavailableText(access, environment, m);
+        : providerEnvironmentUnavailableText(access, environment);
   if (last === null) return <ModelsNotice {...(notice ?? { title: "", description: "" })} />;
   return (
     <ProviderModels
@@ -102,9 +99,8 @@ interface NoticeText {
 }
 
 function ModelsNotice({ title, description, error }: NoticeText) {
-  const gt = useGT();
   return (
-    <SettingsScreen title={gt`Models`} search={null}>
+    <SettingsScreen title="Models" search={null}>
       <ScreenScrollView
         className="flex-1"
         contentInsetAdjustmentBehavior="automatic"
@@ -128,8 +124,6 @@ function ProviderModels(props: {
   readonly readOnly: boolean;
   readonly notice: NoticeText | null;
 }) {
-  const gt = useGT();
-  const m = useMessages();
   const { environment, instanceId, notice } = props;
   const provider = useProviderModels(environment, instanceId, props.readOnly);
   const [query, setQuery] = useState("");
@@ -137,10 +131,7 @@ function ProviderModels(props: {
   const [held, setHeld] = useState<ReadonlyMap<string, boolean>>(() => new Map());
   if (provider === null) {
     return (
-      <ModelsNotice
-        title={gt`This provider is no longer available on this device.`}
-        description=""
-      />
+      <ModelsNotice title="This provider is no longer available on this device." description="" />
     );
   }
   const { description, lists, locks, providers, settings, saveInstance, write } = provider;
@@ -160,8 +151,8 @@ function ProviderModels(props: {
           query={query}
           onQuery={setQuery}
           listing={listing}
-          counts={providerModelCounts(lists.models, listing, m)}
-          note={providerModelsNote(locks, driver, environment.label, listing.rows, m)}
+          counts={providerModelCounts(lists.models, listing)}
+          note={providerModelsNote(locks, driver, environment.label, listing.rows)}
           canHide={locks.lists === null}
           canStar={locks.favorites === null}
           customModels={locks.customModels === null}
@@ -185,7 +176,7 @@ function ProviderModels(props: {
               return;
             }
             void Dialog.confirm({
-              ...hideAllQuestion(slugs.length, environment.label, m),
+              ...hideAllQuestion(slugs.length, environment.label),
               destructive: true,
               onConfirm: apply,
             });

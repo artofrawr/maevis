@@ -1,5 +1,3 @@
-import { mSource, msg } from "gt-i18n";
-import type { M } from "gt-i18n";
 import type { EnvironmentId, ThreadId } from "@maevis/contracts/baseSchemas";
 import type { ExecutionEnvironmentDescriptor } from "@maevis/contracts/environment";
 import {
@@ -136,7 +134,7 @@ function withoutDeferredPullRequests(value: DeferredShellSnapshot): Orchestratio
   return snapshot;
 }
 
-const SHELL_SYNCHRONIZATION_ERROR_MESSAGE = msg("Could not synchronize environment data.");
+const SHELL_SYNCHRONIZATION_ERROR_MESSAGE = "Could not synchronize environment data.";
 
 /** The shell stream failed; the rows it already holds stay on screen. */
 export class ShellSyncError extends Schema.TaggedError<ShellSyncError>()("ShellSyncError", {
@@ -145,11 +143,6 @@ export class ShellSyncError extends Schema.TaggedError<ShellSyncError>()("ShellS
   override get message(): string {
     return SHELL_SYNCHRONIZATION_ERROR_MESSAGE;
   }
-}
-
-/** @public The shell's sync error in the active language. */
-export function shellErrorText(_error: ShellSyncError, resolve: M = mSource): string {
-  return resolve(SHELL_SYNCHRONIZATION_ERROR_MESSAGE);
 }
 
 /**

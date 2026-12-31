@@ -1,4 +1,3 @@
-import { useMessages, msg } from "gt-react";
 import { thrownErrorMessage } from "@maevis/client-runtime/errors";
 
 import type { ThreadStructure } from "@maevis/client-runtime/state/shell";
@@ -290,7 +289,6 @@ export function usePendingThreadRequests(input: {
   readonly composerRef: RefObject<ChatComposerHandle | null>;
   readonly setThreadError: (threadId: ThreadId, error: string | null) => void;
 }) {
-  const m = useMessages();
   const {
     environmentId,
     activeThreadId,
@@ -396,7 +394,7 @@ export function usePendingThreadRequests(input: {
       const error = squashAtomCommandFailure(result);
       setThreadError(
         activeThreadId,
-        thrownErrorMessage(error, m) ?? m(msg("Failed to submit approval decision.")),
+        thrownErrorMessage(error) ?? "Failed to submit approval decision.",
       );
     }
     setRespondingRequestIds((existing) => existing.filter((id) => id !== requestId));
@@ -464,7 +462,7 @@ export function usePendingThreadRequests(input: {
         ) {
           setThreadError(
             activeThreadId,
-            m(msg("Answer changed while preparing attachments. Review it and send again.")),
+            "Answer changed while preparing attachments. Review it and send again.",
           );
           return;
         }
@@ -472,7 +470,7 @@ export function usePendingThreadRequests(input: {
         if (!uploaded) {
           setThreadError(
             activeThreadId,
-            m(msg("Wait for attachments to finish uploading, or remove failed uploads.")),
+            "Wait for attachments to finish uploading, or remove failed uploads.",
           );
           return;
         }
@@ -491,11 +489,11 @@ export function usePendingThreadRequests(input: {
       ) {
         setThreadError(
           activeThreadId,
-          m(msg("Answer changed while preparing attachments. Review it and send again.")),
+          "Answer changed while preparing attachments. Review it and send again.",
         );
         return;
       }
-      if (questionDrafts.some(({ target }) => notifyIfDraftWorkPending(target, m))) return;
+      if (questionDrafts.some(({ target }) => notifyIfDraftWorkPending(target))) return;
       const result = await respondToThreadUserInput({
         environmentId,
         input: {
@@ -510,10 +508,7 @@ export function usePendingThreadRequests(input: {
       });
       if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
         const error = squashAtomCommandFailure(result);
-        setThreadError(
-          activeThreadId,
-          thrownErrorMessage(error, m) ?? m(msg("Failed to submit user input.")),
-        );
+        setThreadError(activeThreadId, thrownErrorMessage(error) ?? "Failed to submit user input.");
       }
       return result;
     };
@@ -537,7 +532,7 @@ export function usePendingThreadRequests(input: {
       const error = squashAtomCommandFailure(result);
       setThreadError(
         activeThreadId,
-        thrownErrorMessage(error, m) ?? m(msg("Failed to dismiss the question.")),
+        thrownErrorMessage(error) ?? "Failed to dismiss the question.",
       );
     }
     setRespondingUserInputRequestIds((existing) => existing.filter((id) => id !== requestId));
@@ -586,7 +581,7 @@ export function usePendingThreadRequests(input: {
     if (attachmentIds === null) {
       toastManager.add({
         type: "error",
-        title: m(msg("The attachment limit has been reached.")),
+        title: "The attachment limit has been reached.",
         data: { threadRef: activeThreadId ? { environmentId, threadId: activeThreadId } : null },
       });
       return false;
@@ -601,8 +596,8 @@ export function usePendingThreadRequests(input: {
       });
       toastManager.add({
         type: "info",
-        title: m(msg("Your typed text was set aside")),
-        description: m(msg("It will be back in the composer once the question is answered.")),
+        title: "Your typed text was set aside",
+        description: "It will be back in the composer once the question is answered.",
         data: { threadRef: activeThreadId ? { environmentId, threadId: activeThreadId } : null },
       });
       if (questionTarget) {
@@ -715,7 +710,6 @@ export function usePendingThreadRequests(input: {
           activePendingUserInput.requestId,
           activePendingProgress.activeQuestion.id,
         ),
-        m,
       )
     ) {
       return;

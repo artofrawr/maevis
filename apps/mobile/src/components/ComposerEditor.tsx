@@ -1,4 +1,3 @@
-import { errorDisplayMessage } from "@maevis/client-runtime/errors";
 import { providerSkillHasFile } from "@maevis/client-runtime/providerSkills";
 import {
   pastedSecretReferenceFiles,
@@ -10,7 +9,6 @@ import { ComposerContextId } from "@maevis/contracts/composerContext";
 import { useAtomValue } from "@effect/atom-react";
 import * as AsyncResult from "effect/reactivity/AsyncResult";
 import { settlePromise, squashAtomCommandFailure } from "@maevis/client-runtime/state/runtime";
-import { useMessages, T, useGT, plural, part } from "gt-react-native";
 import { useEffect, useState } from "react";
 import { encodeComposerContextFragment } from "@maevis/shared/composerContextClipboard";
 import { collectComposerContextReferences } from "@maevis/shared/composerContextReferences";
@@ -80,8 +78,6 @@ export function ComposerEditor({
   onInertChipPress,
   ...props
 }: ComposerEditorProps) {
-  const m = useMessages();
-  const gt = useGT();
   const draft = useComposerDraft(draftKey ?? null);
   const readResetGeneration = useComposerDraftResetGeneration(draftKey ?? null);
   const preferencesResult = useAtomValue(mobilePreferencesAtom);
@@ -159,30 +155,24 @@ export function ComposerEditor({
         )
       ) {
         Dialog.alert(
-          gt`Could not paste context`,
-          gt`Remove some attachments or context items from the draft, then paste again.`,
+          "Could not paste context",
+          "Remove some attachments or context items from the draft, then paste again.",
         );
         return false;
       }
       const warnings: string[] = [];
       if (result.failures.length > 0)
         warnings.push(
-          gt`Some attachments could not be copied. Reconnect to the source environment and copy them again.`,
+          "Some attachments could not be copied. Reconnect to the source environment and copy them again.",
         );
       if (result.skippedThreads.length > 0)
         warnings.push(
-          gt`${plural(
-            { count: result.skippedThreads.length },
-            {
-              one: part`${{ titles: result.skippedThreads.map((title) => `"${title}"`).join(", ") }} is on another machine.`,
-              other: part`${{ titles: result.skippedThreads.map((title) => `"${title}"`).join(", ") }} are on another machine.`,
-            },
-          )}`,
+          `${result.skippedThreads.map((title) => `"${title}"`).join(", ")} ${result.skippedThreads.length === 1 ? "is" : "are"} on another machine.`,
         );
       if (warnings.length > 0)
         Dialog.alert(
-          gt`Some context is unavailable`,
-          [...warnings, gt`Those references are marked unavailable.`].join("\n\n"),
+          "Some context is unavailable",
+          [...warnings, "Those references are marked unavailable."].join("\n\n"),
         );
       return warnings.length === 0;
     });
@@ -192,10 +182,8 @@ export function ComposerEditor({
     if (AsyncResult.isFailure(settled) && !signal.aborted) {
       const error = squashAtomCommandFailure(settled);
       Dialog.alert(
-        gt`Could not paste context`,
-        error instanceof Error
-          ? (errorDisplayMessage(error, m) ?? error.message)
-          : gt`Try copying again.`,
+        "Could not paste context",
+        error instanceof Error ? error.message : "Try copying again.",
       );
     }
   };
@@ -272,8 +260,8 @@ export function ComposerEditor({
           const { text, cursor } = updated;
           if (!assistantCitationDraftWithinLimit(text)) {
             Dialog.alert(
-              gt`Could not update quote`,
-              gt`This comment would make the message too long to send. Shorten the comment or draft.`,
+              "Could not update quote",
+              "This comment would make the message too long to send. Shorten the comment or draft.",
             );
             return;
           }
@@ -308,7 +296,7 @@ export function ComposerEditor({
           }
           const [secret] = pastedSecretReferenceFiles(selection.source);
           if (secret) {
-            Dialog.alert(secret.name, secretRequestPrivacyNote({ delivery: "file" }, m));
+            Dialog.alert(secret.name, secretRequestPrivacyNote({ delivery: "file" }));
             return;
           }
           const model = enrichedModelReference(selection.source, models);
@@ -334,9 +322,7 @@ export function ComposerEditor({
         }}
       />
       {importing ? (
-        <Text className="py-2 text-xs text-foreground-muted">
-          <T>Copying context…</T>
-        </Text>
+        <Text className="py-2 text-xs text-foreground-muted">Copying context…</Text>
       ) : null}
       {selectedCitation ? (
         <AssistantCitationSheet
@@ -357,10 +343,7 @@ export function ComposerEditor({
       {selected && (selectedReference || selectedSkill) ? (
         <ComposerContextSheet
           label={
-            selectedReference?.label ??
-            selectedSkill?.displayName ??
-            selectedSkill?.name ??
-            gt({ context: "agent skill" })`Skill`
+            selectedReference?.label ?? selectedSkill?.displayName ?? selectedSkill?.name ?? "Skill"
           }
           record={
             record ??

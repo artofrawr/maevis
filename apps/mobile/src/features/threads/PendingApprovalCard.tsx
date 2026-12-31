@@ -1,3 +1,4 @@
+import { FORMATTING_LOCALE } from "@maevis/shared/formattingLocale";
 import { Button } from "../../components/ui/Button";
 import { AuthSettingsWriteScope } from "@maevis/contracts/auth";
 import type { EnvironmentId, RuntimeRequestId } from "@maevis/contracts/baseSchemas";
@@ -14,21 +15,20 @@ import {
   PUSH_HOOKS_APPROVAL_QUESTION,
   pushHooksApprovalRows,
 } from "@maevis/client-runtime/state/thread-requests";
-import { T, msg, useGT, useMessages, plural, part as gtPart } from "gt-react-native";
 import { type ComponentRef, useRef, useState } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 
 import { AppText as Text } from "../../components/ui/AppText";
-import { useFormattingLocale } from "../../i18n/formattingLocale";
+
 import type { PendingApproval } from "@maevis/client-runtime/work-log/thread-feed";
 import { useEnvironmentScope } from "../../state/session";
 
 const APPROVAL_TITLE = {
-  command: msg("Run a command"),
-  "file-change": msg("Change a file"),
-  "file-read": msg("Read a file"),
-  permission: msg("Grant a permission"),
-  "mcp-elicitation": msg("Use an app"),
+  command: "Run a command",
+  "file-change": "Change a file",
+  "file-read": "Read a file",
+  permission: "Grant a permission",
+  "mcp-elicitation": "Use an app",
 } satisfies Record<PendingApproval["requestKind"], string>;
 
 export interface PendingApprovalCardProps {
@@ -43,16 +43,13 @@ export interface PendingApprovalCardProps {
 }
 
 export function PendingApprovalCard(props: PendingApprovalCardProps) {
-  const gt = useGT();
-  const m = useMessages();
   const canRememberApproval = useEnvironmentScope(props.environmentId, AuthSettingsWriteScope);
-  const locale = useFormattingLocale();
   const options: ReadonlyArray<ProviderApprovalOption> = props.approval.options ?? [
-    { decision: "accept", label: gt`Allow once` },
-    { decision: "acceptForSession", label: gt`Allow session` },
+    { decision: "accept", label: "Allow once" },
+    { decision: "acceptForSession", label: "Allow session" },
     {
       decision: "decline",
-      label: gt({ context: "verb, rejects the approval request" })`Decline`,
+      label: "Decline",
     },
   ];
   const warning = options.find((option) => option.warning)?.warning;
@@ -66,16 +63,16 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
   return (
     <View className="gap-2.5 rounded-[20px] border border-border bg-card-alt p-4">
       <Text className="font-maevis-bold text-2xs tracking-[1.1px] text-foreground-secondary">
-        {gt`Approval needed`.toUpperCase()}
+        {"Approval needed".toUpperCase()}
       </Text>
       <Text className="font-maevis-bold text-lg text-foreground">
         {pushHooks
-          ? m(PUSH_HOOKS_APPROVAL_QUESTION)
-          : (props.approval.appName ?? m(APPROVAL_TITLE[props.approval.requestKind]))}
+          ? PUSH_HOOKS_APPROVAL_QUESTION
+          : (props.approval.appName ?? APPROVAL_TITLE[props.approval.requestKind])}
       </Text>
       {pushHooks ? (
         <View className="gap-1.5">
-          {pushHooksApprovalRows(pushHooks, m).map((row, index) => (
+          {pushHooksApprovalRows(pushHooks).map((row, index) => (
             // oxlint-disable-next-line react/no-array-index-key -- rows never reorder and two hooks may read alike
             <View key={index} className="gap-0.5">
               <Text className="font-sans text-xs text-foreground-muted">{row.label}</Text>
@@ -92,13 +89,7 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
           {detail.hiddenLength > 0 ? (
             <>
               <Text className="font-sans text-xs leading-normal text-warning-foreground">
-                {gt`${plural(
-                  { count: detail.hiddenLength },
-                  {
-                    one: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString(locale) }} character in the middle is not shown.`,
-                    other: gtPart`… ${{ hidden: detail.hiddenLength.toLocaleString(locale) }} characters in the middle are not shown.`,
-                  },
-                )} The text ends with:`}
+                {`… ${detail.hiddenLength.toLocaleString(FORMATTING_LOCALE)} ${detail.hiddenLength === 1 ? "character in the middle is" : "characters in the middle are"} not shown. The text ends with:`}
               </Text>
               <ApprovalTextScroll parts={detail.tail} fromEnd />
             </>
@@ -117,21 +108,19 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
           onPress={() => setExplanationOpen((open) => !open)}
         >
           <Text className="font-maevis-bold text-xs text-foreground-secondary underline">
-            {m(FULL_ACCESS_OVERRIDE_QUESTION)}
+            {FULL_ACCESS_OVERRIDE_QUESTION}
           </Text>
           {explanationOpen ? (
             <Text className="mt-1 font-sans text-xs leading-normal text-foreground-muted">
-              {fullAccessOverrideExplanation(props.approval.fullAccessOverride, m)}
+              {fullAccessOverrideExplanation(props.approval.fullAccessOverride)}
             </Text>
           ) : null}
         </Pressable>
       ) : null}
       {!canRespond ? (
         <Text className="font-sans text-sm leading-5 text-foreground-muted">
-          <T>
-            The provider process for this request is no longer available. Interrupt or restart the
-            run to continue.
-          </T>
+          The provider process for this request is no longer available. Interrupt or restart the run
+          to continue.
         </Text>
       ) : null}
       {warning ? (
@@ -143,7 +132,7 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
           .map((option) => (
             <Button
               key={option.decision}
-              label={option.scope === "project" ? m(PROJECT_APPROVAL_LABEL) : option.label}
+              label={option.scope === "project" ? PROJECT_APPROVAL_LABEL : option.label}
               tone={
                 option.decision === "accept"
                   ? "primary"
@@ -159,7 +148,7 @@ export function PendingApprovalCard(props: PendingApprovalCardProps) {
       </View>
       {!props.canOperateThread ? (
         <Text className="font-sans text-xs text-foreground-muted">
-          <T>This connection cannot respond to approvals.</T>
+          This connection cannot respond to approvals.
         </Text>
       ) : null}
     </View>

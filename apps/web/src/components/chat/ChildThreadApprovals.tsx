@@ -11,7 +11,6 @@ import {
   isAtomCommandInterrupted,
   squashAtomCommandFailure,
 } from "@maevis/client-runtime/state/runtime";
-import { T, useGT, useMessages, Var } from "gt-react";
 import { useState } from "react";
 import { useEnvironmentScope } from "../../state/session";
 import { childThreadApprovalsAtom, threadEnvironment } from "../../state/threads";
@@ -30,8 +29,6 @@ function ChildApproval({
 }) {
   const canRespond = useEnvironmentScope(entry.thread.environmentId, AuthOrchestrationOperateScope);
   const respond = useAtomCommand(threadEnvironment.respondToApproval, { reportFailure: false });
-  const gt = useGT();
-  const messages = useMessages();
   const [responding, setResponding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { approval } = entry;
@@ -42,17 +39,13 @@ function ChildApproval({
   );
   return (
     <section
-      aria-label={gt`Approval from ${{ title: entry.title }}`}
+      aria-label={`Approval from ${entry.title}`}
       className="rounded-lg border border-border bg-background p-3 text-xs"
     >
-      <p className="mb-2 font-medium">
-        <T>
-          Approval needed from <Var>{childLink}</Var>
-        </T>
-      </p>
+      <p className="mb-2 font-medium">Approval needed from {childLink}</p>
       {approval.pushHooks ? (
         <>
-          <p className="mb-1">{messages(PUSH_HOOKS_APPROVAL_QUESTION)}</p>
+          <p className="mb-1">{PUSH_HOOKS_APPROVAL_QUESTION}</p>
           <PushHooksApprovalDetails pushHooks={approval.pushHooks} />
         </>
       ) : (
@@ -61,13 +54,13 @@ function ChildApproval({
       {approval.appName ? <p className="mt-2 text-muted-foreground">{approval.appName}</p> : null}
       {approval.responseCapability !== "live" ? (
         <p className="mt-2 text-warning">
-          <T>Provider process is gone. Interrupt or restart the child thread to respond.</T>
+          Provider process is gone. Interrupt or restart the child thread to respond.
         </p>
       ) : null}
       {approval.reason ? <p className="mt-2 text-muted-foreground">{approval.reason}</p> : null}
       {approval.fullAccessOverride ? (
         <p className="mt-2 text-muted-foreground">
-          {fullAccessOverrideExplanation(approval.fullAccessOverride, messages)}
+          {fullAccessOverrideExplanation(approval.fullAccessOverride)}
         </p>
       ) : null}
       <div className="mt-2 flex flex-wrap gap-2">
@@ -89,9 +82,7 @@ function ChildApproval({
             if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
               const failure = squashAtomCommandFailure(result);
               setError(
-                failure instanceof Error
-                  ? failure.message
-                  : gt`Failed to submit approval decision.`,
+                failure instanceof Error ? failure.message : "Failed to submit approval decision.",
               );
             }
             setResponding(false);

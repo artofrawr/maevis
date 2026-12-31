@@ -7,10 +7,8 @@ import * as Option from "effect/Option";
 import * as Path from "effect/Path";
 import * as Schema from "effect/Schema";
 import type * as Electron from "electron";
-import { msg } from "gt-i18n";
 
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
-import { m } from "../i18n/messages.ts";
 import { BACKEND_QUIT_STOP_TIMEOUT } from "./DesktopBackendManager.ts";
 
 // The fields of the server's `server-runtime.json` that identify the owner of a maevis home.
@@ -97,14 +95,8 @@ export const readLiveHomeOwner = Effect.fn("DesktopHomeOwner.readLiveHomeOwner")
  */
 export const unknownHomeOwnerMessage = (baseDir: string | null): string =>
   baseDir === null
-    ? m(
-        msg(
-          "Another Maevis server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `maevis update`. If the older launcher cannot update, run `maevis service uninstall` and optionally reinstall with `maevis service install` from a current CLI. Use `npx maevis@latest` if `maevis` is missing or outdated, and pass `--base-dir` with the service's Maevis home to each command. Then reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.",
-        ),
-      )
-    : m(
-        msg`Another Maevis server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`maevis update\`. If the older launcher cannot update, run \`maevis service uninstall\` and optionally reinstall with \`maevis service install\` from a current CLI. Use \`npx maevis@latest\` if \`maevis\` is missing or outdated, and pass \`${{ flag: `--base-dir "${baseDir}"` }}\` to each command. Then reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`,
-      );
+    ? "Another Maevis server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try `maevis update`. If the older launcher cannot update, run `maevis service uninstall` and optionally reinstall with `maevis service install` from a current CLI. Use `npx maevis@latest` if `maevis` is missing or outdated, and pass `--base-dir` with the service's Maevis home to each command. Then reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server."
+    : `Another Maevis server, such as the background service, is using this data directory, or an older background service is set up for it. Stop that server or try \`maevis update\`. If the older launcher cannot update, run \`maevis service uninstall\` and optionally reinstall with \`maevis service install\` from a current CLI. Use \`npx maevis@latest\` if \`maevis\` is missing or outdated, and pass \`--base-dir "${baseDir}"\` to each command. Then reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`;
 
 /** `baseDir` is the maevis home itself, not its `userdata` state directory. */
 export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: string): string => {
@@ -119,20 +111,12 @@ export const homeOwnedMessage = (owner: Option.Option<HomeOwner>, baseDir: strin
       };
       if (owner.serviceManaged) {
         return owner.serverVersion
-          ? m(
-              msg`The Maevis background service is using this Maevis home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`,
-            )
-          : m(
-              msg`The Maevis background service is using this Maevis home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop it with \`${{ command: uninstallCommand }}\` and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`,
-            );
+          ? `The Maevis background service is using this Maevis home (PID ${variables.pid}, port ${variables.port}, version ${variables.version}). Stop it with \`${uninstallCommand}\` and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`
+          : `The Maevis background service is using this Maevis home (PID ${variables.pid}, port ${variables.port}). Stop it with \`${uninstallCommand}\` and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`;
       }
       return owner.serverVersion
-        ? m(
-            msg`Another Maevis server (for example \`maevis serve\`) is using this Maevis home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}, version ${{ version: variables.version }}). Stop that server and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`,
-          )
-        : m(
-            msg`Another Maevis server (for example \`maevis serve\`) is using this Maevis home (PID ${{ pid: variables.pid }}, port ${{ port: variables.port }}). Stop that server and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`,
-          );
+        ? `Another Maevis server (for example \`maevis serve\`) is using this Maevis home (PID ${variables.pid}, port ${variables.port}, version ${variables.version}). Stop that server and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`
+        : `Another Maevis server (for example \`maevis serve\`) is using this Maevis home (PID ${variables.pid}, port ${variables.port}). Stop that server and reopen Maevis. You can also set a separate MAEVIS_HOME and pair with the running server.`;
     },
   });
 };
@@ -142,13 +126,10 @@ export const TURN_OFF_LOCAL_ENVIRONMENT_RESPONSE = 0;
 /** Offers to open without a local server while the background service owns this maevis home. */
 export const serviceOwnedHomePrompt = (): Electron.MessageBoxOptions => ({
   type: "warning",
-  message: m(msg("Turn off local environment?")),
-  detail: m(
-    msg(
-      "The background service is already running, so Maevis can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.",
-    ),
-  ),
-  buttons: [m(msg("Turn off and open")), m(msg({ context: "button, quits the app" })`Quit`)],
+  message: "Turn off local environment?",
+  detail:
+    "The background service is already running, so Maevis can't start its own server. The service keeps running, and you can connect to it in Settings → Environments.",
+  buttons: ["Turn off and open", "Quit"],
   defaultId: TURN_OFF_LOCAL_ENVIRONMENT_RESPONSE,
   cancelId: 1,
 });

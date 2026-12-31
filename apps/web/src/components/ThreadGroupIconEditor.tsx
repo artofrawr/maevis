@@ -1,5 +1,4 @@
 import type { ProjectIconOverride } from "@maevis/contracts/project";
-import { T } from "gt-react";
 import { useState } from "react";
 
 import { ThreadGroupIcon } from "./ProjectFavicon";
@@ -27,9 +26,7 @@ export default function ThreadGroupIconEditor(props: {
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
-        <Label htmlFor="thread-group-name">
-          <T>Name</T>
-        </Label>
+        <Label htmlFor="thread-group-name">Name</Label>
         <Input
           id="thread-group-name"
           autoFocus
@@ -50,9 +47,7 @@ export default function ThreadGroupIconEditor(props: {
         preview={
           <div className="space-y-1.5">
             <div className="flex h-6 items-center justify-between">
-              <Label render={<div />}>
-                <T>Preview</T>
-              </Label>
+              <Label render={<div />}>Preview</Label>
               {props.icon !== undefined ? (
                 <Button
                   type="button"
@@ -60,7 +55,7 @@ export default function ThreadGroupIconEditor(props: {
                   variant="ghost-destructive"
                   onClick={() => props.onIconChange(undefined)}
                 >
-                  <T>Remove icon</T>
+                  Remove icon
                 </Button>
               ) : null}
             </div>
