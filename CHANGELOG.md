@@ -2,6 +2,21 @@
 
 What changed for people who use maevis, newest release first. [maevis.ai/changelog](https://maevis.ai/changelog/) shows this file.
 
+## 0.4.0 - 2026-12-31
+
+Set up an MCP server once and use it on all your computers.
+
+### Added
+
+- **Add an MCP server to several computers at once.** Under **Settings → Tools** in the browser and the Mac app, choose which computers get it when you add it. A button on each server adds it to the ones that don't have it yet.
+- Editing an MCP server there changes it on every computer that has the same setup. If one can't be reached, the form says so and lets you try again.
+
+Secrets you saved stay on their computer, so enter them again when you add a server to another one.
+
+### Fixed
+
+- The terminal in the iPhone app shows Nerd Font icons.
+
 ## 0.3.0 - 2026-12-30
 
 Your computers and devices now meet in one place: on the same computer, or through your relay.
