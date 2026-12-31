@@ -35,6 +35,7 @@ xcrun notarytool history --keychain-profile maevis >/dev/null 2>&1 ||
   { echo "store the notarization login: xcrun notarytool store-credentials maevis" >&2; exit 1; }
 docker info >/dev/null 2>&1 || { echo "start Docker" >&2; exit 1; }
 if $publish; then
+  git -C "$root" show "$commit:CHANGELOG.md" | "$root/scripts/release-notes.sh" "$version" >/dev/null
   MAEVIS_DL_TOKEN=$(security find-generic-password -s maevis-dl-token -w 2>/dev/null) ||
     { echo "store the upload token: security add-generic-password -a maevis -s maevis-dl-token -w" >&2; exit 1; }
   gh auth status >/dev/null 2>&1 || { echo "sign in: gh auth login" >&2; exit 1; }

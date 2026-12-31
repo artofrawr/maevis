@@ -19,6 +19,7 @@ import {
   toolFormDraft,
   toolFormTargets,
   type ToolsEnvironment,
+  toolServerReach,
   writeToolAction,
   sameServerDraft,
 } from "./toolsMatrix.ts";
@@ -173,6 +174,26 @@ describe("tools matrix", () => {
       { kind: "unknown", failed: false },
     ]);
     expect(matrixCount(row!, environments)).toBe("a");
+  });
+
+  it("reaches only environments that run a server the same way or can take it", () => {
+    const mcpServers = { docs: http("https://docs.example") };
+    const locked = { organization: "Acme", lockedSettings: ["mcpServers"] };
+    const { alike, lacking } = toolServerReach(
+      [
+        environment("other", { mcpServers: { docs: http("https://other.example") } }),
+        environment("same", { mcpServers }),
+        environment("here", { mcpServers }),
+        environment("lacks", {}),
+        environment("managed", {}, { policy: locked as never }),
+        environment("read-only", { mcpServers }, { canWriteSettings: false }),
+        environment("offline", {}, { online: false, settings: null }),
+      ],
+      EnvironmentId.make("here"),
+      "docs",
+    );
+    expect(alike).toEqual(["here", "same"]);
+    expect(lacking).toEqual(["lacks"]);
   });
 
   it("asks again for secrets a server keeps on another environment", () => {

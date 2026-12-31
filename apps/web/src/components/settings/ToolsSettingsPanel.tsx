@@ -17,10 +17,18 @@ import {
 } from "@maevis/client-runtime/state/shared-settings";
 import { FoldedSettingsSection } from "./FoldedSettingsSection";
 import { scopeThreadRef } from "@maevis/client-runtime/environment";
+import { toolServerReach } from "@maevis/client-runtime/tools-matrix";
 import { writeAgentMcpServerOff } from "@maevis/client-runtime/state/server";
 import { isAgentMcpServerOff } from "@maevis/shared/agentTools";
 import { useNavigate } from "@tanstack/react-router";
-import { BuildingIcon, CheckIcon, PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  BuildingIcon,
+  CheckIcon,
+  CopyPlusIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 
 import { resolveThreadOpenRoute } from "../../lib/sideChatPane";
@@ -31,6 +39,7 @@ import { useManagedPolicy } from "../../state/managedPolicy";
 import { formatEnvironmentQueryError, useEnvironmentQuery } from "../../state/query";
 import { serverEnvironment } from "../../state/server";
 import { useEnvironmentScope } from "../../state/session";
+import { useToolsEnvironments } from "../../state/toolsEnvironments";
 import { useAtomCommand } from "../../state/use-atom-command";
 import { mcpFailuresByEnvironmentAtom } from "../../state/presentation";
 import { McpSessionSignIn } from "../chat/McpSignInAction";
@@ -151,10 +160,13 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
   const [signInNext, setSignInNext] = useState<string | null>(null);
   const servers = useMcpServerDialog({
     environmentId,
-    onAdded: (name, config) => {
-      if (config.transport.type === "http") setSignInNext(name);
+    onAdded: (name, config, environmentIds) => {
+      if (config.transport.type === "http" && environmentIds.has(environmentId)) {
+        setSignInNext(name);
+      }
     },
   });
+  const environments = useToolsEnvironments();
   const canWriteSettings = useEnvironmentScope(environmentId, AuthSettingsWriteScope);
   const updateSettings = useAtomCommand(serverEnvironment.updateSettings);
   const canChange = canManage && canWriteSettings && settings !== null;
@@ -277,7 +289,7 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
             editDisabledReason={writeDisabledReason}
             lockedReason={lockedReason}
             {...(canEditProjectServers
-              ? { onEdit: (name, config) => servers.edit(name, config, project.id) }
+              ? { onEdit: (name, config) => servers.edit(name, config, { projectId: project.id }) }
               : {})}
             sectionId={`project-mcp-servers-${project.id}`}
             title="This project's servers"
@@ -299,7 +311,15 @@ function ToolsSections({ environmentId }: { readonly environmentId: EnvironmentI
         canEdit={canEdit}
         editDisabledReason={editDisabledReason}
         lockedReason={lockedReason}
-        onEdit={servers.edit}
+        onEdit={(name, config) =>
+          servers.edit(name, config, {
+            environmentIds: toolServerReach(environments, environmentId, name).alike,
+          })
+        }
+        onCopy={(name) => {
+          const { lacking } = toolServerReach(environments, environmentId, name);
+          return lacking.length === 0 ? undefined : (config) => servers.copy(name, config, lacking);
+        }}
         signInNext={signInNext}
         onSignInNextHandled={() => setSignInNext(null)}
         sectionId="mcp-servers"
@@ -394,6 +414,7 @@ function McpServerRows({
   editDisabledReason,
   lockedReason,
   onEdit,
+  onCopy,
   signInNext = null,
   onSignInNextHandled,
   sectionId,
@@ -412,6 +433,8 @@ function McpServerRows({
   readonly lockedReason: (name: string) => string | undefined;
   /** Absent where servers can't be edited, as for a project's own. */
   readonly onEdit?: (name: string, config: McpServerConfig) => void;
+  /** Adds a server to the environments that lack it; undefined when none can take it. */
+  readonly onCopy?: (name: string) => ((config: McpServerConfig) => void) | undefined;
   readonly signInNext?: string | null;
   readonly onSignInNextHandled?: () => void;
   readonly sectionId: string;
@@ -551,6 +574,7 @@ function McpServerRows({
                 lockedReason={lockedReason(server.name)}
                 editDisabledReason={editDisabledReason}
                 onEdit={onEdit}
+                onCopy={onCopy?.(server.name)}
                 signInNext={signInNext === server.name}
                 onSignInNextHandled={onSignInNextHandled}
                 onRecheck={() => query.refresh()}
@@ -662,6 +686,7 @@ function McpGatewayServerRow({
   lockedReason,
   editDisabledReason,
   onEdit,
+  onCopy,
   signInNext,
   onSignInNextHandled,
   onRecheck,
@@ -680,6 +705,8 @@ function McpGatewayServerRow({
   readonly lockedReason: string | undefined;
   readonly editDisabledReason: string | undefined;
   readonly onEdit: ((name: string, config: McpServerConfig) => void) | undefined;
+  /** Adds it to the environments that lack it. */
+  readonly onCopy: ((config: McpServerConfig) => void) | undefined;
   /** It was just added: start its sign-in if it offers one. */
   readonly signInNext: boolean;
   readonly onSignInNextHandled: (() => void) | undefined;
@@ -778,48 +805,69 @@ function McpGatewayServerRow({
       {config === undefined ? (
         <span aria-hidden className="inline-block size-8 shrink-0 sm:size-7" />
       ) : (
-        <EditControl lockedReason={lockedReason} disabledReason={editDisabledReason}>
-          {onEdit && config.enabled === false && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canEdit}
-              aria-label={`Turn ${server.name} back on for agents in maevis`}
-              onClick={() =>
-                void save({
-                  environmentId,
-                  input: {
-                    patch: saveMcpServerPatch(server.name, { ...config, enabled: true }, projectId),
-                  },
-                })
+        <>
+          {onCopy && canEdit ? (
+            <SharedTooltipTrigger
+              render={
+                <Button
+                  size="icon-sm"
+                  variant="ghost"
+                  aria-label={`Add ${server.name} to other environments`}
+                  onClick={() => onCopy(config)}
+                />
               }
+              label="Add to other environments"
             >
-              Turn on
-            </Button>
-          )}
-          {onEdit && (
-            <Button
-              size="icon-sm"
-              variant="ghost"
-              disabled={!canEdit}
-              aria-label={`Edit ${server.name}`}
-              onClick={() => onEdit(server.name, config)}
-            >
-              <PencilIcon aria-hidden />
-            </Button>
-          )}
-          <RemoveMcpServer
-            environmentId={environmentId}
-            name={server.name}
-            source={{
-              transport: config.transport,
-              ...(project === undefined ? {} : { projectId: project.id }),
-            }}
-            projectLabel={project?.workspaceRoot}
-            disabled={!canEdit || lockedReason !== undefined}
-            compact
-          />
-        </EditControl>
+              <CopyPlusIcon aria-hidden />
+            </SharedTooltipTrigger>
+          ) : null}
+          <EditControl lockedReason={lockedReason} disabledReason={editDisabledReason}>
+            {onEdit && config.enabled === false && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!canEdit}
+                aria-label={`Turn ${server.name} back on for agents in maevis`}
+                onClick={() =>
+                  void save({
+                    environmentId,
+                    input: {
+                      patch: saveMcpServerPatch(
+                        server.name,
+                        { ...config, enabled: true },
+                        projectId,
+                      ),
+                    },
+                  })
+                }
+              >
+                Turn on
+              </Button>
+            )}
+            {onEdit && (
+              <Button
+                size="icon-sm"
+                variant="ghost"
+                disabled={!canEdit}
+                aria-label={`Edit ${server.name}`}
+                onClick={() => onEdit(server.name, config)}
+              >
+                <PencilIcon aria-hidden />
+              </Button>
+            )}
+            <RemoveMcpServer
+              environmentId={environmentId}
+              name={server.name}
+              source={{
+                transport: config.transport,
+                ...(project === undefined ? {} : { projectId: project.id }),
+              }}
+              projectLabel={project?.workspaceRoot}
+              disabled={!canEdit || lockedReason !== undefined}
+              compact
+            />
+          </EditControl>
+        </>
       )}
     </div>
   );

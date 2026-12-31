@@ -7,6 +7,7 @@ set -eu
 version=$1 files=$2
 root=$(cd "$(dirname "$0")/.." && pwd)
 url="${MAEVIS_DL_URL:-https://dl.maevis.ai}"
+notes=$("$root/scripts/release-notes.sh" "$version" < "$root/CHANGELOG.md")
 cd "$files"
 
 app="maevis-$version-arm64"
@@ -18,7 +19,7 @@ sha256sum "$@" > SHA256SUMS
 "$root/scripts/dl-upload.sh" "v$version" "$@" SHA256SUMS
 
 gh release view "v$version" >/dev/null 2>&1 ||
-  gh release create "v$version" --verify-tag --title "v$version" --generate-notes
+  gh release create "v$version" --verify-tag --title "v$version" --notes "$notes"
 gh release upload "v$version" "$@" SHA256SUMS --clobber
 
 # From here people see it. The first v2 release starts the list.

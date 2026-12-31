@@ -415,7 +415,8 @@ function DeleteOldToolCallsRow() {
       serverScoped
       {...searchableSetting("delete-old-tool-calls")}
       settingKeys={["deleteOldToolCalls"]}
-      description="Permanently delete tool calls and reasoning after a subagent is idle for 2 days or a thread for 30, and long tool input and output 2 days after a compaction. Messages stay. Runs only above 1 GiB."
+      // oxlint-disable-next-line maevis/max-settings-description-length -- deletion is permanent, so say exactly what goes
+      description="Permanently delete tool calls and reasoning after a subagent is idle for 2 days or another thread for 30 days, and long tool input and output from before a compaction after 2 days. Messages and answers stay. Runs only when the database is over 1 GiB."
       control={
         <ScopedSwitch
           settingKeys={["deleteOldToolCalls"]}
