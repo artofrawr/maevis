@@ -7,9 +7,13 @@ never into settings.json. You can also edit the environment's `<maevis-home>/use
 (`~/.maevis/userdata/settings.json` by default) yourself. maevis reads the file as soon as it's saved.
 Agent sessions get the change when they next start.
 
-The mobile app lists each server once for all your environments. Tap one to sign in, change it, or add
-it to more environments. A server's saved secrets stay on the environment that has them, so adding it
-to another one asks for them again.
+A server belongs to one environment. With more than one connected, choose which ones get it when you
+add it, or add it to the others later. Editing a server saves to every environment that runs it the
+same way, unless you untick some. A server's saved secrets stay on the environment that has them, so
+adding it to another one asks for them again. Signing in is also separate on each one.
+
+On web and desktop, pick an environment to see its servers. The mobile app lists each server once for
+all your environments; tap one to sign in, change it, or add it to more of them.
 
 **Found in your agents** lists the servers Claude and Codex load from their own config files on that environment. **Add** copies one
 into maevis's list, so every agent gets it. `${NAME}` references come along; keys and other values

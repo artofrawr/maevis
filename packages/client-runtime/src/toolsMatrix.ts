@@ -115,8 +115,10 @@ export function createToolsEnvironmentsAtom(input: {
   readonly sessionStateAtom: (
     environmentId: EnvironmentId,
   ) => Atom.Atom<AsyncResult.AsyncResult<AuthSessionState, unknown>>;
+  /** Leaves the lists each environment would have to put together unread. */
+  readonly settingsOnly?: boolean;
 }): (ids: string) => Atom.Atom<ReadonlyArray<ToolsEnvironment>> {
-  const { serverEnvironment } = input;
+  const { serverEnvironment, settingsOnly = false } = input;
   const environmentAtom = Atom.family((environmentId: EnvironmentId) =>
     Atom.make((get): ToolsEnvironment | null => {
       const presentation = get(input.presentationsAtom).get(environmentId);
@@ -145,24 +147,26 @@ export function createToolsEnvironmentsAtom(input: {
           grant !== null &&
           sessionGrantsScope(grant, AuthSettingsWriteScope),
         gateway:
-          settings === null
+          settings === null || settingsOnly
             ? UNREAD
             : readOf(get(serverEnvironment.mcpGatewayServers({ environmentId, input: {} }))),
-        agents: canManage
-          ? readOf(get(serverEnvironment.agentMcpServers({ environmentId, input: {} })))
-          : UNREAD,
+        agents:
+          canManage && !settingsOnly
+            ? readOf(get(serverEnvironment.agentMcpServers({ environmentId, input: {} })))
+            : UNREAD,
         projects: new Map(
-          projectsWithServers(settings).map((projectId) => [
+          (settingsOnly ? [] : projectsWithServers(settings)).map((projectId) => [
             projectId,
             readOf(
               get(serverEnvironment.mcpGatewayServers({ environmentId, input: { projectId } })),
             ),
           ]),
         ),
-        failures: canManage
-          ? (get(input.failuresAtom).find((entry) => entry.environmentId === environmentId)
-              ?.failures ?? [])
-          : [],
+        failures:
+          canManage && !settingsOnly
+            ? (get(input.failuresAtom).find((entry) => entry.environmentId === environmentId)
+                ?.failures ?? [])
+            : [],
       };
     }).pipe(Atom.withLabel(`tools-environment:${environmentId}`)),
   );
@@ -1107,6 +1111,37 @@ export const addCopiedServer = (
       mcpServers: { [source.name]: { enabled: true, transport: source.transport } },
     }),
   );
+
+/**
+ * For a page that shows one environment: the ones an edit of its server is about, which are those
+ * that run it the same way, and the connected ones that lack it and can take it.
+ */
+export function toolServerReach(
+  environments: ReadonlyArray<ToolsEnvironment>,
+  environmentId: EnvironmentId,
+  name: string,
+): {
+  readonly alike: ReadonlyArray<EnvironmentId>;
+  readonly lacking: ReadonlyArray<EnvironmentId>;
+} {
+  const transportOn = ({ settings }: ToolsEnvironment) =>
+    configOf(settings?.mcpServers ?? {}, name)?.transport;
+  const here = environments.find((environment) => environment.environmentId === environmentId);
+  const transport = here && transportOn(here);
+  const alike = [environmentId];
+  const lacking: EnvironmentId[] = [];
+  if (transport === undefined) return { alike, lacking };
+  const key = definitionKey(transport);
+  for (const environment of environments) {
+    if (environment === here || environment.settings === null) continue;
+    if (toolAddLock(environment, false) !== null) continue;
+    if (managedLock(environment, `mcpServers.${name}`) !== null) continue;
+    const other = transportOn(environment);
+    if (other === undefined) lacking.push(environment.environmentId);
+    else if (definitionKey(other) === key) alike.push(environment.environmentId);
+  }
+  return { alike, lacking };
+}
 
 /** The connected environments that lack it and can take it, or null when some can't or aren't read. */
 export function toolAddTargets(
