@@ -30,10 +30,13 @@ final class VTTerminalViewport: UIView {
   // per-cell path; only cells the primary font cannot draw go through NSString.
   private var styledFonts: [UIFont] = []
   private var glyphCache: [[UInt32: CGGlyph]] = []
+  private var symbolFont: CTFont?
+  private var symbolCache: [UInt32: CGGlyph] = [:]
   private var colorCache: [UInt32: CGColor] = [:]
   private var runGlyphs: [CGGlyph] = []
   private var runPositions: [CGPoint] = []
   private var glyphRuns: [GlyphRun] = []
+  private var symbols: [Symbol] = []
   private var decorations: [Decoration] = []
   private var defaultPalette = [GhosttyColorRgb](repeating: GhosttyColorRgb(), count: 256)
   private var graphemeBuffer = [UInt8](repeating: 0, count: 32)
@@ -225,6 +228,7 @@ final class VTTerminalViewport: UIView {
         return UIFont(descriptor: descriptor, size: font.pointSize)
       }
       glyphCache = Array(repeating: [:], count: 4)
+      symbolFont = terminalSymbolFont(size: font.pointSize).map { $0 as CTFont }
     }
     cellSize = CGSize(
       width: ceil(("M" as NSString).size(withAttributes: [.font: font]).width * scale) / scale,
@@ -374,8 +378,16 @@ final class VTTerminalViewport: UIView {
         fillColor = bgKey
       }
       column += 1
+      // An icon needs about two cells, and takes the second one when nothing is in it.
+      if let last = symbols.last, last.column == column - 2, isBlank(cells) { symbols[symbols.count - 1].span = 2 }
       let fontIndex = (flags.contains(.bold) ? 1 : 0) | (flags.contains(.italic) ? 2 : 0)
       guard !flags.contains(.invisible), let glyph = primaryGlyph(cells, font: fontIndex) else { continue }
+      if glyph == 0, let symbol = symbolGlyph(cells) {
+        let colorKey = Self.key(style.foreground, faint: flags.contains(.faint))
+        symbols.append(Symbol(glyph: symbol.glyph, isSeparator: symbol.isSeparator, color: colorKey, column: column - 1))
+        decorations.append(Decoration(flags: flags, font: fontIndex, color: colorKey, origin: CGPoint(x: x, y: baseline)))
+        continue
+      }
       guard glyph != 0 else {
         fallbackGlyphs.append(fallbackGlyph(cells, style: style, font: fontIndex, origin: CGPoint(x: x, y: top)))
         continue
@@ -396,6 +408,7 @@ final class VTTerminalViewport: UIView {
     // Every background lands before any text, so a fill never covers a glyph drawn earlier in the row.
     flushFill(to: column)
     drawGlyphRuns(in: context)
+    drawSymbols(top: top, in: context)
     for glyph in fallbackGlyphs where !glyph.text.isEmpty {
       context.saveGState()
       context.clip(to: glyph.rect)
@@ -410,6 +423,14 @@ final class VTTerminalViewport: UIView {
     var color: UInt32
     var start: Int
     var count: Int
+  }
+
+  private struct Symbol {
+    var glyph: CGGlyph
+    var isSeparator: Bool
+    var color: UInt32
+    var column: Int
+    var span = 1
   }
 
   private struct Decoration {
@@ -440,6 +461,37 @@ final class VTTerminalViewport: UIView {
     runPositions.removeAll(keepingCapacity: true)
     glyphRuns.removeAll(keepingCapacity: true)
     decorations.removeAll(keepingCapacity: true)
+  }
+
+  /// Nerd Font symbols are drawn on a square, wider than a cell, so they are fitted instead of
+  /// typeset: separators fill their cell edge to edge, and icons keep their proportions.
+  private func drawSymbols(top: CGFloat, in context: CGContext) {
+    guard !symbols.isEmpty, let symbolFont else { return }
+    for symbol in symbols {
+      let left = CGFloat(symbol.column) * cellSize.width
+      var glyph = symbol.glyph
+      var transform: CGAffineTransform
+      if symbol.isSeparator {
+        let bounds = CTFontGetBoundingRectsForGlyphs(symbolFont, .default, &glyph, nil, 1)
+        guard bounds.width > 0, bounds.height > 0 else { continue }
+        transform = CGAffineTransform(translationX: left, y: top + cellSize.height)
+          .scaledBy(x: cellSize.width / bounds.width, y: -cellSize.height / bounds.height)
+          .translatedBy(x: -bounds.minX, y: -bounds.minY)
+      } else {
+        let size = CTFontGetSize(symbolFont)
+        let scale = min(1, CGFloat(symbol.span) * cellSize.width / size)
+        // The square runs from the font's descent to its ascent.
+        let middle = (CTFontGetAscent(symbolFont) - CTFontGetDescent(symbolFont)) / 2
+        transform = CGAffineTransform(translationX: left, y: top + cellSize.height / 2)
+          .scaledBy(x: scale, y: -scale)
+          .translatedBy(x: 0, y: -middle)
+      }
+      guard let path = CTFontCreatePathForGlyph(symbolFont, glyph, &transform) else { continue }
+      context.setFillColor(cachedColor(symbol.color))
+      context.addPath(path)
+      context.fillPath()
+    }
+    symbols.removeAll(keepingCapacity: true)
   }
 
   private struct CellStyle {
@@ -477,6 +529,45 @@ final class VTTerminalViewport: UIView {
     var codepoint: UInt32 = 0
     ghostty_cell_get(raw, GHOSTTY_CELL_DATA_CODEPOINT, &codepoint)
     return glyph(codepoint, font: index)
+  }
+
+  /// A symbol the text font lacks, from the bundled Nerd Font.
+  private func symbolGlyph(_ cells: GhosttyRenderStateRowCells) -> (glyph: CGGlyph, isSeparator: Bool)? {
+    guard let symbolFont, let codepoint = singleCodepoint(cells) else { return nil }
+    switch codepoint {
+    // Private use, where Nerd Fonts keep their icons, and the power symbols they add outside it.
+    case 0xE000...0xF8FF, 0xF0000...0xFFFFD, 0x23FB...0x23FE, 0x2B58: break
+    default: return nil
+    }
+    let glyph: CGGlyph
+    if let cached = symbolCache[codepoint] {
+      glyph = cached
+    } else {
+      guard let scalar = Unicode.Scalar(codepoint) else { return nil }
+      var units = Array(String(Character(scalar)).utf16)
+      var glyphs: [CGGlyph] = [0, 0]
+      CTFontGetGlyphsForCharacters(symbolFont, &units, &glyphs, units.count)
+      glyph = glyphs[0]
+      symbolCache[codepoint] = glyph
+    }
+    return glyph == 0 ? nil : (glyph, (0xE0B0...0xE0D7).contains(codepoint))
+  }
+
+  private func singleCodepoint(_ cells: GhosttyRenderStateRowCells) -> UInt32? {
+    var length: UInt32 = 0
+    ghostty_render_state_row_cells_get(cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_LEN, &length)
+    guard length == 1 else { return nil }
+    var raw = GhosttyCell()
+    ghostty_render_state_row_cells_get(cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_RAW, &raw)
+    var codepoint: UInt32 = 0
+    ghostty_cell_get(raw, GHOSTTY_CELL_DATA_CODEPOINT, &codepoint)
+    return codepoint
+  }
+
+  private func isBlank(_ cells: GhosttyRenderStateRowCells) -> Bool {
+    var length: UInt32 = 0
+    ghostty_render_state_row_cells_get(cells, GHOSTTY_RENDER_STATE_ROW_CELLS_DATA_GRAPHEMES_LEN, &length)
+    return length == 0 || singleCodepoint(cells) == 0x20
   }
 
   private func fallbackGlyph(

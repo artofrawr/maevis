@@ -26,7 +26,10 @@ final class TerminalTextSelectionViewController: UIViewController {
 
     let textView = UITextView()
     textView.text = text
-    textView.font = font
+    // Icons the text font lacks come from the bundled Nerd Font.
+    let symbols = terminalSymbolFont(size: font.pointSize).map { [$0.fontDescriptor] } ?? []
+    textView.font = UIFont(
+      descriptor: font.fontDescriptor.addingAttributes([.cascadeList: symbols]), size: font.pointSize)
     textView.textColor = .label
     textView.backgroundColor = .systemBackground
     textView.isEditable = false

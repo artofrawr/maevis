@@ -120,6 +120,9 @@ const mesloFonts = {
   bold: "./assets/fonts/MesloLGS-NF-Bold.ttf",
 } as const;
 
+// The iOS terminal draws the icons its text font lacks with this one.
+const symbolsFont = "./assets/fonts/SymbolsNerdFontMono-Regular.ttf";
+
 const widgetsPlugin: NonNullable<ExpoConfig["plugins"]>[number] = [
   "expo-widgets",
   {
@@ -321,6 +324,7 @@ const config: ExpoConfig = {
             dmSansFonts.bold,
             mesloFonts.regular,
             mesloFonts.bold,
+            symbolsFont,
           ],
         },
         android: {

@@ -771,6 +771,11 @@ public final class MaevisTerminalView: ExpoView, UITextFieldDelegate, UIEditMenu
 
 }
 
+/// The Nerd Font icons that the text font may lack. app.config.ts bundles the font.
+func terminalSymbolFont(size: CGFloat) -> UIFont? {
+  UIFont(name: "SymbolsNFM", size: size)
+}
+
 func terminalMonoFont(family: String, size: CGFloat) -> UIFont {
   if family != "ui-monospace", let font = UIFont(name: family, size: size) {
     return font

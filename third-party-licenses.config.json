@@ -134,7 +134,7 @@
       "sourceUrl": "https://github.com/ghostty-org/ghostty"
     },
     {
-      "bundles": ["assets", "web"],
+      "bundles": ["assets", "ios", "mobile", "web"],
       "license": "MIT",
       "name": "Symbols Nerd Font Mono",
       "noticeFile": "packages/terminal-ghostty/src/fonts/LICENSE",
